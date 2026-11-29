@@ -25,6 +25,13 @@
     ['#callback', '📞 Call me back']
   ];
   var url = location.origin + P, LS = 'ss-cb';
+  // visit tracking for the pop-up (Sam, 29 Nov 2026): only after 1 minute on the page, OR once they've clicked through to another page
+  var PV = 1, T0 = Date.now();
+  try { PV = (+sessionStorage.getItem('ss-pv') || 0) + 1; sessionStorage.setItem('ss-pv', PV); T0 = +sessionStorage.getItem('ss-t0') || Date.now(); sessionStorage.setItem('ss-t0', T0); } catch (e) {}
+  var PAGE_T0 = Date.now();
+  function ready() { var p = Date.now() - PAGE_T0; return p >= 60000 || (PV >= 2 && p >= 8000); }
+  // where to send people after they leave their details, so they stay on the site
+  function nextLink() { return /^\/picks\//.test(P) ? ['/data/', 'the Data Room'] : ['/picks/', 'the projects that passed all 20 checks']; }
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function wa(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
@@ -204,7 +211,9 @@
       ls(LS, { t: Date.now(), ref: j.ref || '' });
       f.innerHTML = '<div class="msg s">✅ Thank you, ' + esc(d.name.split(' ')[0]) + '! ' + (src === 'popup' ? 'You\'re on my list: I\'ll send you new launches and guides.' : 'Sam\'s team will contact you' + (d.date ? ' on ' + esc(d.date) + (d.time ? ' (' + esc(d.time) + ' Dubai)' : '') : '') + '.') +
         (j.ref ? ' Ref ' + esc(j.ref) + '.' : '') + ' Need something sooner? <a href="' + wa('Hi Sam, I just sent the callback form (' + (j.ref || '') + ')') + '" target="_blank" rel="noopener">WhatsApp Sam now</a>.</div>';
-      if (src === 'popup') setTimeout(close, 3500);
+      var nx = nextLink();
+      f.insertAdjacentHTML('beforeend', '<div class="msg s" style="margin-top:8px">➡️ Taking you to ' + nx[1] + '… <a href="' + nx[0] + '">go now</a></div>');
+      setTimeout(function () { location.href = nx[0]; }, 3500);
     }).catch(fallback);
   }
   function callback() {
@@ -229,13 +238,14 @@
   function close() { var b = document.getElementById('ssbye'); if (b) b.remove(); }
   function bye() {
     if (shown || ls(LS) || document.getElementById('ssbye')) return;
+    if (!ready()) return;
     var last = ls('ss-bye') || 0; if (Date.now() - last < 5 * 864e5) return;
     if (/^\/checklist\//.test(P)) return;                          // the Stress Test already asks for WhatsApp
     var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;   // don't interrupt typing
     shown = true; ls('ss-bye', Date.now());
     var o = document.createElement('div'); o.id = 'ssbye'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
     o.innerHTML = '<div class="bx"><button class="x" type="button" aria-label="Close">×</button>' +
-      '<h3>Before you go 👋 <em>want me to keep you posted?</em></h3>' +
+      '<h3>Enjoying it? 👋 <em>want me to keep you posted?</em></h3>' +
       '<p>Leave your WhatsApp or email: I\'ll send you new Dubai off-plan launches, price data and guides like this one, and call you when you\'re ready. Free, and you can say STOP any time.</p></div>';
     o.firstChild.appendChild(form('ssfpop', true));
     var alt = document.createElement('a'); alt.className = 'alt'; alt.href = wa('Hi Sam, I was on your website (' + document.title + ') and have a question'); alt.target = '_blank'; alt.rel = 'noopener'; alt.textContent = '💬 Or just WhatsApp Sam now';
@@ -247,7 +257,7 @@
   }
   function arm() {
     document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY < 8) bye(); });   // desktop: mouse leaves towards the tabs / close
-    setTimeout(bye, 50000);                                                                                 // phones: after ~50 s on the page
+    setTimeout(bye, (PV >= 2 ? 8000 : 60000) + 500);                                                      // after 1 min on this page, or soon after they clicked through to another page
     var lastY = window.scrollY, fast = 0;
     window.addEventListener('scroll', function () {                                                         // phones: scrolled most of the page, or flicks back up to leave
       var y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight;
