@@ -211,9 +211,10 @@
       ls(LS, { t: Date.now(), ref: j.ref || '' });
       f.innerHTML = '<div class="msg s">✅ Thank you, ' + esc(d.name.split(' ')[0]) + '! ' + (src === 'popup' ? 'You\'re on my list: I\'ll send you new launches and guides.' : 'Sam\'s team will contact you' + (d.date ? ' on ' + esc(d.date) + (d.time ? ' (' + esc(d.time) + ' Dubai)' : '') : '') + '.') +
         (j.ref ? ' Ref ' + esc(j.ref) + '.' : '') + ' Need something sooner? <a href="' + wa('Hi Sam, I just sent the callback form (' + (j.ref || '') + ')') + '" target="_blank" rel="noopener">WhatsApp Sam now</a>.</div>';
-      var nx = nextLink();
-      f.insertAdjacentHTML('beforeend', '<div class="msg s" style="margin-top:8px">➡️ Taking you to ' + nx[1] + '… <a href="' + nx[0] + '">go now</a></div>');
-      setTimeout(function () { location.href = nx[0]; }, 3500);
+      if (src === 'popup' && GOTO) {
+        f.insertAdjacentHTML('beforeend', '<div class="msg s" style="margin-top:8px">➡️ Taking you to ' + esc(GOTO[1]) + '… <a href="' + esc(GOTO[0]) + '">go now</a></div>');
+        setTimeout(function () { location.href = GOTO[0]; }, 2500);
+      } else if (src === 'popup') setTimeout(close, 3500);
     }).catch(fallback);
   }
   function callback() {
@@ -235,27 +236,40 @@
 
   /* 4. "Before you go" box: once every 5 days, never after they've left details */
   var shown = false;
-  function close() { var b = document.getElementById('ssbye'); if (b) b.remove(); }
-  function bye() {
-    if (shown || ls(LS) || document.getElementById('ssbye')) return;
-    if (!ready()) return;
-    var last = ls('ss-bye') || 0; if (Date.now() - last < 5 * 864e5) return;
-    if (/^\/checklist\//.test(P)) return;                          // the Stress Test already asks for WhatsApp
-    var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;   // don't interrupt typing
-    shown = true; ls('ss-bye', Date.now());
+  var GOTO = null;   // [href, label] of the link they clicked, when the pop-up opened on a click
+  function close() { var b = document.getElementById('ssbye'); if (b) b.remove(); if (GOTO) location.href = GOTO[0]; }
+  function bye(target) {
+    if (shown || ls(LS) || document.getElementById('ssbye')) return false;
+    if (!target && !ready()) return false;
+    var last = ls('ss-bye') || 0; if (Date.now() - last < 5 * 864e5) return false;
+    if (/^\/checklist\//.test(P)) return false;                          // the Stress Test already asks for WhatsApp
+    var a = document.activeElement; if (!target && a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return false;   // don't interrupt typing
+    shown = true; ls('ss-bye', Date.now()); GOTO = target || null;
     var o = document.createElement('div'); o.id = 'ssbye'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
     o.innerHTML = '<div class="bx"><button class="x" type="button" aria-label="Close">×</button>' +
-      '<h3>Enjoying it? 👋 <em>want me to keep you posted?</em></h3>' +
-      '<p>Leave your WhatsApp or email: I\'ll send you new Dubai off-plan launches, price data and guides like this one, and call you when you\'re ready. Free, and you can say STOP any time.</p></div>';
+      (target ? '<h3>Before I take you to ' + esc(target[1]) + ' 👋 <em>let me keep you updated</em></h3>' +
+        '<p>Leave your WhatsApp or email and I\'ll send you new Dubai off-plan launches, price data and investment ideas like this. Free, and you can say STOP any time.</p>'
+      : '<h3>Enjoying it? 👋 <em>want me to keep you posted?</em></h3>' +
+        '<p>Leave your WhatsApp or email: I\'ll send you new Dubai off-plan launches, price data and investment ideas like this one, and call you when you\'re ready. Free, and you can say STOP any time.</p>') + '</div>';
     o.firstChild.appendChild(form('ssfpop', true));
     var alt = document.createElement('a'); alt.className = 'alt'; alt.href = wa('Hi Sam, I was on your website (' + document.title + ') and have a question'); alt.target = '_blank'; alt.rel = 'noopener'; alt.textContent = '💬 Or just WhatsApp Sam now';
     o.firstChild.appendChild(alt);
+    if (target) { var sk = document.createElement('a'); sk.className = 'alt'; sk.href = target[0]; sk.textContent = 'No thanks, take me to ' + target[1] + ' →'; sk.onclick = function (e) { e.preventDefault(); close(); }; o.firstChild.appendChild(sk); }
     o.onclick = function (e) { if (e.target === o) close(); };
     o.querySelector('.x').onclick = close;
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     document.body.appendChild(o);
+    return true;
   }
   function arm() {
+    document.addEventListener('click', function (e) {                                                       // a click to another page of the site: pop-up first, then go there
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var l = e.target.closest && e.target.closest('a[href]'); if (!l || l.closest('#ssbye') || l.target === '_blank' || l.hasAttribute('download')) return;
+      var u; try { u = new URL(l.href, location.href); } catch (x) { return; }
+      if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
+      var lab = (l.textContent || '').replace(/\s+/g, ' ').replace(/[→›»▾]/g, '').trim(); if (!lab || lab.length > 40) lab = 'the next page';
+      if (bye([u.href, lab])) e.preventDefault();
+    }, true);
     document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY < 8) bye(); });   // desktop: mouse leaves towards the tabs / close
     setTimeout(bye, (PV >= 2 ? 8000 : 60000) + 500);                                                      // after 1 min on this page, or soon after they clicked through to another page
     var lastY = window.scrollY, fast = 0;
