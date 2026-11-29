@@ -156,5 +156,94 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 })();
 </script>
 <script src="/assets/permit.js" defer></script>
+<!-- ===== Sci-fi wealth skin (KEEP or FLIP page only) ===== -->
+<style id="wskin">
+body{background:#050B18;color:#E8EEF8}
+body:before{content:"";position:fixed;inset:0;z-index:-2;background:
+ radial-gradient(circle at 15% 10%,rgba(212,175,55,.18),transparent 40%),
+ radial-gradient(circle at 85% 30%,rgba(60,230,210,.12),transparent 45%),
+ linear-gradient(rgba(60,230,210,.05) 1px,transparent 1px) 0 0/40px 40px,
+ linear-gradient(90deg,rgba(60,230,210,.05) 1px,transparent 1px) 0 0/40px 40px,#050B18}
+.wflt{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.wflt i{position:absolute;bottom:-60px;width:34px;height:34px;opacity:.32;animation:wup linear infinite;filter:drop-shadow(0 0 6px rgba(243,220,151,.8))}
+@keyframes wup{to{transform:translateY(-115vh) rotate(360deg)}}
+.hero{background:transparent;position:relative;overflow:hidden;padding-top:8px}
+.whud{position:relative;width:240px;height:240px;margin:18px auto -4px}
+.whud .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(60,230,210,.35);box-shadow:0 0 30px rgba(60,230,210,.15) inset}
+.whud .ring.r2{inset:24px;border:1.5px dashed rgba(212,175,55,.55);animation:wspin 40s linear infinite}
+.whud .ring.r3{inset:52px;border:2px solid rgba(212,175,55,.25);box-shadow:0 0 40px rgba(212,175,55,.25)}
+@keyframes wspin{to{transform:rotate(360deg)}}
+.whud .core{position:absolute;inset:72px;border-radius:50%;background:radial-gradient(circle,#2a2a10,#0b1222 70%);display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(243,220,151,.35)}
+.whud .core svg{width:60px;height:60px;filter:drop-shadow(0 0 10px #F3DC97)}
+.whud .orb{position:absolute;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(8,16,36,.85);border:1.5px solid rgba(243,220,151,.6);display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(243,220,151,.35);animation:wbob 3.2s ease-in-out infinite}
+.whud .orb svg{width:26px;height:26px}
+@keyframes wbob{50%{transform:translateY(-6px)}}
+.pill{background:linear-gradient(90deg,#d4af37,#F3DC97);box-shadow:0 0 18px rgba(212,175,55,.6)}
+.hero h1{text-shadow:0 0 24px rgba(60,230,210,.25)}
+.card{background:rgba(12,22,44,.82);border:1px solid rgba(60,230,210,.28);box-shadow:0 0 0 1px rgba(212,175,55,.08),0 10px 40px rgba(0,0,0,.45),0 0 30px rgba(60,230,210,.08) inset;backdrop-filter:blur(6px);color:#E8EEF8}
+.step{color:#8FE9DE}
+.bar{background:rgba(255,255,255,.08)}.bar i{box-shadow:0 0 12px #ffd23f}
+.q,.res h2{color:#fff}
+.opt{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.04);border:1.5px solid rgba(60,230,210,.3);color:#fff}
+.opt:hover,.opt:focus{background:rgba(212,175,55,.12);border-color:#F3DC97;box-shadow:0 0 18px rgba(243,220,151,.35)}
+.opt .wi{flex:none;width:46px;height:46px;border-radius:12px;background:radial-gradient(circle,#1d2a48,#0a1226);border:1px solid rgba(243,220,151,.45);display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(243,220,151,.25)}
+.opt .wi svg{width:30px;height:30px}
+.big{position:relative;padding-top:86px}
+.big .wi{position:absolute;left:50%;top:14px;margin-left:-32px;width:64px;height:64px}
+.big.keep{background:linear-gradient(160deg,#3ce6d2,#14917f);box-shadow:0 0 30px rgba(60,230,210,.5)}
+.big.flip{background:linear-gradient(160deg,#ff5082,#a3164a);box-shadow:0 0 30px rgba(255,80,130,.5)}
+.res .em{display:none}
+.wemb{width:170px;height:170px;margin:10px auto 0;position:relative}
+.wemb .ring{position:absolute;inset:0;border-radius:50%;border:2px dashed currentColor;opacity:.6;animation:wspin 18s linear infinite}
+.wemb .ring.r2{inset:18px;border-style:solid;opacity:.3;animation:none}
+.wemb svg{position:absolute;inset:38px;width:94px;height:94px;filter:drop-shadow(0 0 12px currentColor)}
+.res p,.fine{color:#C9D3E3}.res b{color:#fff}
+.box{background:linear-gradient(160deg,#0f2550,#081633);border:1px solid rgba(243,220,151,.4);box-shadow:0 0 24px rgba(243,220,151,.15)}
+.tips div{background:rgba(255,255,255,.05);color:#E8EEF8;border-left-color:#F3DC97}
+.sec a,.sec button{background:transparent;color:#F3DC97;border-color:rgba(243,220,151,.6)}
+.cta{box-shadow:0 0 22px rgba(37,211,102,.45)}
+.card a{color:#8FE9DE}
+.top{background:rgba(5,11,24,.9);border-bottom:1px solid rgba(212,175,55,.35)}
+</style>
+<script id="wskinjs">
+(function(){
+  var G='#F3DC97',C='#3ce6d2',P='#ff5082',Y='#ffd23f';
+  function s(p,c){return '<svg viewBox="0 0 48 48" fill="none" stroke="'+(c||G)+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}
+  var I={
+    coins:s('<ellipse cx="24" cy="12" rx="13" ry="5"/><path d="M11 12v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8"/><path d="M11 20v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8"/><path d="M11 28v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8"/>'),
+    bar:s('<path d="M6 34l6-14h24l6 14z"/><path d="M14 20l4-9h12l4 9"/><path d="M18 27h12"/>',Y),
+    gem:s('<path d="M10 18l6-8h16l6 8-14 20z"/><path d="M10 18h28M20 10l-4 8 8 20 8-20-4-8"/>',C),
+    chart:s('<path d="M6 40h36"/><path d="M10 34l9-9 7 6 14-16"/><path d="M32 15h8v8"/>',C),
+    tower:s('<path d="M16 42V12l8-6 8 6v30"/><path d="M8 42V24h8M40 42V24h-8"/><path d="M21 16h6M21 22h6M21 28h6M21 34h6"/><path d="M6 42h36"/>'),
+    key:s('<circle cx="15" cy="24" r="8"/><path d="M23 24h19M36 24v6M41 24v5"/>',Y),
+    vault:s('<rect x="7" y="9" width="34" height="30" rx="4"/><circle cx="24" cy="24" r="8"/><path d="M24 16v3M24 29v3M16 24h3M29 24h3"/><path d="M12 39v3M36 39v3"/>'),
+    rocket:s('<path d="M24 5c7 5 10 13 8 23l-4 6h-8l-4-6c-2-10 1-18 8-23z"/><circle cx="24" cy="18" r="3"/><path d="M16 28l-6 6 7 1M32 28l6 6-7 1M21 38l3 6 3-6"/>',P),
+    crown:s('<path d="M8 36l-2-20 10 8 8-14 8 14 10-8-2 20z"/><path d="M8 40h32"/>',Y),
+    seed:s('<path d="M24 42V24"/><path d="M24 26c0-8-6-12-14-12 0 8 6 12 14 12zM24 22c0-7 5-11 13-11 0 7-5 11-13 11z"/>',C),
+    one:s('<path d="M14 42V14l10-6 10 6v28"/><path d="M19 20h10M19 27h10M19 34h10"/><path d="M8 42h32"/>'),
+    sky:s('<path d="M4 42h40"/><path d="M7 42V26h7v16M16 42V12l6-4 6 4v30M30 42V20h8v22"/><path d="M19 18h6M19 24h6M19 30h6"/>'),
+    palm:s('<path d="M24 42c0-10 1-18 4-24"/><path d="M28 18c-4-6-12-6-16-2M28 18c4-6 12-6 16-2M28 18c-2-6 0-11 5-13M28 18c-6-2-11 0-13 5"/><path d="M8 42h32"/>',C),
+    hour:s('<path d="M12 6h24M12 42h24"/><path d="M15 6c0 10 18 10 18 18S15 32 15 42M33 6c0 10-18 10-18 18s18 8 18 18"/>',C),
+    million:s('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="12"/><path d="M19 29V19l5 6 5-6v10"/>',Y)
+  };
+  var MAP={start:'seed',saving:'vault',own1:'one',own3:'sky',first:'key',m1:'million',retire:'palm',port:'crown','3':'hour','5':'hour','10':'hour','15':'hour','2000':'coins','6500':'coins','20000':'bar','40000':'gem'};
+  // floating background icons
+  var fl=document.createElement('div'); fl.className='wflt'; var ks=['coins','bar','gem','key','crown','million','chart'];
+  for(var i=0;i<12;i++){ var e=document.createElement('i'); e.innerHTML=I[ks[i%ks.length]]; e.style.left=(Math.random()*95)+'%'; e.style.animationDuration=(14+Math.random()*14)+'s'; e.style.animationDelay=(-Math.random()*20)+'s'; var z=0.6+Math.random()*0.8; e.style.width=e.style.height=(34*z)+'px'; fl.appendChild(e); }
+  document.body.insertBefore(fl,document.body.firstChild);
+  // hero HUD
+  var h=document.querySelector('.hero');
+  if(h){ var hud=document.createElement('div'); hud.className='whud';
+    var orbs=['coins','gem','chart','key','tower','rocket','crown','bar'], html='<div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core">'+I.vault+'</div>';
+    orbs.forEach(function(k,j){ var a=j/orbs.length*Math.PI*2-Math.PI/2, x=120+Math.cos(a)*108, y=120+Math.sin(a)*108; html+='<div class="orb" style="left:'+x+'px;top:'+y+'px;animation-delay:'+(j*0.4)+'s">'+I[k]+'</div>'; });
+    hud.innerHTML=html; h.insertBefore(hud,h.querySelector('h1')); }
+  function deco(){
+    document.querySelectorAll('#qa .opt').forEach(function(b){ if(b.querySelector('.wi')) return; var k=MAP[b.getAttribute('data-v')]; if(k) b.insertAdjacentHTML('afterbegin','<span class="wi">'+I[k]+'</span>'); });
+    document.querySelectorAll('#qa .big').forEach(function(b){ if(b.querySelector('.wi')) return; b.insertAdjacentHTML('afterbegin','<span class="wi">'+s(b.classList.contains('keep')?'<path d="M16 42V12l8-6 8 6v30"/><path d="M8 42V24h8M40 42V24h-8"/><path d="M21 16h6M21 22h6M21 28h6M21 34h6"/><path d="M6 42h36"/>':'<path d="M24 5c7 5 10 13 8 23l-4 6h-8l-4-6c-2-10 1-18 8-23z"/><circle cx="24" cy="18" r="3"/><path d="M16 28l-6 6 7 1M32 28l6 6-7 1M21 38l3 6 3-6"/>','#0B1F3A')+'</span>'); });
+    var em=document.querySelector('#result .em'); if(em && !document.querySelector('#result .wemb')){ var keep=em.textContent.indexOf('🚀')<0; em.insertAdjacentHTML('afterend','<div class="wemb" style="color:'+(keep?C:P)+'"><div class="ring"></div><div class="ring r2"></div>'+(keep?I.tower.replace('stroke="'+G+'"','stroke="'+C+'"'):I.rocket)+'</div>'); }
+  }
+  new MutationObserver(deco).observe(document.body,{childList:true,subtree:true}); deco();
+})();
+</script>
 </body>
 </html>
