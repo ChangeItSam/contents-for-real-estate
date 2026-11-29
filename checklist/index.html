@@ -710,13 +710,13 @@ html:not(.eoion) .ans .eoin{display:none}
  <div class="card"><div class="num"><span class="ic">🧾</span><span class="n">+</span></div><div class="body">
   <h3>Also confirmed?</h3><p>Not scored. Tick what you've checked, and anything left open goes on your report.</p>
   <div class="ticks">
-   <label class="tick xt"><input type="checkbox"><span>Service charge per sq ft confirmed</span></label>
-   <label class="tick xt"><input type="checkbox"><span>Oqood (off-plan registration) can be issued now</span></label>
-   <label class="tick xt"><input type="checkbox"><span>Building permit and approvals confirmed with the developer</span></label>
-   <label class="tick xt"><input type="checkbox"><span>DEWA connection vs district cooling (chiller) fees confirmed</span></label>
-   <label class="tick xt"><input type="checkbox"><span>Schools, hospitals and parks nearby checked</span></label>
-   <label class="tick xt"><input type="checkbox"><span>Flood / drainage risk of the plot asked about</span></label>
-   <label class="tick xt"><input type="checkbox"><span>Nearest metro station and bus routes checked from the exact building</span></label>
+   <label class="tick xt"><input type="checkbox" checked><span>Service charge per sq ft confirmed</span></label>
+   <label class="tick xt"><input type="checkbox" checked><span>Oqood (off-plan registration) can be issued now</span></label>
+   <label class="tick xt"><input type="checkbox" checked><span>Building permit and approvals confirmed with the developer</span></label>
+   <label class="tick xt"><input type="checkbox" checked><span>DEWA connection vs district cooling (chiller) fees confirmed</span></label>
+   <label class="tick xt"><input type="checkbox" checked><span>Schools, hospitals and parks nearby checked</span></label>
+   <label class="tick xt"><input type="checkbox" checked><span>Flood / drainage risk of the plot asked about</span></label>
+   <label class="tick xt"><input type="checkbox" checked><span>Nearest metro station and bus routes checked from the exact building</span></label>
   </div>
  </div></div>
 </section>
@@ -1127,7 +1127,7 @@ html:not(.eoion) .ans .eoin{display:none}
   var XIDS=["xgoal","xptype","xbed","xrent","xspa","xpp","xho","xpost","xre","xtf","xprice","xsize","xsc","xyrs","xag"];
   function xv(id){ return document.getElementById(id).value.trim(); }
   function xn(id){ var v=xv(id).replace(/[^0-9.]/g,""); return v?+v:0; }
-  function xget(){ var o={}; XIDS.forEach(function(i){ var v=xv(i); if(v) o[i]=v; }); var t=xboxes.map(function(b){return b.checked?"1":"0";}).join(""); if(t.indexOf("1")>=0) o.t=t; return o; }
+  function xget(){ var o={}; XIDS.forEach(function(i){ var v=xv(i); if(v) o[i]=v; }); o.t=xboxes.map(function(b){return b.checked?"1":"0";}).join(""); return o; }
   function xset(o){ XIDS.forEach(function(i){ if(o[i]!=null) document.getElementById(i).value=o[i]; }); if(o.t) xboxes.forEach(function(b,i){ b.checked=o.t.charAt(i)==="1"; }); xcalc(); }
   function aed(n){ return "AED "+Math.round(n).toLocaleString("en-US"); }
   function aedK(n){ var a=Math.abs(n), sg=n<0?"−":""; return sg+(a>=1e6?(a/1e6).toFixed(2)+"M":a>=1e3?Math.round(a/1e3)+"K":Math.round(a)); }
@@ -1593,7 +1593,7 @@ html:not(.eoion) .ans .eoin{display:none}
     function sv(){ try{ localStorage.setItem(XK,JSON.stringify(xget())); }catch(e){} }
     XIDS.forEach(function(i){ document.getElementById(i).addEventListener("change",sv); });
     xboxes.forEach(function(b){ b.addEventListener("change",sv); });
-    document.getElementById("reset").addEventListener("click",function(){ XIDS.forEach(function(i){ document.getElementById(i).value=""; }); xboxes.forEach(function(b){ b.checked=false; }); xcalc(); sv(); });
+    document.getElementById("reset").addEventListener("click",function(){ XIDS.forEach(function(i){ document.getElementById(i).value=""; }); xboxes.forEach(function(b){ b.checked=true; }); xcalc(); sv(); });
   })();
   function close(){ res.hidden=true; document.body.style.overflow=""; }
   var gate=document.getElementById("gate"), who={};
