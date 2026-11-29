@@ -353,6 +353,7 @@ body.agm:not(.agself) #rclose,body.agm:not(.agself) #review{display:none!importa
 .qnote{font-size:12.5px;color:#5B6678;margin:10px 2px 0;line-height:1.45}
 .auto.rs{background:#E3EEFF;color:#173B7A}
 .qconf{margin-top:12px;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(232,207,142,.35);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}.qconf b{color:#E8CF8E}
+.sub2x{display:none}.sub2.open .sub2x{display:inline}.sub2.open .sub2m{display:none}.sub2m{font-weight:800;color:var(--gold,#C9A24A);text-decoration:none;white-space:nowrap}@media(min-width:760px){.sub2x{display:inline}.sub2m{display:none}}
 </style>
 <script>
 // Access gate: the test opens from the Instagram DM link (it carries ?k=...). A plain copied link goes to Instagram first.
@@ -527,7 +528,7 @@ html:not(.eoion) .ans .eoin{display:none}
  <div class="by"><img src="sam.jpg?v=2" alt="Sam Surya"><div><b>By Sam Surya</b><span>Principal Property Advisor · 200+ clients · AED 600M+ sold</span></div></div>
  <div class="hpill">OFF-PLAN DEAL STRESS TEST</div>
  <h1>Should you <span class="g">BUY</span> or <span class="r">SKIP</span> the project you're considering now?</h1>
- <p class="sub2">Let's see the <b>real numbers</b>. A 2-minute test against real DLD sales, not the brochure, before a wrong deal costs you hundreds of thousands.</p>
+ <p class="sub2">Let's see the <b>real numbers</b>.<span class="sub2x"> A 2-minute test against real DLD sales, not the brochure, before a wrong deal costs you hundreds of thousands.</span> <a href="#" class="sub2m" onclick="this.parentNode.classList.add('open');return false">More ▾</a></p>
  <label class="proj hp"><span class="plab"><span class="qn">1</span>Which project are you checking? <small>(type 2+ letters, then pick it from the list)</small></span><input id="proj" type="text" autocomplete="off" placeholder="Type your project name... e.g. Binghatti JVC"></label>
  <div class="sugg" id="sugg" hidden></div>
  <div class="feat" id="feat" hidden></div>
@@ -2172,7 +2173,7 @@ html:not(.eoion) .ans .eoin{display:none}
     function sc(el){ return el.closest(".card")||el; }
     function filled(card){ var ok=true; Array.prototype.forEach.call(card.querySelectorAll("input,select"),function(i){ if(i.id==="xag"||i.id==="xpost"||i.id==="xrent"||!i.offsetParent) return; if(i.type==="checkbox"){ if(!i.checked) ok=false; } else if(!i.value.trim()) ok=false; }); return ok; }
     var proj=document.getElementById("proj"), psf=document.getElementById("psf"), ploc=document.getElementById("ploc");
-    steps.push({k:"proj",a:proj.closest("label"),hi:proj.closest("label"),t:"Start here: type your project. Not found? Type the full project name, then tap “It\'s in EOI / pre-launch phase”",done:function(){ return proj.value.trim().length>1 && document.activeElement!==proj; }});
+    steps.push({k:"proj",a:proj.closest("label"),hi:proj.closest("label"),t:(window.innerWidth<760?"Start here: type your project":"Start here: type your project. Not found? Type the full project name, then tap “It\'s in EOI / pre-launch phase”"),done:function(){ return proj.value.trim().length>1 && document.activeElement!==proj; }});
     var qkE=document.getElementById("qk"); if(qkE) steps.push({k:"qk",a:qkE.querySelector(".qkq"),hi:qkE,t:"Just these quick answers, then your result",done:function(){ return !!window.QKDONE; }});
     var seen=[];
     boxes.forEach(function(b){ var c=b.closest(".card"); if(seen.indexOf(c)<0){ seen.push(c); var n=(c.querySelector(".n")||{}).textContent||"";
