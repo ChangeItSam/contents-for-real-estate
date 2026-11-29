@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-23",
+ "updated": "2026-11-29",
  "note": "DealPro Agent off-plan Q&A library. General guidance only, not legal or financial advice.",
  "items": [
   {
@@ -9629,6 +9629,36 @@
    "kw": "commission split 50 120,000 120000 120k form i",
    "src": [],
    "upd": "2026-11-23"
+  },
+  {
+   "id": "q1003",
+   "cat": "Handover and after",
+   "q": "How long does handover take in a master community like Dubai Creek Harbour, and how do I check a building's expected date?",
+   "a": "There is **no single handover timeline for a whole community**. In big master communities (Dubai Creek Harbour, Emaar South, Dubai Hills and others), each **building or phase** has its own anticipated completion date and hands over separately.\n\n**What sets the date**\n- The **SPA's anticipated completion date**, plus any **grace period** in the SPA (often 6–12 months; read the actual clause)\n- Building completion and the authorities' completion/occupancy approvals\n\n**After completion, the usual sequence**\n1. Developer issues the **handover notice** with the final statement and a deadline (the deadline varies by developer: read the notice)\n2. Buyer pays the balance and handover charges\n3. Inspection/snagging, then keys\n4. Oqood converts to a **title deed**\n\n**How to check a specific building**\n- **Dubai REST app → Mashrooi**: project status, completion % and expected completion date\n- The developer's customer portal or latest statement\n- DealPro **client report** and **Upcoming supply** tab\n\nNever promise a client a date beyond what the SPA says. Confirm on dubailand.gov.ae and with the developer.",
+   "kw": "how long handover take timeline when dubai creek harbour creek harbor emaar handover date building phase community expected completion date mashrooi grace period handover notice keys",
+   "src": [
+    "https://dubailand.gov.ae",
+    "https://www.bayut.com/mybayut/dubai-property-handover/"
+   ],
+   "upd": "2026-11-29",
+   "qids": [
+    "b927zs85"
+   ]
+  },
+  {
+   "id": "q1004",
+   "cat": "Glossary",
+   "q": "What does 'sikka' mean in Dubai property?",
+   "a": "**Sikka** (plural **sikak**) is Arabic for an **alley, lane or narrow street**, especially one running between buildings. In older Emirati neighbourhoods such as Al Fahidi, sikkas are the shaded walking lanes between houses.\n\nIn property listings, mostly for **villa plots and land**, \"sikka\" usually describes a narrow lane or pathway beside the plot, e.g. a \"corner sikka\" plot borders a lane on one side as well as the main road.\n\n**What to check before advising a client**\n- The **affection/site plan** for the plot: which sides face roads or lanes, and the setbacks\n- Whether the lane gives **access** (cars, pedestrians only) and how it affects privacy and building lines\n- Plot rules with the master developer or **Dubai Municipality**\n\nNot to be confused with the **Sikka Art and Design Festival**, a Dubai culture event named after Al Fahidi's alleyways.",
+   "kw": "sikka sika sikkah sikak sikeek alley alleyway lane narrow street corner sikka plot villa plot land meaning arabic word",
+   "src": [
+    "https://www.thenationalnews.com/arts-culture/2026/10/30/learn-arabic-sikka-alley/"
+   ],
+   "upd": "2026-11-29",
+   "qids": [
+    "7emsgah6"
+   ]
   }
- ]
+ ],
+ "processed_until": "2026-11-23 20:47"
 }
