@@ -209,12 +209,15 @@
   }
   function callback() {
     if (document.getElementById('callback')) return;
+    var rep = /^\/checklist\//.test(P) ? /^#r[=_]/.test(location.hash) : false;
+    if (/^\/checklist\//.test(P) && !rep) return;   // Stress Test: only on the full report, not in the test itself
     var d = document.createElement('div'); d.id = 'callback'; d.className = 'sskit';
     var done = ls(LS);
     d.innerHTML = '<div class="card"><h3>📞 Not ready yet? <em style="color:#1e5bd8">I\'ll call you when you are.</em></h3>' +
       '<p>Maybe you\'ll buy in 3 months, maybe in a year. Leave your details and pick a day and time: Sam or his team will call you back, with no pressure. ' + (done ? '<b>You already sent a request, thank you!</b> Send another if anything changed.' : '') + '</p></div>';
     d.firstChild.appendChild(form('ssfcb', false));
-    place(d);
+    var g = rep && document.getElementById('gaps');
+    if (g && g.parentNode) { d.style.cssText = 'margin:18px 0;text-align:left;color:#0B1F3A'; if (!document.getElementById('cbrep')) { var st = document.createElement('style'); st.id = 'cbrep'; st.textContent = '#callback .card{display:block!important;background:#fff!important;border-radius:16px;padding:16px!important;margin:0!important;color:#0B1F3A}#callback .card h3,#callback .card p{display:block;width:auto}#callback *{box-sizing:border-box;max-width:100%}#callback input,#callback select,#callback textarea{width:100%}'; document.head.appendChild(st); } g.parentNode.insertBefore(d, g.nextSibling); } else place(d);
   }
   function place(el) {
     var host = document.getElementById('mpb') || document.getElementById('permit') || document.querySelector('footer') || document.querySelector('.foot');
