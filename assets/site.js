@@ -26,7 +26,7 @@
   ];
   var url = location.origin + P, LS = 'ss-cb';
   // sci-fi theme (live 29 Nov 2026): on for everyone; ?theme=off turns it off in this browser, ?theme=dark back on
-  try { var tq = new URLSearchParams(location.search).get('theme'); if (tq === 'dark') localStorage.removeItem('ss-theme'); if (tq === 'off') localStorage.setItem('ss-theme', 'off'); if (localStorage.getItem('ss-theme') !== 'off') { var tj = document.createElement('script'); tj.src = '/assets/theme.js?v=1'; document.head.appendChild(tj); } } catch (e) {}
+  try { var tq = new URLSearchParams(location.search).get('theme'); if (tq === 'dark') localStorage.removeItem('ss-theme'); if (tq === 'off') localStorage.setItem('ss-theme', 'off'); if (localStorage.getItem('ss-theme') !== 'off') { var tj = document.createElement('script'); tj.src = '/assets/theme.js?v=2'; document.head.appendChild(tj); } } catch (e) {}
   // visit tracking for the pop-up (Sam, 29 Nov 2026): only after 1 minute on the page, OR once they've clicked through to another page
   var PV = 1, T0 = Date.now();
   try { PV = (+sessionStorage.getItem('ss-pv') || 0) + 1; sessionStorage.setItem('ss-pv', PV); T0 = +sessionStorage.getItem('ss-t0') || Date.now(); sessionStorage.setItem('ss-t0', T0); } catch (e) {}
