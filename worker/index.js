@@ -12,6 +12,15 @@ export default {
     const onAgents = hosts.includes(url.hostname) || url.hostname.startsWith("agents.");
     const p = url.pathname;
     if (p === "/api/story") return story();
+    // IncomeOS lives at /incomeos. Until the app is hosted (INCOMEOS_ORIGIN set in wrangler.jsonc), visitors go to the early-access page.
+    if (/^\/incomes?os(\/|$)/i.test(p) && !p.startsWith("/incomeos")) { url.pathname = p.replace(/^\/incomes?os/i, "/incomeos"); return Response.redirect(url.toString(), 301); }
+    if (p === "/incomeos" || p.startsWith("/incomeos/")) {
+      const origin = String(env.INCOMEOS_ORIGIN || "").replace(/\/$/, "");
+      if (!origin) return Response.redirect(new URL("/build-your-deposit/", url).toString(), 302);
+      const up = new Request(origin + p + url.search, request);           // the app is built with basePath /incomeos
+      up.headers.set("x-forwarded-host", url.host); up.headers.set("x-forwarded-proto", "https");
+      return fetch(up, { redirect: "manual" });
+    }
     if (onAgents) {
       if (p === "/agent" || p.startsWith("/agent/")) {           // old portal path -> the subdomain root
         url.pathname = "/" + p.replace(/^\/agent\/?/, "");
