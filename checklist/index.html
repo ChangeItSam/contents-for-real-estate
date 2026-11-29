@@ -339,6 +339,20 @@ body.agm:not(.agself) #rclose,body.agm:not(.agself) #review{display:none!importa
 .ssr{text-transform:none;display:inline-flex;align-items:center;gap:9px;text-decoration:none}.ssr .mk{width:44px;height:27px;flex:none}.ssr .wm{display:flex;flex-direction:column;line-height:1}.ssr .wm b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:23px;letter-spacing:.3px;color:#fff}.ssr .wm b i{font-style:normal;color:#C9A24A}.ssr .wm small{font-family:Montserrat,system-ui,sans-serif;font-weight:600;font-size:8.5px;letter-spacing:4.2px;color:#E8CF8E;margin-top:3px;padding-left:2px}.ssr.dk .wm b{color:#0B1F3A}.ssr.dk .wm small{color:#A8832F}.brandbar{grid-column:1/-1;display:flex;justify-content:center;margin:2px 0 14px}.brandbar .ssr .mk{width:52px;height:32px}.brandbar .ssr .wm b{font-size:27px}
 .agtrb{background:#C9A24A!important;color:#081830!important;font-weight:900!important;letter-spacing:1.5px;text-align:center}.agup{background:#FFF4D6;border:1.5px solid #C9A24A;border-radius:16px;padding:14px;margin:0 0 10px;color:#3B2A00;font-size:14.5px;line-height:1.45}.agup a{display:block;margin-top:10px;text-align:center;background:#081830;color:#E8CF8E;border-radius:30px;padding:12px;font-weight:800;text-decoration:none}
 .emtab{display:flex;gap:6px;background:#fff;border:1.5px solid #E6E1D6;border-radius:16px;padding:5px;margin:14px 0 4px;box-shadow:0 8px 20px rgba(11,31,58,.06)}.emtab a{flex:1;text-align:center;text-decoration:none;font-weight:800;font-size:15px;padding:11px 6px;border-radius:12px;color:#0B1F3A}.emtab a.on{background:linear-gradient(135deg,#C9A24A,#F6E7BE);color:#081830;box-shadow:0 6px 16px rgba(201,162,74,.35)}
+.qk{margin:16px 0 4px;background:#fff;border:2px solid #E8CF8E;border-radius:18px;padding:14px 14px 12px;text-align:left;box-shadow:0 8px 22px rgba(11,31,58,.08)}
+.qkh{font-weight:900;color:#0B1F3A;font-size:17px;margin-bottom:6px}.qkh small{display:block;font-weight:600;color:#5B6678;font-size:13px;margin-top:2px}
+.qkq{position:relative;padding:10px 0 10px 38px;border-top:1px solid #F0EADB}.qkq.miss{background:#FFF1F1;border-radius:12px}
+.qn,.plab .qn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0B1F3A;color:#E8CF8E;font-weight:900;font-size:14px;vertical-align:middle}
+.qkq>.qn{position:absolute;left:4px;top:11px}.plab .qn{margin-right:6px}
+.qkq .ql,.qkq .qsz{display:block;font-weight:800;color:#0B1F3A;font-size:15.5px;margin-bottom:6px}.qkq .ql small,.qkq .qsz small{font-weight:600;color:#5B6678;font-size:13px}.qkq .qsz{margin:10px 0 6px}
+.qkq input{width:100%;box-sizing:border-box;font:inherit;font-size:18px;font-weight:700;padding:11px 12px;border:2px solid #D9D2C0;border-radius:12px;background:#FFFDF7;color:#0B1F3A}
+.qch{display:flex;flex-wrap:wrap;gap:7px}.qch button{flex:1 1 auto;min-width:92px;border:2px solid #C9A24A;background:#fff;color:#0B1F3A;border-radius:12px;padding:10px 8px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.qch.qsm button{min-width:64px;padding:9px 6px}.qch button.on{background:#0B1F3A;color:#fff;border-color:#0B1F3A}#qbed{margin-top:8px}#qbed:empty{display:none}
+.qpx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.qpx label{font-size:12.5px;font-weight:700;color:#5B6678}.qpx input{font-size:16px;padding:9px 8px;margin-top:3px}.qpx[hidden]{display:none}
+.qmore{display:block;width:100%;margin-top:8px;background:transparent;border:2px solid #0B1F3A;color:#0B1F3A;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.qnote{font-size:12.5px;color:#5B6678;margin:10px 2px 0;line-height:1.45}
+.auto.rs{background:#E3EEFF;color:#173B7A}
+.qconf{margin-top:12px;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(232,207,142,.35);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}.qconf b{color:#E8CF8E}
 </style>
 <script>
 // Access gate: the test opens from the Instagram DM link (it carries ?k=...). A plain copied link goes to Instagram first.
@@ -514,11 +528,31 @@ html:not(.eoion) .ans .eoin{display:none}
  <div class="hpill">OFF-PLAN DEAL STRESS TEST</div>
  <h1>Should you <span class="g">BUY</span> or <span class="r">SKIP</span> the project you're considering now?</h1>
  <p class="sub2">Let's see the <b>real numbers</b>. A 2-minute test against real DLD sales, not the brochure, before a wrong deal costs you hundreds of thousands.</p>
- <label class="proj hp"><span class="plab">Which project are you checking? <small>(type 2+ letters, then pick it from the list)</small></span><input id="proj" type="text" autocomplete="off" placeholder="Type your project name... e.g. Binghatti JVC"></label>
+ <label class="proj hp"><span class="plab"><span class="qn">1</span>Which project are you checking? <small>(type 2+ letters, then pick it from the list)</small></span><input id="proj" type="text" autocomplete="off" placeholder="Type your project name... e.g. Binghatti JVC"></label>
  <div class="sugg" id="sugg" hidden></div>
  <div class="feat" id="feat" hidden></div>
  <div class="dld" id="dld" hidden></div>
  <p class="dldsrc" id="dldsrc">🏛️ We check the project against Dubai Land Department records and tick what they confirm.</p>
+<div class="qk" id="qk">
+ <div class="qkh">⚡ Quick check: only these few answers <small>We mark the rest from Sam's research and DLD records</small></div>
+ <div class="qkq" data-q="price"><span class="qn">2</span><label class="ql" for="qprice">What price are you paying? <small>(AED)</small></label><input id="qprice" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 850,000"></div>
+ <div class="qkq" data-q="prop"><span class="qn">3</span><div class="ql">Which property?</div>
+  <div class="qch" id="qtype"><button type="button" data-v="Apartment">🏢 Apartment</button><button type="button" data-v="Townhouse">🏘️ Townhouse</button><button type="button" data-v="Villa">🏡 Villa</button></div>
+  <div class="qch qsm" id="qbed"></div>
+  <label class="qsz" for="qsize">Size <small>(sq ft, from the brochure or floor plan)</small></label><input id="qsize" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 650"></div>
+ <div class="qkq" data-q="plan"><span class="qn">4</span><div class="ql">Payment plan? <small>(% during construction / on handover)</small></div>
+  <div class="qch qsm" id="qplan"><button type="button" data-v="50,50,0">50/50</button><button type="button" data-v="60,40,0">60/40</button><button type="button" data-v="70,30,0">70/30</button><button type="button" data-v="80,20,0">80/20</button><button type="button" data-v="40,60,0">40/60</button><button type="button" data-v="x">Post-handover / other</button></div>
+  <div class="qpx" id="qpx" hidden><label>🏗️ Construction %<input id="qpp" type="text" inputmode="decimal" placeholder="e.g. 40"></label><label>🔑 Handover %<input id="qho" type="text" inputmode="decimal" placeholder="e.g. 10"></label><label>📆 After handover %<input id="qpo" type="text" inputmode="decimal" placeholder="e.g. 50"></label></div></div>
+ <div class="qkq" data-q="pay"><span class="qn">5</span><div class="ql">Can you pay every instalment, even if your plans change?</div>
+  <div class="qch" id="qpay"><button type="button" data-v="y">✅ Yes</button><button type="button" data-v="u">🤔 Not sure</button></div></div>
+ <div class="qkq" data-q="goal"><span class="qn">6</span><div class="ql">Why are you buying?</div>
+  <div class="qch" id="qgoal"><button type="button" data-v="rent">💰 To rent it out</button><button type="button" data-v="grow">📈 To sell later</button><button type="button" data-v="live">🏡 To live in it</button></div></div>
+ <div class="qkq" data-q="ag" id="qagq"><span class="qn">7</span><div class="ql">Who is helping you buy?</div>
+  <div class="qch" id="qag"><button type="button" data-v="sam">🤝 Sam Surya</button><button type="button" data-v="b">👔 Another broker</button><button type="button" data-v="d">🏢 The developer directly</button></div></div>
+ <button type="button" class="btn bigcta" id="qgo">🎯 Show my result →</button>
+ <button type="button" class="qmore" id="qmore">✍️ Add more details first (optional) ↓</button>
+ <p class="qnote">The other checks are marked from Sam's research on the project and DLD records (look for the green tags). You can change any of them under <b>Add more details</b>.</p>
+</div>
  <button type="button" class="btn bigcta" id="startbtn">Check My Deal →</button>
  <p class="trust"><b>Free</b> • Instant score • No call needed<br><span>Based on registered DLD sales across <b id="st1b">770</b> projects. Updated daily.</span></p>
  <a class="samplelink" href="#sample">See a sample report ↓</a>
@@ -1793,7 +1827,7 @@ html:not(.eoion) .ans .eoin{display:none}
         else { if(!boxes[PROG].checked){ boxes[PROG].dataset.st="u"; autoN=true; } h.textContent="DLD shows 0% so far, so the progress can't be confirmed yet (marked Not known). Details in your full report."; }
         lab.querySelector("span").appendChild(h); }
     }
-    card.hidden=false; psfProject(r); update(); holdNext(card);
+    card.hidden=false; psfProject(r); update(); if(window.qkFocus) window.qkFocus(); else holdNext(card);
     (function(no){ insLoad(function(){ if(!DLDFOUND || pin.value!==name) return; var ip=INS.p&&INS.p[no], d=ip&&INS.d&&INS.d[ip[0]]; if(!d) return;
       var D={no:ip[0],name:d.name,fin:d.fin||0,act:d.act||0,late:d.late||0,can:d.can||0};
       if(st.indexOf("cancel")<0){ tickAuto(1); update(); }
@@ -2138,6 +2172,7 @@ html:not(.eoion) .ans .eoin{display:none}
     function filled(card){ var ok=true; Array.prototype.forEach.call(card.querySelectorAll("input,select"),function(i){ if(i.id==="xag"||i.id==="xpost"||i.id==="xrent"||!i.offsetParent) return; if(i.type==="checkbox"){ if(!i.checked) ok=false; } else if(!i.value.trim()) ok=false; }); return ok; }
     var proj=document.getElementById("proj"), psf=document.getElementById("psf"), ploc=document.getElementById("ploc");
     steps.push({k:"proj",a:proj.closest("label"),hi:proj.closest("label"),t:"Start here: type your project. Not found? Type the full project name, then tap “It\'s in EOI / pre-launch phase”",done:function(){ return proj.value.trim().length>1 && document.activeElement!==proj; }});
+    var qkE=document.getElementById("qk"); if(qkE) steps.push({k:"qk",a:qkE.querySelector(".qkq"),hi:qkE,t:"Just these quick answers, then your result",done:function(){ return !!window.QKDONE; }});
     var seen=[];
     boxes.forEach(function(b){ var c=b.closest(".card"); if(seen.indexOf(c)<0){ seen.push(c); var n=(c.querySelector(".n")||{}).textContent||"";
       var cb=boxes.filter(function(x){ return x.closest(".card")===c; });
@@ -2172,10 +2207,10 @@ html:not(.eoion) .ans .eoin{display:none}
     }
     var MISS=null;
     window.updMissing=function(){ var w=document.getElementById("psfwarn"); if(!w) return; MISS=null;
-      for(var i=0;i<steps.length;i++){ var s=steps[i], k=s.k, req=(k==="proj"||k==="psf"||/^c\d/.test(k)||(/^x/.test(k)&&!s.skip));
+      for(var i=0;i<steps.length;i++){ var s=steps[i], k=s.k, req=(k==="proj"||k==="qk"||k==="psf"||/^c\d/.test(k)||(/^x/.test(k)&&!s.skip));
         if(!req || s.done()) continue;
         var t;
-        if(k==="proj") t="📍 Project missing";
+        if(k==="proj") t="📍 Project missing"; else if(k==="qk") t="⚡ Quick answers";
         else if(k==="psf") t="💲 Price missing";
         else if(/^x/.test(k)) t="💳 Payment plan missing";
         else { var c=s.hi, first=null; Array.prototype.some.call(c.querySelectorAll(".tick:not(.xt) input"),function(b){ if(!b.checked && !(b.dataset.st)){ first=b; return true; } });
@@ -2214,6 +2249,79 @@ html:not(.eoion) .ans .eoin{display:none}
       if(n>=m[0] && !mdone[m[0]]){ mdone[m[0]]=1; if(window.__ready) mtoast(m[1]); } }); }
   setTimeout(function(){ window.__ready=true; },1500);
   document.getElementById("startbtn").addEventListener("click",function(){ document.getElementById("checks").scrollIntoView({behavior:"smooth",block:"start"}); });
+
+  // ---------- Quick check (Sam, 29 Nov 2026): project, price, property, plan + 3 taps; the rest is marked from Sam's research / DLD ----------
+  (function(){
+    var qk=document.getElementById("qk"); if(!qk) return;
+    var sb=document.getElementById("startbtn"); if(sb) sb.hidden=true;
+    var A={type:"",bed:"",plan:"",pay:"",goal:"",ag:""}, PK=null, xm=[], RSN=[];
+    fetch("../picks/picks.json",{cache:"no-cache"}).then(function(r){ return r.ok?r.json():{p:[]}; }).then(function(j){ PK=(j&&j.p)||[]; prefill(); }).catch(function(){ PK=[]; });
+    var BEDS={Apartment:["Studio","1 B/R","2 B/R","3 B/R","4 B/R"],Townhouse:["2 B/R","3 B/R","4 B/R","5 B/R"],Villa:["3 B/R","4 B/R","5 B/R","6 B/R"]};
+    function chips(id,cb){ var w=document.getElementById(id); w.addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return;
+      Array.prototype.forEach.call(w.children,function(x){ x.classList.toggle("on",x===b); }); b.closest(".qkq").classList.remove("miss"); cb(b.dataset.v); }); }
+    function setChip(id,v){ Array.prototype.forEach.call(document.getElementById(id).children,function(x){ x.classList.toggle("on",x.dataset.v===v); }); }
+    function bedChips(){ var w=document.getElementById("qbed"), o=BEDS[A.type]||[]; if(o.indexOf(A.bed)<0) A.bed="";
+      w.innerHTML=o.map(function(x){ return '<button type="button" data-v="'+x+'"'+(x===A.bed?' class="on"':'')+'>'+x.replace(" B/R"," BR")+'</button>'; }).join(""); }
+    chips("qtype",function(v){ A.type=v; bedChips(); });
+    chips("qbed",function(v){ A.bed=v; });
+    chips("qplan",function(v){ A.plan=v; document.getElementById("qpx").hidden=v!=="x"; if(v==="x") setTimeout(function(){ document.getElementById("qpp").focus(); },50); });
+    chips("qpay",function(v){ A.pay=v; }); chips("qgoal",function(v){ A.goal=v; }); chips("qag",function(v){ A.ag=v; });
+    ["qprice","qsize","qpp","qho","qpo"].forEach(function(id){ var el=document.getElementById(id); el.addEventListener("input",function(){ var c=el.closest(".qkq"); if(c) c.classList.remove("miss"); }); });
+    ["qprice","qsize"].forEach(function(id){ var el=document.getElementById(id); el.addEventListener("blur",function(){ var v=num(el.value); if(v) el.value=v.toLocaleString("en-US"); }); });
+    function pickRow(){ if(!PK||!PK.length) return null; var nm=pin.value.trim().toLowerCase(), no=PROJROW?String(PROJROW[0]):"";
+      return PK.filter(function(p){ var dl=(p.dld||[]).map(String); if(no && dl.indexOf(no)>=0) return true; if(no && dl.length) return false; var a=String(p.name||"").toLowerCase().split("·")[0].trim(); return nm && a && (nm.indexOf(a)>=0||a.indexOf(nm)>=0); })[0]||null; }
+    function prefill(){ var p=pickRow(); if(!p) return;
+      if(!A.plan && p.plan){ var s=String(p.plan).toLowerCase(), g=function(re){ var m=s.match(re); return m?+m[1]:0; };
+        var c=g(/(\d+)%\s*(?:during|in|on)?\s*construction/)||g(/(\d+)%\s*during/), h=g(/(\d+)%\s*on\s*(?:handover|completion)/), o=g(/(\d+)%[^·]*(?:post|after)/);
+        if(c){ var k=[c,h,o].join(","); if(document.querySelector('#qplan button[data-v="'+k+'"]')){ A.plan=k; setChip("qplan",k); } else { A.plan="x"; setChip("qplan","x"); document.getElementById("qpx").hidden=false; document.getElementById("qpp").value=c; document.getElementById("qho").value=h||""; document.getElementById("qpo").value=o||""; } } }
+      if(!A.type && p.cat){ var t=p.cat==="villa"?"Villa":p.cat==="townhouse"?"Townhouse":"Apartment"; A.type=t; setChip("qtype",t); bedChips(); } }
+    pin.addEventListener("input",function(){ xm.forEach(function(b){ b.checked=false; var s=b.parentNode.querySelector(".auto"); if(s) s.remove(); b.dispatchEvent(new Event("change")); }); xm=[]; RSN=[]; });
+    window.qkFocus=function(){ holdClear(); prefill(); setTimeout(function(){ var r=qk.getBoundingClientRect(); if(r.top>window.innerHeight*0.6||r.top<0) qk.scrollIntoView({behavior:"smooth",block:"start"}); },350); };
+    function mark(i,txt){ var b=boxes[i]; if(!b || stOf(b)!=="") return false; var sp0=b.parentNode.querySelector("span"), lb0=(sp0.firstChild&&sp0.firstChild.textContent||labelOf(b)).trim(); b.checked=true; b.dataset.st=""; auto.push(i);
+      var s=document.createElement("span"); s.className="auto rs"; s.textContent=txt; b.parentNode.querySelector("span").appendChild(s); if(/research|Standard/i.test(txt)) RSN.push(lb0); return true; }
+    function setV(id,v){ var el=document.getElementById(id); if(!el) return; el.value=v; el.dispatchEvent(new Event("input",{bubbles:true})); el.dispatchEvent(new Event("change",{bubbles:true})); }
+    function check(){ var miss=[];
+      if(!pin.value.trim()) miss.push(pin.closest("label"));
+      if(!num(document.getElementById("qprice").value)) miss.push(document.getElementById("qprice").closest(".qkq"));
+      if(!A.type||!num(document.getElementById("qsize").value)) miss.push(document.getElementById("qsize").closest(".qkq"));
+      if(!A.plan||(A.plan==="x"&&!num(document.getElementById("qpp").value))) miss.push(document.getElementById("qplan").closest(".qkq"));
+      miss.forEach(function(m){ m.classList.add("miss"); });
+      if(miss.length){ miss[0].scrollIntoView({behavior:"smooth",block:"center"}); mtoast(miss[0]===pin.closest("label")?"📍 Type your project and pick it from the list":"✏️ Just this one answer, then your result"); if(miss[0]===pin.closest("label")) setTimeout(function(){ pin.focus(); },400); return false; }
+      return true; }
+    function apply(){ RSN=[];
+      setV("pprice",String(num(document.getElementById("qprice").value))); setV("psize",String(num(document.getElementById("qsize").value)));
+      setV("xptype",A.type); if(A.bed) setV("xbed",A.bed);
+      var pl=A.plan==="x"?[num(document.getElementById("qpp").value),num(document.getElementById("qho").value),num(document.getElementById("qpo").value)]:A.plan.split(",").map(Number);
+      if(A.plan==="x" && !pl[1]) pl[1]=Math.max(0,100-pl[0]-pl[2]);
+      var xh=document.getElementById("xho"); xh.dataset.man="1"; setV("xpp",String(pl[0])); setV("xpost",String(pl[2]||0)); setV("xho",String(pl[1]));
+      if(A.goal) setV("xgoal",A.goal);
+      // answers the buyer gave
+      mark(9,"✓ From your plan"); mark(10,"✓ From your plan");
+      if(A.pay==="y") mark(11,"✓ Your answer"); else if(A.pay==="u" && !boxes[11].checked){ boxes[11].dataset.st="u"; }
+      if(A.goal) mark(17,"✓ Your answer");
+      var agS=(typeof AGSELF!=="undefined"&&AGSELF);
+      if(agS){ setAgent("b",false); mark(7,"✓ Your agent"); mark(8,"✓ Your agent"); }
+      else if(A.ag==="sam"){ setAgent("b",false); mark(7,"✓ Sam · BRN 58987"); mark(8,"✓ Sam · BRN 58987"); }
+      else if(A.ag==="b"||A.ag==="d") setAgent(A.ag,false);
+      // Sam's research (Picks) or the standard protections of a DLD-registered project with escrow
+      var p=pickRow(), reg=DLDFOUND && boxes[2].checked && boxes[4].checked, who=agS?"our research":"Sam's research";
+      if(p){ if(boxes[3].dataset.st==="u" && !boxes[3].checked){ boxes[3].dataset.st="n"; } var tg="✓ "+who.charAt(0).toUpperCase()+who.slice(1); boxes.forEach(function(b,i){ if(i===11||i===7||i===8) return; if(mark(i,tg) && i===5) boxes[5].dispatchEvent(new Event("change")); });
+        if(A.pay!=="u") mark(11,tg);
+        xboxes.forEach(function(b){ if(!b.checked){ b.checked=true; xm.push(b); var s=document.createElement("span"); s.className="auto rs"; s.textContent=tg; b.parentNode.querySelector("span").appendChild(s); b.dispatchEvent(new Event("change")); } }); }
+      else if(reg){ var ts="✓ Standard for DLD-registered"; if(mark(5,ts)) boxes[5].dispatchEvent(new Event("change")); [12,13,14,15,16].forEach(function(i){ mark(i,ts); });
+        var xo=xboxes[1]; if(xo && !xo.checked){ xo.checked=true; xm.push(xo); var s2=document.createElement("span"); s2.className="auto rs"; s2.textContent=ts; xo.parentNode.querySelector("span").appendChild(s2); xo.dispatchEvent(new Event("change")); } }
+      QKP=p?"p":reg?"r":"";
+      update(); }
+    var QKP="";
+    function waitPsf(cb){ var t0=Date.now(); (function w(){ if(PSFR||Date.now()-t0>3500) return cb(); setTimeout(w,250); })(); }
+    document.getElementById("qgo").addEventListener("click",function(){ if(!check()) return; holdClear(); window.QKDONE=1; apply(); mtoast("⏳ Checking your deal…"); waitPsf(function(){ tryResult(); }); });
+    document.getElementById("qmore").addEventListener("click",function(){ window.QKDONE=1; if(pin.value.trim() && num(document.getElementById("qprice").value) && A.type && A.plan) apply(); document.getElementById("checks").scrollIntoView({behavior:"smooth",block:"start"}); });
+    // on the result: list what was marked for them, to confirm before paying
+    var vd=document.getElementById("verdict");
+    if(vd) new MutationObserver(function(){ if(!vd.classList.contains("show") || FROMLINK || !RSN.length) return; var g=document.getElementById("gaps"); if(!g || g.querySelector(".qconf")) return;
+      var L=RSN.filter(function(x,i){ return RSN.indexOf(x)===i; });
+      g.insertAdjacentHTML("beforeend",'<div class="qconf">📌 <b>'+(QKP==="p"?"Marked from Sam's research on this project":QKP==="r"?"Marked as standard for a DLD-registered project":"Marked from your answers")+'</b>. Confirm these in your SPA before you pay:<br>• '+L.map(esc).join("<br>• ")+'</div>'); }).observe(vd,{attributes:true,attributeFilter:["class"]});
+  })();
   try{ fetch("data/status.json",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(j){ if(j.rows) document.getElementById("st1b").textContent=j.rows; }); }catch(e){}
   var modal=document.getElementById("modal");
   document.getElementById("getpdf").addEventListener("click",function(){document.getElementById("fname").value=document.getElementById("fname").value||who.n||"";document.getElementById("fphone").value=document.getElementById("fphone").value||who.p||"";modal.hidden=false;setTimeout(function(){document.getElementById("fname").focus();},50);});
