@@ -15,5 +15,5 @@
   },
   // Set to "agents.samsuryarealty.com" once that custom domain is added in Cloudflare: then samsuryarealty.com/agent/ moves there.
   // INCOMEOS_ORIGIN: where the IncomeOS app is hosted (e.g. its Vercel URL). Empty = /incomeos shows the early-access page.
-  "vars": { "AGENT_HOST": "dealproagent.com,www.dealproagent.com", "INCOMEOS_ORIGIN": "" }
+  "vars": { "AGENT_HOST": "dealproagent.com,www.dealproagent.com", "INCOMEOS_ORIGIN": "https://incomeos-fawn.vercel.app" }
 }
