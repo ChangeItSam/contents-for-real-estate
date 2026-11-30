@@ -153,6 +153,7 @@ body.gate #landing{display:block}
         <p class="err" id="uerr" style="margin:0"></p>
         <button class="regbtn" type="submit">Join and enter</button>
         <p class="note" style="margin:0;color:#7a5b66">Preview: your details stay on this device and are only used to test the platform.</p>
+        <button type="button" id="adminin" style="background:none;border:0;color:#b2456a;min-height:36px;font-size:14px;justify-self:start;padding:0">Owner (admin) sign-in · preview</button>
       </form>
     </div>
   </div>
@@ -193,9 +194,9 @@ const IND='Indicative price only. To fix your price, call Mr. Suman (Simon).';
 
 function seed(){
   const t=TODAY,st=(h,n,a,b)=>({hour:{on:h,min:50,max:100},night:{on:n,min:250,max:350},n2:{on:a,min:500,max:700},n3:{on:b,min:750,max:1050}});
-  return {v:4,users:[],settings:{suman:'+971 52 872 8248',sub:99,feature:50},
-  hosts:[{id:'h1',name:'Sam Surya',kind:'Individual',phone:'+971 52 872 8248',status:'live',wage:0,extra:0},
-         {id:'h2',name:'Aisha Rahman',kind:'Individual',phone:'+971 50 000 0001',status:'live',wage:0,extra:0},
+  return {v:5,users:[],settings:{suman:'+971 52 872 8248',commission:15,plans:[{id:'starter',name:'Starter',price:99,listings:2,featured:0},{id:'pro',name:'Pro',price:199,listings:5,featured:1},{id:'business',name:'Business',price:399,listings:15,featured:3}]},
+  hosts:[{id:'h1',name:'Sam Surya',kind:'Individual',phone:'+971 52 872 8248',status:'live',plan:'pro',paidUntil:addD(t,30),wage:0,extra:0},
+         {id:'h2',name:'Aisha Rahman',kind:'Individual',phone:'+971 50 000 0001',status:'live',plan:'pro',paidUntil:addD(t,12),wage:0,extra:0},
          {id:'h3',name:'Palm Stays LLC',kind:'Company',phone:'+971 50 000 0002',status:'pending',wage:0,extra:0}],
   listings:[{id:'l1',host:'h1',title:'Cosy private room near the Metro',type:'Room',area:'Business Bay',desc:'Private room with a comfortable bed, AC, Wi-Fi and a work desk. Five minutes to the Metro.',amen:'AC, Wi-Fi, desk, towels',permit:'(sample)',stays:st(true,true,true,true),status:'live',c:0},
     {id:'l2',host:'h1',title:'Bright room with a balcony',type:'Room',area:'Business Bay',desc:'Bright private room with a sofa, smart TV and a small balcony.',amen:'AC, Wi-Fi, TV, balcony',permit:'(sample)',stays:st(true,true,false,false),status:'live',c:1},
@@ -216,7 +217,13 @@ let S=seed(),db=null,saveT=null;
 let mode='guest',tab={guest:'browse',host:'today',admin:'overview'},hostId='h1',day=TODAY,month=TODAY.slice(0,7);
 let q={country:'UAE',city:'Abu Dhabi',area:'',sub:'',stay:'hour',date:TODAY},open=null,sel=[];
 const L=id=>S.listings.find(x=>x.id===id),H=id=>S.hosts.find(x=>x.id===id);
-const live=()=>S.listings.filter(l=>l.status==='live'&&H(l.host)?.status==='live');
+const PLAN=id=>S.settings.plans.find(x=>x.id===id);
+const subOk=h=>!!h&&h.status==='live'&&!!h.plan&&h.paidUntil>=TODAY;
+const COM=()=>(+S.settings.commission||0)/100;
+const live=()=>S.listings.filter(l=>l.status==='live'&&subOk(H(l.host)));
+const FEAT={starter:['Up to 2 listings live','Hourly and nightly calendar','Booking requests and daily reminders','Income, expenses and profit tracker','Ready-made social media posts'],pro:['Up to 5 listings live','Everything in Starter','1 featured week a month on the home page','Faster listing approval'],business:['Up to 15 listings live','Everything in Pro','3 featured weeks a month','Company profile','Personal support from Mr. Suman']};
+function planCards(cur,act){return `<div class="grid">${S.settings.plans.map(pl=>`<div class="card" style="display:grid;gap:8px;${pl.id===cur?'border:3px solid var(--sun)':''}">${pl.id==='pro'?'<span class="tag" style="justify-self:start">Most popular</span>':''}<h3>${esc(pl.name)}</h3><div><b style="font-size:30px">AED ${pl.price}</b> <span class="mut">/ month</span></div><div class="mut">Up to ${pl.listings} listing${pl.listings>1?'s':''} · + ${S.settings.commission}% per booking</div><ul style="margin:0;padding-left:18px">${(FEAT[pl.id]||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>${act?`<button class="${pl.id===cur?'pri':''}" data-pick="${pl.id}">${pl.id===cur?'Selected':'Choose '+esc(pl.name)}</button>`:''}</div>`).join('')}</div>
+<p class="note">Plus a ${S.settings.commission}% Home Like Home commission on each confirmed booking. No booking, no commission.</p>`}
 const active=()=>S.bookings.filter(b=>b.status!=='declined');
 const covers=(b,d,h)=>b.kind==='hour'?(b.date===d&&h>=b.start&&h<b.start+b.len):(d>=b.date&&d<addD(b.date,b.len));
 const busyHours=(lid,d)=>{const o=[];for(let h=8;h<24;h++)if(active().some(b=>b.listing===lid&&(b.kind==='night'?covers(b,d,0):covers(b,d,h))))o.push(h);return o};
@@ -311,11 +318,11 @@ function promo(l){
 }
 function hMoney(){
   const h=H(hostId),bs=myB().filter(b=>b.status==='confirmed'&&b.date.startsWith(month)),inc=bs.reduce((s,b)=>s+(+b.amount||0),0),paid=bs.filter(b=>b.paid).reduce((s,b)=>s+(+b.amount||0),0);
-  const ex=S.expenses.filter(e=>e.host===hostId&&e.month===month),exT=ex.reduce((s,e)=>s+(+e.amount||0),0),w=+h.wage||0,x=+h.extra||0,biz=inc-exT-w,me=w+x+biz;
+  const ex=S.expenses.filter(e=>e.host===hostId&&e.month===month),exT=ex.reduce((s,e)=>s+(+e.amount||0),0),w=+h.wage||0,x=+h.extra||0,com=inc*COM(),subc=PLAN(h.plan)?.price||0,biz=inc-com-subc-exT-w,me=w+x+biz;
   const days=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate(),per=[...Array(days)].map((_,i)=>{const d=month+'-'+String(i+1).padStart(2,'0');return[d,sum(myB(),d,d)]}),mx=Math.max(1,...per.map(p=>p[1]));
   return `<div class="row sb"><h1>${new Date(month+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h1><input type="month" id="mpick" value="${month}" style="width:auto"></div>
   <div class="kpis"><div class="card kpi"><b>${aed(inc)}</b><span>Booking income</span></div><div class="card kpi"><b>${aed(exT)}</b><span>Expenses</span></div><div class="card kpi hi"><b>${aed(biz)}</b><span>Business profit</span></div><div class="card kpi"><b>${aed(me)}</b><span>Your total income</span></div></div>
-  <div class="f2" style="align-items:start"><div class="card"><h3>Profit</h3><div class="res"><div><span>Booking income (${bs.length})</span><b>${aed(inc)}</b></div><div class="mut"><span>Collected so far</span><span>${aed(paid)}</span></div><div><span>− Expenses</span><b>${aed(exT)}</b></div><div><span>− Your wage</span><b>${aed(w)}</b></div><div class="tot"><span>Business profit</span><span>${aed(biz)}</span></div><div style="margin-top:8px"><span>+ Your wage</span><b>${aed(w)}</b></div><div><span>+ Extra salary</span><b>${aed(x)}</b></div><div class="tot"><span>Your total</span><span>${aed(me)}</span></div></div>
+  <div class="f2" style="align-items:start"><div class="card"><h3>Profit</h3><div class="res"><div><span>Booking income (${bs.length})</span><b>${aed(inc)}</b></div><div class="mut"><span>Collected so far</span><span>${aed(paid)}</span></div><div><span>− Home Like Home commission (${S.settings.commission}%)</span><b>${aed(com)}</b></div><div><span>− Subscription (${esc(PLAN(h.plan)?.name||'none')})</span><b>${aed(subc)}</b></div><div><span>− Expenses</span><b>${aed(exT)}</b></div><div><span>− Your wage</span><b>${aed(w)}</b></div><div class="tot"><span>Business profit</span><span>${aed(biz)}</span></div><div style="margin-top:8px"><span>+ Your wage</span><b>${aed(w)}</b></div><div><span>+ Extra salary</span><b>${aed(x)}</b></div><div class="tot"><span>Your total</span><span>${aed(me)}</span></div></div>
    <div class="f2" style="margin-top:12px"><label>Your wage / month<input type="number" id="wage" value="${w}" min="0"></label><label>Extra salary / month<input type="number" id="extra" value="${x}" min="0"></label></div></div>
   <div class="card"><h3>Expenses</h3>${ex.length?`<table><tbody>${ex.map(e=>`<tr><td>${esc(e.cat)}${e.note?'<div class="mut">'+esc(e.note)+'</div>':''}</td><td class="n">${aed(e.amount)}</td><td class="n"><button class="sm" data-dex="${e.id}" aria-label="Delete">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No expenses this month.</p>'}
    <form id="exf" class="f2" style="margin-top:10px"><label>Type<select id="ec">${['Rent','DEWA','Internet','Cleaning','Laundry','Supplies','Maintenance','Permit / fees','Other'].map(c=>`<option>${c}</option>`).join('')}</select></label><label>Amount (AED)<input type="number" id="ea" min="1" required></label><label style="grid-column:1/-1">Note<input id="en"></label><button class="pri" type="submit">Add expense</button></form></div></div>
@@ -332,33 +339,53 @@ function bForm(b,lid,h){
   <p class="err" id="berr"></p>
   <div class="row"><button class="pri" type="submit">${b.status==='request'?'Confirm booking':'Save'}</button>${b.status==='request'?`<button type="button" data-decline="${b.id}">Decline</button>`:''}${b.id!=='new'&&b.status!=='request'?`<button type="button" data-bdel="${b.id}">Delete</button>`:''}<button type="button" data-close="1">Cancel</button></div></form>`;
 }
+function hGate(){
+  const h=H(hostId);
+  if(h.status==='pending')return `<div class="card" style="margin-bottom:16px"><span class="tag req">Waiting for approval</span><h1 style="margin-top:8px">Welcome, ${esc(h.name.split(' ')[0])}.</h1><p style="margin:0">Your host account is with the Home Like Home team. Once it's approved, choose a plan, pay, and your dashboard opens. Meanwhile, pick the plan you'd like.</p></div><h2>Host plans</h2>${planCards(h.plan,true)}`;
+  if(h.status!=='live')return `<div class="card"><h1>Account suspended</h1><p>Please contact Mr. Suman (Simon): ${esc(S.settings.suman)}.</p></div>`;
+  const pl=PLAN(h.plan);
+  return `<div class="card" style="margin-bottom:16px"><span class="tag ok">Approved</span><h1 style="margin-top:8px">${h.paidUntil?'Renew your plan':'Choose your plan'} to open your dashboard</h1><p style="margin:0">${h.paidUntil?'Your subscription ended on '+dn(h.paidUntil)+'. Your listings are hidden from guests until you renew.':'Pick a plan below, then pay to start listing.'}</p></div>
+  ${planCards(h.plan,true)}
+  <div class="card" style="margin-top:14px;display:grid;gap:10px"><b>${pl?esc(pl.name)+' plan · AED '+pl.price+' for 1 month':'Choose a plan first'}</b><button class="pri" data-pay="1" ${pl?'':'disabled'}>Pay AED ${pl?pl.price:0} and open my dashboard</button><p class="note" style="margin:0">Preview: no real payment is taken. At launch this goes through a licensed payment link (e.g. Ziina).</p></div>`;
+}
+function hPlan(){
+  const h=H(hostId),pl=PLAN(h.plan),n=mine().filter(l=>l.status==='live').length,m=TODAY.slice(0,7),mb=myB().filter(b=>b.status==='confirmed'&&b.date.startsWith(m)),v=mb.reduce((s,b)=>s+(+b.amount||0),0);
+  return `<h1>Plan and fees</h1><div class="kpis"><div class="card kpi hi"><b>${esc(pl?.name||'None')}</b><span>Paid until ${h.paidUntil?dn(h.paidUntil):'–'}</span></div><div class="card kpi"><b>${n} / ${pl?.listings||0}</b><span>Live listings used</span></div><div class="card kpi"><b>${aed(v*COM())}</b><span>Commission this month (${S.settings.commission}%)</span></div><div class="card kpi"><b>AED ${pl?.price||0}</b><span>Subscription / month</span></div></div>
+  <div class="row"><button class="pri" data-pay="1">Renew 1 month</button><span class="note">Preview: no real payment.</span></div><h2>Change plan</h2>${planCards(h.plan,true)}`;
+}
 function hProfile(){const h=H(hostId);return `<h1>Host profile</h1><form id="pf" class="card" style="display:grid;gap:12px;max-width:560px"><label>Name<input id="pn" value="${esc(h.name)}" required></label><div class="f2"><label>Type<select id="pk"><option ${h.kind==='Individual'?'selected':''}>Individual</option><option ${h.kind==='Company'?'selected':''}>Company</option></select></label><label>Phone<input id="pp" value="${esc(h.phone)}" inputmode="tel"></label></div><p class="mut" style="margin:0">Status: ${h.status==='live'?'Approved':h.status==='pending'?'Waiting for approval':'Suspended'}</p><button class="pri" type="submit">Save profile</button></form>
  <h2>New host?</h2><div class="card"><p style="margin-top:0">Try the sign-up flow: create a test host account. It waits for admin approval like a real one.</p><button data-newhost="1">Create a test host</button></div>`}
 
 /* ---------------- ADMIN ---------------- */
 function aOverview(){
-  const m=TODAY.slice(0,7),liveH=S.hosts.filter(h=>h.status==='live'),pend=S.hosts.filter(h=>h.status==='pending'),pl=S.listings.filter(l=>l.status==='pending');
-  const mb=active().filter(b=>b.status==='confirmed'&&b.date.startsWith(m)),val=mb.reduce((s,b)=>s+(+b.amount||0),0);
-  return `<h1>Platform overview</h1><div class="kpis"><div class="card kpi hi"><b>${aed(liveH.length*S.settings.sub)}</b><span>Subscriptions / month</span></div><div class="card kpi"><b>${liveH.length} · ${S.listings.filter(l=>l.status==='live').length}</b><span>Live hosts · listings</span></div><div class="card kpi"><b>${mb.length}</b><span>Bookings this month</span></div><div class="card kpi"><b>${aed(val)}</b><span>Booking value this month</span></div></div>
-  <h2>Waiting for your approval (${pend.length+pl.length})</h2>${pend.length+pl.length?`<div class="card"><table><tbody>${pend.map(h=>`<tr><td><span class="tag req">Host</span> <b>${esc(h.name)}</b><div class="mut">${esc(h.kind)} · ${esc(h.phone||'no phone yet')}</div></td><td class="n"><button class="sm pri" data-apph="${h.id}">Approve</button> <button class="sm" data-rejh="${h.id}">Reject</button></td></tr>`).join('')}${pl.map(l=>`<tr><td><span class="tag req">Listing</span> <b>${esc(l.title)}</b><div class="mut">${esc(H(l.host)?.name)} · ${esc(l.area)} · ${l.permit?'Permit '+esc(l.permit):'<span class="err">No permit number</span>'}</div></td><td class="n"><button class="sm pri" data-appl="${l.id}">Approve</button> <button class="sm" data-rejl="${l.id}">Reject</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">Nothing waiting.</div>'}
-  <h2>Registered people (${(S.users||[]).length})</h2>${(S.users||[]).length?`<div class="card"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>City</th><th>Joined</th></tr></thead><tbody>${S.users.slice().reverse().map(u=>`<tr><td><b>${esc(u.name)}</b>${u.email?'<div class="mut">'+esc(u.email)+'</div>':''}</td><td>${u.role==='host'?'<span class="tag">Host</span>':'<span class="tag ok">Guest</span>'}</td><td>${esc(u.phone)}</td><td>${esc(u.city)}</td><td>${dn(String(u.at).slice(0,10))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">No one has registered yet.</div>'}
-  <h2>Hosts</h2><div class="card"><table class="stack"><thead><tr><th>Host</th><th>Status</th><th class="n">Listings</th><th class="n">Bookings this month</th><th class="n">Value</th></tr></thead><tbody>${S.hosts.map(h=>{const hb=mb.filter(b=>L(b.listing)?.host===h.id);return `<tr><td><b>${esc(h.name)}</b><div class="mut">${esc(h.kind)} · ${esc(h.phone)}</div></td><td>${h.status==='live'?'<span class="tag ok">Live</span>':h.status==='pending'?'<span class="tag req">Pending</span>':'<span class="tag">Suspended</span>'}</td><td class="n">${S.listings.filter(l=>l.host===h.id).length}</td><td class="n">${hb.length}</td><td class="n">${aed(hb.reduce((s,b)=>s+(+b.amount||0),0))}</td></tr>`}).join('')}</tbody></table></div>`;
+  const m=TODAY.slice(0,7),subs=S.hosts.filter(subOk),pend=S.hosts.filter(h=>h.status==='pending'),pl=S.listings.filter(l=>l.status==='pending');
+  const mb=active().filter(b=>b.status==='confirmed'&&b.date.startsWith(m)),val=mb.reduce((s,b)=>s+(+b.amount||0),0),subInc=subs.reduce((s,h)=>s+(PLAN(h.plan)?.price||0),0),com=val*COM();
+  return `<h1>Platform overview</h1><div class="kpis"><div class="card kpi hi"><b>${aed(subInc+com)}</b><span>Platform income this month</span></div><div class="card kpi"><b>${aed(subInc)}</b><span>Subscriptions (${subs.length} paying hosts)</span></div><div class="card kpi"><b>${aed(com)}</b><span>Commission ${S.settings.commission}% on ${aed(val)}</span></div><div class="card kpi"><b>${mb.length}</b><span>Confirmed bookings this month</span></div></div>
+  <h2>Waiting for your approval (${pend.length+pl.length})</h2>${pend.length+pl.length?`<div class="card"><table><tbody>${pend.map(h=>`<tr><td><span class="tag req">Host</span> <b>${esc(h.name)}</b><div class="mut">${esc(h.kind)} · ${esc(h.phone||'no phone yet')}${h.plan?' · wants '+esc(PLAN(h.plan)?.name||''):''}</div></td><td class="n"><button class="sm pri" data-apph="${h.id}">Approve</button> <button class="sm" data-rejh="${h.id}">Reject</button></td></tr>`).join('')}${pl.map(l=>`<tr><td><span class="tag req">Listing</span> <b>${esc(l.title)}</b><div class="mut">${esc(H(l.host)?.name)} · ${esc(l.area)} · ${l.permit?'Permit '+esc(l.permit):'<span class="err">No permit number</span>'}</div></td><td class="n"><button class="sm pri" data-appl="${l.id}">Approve</button> <button class="sm" data-rejl="${l.id}">Reject</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">Nothing waiting.</div>'}
+  <h2>Hosts</h2><div class="card"><table class="stack"><thead><tr><th>Host</th><th>Status</th><th>Plan</th><th class="n">Listings</th><th class="n">Bookings value</th><th class="n">Commission due</th></tr></thead><tbody>${S.hosts.map(h=>{const hb=mb.filter(b=>L(b.listing)?.host===h.id),hv=hb.reduce((s,b)=>s+(+b.amount||0),0);return `<tr><td><b>${esc(h.name)}</b><div class="mut">${esc(h.kind)} · ${esc(h.phone)}</div></td><td>${h.status==='pending'?'<span class="tag req">Pending</span>':h.status!=='live'?'<span class="tag">Suspended</span>':subOk(h)?'<span class="tag ok">Paying</span>':'<span class="tag req">Not paid</span>'}</td><td>${esc(PLAN(h.plan)?.name||'–')}${h.paidUntil?'<div class="mut">until '+dn(h.paidUntil)+'</div>':''}</td><td class="n">${S.listings.filter(l=>l.host===h.id&&l.status==='live').length} / ${PLAN(h.plan)?.listings||0}</td><td class="n">${aed(hv)}</td><td class="n">${aed(hv*COM())}</td></tr>`}).join('')}</tbody></table></div>
+  <h2>Registered people (${(S.users||[]).length})</h2>${(S.users||[]).length?`<div class="card"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>City</th><th>Joined</th></tr></thead><tbody>${S.users.slice().reverse().map(u=>`<tr><td><b>${esc(u.name)}</b>${u.email?'<div class="mut">'+esc(u.email)+'</div>':''}</td><td>${u.role==='host'?'<span class="tag">Host</span>':'<span class="tag ok">Guest</span>'}</td><td>${esc(u.phone)}</td><td>${esc(u.city)}</td><td>${dn(String(u.at).slice(0,10))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">No one has registered yet.</div>'}`;
 }
 function aSettings(){
-  return `<h1>Settings</h1><form id="sf2" class="card" style="display:grid;gap:12px;max-width:560px"><label>Mr. Suman's phone (call and WhatsApp buttons)<input id="ssu" value="${esc(S.settings.suman)}" inputmode="tel"></label>
-  <div class="f2"><label>Host subscription (AED / month)<input type="number" id="ssb" value="${S.settings.sub}" min="0"></label><label>Featured listing (AED / week)<input type="number" id="sft" value="${S.settings.feature}" min="0"></label></div>
+  return `<h1>Settings</h1><form id="sf2" class="card" style="display:grid;gap:12px;max-width:640px"><label>Mr. Suman's phone (call and WhatsApp buttons)<input id="ssu" value="${esc(S.settings.suman)}" inputmode="tel"></label>
+  <label>Commission per confirmed booking (%)<input type="number" id="scm" value="${S.settings.commission}" min="0" max="50"></label>
+  <b>Host plans</b>${S.settings.plans.map((pl,i)=>`<div class="f3"><label>${esc(pl.name)} price (AED / month)<input type="number" id="pp${i}" value="${pl.price}" min="0"></label><label>Listings allowed<input type="number" id="pl${i}" value="${pl.listings}" min="1"></label><label>Featured weeks / month<input type="number" id="pf${i}" value="${pl.featured}" min="0"></label></div>`).join('')}
   <button class="pri" type="submit">Save settings</button></form>
+  <h2>Host plans as hosts see them</h2>${planCards(null,false)}
   <h2>Preview data</h2><div class="card"><p style="margin-top:0">Everything here is sample data for testing. Reset puts back the starting hosts, listings and bookings.</p><button data-reset="1">Reset sample data</button></div>`;
 }
 
 /* ---------------- shell ---------------- */
-const TABS={guest:[['browse','Find a place']],host:[['today','Today'],['bookings','Bookings'],['listings','My listings'],['money','Money'],['profile','Profile']],admin:[['overview','Overview'],['settings','Settings']]};
+const TABS={guest:[['browse','Find a place']],host:[['today','Today'],['bookings','Bookings'],['listings','My listings'],['money','Money'],['plan','Plan and fees'],['profile','Profile']],admin:[['overview','Overview'],['settings','Settings']]};
 function render(){
+  const admin=me?.role==='admin';
+  if(me&&!admin){mode=me.role==='host'?'host':'guest';if(me.hostId)hostId=me.hostId}
+  $('#mode').style.display=admin?'':'none';
   document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  const gated=mode==='host'&&!subOk(H(hostId));
   if(!H(hostId))hostId=S.hosts[0]?.id;
   const t=tab[mode];
-  $('#tabs').innerHTML=TABS[mode].map(([k,n])=>`<button data-t="${k}" class="${k===t?'on':''}">${n}</button>`).join('')+(mode==='host'?`<select id="hsel" aria-label="Signed in as" style="width:auto;margin:0 0 6px auto;min-height:36px;padding:4px 10px">${S.hosts.map(h=>`<option value="${h.id}" ${h.id===hostId?'selected':''}>Signed in as ${esc(h.name)}</option>`).join('')}</select>`:'');
-  $('#app').innerHTML=mode==='guest'?gBrowse():mode==='admin'?(t==='settings'?aSettings():aOverview()):t==='bookings'?hBookings():t==='listings'?hListings():t==='money'?hMoney():t==='profile'?hProfile():hToday();
+  $('#tabs').innerHTML=(gated?'<button class="on">My host account</button>':TABS[mode].map(([k,n])=>`<button data-t="${k}" class="${k===t?'on':''}">${n}</button>`).join(''))+(mode==='host'&&admin?`<select id="hsel" aria-label="Signed in as" style="width:auto;margin:0 0 6px auto;min-height:36px;padding:4px 10px">${S.hosts.map(h=>`<option value="${h.id}" ${h.id===hostId?'selected':''}>Signed in as ${esc(h.name)}</option>`).join('')}</select>`:'');
+  $('#app').innerHTML=gated?hGate():mode==='guest'?gBrowse():mode==='admin'?(t==='settings'?aSettings():aOverview()):t==='bookings'?hBookings():t==='listings'?hListings():t==='money'?hMoney():t==='profile'?hProfile():t==='plan'?hPlan():hToday();
   if(open&&$('#dlg').open&&open.type==='detail'){const l=L(open.id);if(l)$('#dlb').innerHTML=gDetail(l)}
 }
 function dlg(html,o){open=o||null;$('#dlb').innerHTML=html;if(!$('#dlg').open)$('#dlg').showModal()}
@@ -387,6 +414,8 @@ document.addEventListener('click',e=>{
   else if(d.rejh){H(d.rejh).status='suspended';save()}
   else if(d.appl){L(d.appl).status='live';save();toast('Listing is live')}
   else if(d.rejl){L(d.rejl).status='rejected';save()}
+  else if(d.pick){H(hostId).plan=d.pick;save();toast(PLAN(d.pick).name+' plan selected')}
+  else if(d.pay){const h=H(hostId);if(!h.plan){toast('Choose a plan first');return}const base=h.paidUntil&&h.paidUntil>=TODAY?h.paidUntil:TODAY;h.paidUntil=addD(base,30);save();toast('Paid (preview). Your dashboard is open until '+dn(h.paidUntil))}
   else if(d.reset){S=seed();save();toast('Sample data reset')}
   else if(d.newhost){const id=uid('h');S.hosts.push({id,name:'New test host',kind:'Individual',phone:'',status:'pending',wage:0,extra:0});hostId=id;save();toast('Test host created: waiting for admin approval')}
 });
@@ -418,17 +447,17 @@ document.addEventListener('submit',e=>{
     const clash=active().find(x=>x.id!==b.id&&x.listing===b.listing&&x.status==='confirmed'&&(b.kind==='hour'&&x.kind==='hour'?x.date===b.date&&b.start<x.start+x.len&&x.start<b.start+b.len:(b.kind==='night'&&x.kind==='night'?b.date<addD(x.date,x.len)&&x.date<addD(b.date,b.len):false)));
     if(clash){$('#berr').textContent='Clashes with '+clash.guest+' on '+dn(clash.date)+'.';return}
     S.bookings=S.bookings.filter(x=>x.id!==b.id).concat(b);close();save();toast('Booking saved')}
-  else if(f==='lf'){const id=e.target.dataset.id,old=L(id),l={id:id==='new'?uid('l'):id,host:old?.host||hostId,title:$('#lt').value.trim(),type:$('#lty').value,area:$('#lar').value==='__other'?($('#lao').value.trim()||'Other'):$('#lar').value,city:$('#lci').value,sub:$('#lar').value==='__other'?'':$('#lsu').value,desc:$('#lde').value.trim(),amen:$('#lam').value.trim(),permit:$('#lpe').value.trim(),stays:{},status:old?.status==='live'?'live':'pending',c:old?.c??Math.floor(Math.random()*6)};
+  else if(f==='lf'){const id=e.target.dataset.id,old=L(id),hh=H(hostId),cap=PLAN(hh?.plan)?.listings||0;if(id==='new'&&me?.role!=='admin'&&mine().filter(x=>x.status!=='rejected').length>=cap){$('#lt').setCustomValidity('');toast('Your '+(PLAN(hh.plan)?.name||'')+' plan allows '+cap+' listings. Upgrade in Plan and fees.');return}const l={id:id==='new'?uid('l'):id,host:old?.host||hostId,title:$('#lt').value.trim(),type:$('#lty').value,area:$('#lar').value==='__other'?($('#lao').value.trim()||'Other'):$('#lar').value,city:$('#lci').value,sub:$('#lar').value==='__other'?'':$('#lsu').value,desc:$('#lde').value.trim(),amen:$('#lam').value.trim(),permit:$('#lpe').value.trim(),stays:{},status:old?.status==='live'?'live':'pending',c:old?.c??Math.floor(Math.random()*6)};
     STAYS.forEach(([k])=>l.stays[k]={on:$('#on_'+k).checked,min:+$('#mn_'+k).value||0,max:+$('#mx_'+k).value||0});
     S.listings=S.listings.filter(x=>x.id!==l.id).concat(l);close();save();toast(l.status==='live'?'Listing saved':'Saved: waiting for admin approval')}
   else if(f==='exf'){S.expenses.push({id:uid('e'),host:hostId,month,cat:$('#ec').value,amount:+$('#ea').value,note:$('#en').value.trim()});save()}
   else if(f==='pf'){Object.assign(H(hostId),{name:$('#pn').value.trim(),kind:$('#pk').value,phone:$('#pp').value.trim()});save();toast('Profile saved')}
-  else if(f==='sf2'){Object.assign(S.settings,{suman:$('#ssu').value.trim(),sub:+$('#ssb').value||0,feature:+$('#sft').value||0});save();toast('Settings saved')}
+  else if(f==='sf2'){S.settings.suman=$('#ssu').value.trim();S.settings.commission=+$('#scm').value||0;S.settings.plans.forEach((pl,i)=>{pl.price=+$('#pp'+i).value||0;pl.listings=Math.max(1,+$('#pl'+i).value||1);pl.featured=+$('#pf'+i).value||0});save();toast('Settings saved')}
 });
 $('#dlg').addEventListener('close',()=>{open=null;sel=[]});
 
 let me=null;try{me=JSON.parse(localStorage.getItem('hlh-user')||'null')}catch{}
-function enter(){document.body.classList.remove('gate');if(me&&me.role==='host'&&me.hostId&&H(me.hostId)){mode='host';hostId=me.hostId}else mode='guest';q.city=me?.city||'Abu Dhabi';render();scrollTo(0,0)}
+function enter(){document.body.classList.remove('gate');if(me&&me.role==='admin'){mode='admin'}else if(me&&me.role==='host'&&me.hostId&&H(me.hostId)){mode='host';hostId=me.hostId}else mode='guest';q.city=me?.city||'Abu Dhabi';render();scrollTo(0,0)}
 $('#regf').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();
   const name=$('#ug').value.trim(),phone=$('#uph').value.trim(),email=$('#uem').value.trim(),role=document.querySelector('input[name=role]:checked').value,city=$('#uci').value;
   const er=$('#uerr');if(name.length<2){er.textContent='Please enter your name.';return}if(phone.replace(/\D/g,'').length<8){er.textContent='Please enter a mobile number we can call or WhatsApp.';return}
@@ -437,13 +466,14 @@ $('#regf').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();
   if(role==='host'){const hid=uid('h');S.hosts.push({id:hid,name,kind:'Individual',phone,status:'pending',wage:0,extra:0});me.hostId=hid}
   (S.users||(S.users=[])).push(me);try{localStorage.setItem('hlh-user',JSON.stringify(me))}catch{}
   save();enter();toast(role==='host'?'Welcome! Your host account is waiting for approval.':'Welcome to Home Like Home, '+name.split(' ')[0]+'!')});
+$('#adminin').addEventListener('click',()=>{me={id:'admin',name:'Sam (owner)',role:'admin'};try{localStorage.setItem('hlh-user',JSON.stringify(me))}catch{}enter()});
 $('#signout').addEventListener('click',()=>{me=null;try{localStorage.removeItem('hlh-user')}catch{}document.body.classList.add('gate');scrollTo(0,0)});
-try{const v=JSON.parse(localStorage.getItem('hlh-preview')||'null');if(v&&v.v===4)S=v}catch{}
+try{const v=JSON.parse(localStorage.getItem('hlh-preview')||'null');if(v&&v.v===5)S=v}catch{}
 render();if(me)enter();
 (async()=>{
   if(typeof claude==='undefined')return;
   const d=await claude.use('db');if(!d)return;db=d;
-  db.doc('preview/state').onSnapshot(s=>{if(s.exists&&s.data()?.v===4){S=JSON.parse(JSON.stringify(s.data()));render()}},()=>{});
+  db.doc('preview/state').onSnapshot(s=>{if(s.exists&&s.data()?.v===5){S=JSON.parse(JSON.stringify(s.data()));render()}},()=>{});
 })();
 }
 </script>
