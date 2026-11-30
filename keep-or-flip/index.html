@@ -119,9 +119,29 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function show(){
     $('quiz').hidden=true; var r=$('result'); r.hidden=false;
     var keep=P==='keep', m=+A.month, dep=126000, mo=Math.ceil(dep/m), owns=(A.stage==='own1'||A.stage==='own3');
-    var name=keep?'The Builder':'The Accelerator', em=keep?'🏗️':'🚀', col=keep?'#3ce6d2':'#ff5082';
-    var intro=keep?'You think like a <b>long-term wealth builder</b>. Keepers rarely get rich fast, but they very often get rich: the rent pays the loan, and time does the heavy lifting.'
-                  :'You think like a <b>capital recycler</b>. Money that keeps moving grows faster, and you already think the way active investors do: take the profit, put it to work again.';
+    // 4 levels per mindset, from where they are today (a bigger monthly budget lifts a non-owner one level).
+    var lvl={start:1,saving:2,own1:3,own3:4}[A.stage]||1; if(!owns&&m>=20000)lvl=Math.min(3,lvl+1);
+    var L=(keep?{
+      1:{t:'Foundation',i:'You think long term, and that is the most reliable way people build wealth through property. Right now there is just one job: your first deposit.',
+         tips:['Save a fixed amount every month, even a small one. The habit matters more than the size.','Learn what makes a home easy to rent: close to the metro, jobs and schools.','Your first property is the hardest. After that, rent starts helping you.']},
+      2:{t:'Steady Builder',i:'You are saving with patience and a plan. Keepers like you let rent and time do the heavy lifting once the first unit is in.',
+         tips:['Choose an area where tenants already want to live, not just a good launch price.','Plan for service charges and fees, not only the price.','Pick a payment plan you can finish comfortably, even in a slow month.']},
+      3:{t:'Wealth Builder',i:'You think like a <b>long-term wealth builder</b>. Keepers rarely get rich fast, but they very often get rich: the rent pays the loan, and time does the heavy lifting.',
+         tips:['Buy where tenants want to live: near metro, jobs and schools.','Let rent pay the loan, and review every 2 to 3 years.','Learn the moment to sell one unit to fund two. The richest keepers do.']},
+      4:{t:'Portfolio Builder',i:'You are building a portfolio that pays you. Your edge now is how you run it: rent, loans and timing, unit by unit.',
+         tips:['Check each unit\'s net rent after service charges every year, and fix the weak ones.','Use your equity, or one well-timed sale, to add the next unit.','Spread across areas and handover dates so one slow market never hits everything at once.']}
+    }:{
+      1:{t:'Starter',i:'You like the idea of money that moves, and that is a strong instinct. Your first job is simple: build the first deposit and learn how off-plan resale works before you ever flip.',
+         tips:['Set one goal for now: your first deposit. Save automatically every month.','Learn how a flip works: you pay part of the price during construction and can sell before or at handover.','Always count the costs first: every purchase costs about 4–6% plus admin fees, depending on who you buy from.']},
+      2:{t:'Launcher',i:'You are saving with a plan, and you think like an early mover: get in at launch, let the market move, then use the gain for your next step.',
+         tips:['Look for payment plans with less to pay before handover, so your savings go further.','Check the developer\'s resale rule: how much you must pay before you are allowed to resell.','Flip on the numbers, not on hype: every purchase costs about 4–6% plus admin fees, depending on who you buy from.']},
+      3:{t:'Capital Recycler',i:'You think like a <b>capital recycler</b>. Money that keeps moving grows faster, and you already think the way active investors do: take the profit, put it to work again.',
+         tips:['Flip on the numbers, not on hype: every purchase costs about 4–6% plus admin fees, depending on who you buy from.','Check the resale rules and your payment plan before you plan the exit.','Keep a few units for rental income. That is what makes flippers truly rich.']},
+      4:{t:'Multiplier',i:'You run property like a business. Recycling profit across several units is exactly how portfolios multiply, and timing is now your biggest lever.',
+         tips:['Stagger your handovers so one exit funds the next deposits.','Know every unit\'s real numbers: profit after all costs, how long your money is tied up, and the return on the cash you actually paid.','Decide which units are flips and which are keepers before you buy, not at handover.']}
+    })[lvl];
+    var name=(keep?'The Builder':'The Accelerator')+' · Level '+lvl+': '+L.t, em=keep?'🏗️':'🚀', col=keep?'#3ce6d2':'#ff5082';
+    var intro=L.i;
     var g={first:'Your first property is the hardest step. After that, rent and appreciation start working for you.',
            m1:'AED 1 million in net worth usually comes from 2 to 3 well-bought units plus time, not from one lucky deal.',
            retire:'Retiring on rent means owning units with no loan on them. That is the finish line keepers love, and flippers reach it faster by recycling profit.',
@@ -129,12 +149,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var plan;
     if(!owns) plan='At about <b>AED '+m.toLocaleString('en-US')+' a month</b>, you could have the first deposit on a AED 525K studio (20% + 4% DLD fee, about <b>AED 126,000</b>) in about <b>'+yrs(mo)+'</b>.';
     else plan='With what you own and about <b>AED '+m.toLocaleString('en-US')+' a month</b>, you could add a studio deposit (about <b>AED 126,000</b>) every <b>'+yrs(mo)+'</b>.';
-    plan+= keep?' Then each unit you keep adds rent that speeds up the next one.' : ' Sell one unit at +25% at handover and you could fund the next deposit much sooner. In Dubai there is no capital gains tax on that profit.';
+    plan+= keep?(lvl<3?' Once you own it, the rent starts helping you towards the next one.':' Then each unit you keep adds rent that speeds up the next one.') : (lvl<3?' Once you own a unit, selling it at +25% at handover could fund your next deposit much sooner.':' Sell one unit at +25% at handover and you could fund the next deposit much sooner. In Dubai there is no capital gains tax on that profit.');
     var short=(A.when==='3'&&(A.stage==='start'||A.stage==='saving')&&(A.goal==='m1'||A.goal==='port'||A.goal==='retire'));
-    var tips=keep?['Buy where tenants want to live: near metro, jobs and schools.','Let rent pay the loan, and review every 2 to 3 years.','Learn the moment to sell one unit to fund two. The richest keepers do.']
-                 :['Flip on the numbers, not on hype: every purchase costs about 4–6% plus admin fees, depending on who you buy from.','Check the resale rules and your payment plan before you plan the exit.','Keep a few units for rental income. That is what makes flippers truly rich.'];
+    var tips=L.tips;
     r.innerHTML='<span class="badge" style="background:'+col+';color:'+(keep?'#0B1F3A':'#fff')+'">Your Wealth Mindset</span>'+
-      '<div class="em" style="margin-top:12px">'+em+'</div><h2>'+name+'</h2>'+
+      '<div class="em" style="margin-top:12px">'+em+'</div><h2>'+(keep?'The Builder':'The Accelerator')+'</h2><div class="lvl" style="margin:4px 0 10px;font-weight:800;letter-spacing:.04em;color:'+col+'">LEVEL '+lvl+' OF 4 · '+L.t.toUpperCase()+'</div>'+
       '<p>'+intro+'</p><p>'+g+'</p>'+
       '<div class="box">📈 <b>Your path, in numbers:</b><br>'+plan+(short?'<br><br>Your timeline is ambitious. It is doable with a higher monthly amount, a partner, or the right first deal. Let\'s map it.':'')+'</div>'+
       '<div class="tips">'+tips.map(function(t){return '<div>'+t+'</div>'}).join('')+'</div>'+
