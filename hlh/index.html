@@ -73,7 +73,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .bar{display:grid;grid-template-columns:52px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:13px}
 .bar i{display:block;height:11px;border-radius:6px;background:var(--sun)}.bar em{font-style:normal;text-align:right;white-space:nowrap}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
-.search{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-top:14px}
+.search{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-top:14px}
 dialog{border:0;border-radius:20px;padding:0;width:min(640px,95vw);max-height:92vh;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#0009}
 .dl{padding:18px;display:grid;gap:12px}
@@ -113,7 +113,10 @@ const hl=h=>{const x=h%24;return (x%12||12)+(x<12?' AM':' PM')};
 const dn=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const TODAY=iso(new Date());
-const CITY={'Dubai':['Business Bay','Dubai Marina','JVC','Downtown','Al Barsha','Deira'],'Abu Dhabi':['Al Reem Island','Yas Island','Saadiyat Island','Al Raha Beach','Khalifa City','Al Maryah Island','Corniche','Masdar City']};
+const CITY={"Abu Dhabi": ["Al Reem Island", "Yas Island", "Saadiyat Island", "Al Raha Beach", "Al Raha Gardens", "Khalifa City", "Mohammed Bin Zayed City", "Al Maryah Island", "Corniche", "Tourist Club Area", "Al Reef", "Al Ghadeer", "Masdar City", "Mussafah", "Al Shamkha", "Al Mushrif", "Al Nahyan", "Jubail Island", "Al Hudayriyat"], "Dubai": ["Downtown", "Business Bay", "Dubai Marina", "JBR", "JLT", "JVC", "Palm Jumeirah", "Al Barsha", "Deira", "Bur Dubai", "Jumeirah", "Dubai Hills Estate", "Arjan", "Dubai Silicon Oasis", "International City", "Al Nahda", "Mirdif", "Dubai South", "DIFC", "Al Quoz", "Dubai Sports City", "Motor City", "Town Square", "Damac Hills", "Dubai Creek Harbour", "Al Furjan"]};
+const SUB={"Al Reem Island": ["Shams Abu Dhabi", "Marina Square", "City of Lights", "Najmat Abu Dhabi", "Tamouh", "Reem Hills"], "Yas Island": ["Yas Acres", "Yas Bay", "Ansam", "Waters Edge", "Mayan", "West Yas", "Yas Golf Collection"], "Saadiyat Island": ["Saadiyat Beach", "Mamsha Al Saadiyat", "Saadiyat Grove", "Soho Square", "Cultural District", "Saadiyat Lagoons"], "Al Raha Beach": ["Al Bandar", "Al Muneera", "Al Zeina", "Al Hadeel", "Al Raha Lofts"], "Al Raha Gardens": ["Sidra Community", "Lehweih Community", "Hemaim Community"], "Khalifa City": ["Khalifa City A", "Khalifa City B", "Al Forsan Village"], "Mohammed Bin Zayed City": ["MBZ Zone 1-10", "MBZ Zone 11-20", "MBZ Zone 21+"], "Al Maryah Island": ["Al Maryah Central", "Four Seasons area", "Rosewood area"], "Corniche": ["Al Khalidiyah", "Al Bateen", "Al Markaziyah", "Al Khubeirah"], "Tourist Club Area": ["Al Zahiyah", "Al Hosn", "Madinat Zayed"], "Al Reef": ["Arabian Village", "Mediterranean Village", "Contemporary Village", "Desert Village"], "Al Ghadeer": ["Phase 1", "Phase 2"], "Masdar City": ["Leonardo Residences", "Oasis Residences", "The Gate"], "Mussafah": ["Mussafah Shabiya", "Mussafah Industrial"], "Al Shamkha": ["Al Shamkha South", "Al Rahba"], "Al Mushrif": ["Al Mushrif", "Al Karamah", "Al Manaseer"], "Al Nahyan": ["Al Nahyan Camp", "Al Wahda"], "Jubail Island": ["Jubail Terraces", "Jubail Island Villas"], "Al Hudayriyat": ["Nurai", "Hudayriyat Villas"], "Downtown": ["Burj Khalifa area", "Opera District", "Old Town", "Boulevard"], "Business Bay": ["Bay Avenue", "Executive Towers", "Marasi Drive", "Canal side"], "Dubai Marina": ["Marina Walk", "Marina Promenade", "Dubai Marina Mall area"], "JBR": ["The Walk", "Bahar", "Sadaf", "Rimal", "Murjan", "Shams"], "JLT": ["Cluster A–H", "Cluster I–P", "Cluster Q–Y"], "JVC": ["District 10", "District 11", "District 12", "District 13", "District 14", "District 15", "District 16", "District 17", "District 18"], "Palm Jumeirah": ["Shoreline", "Fronds", "Golden Mile", "West Crescent", "East Crescent"], "Al Barsha": ["Al Barsha 1", "Al Barsha 2", "Al Barsha 3", "Al Barsha South", "Al Barsha Heights (Tecom)"], "Deira": ["Al Rigga", "Port Saeed", "Al Muraqqabat", "Al Garhoud", "Naif"], "Bur Dubai": ["Al Karama", "Al Mankhool", "Oud Metha", "Al Raffa", "Al Hamriya"], "Jumeirah": ["Jumeirah 1", "Jumeirah 2", "Jumeirah 3", "Umm Suqeim", "Al Safa"], "Dubai Hills Estate": ["Park Heights", "Golf Place", "Sidra", "Maple", "Collective"], "Arjan": ["Arjan North", "Arjan South"], "Dubai Silicon Oasis": ["Cedre Villas", "Axis", "Silicon Gates"], "International City": ["China Cluster", "England Cluster", "France Cluster", "Persia Cluster", "Russia Cluster"], "Al Nahda": ["Al Nahda 1", "Al Nahda 2"], "Mirdif": ["Uptown Mirdif", "Ghoroob", "Shorooq"], "Dubai South": ["Residential District", "Emaar South", "Aviation District"], "DIFC": ["Gate District", "Index area"], "Al Quoz": ["Al Quoz 1", "Al Quoz 4", "Al Khail Gate"], "Dubai Sports City": ["Victory Heights", "The Matrix", "Canal Residence"], "Motor City": ["Uptown Motor City", "Green Community Motor City"], "Town Square": ["Zahra", "Safi", "Hayat", "Jenna"], "Damac Hills": ["Damac Hills 1", "Damac Hills 2"], "Dubai Creek Harbour": ["Creek Beach", "Creek Rise", "Harbour Views"], "Al Furjan": ["Al Furjan West", "Al Furjan East"]};
+const place=l=>(l.sub?l.sub+', ':'')+l.area+', '+lc(l);
+const subOpts=(a,sel,none)=>`<option value="">${none}</option>`+(SUB[a]||[]).map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
 const COUNTRY={'UAE':CITY};const AREAS=Object.values(CITY).flat();const cityOf=a=>Object.keys(CITY).find(c=>CITY[c].includes(a))||'Abu Dhabi';const lc=l=>l.city||cityOf(l.area);
 const areaOpts=sel=>Object.entries(CITY).map(([c,as])=>`<optgroup label="${c}">${as.map(a=>`<option ${a===sel?'selected':''}>${a}</option>`).join('')}</optgroup>`).join('');
 const TYPES=['Room','Studio','1 BR','2 BR','Villa'];
@@ -123,15 +126,15 @@ const IND='Indicative price only. To fix your price, call Mr. Suman (Simon).';
 
 function seed(){
   const t=TODAY,st=(h,n,a,b)=>({hour:{on:h,min:50,max:100},night:{on:n,min:250,max:350},n2:{on:a,min:500,max:700},n3:{on:b,min:750,max:1050}});
-  return {v:2,settings:{suman:'+971 52 872 8248',sub:99,feature:50},
+  return {v:3,settings:{suman:'+971 52 872 8248',sub:99,feature:50},
   hosts:[{id:'h1',name:'Sam Surya',kind:'Individual',phone:'+971 52 872 8248',status:'live',wage:0,extra:0},
          {id:'h2',name:'Aisha Rahman',kind:'Individual',phone:'+971 50 000 0001',status:'live',wage:0,extra:0},
          {id:'h3',name:'Palm Stays LLC',kind:'Company',phone:'+971 50 000 0002',status:'pending',wage:0,extra:0}],
   listings:[{id:'l1',host:'h1',title:'Cosy private room near the Metro',type:'Room',area:'Business Bay',desc:'Private room with a comfortable bed, AC, Wi-Fi and a work desk. Five minutes to the Metro.',amen:'AC, Wi-Fi, desk, towels',permit:'(sample)',stays:st(true,true,true,true),status:'live',c:0},
     {id:'l2',host:'h1',title:'Bright room with a balcony',type:'Room',area:'Business Bay',desc:'Bright private room with a sofa, smart TV and a small balcony.',amen:'AC, Wi-Fi, TV, balcony',permit:'(sample)',stays:st(true,true,false,false),status:'live',c:1},
-    {id:'l3',host:'h2',title:'Quiet studio with a kitchenette',type:'Studio',area:'JVC',desc:'Whole studio with a double bed, kitchenette and pool access.',amen:'Kitchenette, pool, parking',permit:'(sample)',stays:st(false,true,true,true),status:'live',c:2},
+    {id:'l3',host:'h2',title:'Quiet studio with a kitchenette',type:'Studio',area:'JVC',sub:'District 12',desc:'Whole studio with a double bed, kitchenette and pool access.',amen:'Kitchenette, pool, parking',permit:'(sample)',stays:st(false,true,true,true),status:'live',c:2},
     {id:'l4',host:'h2',title:'1 BR with a Marina view',type:'1 BR',area:'Dubai Marina',desc:'One-bedroom apartment, living room, full kitchen and a Marina view.',amen:'Kitchen, gym, pool, view',permit:'(sample)',stays:st(true,true,true,true),status:'live',c:3},
-    {id:'l6',host:'h2',title:'Sea-view studio on Al Reem',type:'Studio',area:'Al Reem Island',desc:'Whole studio with a sea view, kitchenette, gym and pool. Ten minutes to the Corniche.',amen:'Kitchenette, gym, pool, parking',permit:'(sample)',stays:st(true,true,true,true),status:'live',c:5},
+    {id:'l6',host:'h2',title:'Sea-view studio on Al Reem',type:'Studio',area:'Al Reem Island',sub:'Shams Abu Dhabi',desc:'Whole studio with a sea view, kitchenette, gym and pool. Ten minutes to the Corniche.',amen:'Kitchenette, gym, pool, parking',permit:'(sample)',stays:st(true,true,true,true),status:'live',c:5},
     {id:'l5',host:'h3',title:'Family 2 BR near Dubai Mall',type:'2 BR',area:'Downtown',desc:'Two bedrooms, two bathrooms, walking distance to Dubai Mall.',amen:'Kitchen, pool, parking, 2 baths',permit:'',stays:st(false,true,true,true),status:'pending',c:4}],
   bookings:[{id:'b1',listing:'l1',kind:'hour',date:t,start:10,len:3,amount:150,guest:'Ahmed',phone:'',paid:true,status:'confirmed'},
     {id:'b2',listing:'l1',kind:'hour',date:t,start:19,len:2,amount:200,guest:'Priya',phone:'',paid:false,status:'confirmed'},
@@ -144,7 +147,7 @@ function seed(){
 }
 let S=seed(),db=null,saveT=null;
 let mode='guest',tab={guest:'browse',host:'today',admin:'overview'},hostId='h1',day=TODAY,month=TODAY.slice(0,7);
-let q={country:'UAE',city:'Abu Dhabi',area:'',stay:'hour',date:TODAY},open=null,sel=[];
+let q={country:'UAE',city:'Abu Dhabi',area:'',sub:'',stay:'hour',date:TODAY},open=null,sel=[];
 const L=id=>S.listings.find(x=>x.id===id),H=id=>S.hosts.find(x=>x.id===id);
 const live=()=>S.listings.filter(l=>l.status==='live'&&H(l.host)?.status==='live');
 const active=()=>S.bookings.filter(b=>b.status!=='declined');
@@ -159,14 +162,14 @@ function house(c,w=320,h=150){const col=PAL[c%PAL.length];return `<svg viewBox="
 
 /* ---------------- GUEST ---------------- */
 function gBrowse(){
-  const ls=live().filter(l=>(!q.city||lc(l)===q.city)&&(!q.area||l.area===q.area)&&(q.stay==='hour'?l.stays.hour.on:l.stays.night.on));
+  const ls=live().filter(l=>(!q.city||lc(l)===q.city)&&(!q.area||l.area===q.area)&&(!q.sub||l.sub===q.sub)&&(q.stay==='hour'?l.stays.hour.on:l.stays.night.on));
   return `<div class="hero"><div><h1>Feel right at home in Dubai and Abu Dhabi, by the hour or the night.</h1><p>Private rooms, studios and apartments from local hosts. Book a few hours to rest between flights, or a few nights to stay.</p></div><div class="card" style="padding:0;overflow:hidden">${house(0,420,200)}</div></div>
-  <form class="search card" id="sf"><label>Country<select id="qco">${Object.keys(COUNTRY).map(c=>`<option ${c===q.country?'selected':''}>${c}</option>`).join('')}</select></label><label>City<select id="qc"><option value="">All cities</option>${Object.keys(CITY).map(c=>`<option ${c===q.city?'selected':''}>${c}</option>`).join('')}</select></label><label>Area<select id="qa"><option value="">All areas</option>${q.city?CITY[q.city].map(a=>`<option ${a===q.area?'selected':''}>${a}</option>`).join(''):areaOpts(q.area)}</select></label>
+  <form class="search card" id="sf"><label>Country<select id="qco">${Object.keys(COUNTRY).map(c=>`<option ${c===q.country?'selected':''}>${c}</option>`).join('')}</select></label><label>City<select id="qc"><option value="">All cities</option>${Object.keys(CITY).map(c=>`<option ${c===q.city?'selected':''}>${c}</option>`).join('')}</select></label><label>Area<select id="qa"><option value="">All areas</option>${q.city?CITY[q.city].map(a=>`<option ${a===q.area?'selected':''}>${a}</option>`).join(''):areaOpts(q.area)}</select></label>${q.area&&SUB[q.area]?`<label>Sub-area<select id="qsa">${subOpts(q.area,q.sub,'All of '+esc(q.area))}</select></label>`:''}
   <label>Stay<select id="qs"><option value="hour" ${q.stay==='hour'?'selected':''}>By the hour</option><option value="night" ${q.stay==='night'?'selected':''}>By the night</option></select></label>
   <label>Date<input type="date" id="qd" value="${q.date}" min="${TODAY}"></label><button class="pri" type="submit">Search</button></form>
-  <h2>${ls.length} place${ls.length===1?'':'s'} ${q.area?'in '+esc(q.area):q.city?'in '+esc(q.city):'in the UAE'}</h2>
+  <h2>${ls.length} place${ls.length===1?'':'s'} ${q.sub?'in '+esc(q.sub):q.area?'in '+esc(q.area):q.city?'in '+esc(q.city):'in the UAE'}</h2>
   ${ls.length?`<div class="grid">${ls.map(l=>{const s=q.stay==='hour'?l.stays.hour:l.stays.night;const free=q.stay==='hour'?16-busyHours(l.id,q.date).length:(nightBusy(l.id,q.date)?0:1);
-   return `<button class="card lc" data-open="${l.id}">${house(l.c)}<div class="b"><span class="tag">${esc(l.type)}</span><span class="tag">${esc(l.area)}, ${lc(l)}</span><h3 style="margin-top:6px">${esc(l.title)}</h3><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div><div class="p">AED ${s.min}–${s.max} ${q.stay==='hour'?'/ hour':'/ night'}</div><div class="note">${q.stay==='hour'?free+' free hours on '+dn(q.date):(free?'Free on '+dn(q.date):'Booked on '+dn(q.date))}</div></div></button>`}).join('')}</div>`:'<div class="card empty">No places match yet. Try another area or stay type.</div>'}
+   return `<button class="card lc" data-open="${l.id}">${house(l.c)}<div class="b"><span class="tag">${esc(l.type)}</span><span class="tag">${esc(place(l))}</span><h3 style="margin-top:6px">${esc(l.title)}</h3><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div><div class="p">AED ${s.min}–${s.max} ${q.stay==='hour'?'/ hour':'/ night'}</div><div class="note">${q.stay==='hour'?free+' free hours on '+dn(q.date):(free?'Free on '+dn(q.date):'Booked on '+dn(q.date))}</div></div></button>`}).join('')}</div>`:'<div class="card empty">No places match yet. Try another area or stay type.</div>'}
   <p class="ind">${IND}</p>`;
 }
 function gDetail(l){
@@ -176,9 +179,9 @@ function gDetail(l){
   if(hourMode){const hs=[];for(let h=8;h<24;h++)hs.push(h);pick=`<div class="chips">${hs.map(h=>`<button class="chip ${sel.includes(h)?'on':''}" data-gh="${h}" ${busy.includes(h)?'disabled':''}>${hl(h)} · ${band(l,h)}</button>`).join('')}</div><p class="note" style="margin:0">Crossed-out hours are booked. The hourly price changes with the time of day: morning, afternoon, evening.</p>`}
   else{const n=open.kind==='night'?1:open.kind==='n2'?2:3;const ok=[...Array(n)].every((_,i)=>!nightBusy(l.id,addD(open.date,i)));pick=`<p class="${ok?'':'err'}" style="margin:0">${ok?`Check in ${dn(open.date)}, check out ${dn(addD(open.date,n))}.`:'Those nights are already booked. Pick another date.'}</p>`}
   const est=hourMode?sel.reduce((s,h)=>s+band(l,h),0):Math.round((l.stays[open.kind].min+l.stays[open.kind].max)/2);
-  const ph=String(S.settings.suman).replace(/\D/g,''),msg=`Hi Mr. Suman, I'd like to book "${l.title}" (${l.area}) on ${open.date}${hourMode&&sel.length?`, ${sel.length} hour(s) from ${hl(Math.min(...sel))}`:hourMode?'':`, ${STAYS.find(([k])=>k===open.kind)[1].toLowerCase()}`}.`;
+  const ph=String(S.settings.suman).replace(/\D/g,''),msg=`Hi Mr. Suman, I'd like to book "${l.title}" (${place(l)}) on ${open.date}${hourMode&&sel.length?`, ${sel.length} hour(s) from ${hl(Math.min(...sel))}`:hourMode?'':`, ${STAYS.find(([k])=>k===open.kind)[1].toLowerCase()}`}.`;
   return `<div style="border-radius:14px;overflow:hidden">${house(l.c,600,200)}</div>
-  <div><span class="tag">${esc(l.type)}</span><span class="tag">${esc(l.area)}, ${lc(l)}</span>${l.permit?`<span class="tag ok">Permit ${esc(l.permit)}</span>`:''}<h2 style="margin:6px 0 2px">${esc(l.title)}</h2><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div></div>
+  <div><span class="tag">${esc(l.type)}</span><span class="tag">${esc(place(l))}</span>${l.permit?`<span class="tag ok">Permit ${esc(l.permit)}</span>`:''}<h2 style="margin:6px 0 2px">${esc(l.title)}</h2><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div></div>
   <p style="margin:0">${esc(l.desc)}</p><p class="mut" style="margin:0"><b>Includes:</b> ${esc(l.amen)}</p>
   <div class="chips">${kinds.map(([k,n])=>`<button class="chip ${open.kind===k?'on':''}" data-gk="${k}">${n} · AED ${l.stays[k].min}–${l.stays[k].max}</button>`).join('')}</div>
   <p class="ind" style="margin:0">${IND}</p>
@@ -223,7 +226,7 @@ function lForm(l){
   l=l||{id:'new',title:'',type:'Room',area:'Al Reem Island',desc:'',amen:'',permit:'',stays:{hour:{on:true,min:50,max:100},night:{on:true,min:250,max:350},n2:{on:false,min:500,max:700},n3:{on:false,min:750,max:1050}},c:Math.floor(Math.random()*6)};
   return `<h2 style="margin:0">${l.id==='new'?'Add a listing':'Edit listing'}</h2><form id="lf" data-id="${l.id}" style="display:grid;gap:12px">
   <label>Title<input id="lt" value="${esc(l.title)}" required placeholder="e.g. Cosy room near the Metro"></label>
-  <div class="f2" style="grid-template-columns:minmax(0,1fr)"><label>Type<select id="lty">${TYPES.map(t=>`<option ${t===l.type?'selected':''}>${t}</option>`).join('')}</select></label></div><div class="f3"><label>Country<select id="lco">${Object.keys(COUNTRY).map(c=>`<option>${c}</option>`).join('')}</select></label><label>City<select id="lci">${Object.keys(CITY).map(c=>`<option ${c===lc(l)?'selected':''}>${c}</option>`).join('')}</select></label><label>Area<select id="lar">${CITY[lc(l)].map(a=>`<option ${a===l.area?'selected':''}>${a}</option>`).join('')}<option value="__other" ${l.area&&!CITY[lc(l)].includes(l.area)?'selected':''}>Other area…</option></select></label></div><label id="laow" style="${l.area&&!CITY[lc(l)].includes(l.area)?'':'display:none'}">Type the area<input id="lao" value="${l.area&&!CITY[lc(l)].includes(l.area)?esc(l.area):''}" placeholder="e.g. Al Khalidiyah"></label>
+  <div class="f2" style="grid-template-columns:minmax(0,1fr)"><label>Type<select id="lty">${TYPES.map(t=>`<option ${t===l.type?'selected':''}>${t}</option>`).join('')}</select></label></div><div class="f3"><label>Country<select id="lco">${Object.keys(COUNTRY).map(c=>`<option>${c}</option>`).join('')}</select></label><label>City<select id="lci">${Object.keys(CITY).map(c=>`<option ${c===lc(l)?'selected':''}>${c}</option>`).join('')}</select></label><label>Area<select id="lar">${CITY[lc(l)].map(a=>`<option ${a===l.area?'selected':''}>${a}</option>`).join('')}<option value="__other" ${l.area&&!CITY[lc(l)].includes(l.area)?'selected':''}>Other area…</option></select></label></div><label>Sub-area / community<select id="lsu">${subOpts(l.area,l.sub,'Whole area / not listed')}</select></label><label id="laow" style="${l.area&&!CITY[lc(l)].includes(l.area)?'':'display:none'}">Type the area<input id="lao" value="${l.area&&!CITY[lc(l)].includes(l.area)?esc(l.area):''}" placeholder="e.g. Al Khalidiyah"></label>
   <label>Description<textarea id="lde" rows="3">${esc(l.desc)}</textarea></label><label>What's included<input id="lam" value="${esc(l.amen)}" placeholder="AC, Wi-Fi, parking"></label>
   <label>Holiday home permit number (DET Dubai or DCT Abu Dhabi)<input id="lpe" value="${esc(l.permit)}" placeholder="Needed before going live"></label>
   <b>Stay options and price ranges (AED)</b>
@@ -232,9 +235,9 @@ function lForm(l){
   <div class="row"><button class="pri" type="submit">Save listing</button>${l.id!=='new'?`<button type="button" data-ldel="${l.id}">Delete</button>`:''}<button type="button" data-close="1">Cancel</button></div></form>`;
 }
 function promo(l){
-  const s=fromPrice(l),cap=`Need a place to rest in ${l.area}, ${lc(l)}? ${l.title}\n\n${STAYS.filter(([k])=>l.stays[k].on).map(([k,n])=>`• ${n}: AED ${l.stays[k].min}–${l.stays[k].max}`).join('\n')}\n\nIndicative prices. To fix your price, call Mr. Suman (Simon): ${S.settings.suman}\n\nBook on Home Like Home\n#${lc(l).replace(/\s/g,'')} #UAEStay #${l.area.replace(/\s/g,'')} #HomeLikeHome #ShortStayDubai`;
+  const s=fromPrice(l),cap=`Need a place to rest in ${place(l)}? ${l.title}\n\n${STAYS.filter(([k])=>l.stays[k].on).map(([k,n])=>`• ${n}: AED ${l.stays[k].min}–${l.stays[k].max}`).join('\n')}\n\nIndicative prices. To fix your price, call Mr. Suman (Simon): ${S.settings.suman}\n\nBook on Home Like Home\n#${lc(l).replace(/\s/g,'')} #UAEStay #${l.area.replace(/\s/g,'')} #HomeLikeHome #ShortStayDubai`;
   return `<h2 style="margin:0">Promote this listing</h2><p class="mut" style="margin:0">Post this card on Instagram, Facebook and TikTok. Every post brings guests back to Home Like Home.</p>
-  <div class="post">${house(l.c,340,190)}<div class="pb"><b style="font-size:18px">${esc(l.title)}</b><span>${esc(l.area)}, ${lc(l)} · ${esc(l.type)}</span><b style="color:#ffc94a">${esc(s)}</b><small>Call Mr. Suman (Simon) · Home Like Home</small></div></div>
+  <div class="post">${house(l.c,340,190)}<div class="pb"><b style="font-size:18px">${esc(l.title)}</b><span>${esc(place(l))} · ${esc(l.type)}</span><b style="color:#ffc94a">${esc(s)}</b><small>Call Mr. Suman (Simon) · Home Like Home</small></div></div>
   <label>Caption<textarea id="cap" rows="9">${esc(cap)}</textarea></label>
   <div class="row"><button class="pri" data-copy="1">Copy caption</button><a class="btn" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a><a class="btn" href="https://www.facebook.com/" target="_blank" rel="noopener">Facebook</a><a class="btn" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">TikTok</a><button data-close="1">Close</button></div>
   <p class="note" style="margin:0">Preview: screenshot the card and paste the caption. In the launched version, hosts connect their accounts and post in one tap.</p>`;
@@ -322,9 +325,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const id=e.target.id,v=e.target.value;
   if(id==='hsel'){hostId=v;render()}
-  else if(id==='qc'){q.city=v;q.area='';render()}
-  else if(id==='lci'){$('#lar').innerHTML=CITY[v].map(a=>`<option>${a}</option>`).join('')+'<option value="__other">Other area…</option>';$('#laow').style.display='none'}
-  else if(id==='lar'){$('#laow').style.display=v==='__other'?'':'none'}
+  else if(id==='qc'){q.city=v;q.area='';q.sub='';render()}
+  else if(id==='qa'){q.area=v;q.sub='';render()}
+  else if(id==='qsa'){q.sub=v;render()}
+  else if(id==='lci'){$('#lar').innerHTML=CITY[v].map(a=>`<option>${a}</option>`).join('')+'<option value="__other">Other area…</option>';$('#laow').style.display='none';$('#lsu').innerHTML=subOpts(CITY[v][0],'','Whole area / not listed')}
+  else if(id==='lar'){$('#laow').style.display=v==='__other'?'':'none';$('#lsu').innerHTML=subOpts(v,'','Whole area / not listed')}
   else if(id==='dpick'&&v){day=v;render()}
   else if(id==='mpick'&&v){month=v;render()}
   else if(id==='gd'&&v){open.date=v;sel=[];render()}
@@ -332,7 +337,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.id;
-  if(f==='sf'){q={country:$('#qco').value,city:$('#qc').value,area:$('#qa').value,stay:$('#qs').value,date:$('#qd').value||TODAY};render()}
+  if(f==='sf'){q={country:$('#qco').value,city:$('#qc').value,area:$('#qa').value,sub:$('#qsa')?.value||'',stay:$('#qs').value,date:$('#qd').value||TODAY};render()}
   else if(f==='rf'){const l=L(open.id),hourMode=open.kind==='hour';
     if(hourMode&&!sel.length){toast('Pick at least one hour');return}
     const n=hourMode?0:(open.kind==='night'?1:open.kind==='n2'?2:3);
@@ -345,7 +350,7 @@ document.addEventListener('submit',e=>{
     const clash=active().find(x=>x.id!==b.id&&x.listing===b.listing&&x.status==='confirmed'&&(b.kind==='hour'&&x.kind==='hour'?x.date===b.date&&b.start<x.start+x.len&&x.start<b.start+b.len:(b.kind==='night'&&x.kind==='night'?b.date<addD(x.date,x.len)&&x.date<addD(b.date,b.len):false)));
     if(clash){$('#berr').textContent='Clashes with '+clash.guest+' on '+dn(clash.date)+'.';return}
     S.bookings=S.bookings.filter(x=>x.id!==b.id).concat(b);close();save();toast('Booking saved')}
-  else if(f==='lf'){const id=e.target.dataset.id,old=L(id),l={id:id==='new'?uid('l'):id,host:old?.host||hostId,title:$('#lt').value.trim(),type:$('#lty').value,area:$('#lar').value==='__other'?($('#lao').value.trim()||'Other'):$('#lar').value,city:$('#lci').value,desc:$('#lde').value.trim(),amen:$('#lam').value.trim(),permit:$('#lpe').value.trim(),stays:{},status:old?.status==='live'?'live':'pending',c:old?.c??Math.floor(Math.random()*6)};
+  else if(f==='lf'){const id=e.target.dataset.id,old=L(id),l={id:id==='new'?uid('l'):id,host:old?.host||hostId,title:$('#lt').value.trim(),type:$('#lty').value,area:$('#lar').value==='__other'?($('#lao').value.trim()||'Other'):$('#lar').value,city:$('#lci').value,sub:$('#lar').value==='__other'?'':$('#lsu').value,desc:$('#lde').value.trim(),amen:$('#lam').value.trim(),permit:$('#lpe').value.trim(),stays:{},status:old?.status==='live'?'live':'pending',c:old?.c??Math.floor(Math.random()*6)};
     STAYS.forEach(([k])=>l.stays[k]={on:$('#on_'+k).checked,min:+$('#mn_'+k).value||0,max:+$('#mx_'+k).value||0});
     S.listings=S.listings.filter(x=>x.id!==l.id).concat(l);close();save();toast(l.status==='live'?'Listing saved':'Saved: waiting for admin approval')}
   else if(f==='exf'){S.expenses.push({id:uid('e'),host:hostId,month,cat:$('#ec').value,amount:+$('#ea').value,note:$('#en').value.trim()});save()}
@@ -354,12 +359,12 @@ document.addEventListener('submit',e=>{
 });
 $('#dlg').addEventListener('close',()=>{open=null;sel=[]});
 
-try{const v=JSON.parse(localStorage.getItem('hlh-preview')||'null');if(v&&v.v===2)S=v}catch{}
+try{const v=JSON.parse(localStorage.getItem('hlh-preview')||'null');if(v&&v.v===3)S=v}catch{}
 render();
 (async()=>{
   if(typeof claude==='undefined')return;
   const d=await claude.use('db');if(!d)return;db=d;
-  db.doc('preview/state').onSnapshot(s=>{if(s.exists&&s.data()?.v===2){S=JSON.parse(JSON.stringify(s.data()));render()}},()=>{});
+  db.doc('preview/state').onSnapshot(s=>{if(s.exists&&s.data()?.v===3){S=JSON.parse(JSON.stringify(s.data()));render()}},()=>{});
 })();
 }
 </script>
