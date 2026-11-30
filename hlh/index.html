@@ -153,7 +153,6 @@ body.gate #landing{display:block}
         <p class="err" id="uerr" style="margin:0"></p>
         <button class="regbtn" type="submit">Join and enter</button>
         <p class="note" style="margin:0;color:#7a5b66">Preview: your details stay on this device and are only used to test the platform.</p>
-        <button type="button" id="adminin" style="background:none;border:0;color:#b2456a;min-height:36px;font-size:14px;justify-self:start;padding:0">Owner (admin) sign-in · preview</button>
       </form>
     </div>
   </div>
@@ -466,7 +465,7 @@ $('#regf').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();
   if(role==='host'){const hid=uid('h');S.hosts.push({id:hid,name,kind:'Individual',phone,status:'pending',wage:0,extra:0});me.hostId=hid}
   (S.users||(S.users=[])).push(me);try{localStorage.setItem('hlh-user',JSON.stringify(me))}catch{}
   save();enter();toast(role==='host'?'Welcome! Your host account is waiting for approval.':'Welcome to Home Like Home, '+name.split(' ')[0]+'!')});
-$('#adminin').addEventListener('click',()=>{me={id:'admin',name:'Sam (owner)',role:'admin'};try{localStorage.setItem('hlh-user',JSON.stringify(me))}catch{}enter()});
+if(location.hash==='#owner-sam'){me={id:'admin',name:'Sam (owner)',role:'admin'};try{localStorage.setItem('hlh-user',JSON.stringify(me));history.replaceState(null,'',location.pathname)}catch{}}
 $('#signout').addEventListener('click',()=>{me=null;try{localStorage.removeItem('hlh-user')}catch{}document.body.classList.add('gate');scrollTo(0,0)});
 try{const v=JSON.parse(localStorage.getItem('hlh-preview')||'null');if(v&&v.v===5)S=v}catch{}
 render();if(me)enter();
