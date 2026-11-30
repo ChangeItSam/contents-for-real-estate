@@ -52,6 +52,7 @@ a{color:var(--blue)}
 .steps .sn{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#C9A24A;margin-bottom:2px}
 .steps .lock{opacity:.75;padding:6px 12px!important}.steps .lock .blur{filter:blur(4px);user-select:none}
 .unlock{border:1px dashed #F3DC97}
+.unlock .hi{display:inline-block;margin-top:10px;padding:7px 14px;border-radius:20px;background:#25D366;color:#fff!important;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 0 14px rgba(37,211,102,.45)}
 .tips div{background:#F8F6F0;border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:15px}
 .cta{display:block;text-align:center;background:var(--wa);color:#fff;font-weight:800;font-size:18px;border-radius:14px;padding:15px;margin-top:16px;text-decoration:none}
 .sec{display:flex;gap:10px;margin-top:10px}.sec a,.sec button{flex:1;text-align:center;font:800 14px Montserrat,system-ui,sans-serif;border-radius:12px;padding:12px 8px;border:2px solid var(--navy);color:var(--navy);background:#fff;text-decoration:none;cursor:pointer}
@@ -171,7 +172,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="read">🔮 <b>Your wealth reading:</b> '+(short?'your goal is ambitious, but within reach':'your goal is within reach')+' <b>if you walk the path</b>. Years ago a fortune teller told me where I would end up. What got me here was taking the steps. Here is your path: <b>10 steps</b> for your level.</div>'+
       '<div class="tips steps">'+tips.map(function(t,i){return '<div><b class="sn">Step '+(i+1)+'</b>'+t+'</div>'}).join('')+
         [4,5,6,7,8,9,10].map(function(n){return '<div class="lock"><b class="sn">Step '+n+' · Advanced 🔒</b><span class="blur">Your personal next step for this level, sent by Sam on WhatsApp.</span></div>'}).join('')+'</div>'+
-      '<div class="box unlock">🔓 <b>Want steps 4 to 10?</b><br>These 7 advanced steps are for your level only. Send <b>"Hi"</b> on WhatsApp and I will send them to you personally, with your report.</div>'+
+      '<div class="box unlock">🔓 <b>Want steps 4 to 10?</b><br>These 7 advanced steps are for your level only. Send <b>"Hi"</b> on WhatsApp and I will send them to you personally, with your report.<br><a class="hi" id="rwa2" target="_blank" rel="noopener">💬 Send "Hi" on WhatsApp</a></div>'+
       '<p style="margin-top:14px"><b>You have the mindset. Start with steps 1 to 3 today.</b> For a plan for your stage, from saving, to your first unit, to a portfolio, talk to me.</p>'+
       '<div class="box" style="margin-top:14px">🏢 <b>Want to see this on a real unit from a developer?</b><br>Call me, or just send <b>"Hi"</b> on WhatsApp. Your report comes with it, so we start from your numbers.</div>'+
       '<a class="cta" id="rwa" target="_blank" rel="noopener">💬 Send "Hi" · get steps 4 to 10</a>'+
@@ -182,7 +183,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var pth=(owns?'a new studio deposit (about AED 126,000) every ':'my first studio deposit (about AED 126,000) in about ')+yrs(mo);
     var KW=(keep?['FOUNDATION','STEADY','WEALTH','PORTFOLIO']:['STARTER','LAUNCHER','RECYCLER','MULTIPLIER'])[lvl-1];
     var msg='STEPS '+KW+'\nHi Sam 👋\n\nMy Wealth Mindset report:\n• Mindset: '+name+' ('+P.toUpperCase()+')\n• Today: '+lab('stage')+'\n• Goal: '+lab('goal')+', '+lab('when').toLowerCase()+'\n• I can invest: '+lab('month')+' a month\n• My path: '+pth+'\n\nPlease send me steps 4 to 10 for my level ('+name+'). I\'d also like to see this on a real unit from a developer.';
-    var href='https://wa.me/971528728248?text='+encodeURIComponent(msg); $('rwa').href=href; $('wa').href=href;
+    var href='https://wa.me/971528728248?text='+encodeURIComponent(msg); $('rwa').href=href; $('rwa2').href=href; $('wa').href=href;
     $('shr').onclick=function(){var u='https://samsuryarealty.com/keep-or-flip/', t='I got "'+name+'" on Sam Surya\'s KEEP or FLIP test. What are you?';
       if(navigator.share){navigator.share({title:'KEEP or FLIP?',text:t,url:u}).catch(function(){});}else{location.href='https://wa.me/?text='+encodeURIComponent(t+' '+u);}};
     window.scrollTo({top:r.offsetTop-10,behavior:'smooth'});
