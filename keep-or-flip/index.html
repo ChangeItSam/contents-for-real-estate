@@ -172,7 +172,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<p class="fine">Illustration only, not financial advice. The deposit example uses a AED 525,000 studio with 20% + 4% DLD fee; appreciation is never guaranteed. Results describe a mindset, not a prediction. Sam Surya, BRN 58987.</p>';
     var lab=function(k){for(var i=0;i<Q.length;i++)if(Q[i].k===k)for(var j=0;j<Q[i].o.length;j++)if(Q[i].o[j][0]===A[k])return Q[i].o[j][1];return ''};
     var pth=(owns?'a new studio deposit (about AED 126,000) every ':'my first studio deposit (about AED 126,000) in about ')+yrs(mo);
-    var msg='Hi Sam 👋\n\nMy Wealth Mindset report:\n• Mindset: '+name+' ('+P.toUpperCase()+')\n• Today: '+lab('stage')+'\n• Goal: '+lab('goal')+', '+lab('when').toLowerCase()+'\n• I can invest: '+lab('month')+' a month\n• My path: '+pth+'\n\nPlease send me steps 4 to 10 for my level ('+name+'). I\'d also like to see this on a real unit from a developer.';
+    var KW=(keep?['FOUNDATION','STEADY','WEALTH','PORTFOLIO']:['STARTER','LAUNCHER','RECYCLER','MULTIPLIER'])[lvl-1];
+    var msg='STEPS '+KW+'\nHi Sam 👋\n\nMy Wealth Mindset report:\n• Mindset: '+name+' ('+P.toUpperCase()+')\n• Today: '+lab('stage')+'\n• Goal: '+lab('goal')+', '+lab('when').toLowerCase()+'\n• I can invest: '+lab('month')+' a month\n• My path: '+pth+'\n\nPlease send me steps 4 to 10 for my level ('+name+'). I\'d also like to see this on a real unit from a developer.';
     var href='https://wa.me/971528728248?text='+encodeURIComponent(msg); $('rwa').href=href; $('wa').href=href;
     $('shr').onclick=function(){var u='https://samsuryarealty.com/keep-or-flip/', t='I got "'+name+'" on Sam Surya\'s KEEP or FLIP test. What are you?';
       if(navigator.share){navigator.share({title:'KEEP or FLIP?',text:t,url:u}).catch(function(){});}else{location.href='https://wa.me/?text='+encodeURIComponent(t+' '+u);}};
