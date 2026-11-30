@@ -193,7 +193,7 @@ const IND='Indicative price only. To fix your price, call Mr. Suman (Simon).';
 
 function seed(){
   const t=TODAY,st=(h,n,a,b)=>({hour:{on:h,min:50,max:100},night:{on:n,min:250,max:350},n2:{on:a,min:500,max:700},n3:{on:b,min:750,max:1050}});
-  return {v:5,users:[],settings:{suman:'+971 52 872 8248',commission:15,plans:[{id:'starter',name:'Starter',price:99,listings:2,featured:0},{id:'pro',name:'Pro',price:199,listings:5,featured:1},{id:'business',name:'Business',price:399,listings:15,featured:3}]},
+  return {v:6,users:[],codes:[],settings:{suman:'+971 52 872 8248',commission:15,plans:[{id:'starter',name:'Starter',price:99,listings:2,featured:0},{id:'pro',name:'Pro',price:199,listings:5,featured:1},{id:'business',name:'Business',price:399,listings:15,featured:3}]},
   hosts:[{id:'h1',name:'Sam Surya',kind:'Individual',phone:'+971 52 872 8248',status:'live',plan:'pro',paidUntil:addD(t,30),wage:0,extra:0},
          {id:'h2',name:'Aisha Rahman',kind:'Individual',phone:'+971 50 000 0001',status:'live',plan:'pro',paidUntil:addD(t,12),wage:0,extra:0},
          {id:'h3',name:'Palm Stays LLC',kind:'Company',phone:'+971 50 000 0002',status:'pending',wage:0,extra:0}],
@@ -345,12 +345,17 @@ function hGate(){
   const pl=PLAN(h.plan);
   return `<div class="card" style="margin-bottom:16px"><span class="tag ok">Approved</span><h1 style="margin-top:8px">${h.paidUntil?'Renew your plan':'Choose your plan'} to open your dashboard</h1><p style="margin:0">${h.paidUntil?'Your subscription ended on '+dn(h.paidUntil)+'. Your listings are hidden from guests until you renew.':'Pick a plan below, then pay to start listing.'}</p></div>
   ${planCards(h.plan,true)}
-  <div class="card" style="margin-top:14px;display:grid;gap:10px"><b>${pl?esc(pl.name)+' plan · AED '+pl.price+' for 1 month':'Choose a plan first'}</b><button class="pri" data-pay="1" ${pl?'':'disabled'}>Pay AED ${pl?pl.price:0} and open my dashboard</button><p class="note" style="margin:0">Preview: no real payment is taken. At launch this goes through a licensed payment link (e.g. Ziina).</p></div>`;
+  ${codeBox(h)}`;
 }
+function codeBox(h){const pl=PLAN(h.plan);return `<form id="codef" class="card" style="margin-top:14px;display:grid;gap:10px">
+  <b>${pl?'Pay for '+esc(pl.name)+' · AED '+pl.price+' for 1 month':'Choose a plan above first'}</b>
+  <ol style="margin:0;padding-left:20px"><li>Pay AED ${pl?pl.price:0} to Home Like Home (call Mr. Suman (Simon): ${esc(S.settings.suman)}).</li><li>You receive a payment approval code.</li><li>Enter the code here to open your dashboard for one month.</li></ol>
+  <label>Payment approval code<input id="pcode" placeholder="HLH-XXXXXX" autocomplete="off" style="text-transform:uppercase;letter-spacing:1px" ${pl?'':'disabled'}></label>
+  <p class="err" id="pcerr" style="margin:0"></p><button class="pri" type="submit" ${pl?'':'disabled'}>Apply code</button></form>`}
 function hPlan(){
   const h=H(hostId),pl=PLAN(h.plan),n=mine().filter(l=>l.status==='live').length,m=TODAY.slice(0,7),mb=myB().filter(b=>b.status==='confirmed'&&b.date.startsWith(m)),v=mb.reduce((s,b)=>s+(+b.amount||0),0);
   return `<h1>Plan and fees</h1><div class="kpis"><div class="card kpi hi"><b>${esc(pl?.name||'None')}</b><span>Paid until ${h.paidUntil?dn(h.paidUntil):'–'}</span></div><div class="card kpi"><b>${n} / ${pl?.listings||0}</b><span>Live listings used</span></div><div class="card kpi"><b>${aed(v*COM())}</b><span>Commission this month (${S.settings.commission}%)</span></div><div class="card kpi"><b>AED ${pl?.price||0}</b><span>Subscription / month</span></div></div>
-  <div class="row"><button class="pri" data-pay="1">Renew 1 month</button><span class="note">Preview: no real payment.</span></div><h2>Change plan</h2>${planCards(h.plan,true)}`;
+  <h2>Change plan</h2>${planCards(h.plan,true)}<h2>Renew with a payment approval code</h2>${codeBox(h)}`;
 }
 function hProfile(){const h=H(hostId);return `<h1>Host profile</h1><form id="pf" class="card" style="display:grid;gap:12px;max-width:560px"><label>Name<input id="pn" value="${esc(h.name)}" required></label><div class="f2"><label>Type<select id="pk"><option ${h.kind==='Individual'?'selected':''}>Individual</option><option ${h.kind==='Company'?'selected':''}>Company</option></select></label><label>Phone<input id="pp" value="${esc(h.phone)}" inputmode="tel"></label></div><p class="mut" style="margin:0">Status: ${h.status==='live'?'Approved':h.status==='pending'?'Waiting for approval':'Suspended'}</p><button class="pri" type="submit">Save profile</button></form>
  <h2>New host?</h2><div class="card"><p style="margin-top:0">Try the sign-up flow: create a test host account. It waits for admin approval like a real one.</p><button data-newhost="1">Create a test host</button></div>`}
@@ -361,6 +366,8 @@ function aOverview(){
   const mb=active().filter(b=>b.status==='confirmed'&&b.date.startsWith(m)),val=mb.reduce((s,b)=>s+(+b.amount||0),0),subInc=subs.reduce((s,h)=>s+(PLAN(h.plan)?.price||0),0),com=val*COM();
   return `<h1>Platform overview</h1><div class="kpis"><div class="card kpi hi"><b>${aed(subInc+com)}</b><span>Platform income this month</span></div><div class="card kpi"><b>${aed(subInc)}</b><span>Subscriptions (${subs.length} paying hosts)</span></div><div class="card kpi"><b>${aed(com)}</b><span>Commission ${S.settings.commission}% on ${aed(val)}</span></div><div class="card kpi"><b>${mb.length}</b><span>Confirmed bookings this month</span></div></div>
   <h2>Waiting for your approval (${pend.length+pl.length})</h2>${pend.length+pl.length?`<div class="card"><table><tbody>${pend.map(h=>`<tr><td><span class="tag req">Host</span> <b>${esc(h.name)}</b><div class="mut">${esc(h.kind)} · ${esc(h.phone||'no phone yet')}${h.plan?' · wants '+esc(PLAN(h.plan)?.name||''):''}</div></td><td class="n"><button class="sm pri" data-apph="${h.id}">Approve</button> <button class="sm" data-rejh="${h.id}">Reject</button></td></tr>`).join('')}${pl.map(l=>`<tr><td><span class="tag req">Listing</span> <b>${esc(l.title)}</b><div class="mut">${esc(H(l.host)?.name)} · ${esc(l.area)} · ${l.permit?'Permit '+esc(l.permit):'<span class="err">No permit number</span>'}</div></td><td class="n"><button class="sm pri" data-appl="${l.id}">Approve</button> <button class="sm" data-rejl="${l.id}">Reject</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">Nothing waiting.</div>'}
+  <h2>Payment approval codes</h2><form id="mkf" class="card" style="display:grid;gap:10px"><div class="f3"><label>Plan<select id="mkp">${S.settings.plans.map(pl=>`<option value="${pl.id}">${esc(pl.name)} · AED ${pl.price}</option>`).join('')}</select></label><label>For host<select id="mkh"><option value="">Any host</option>${S.hosts.filter(h=>h.status==='live').map(h=>`<option value="${h.id}">${esc(h.name)}</option>`).join('')}</select></label><label>Note<input id="mkn" placeholder="e.g. paid cash 1 Dec"></label></div><button class="pri" type="submit">Create one-time code (valid 30 days)</button></form>
+  ${(S.codes||[]).length?`<div class="card" style="margin-top:10px"><table class="stack"><thead><tr><th>Code</th><th>Plan</th><th>For</th><th>Valid until</th><th>Status</th><th></th></tr></thead><tbody>${S.codes.slice().reverse().map(c=>`<tr><td><b style="letter-spacing:1px">${esc(c.code)}</b>${c.note?'<div class="mut">'+esc(c.note)+'</div>':''}</td><td>${esc(PLAN(c.plan)?.name||c.plan)}</td><td>${esc(c.host?H(c.host)?.name||'–':'Any host')}</td><td>${dn(c.expires)}</td><td>${c.usedBy?'<span class="tag">Used by '+esc(H(c.usedBy)?.name||'host')+'</span>':c.expires<TODAY?'<span class="tag req">Expired</span>':'<span class="tag ok">Unused</span>'}</td><td class="n">${c.usedBy?'':`<button class="sm" data-copycode="${esc(c.code)}">Copy</button> <button class="sm" data-delcode="${esc(c.code)}">Cancel</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}
   <h2>Hosts</h2><div class="card"><table class="stack"><thead><tr><th>Host</th><th>Status</th><th>Plan</th><th class="n">Listings</th><th class="n">Bookings value</th><th class="n">Commission due</th></tr></thead><tbody>${S.hosts.map(h=>{const hb=mb.filter(b=>L(b.listing)?.host===h.id),hv=hb.reduce((s,b)=>s+(+b.amount||0),0);return `<tr><td><b>${esc(h.name)}</b><div class="mut">${esc(h.kind)} · ${esc(h.phone)}</div></td><td>${h.status==='pending'?'<span class="tag req">Pending</span>':h.status!=='live'?'<span class="tag">Suspended</span>':subOk(h)?'<span class="tag ok">Paying</span>':'<span class="tag req">Not paid</span>'}</td><td>${esc(PLAN(h.plan)?.name||'–')}${h.paidUntil?'<div class="mut">until '+dn(h.paidUntil)+'</div>':''}</td><td class="n">${S.listings.filter(l=>l.host===h.id&&l.status==='live').length} / ${PLAN(h.plan)?.listings||0}</td><td class="n">${aed(hv)}</td><td class="n">${aed(hv*COM())}</td></tr>`}).join('')}</tbody></table></div>
   <h2>Registered people (${(S.users||[]).length})</h2>${(S.users||[]).length?`<div class="card"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>City</th><th>Joined</th></tr></thead><tbody>${S.users.slice().reverse().map(u=>`<tr><td><b>${esc(u.name)}</b>${u.email?'<div class="mut">'+esc(u.email)+'</div>':''}</td><td>${u.role==='host'?'<span class="tag">Host</span>':'<span class="tag ok">Guest</span>'}</td><td>${esc(u.phone)}</td><td>${esc(u.city)}</td><td>${dn(String(u.at).slice(0,10))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">No one has registered yet.</div>'}`;
 }
@@ -413,8 +420,10 @@ document.addEventListener('click',e=>{
   else if(d.rejh){H(d.rejh).status='suspended';save()}
   else if(d.appl){L(d.appl).status='live';save();toast('Listing is live')}
   else if(d.rejl){L(d.rejl).status='rejected';save()}
-  else if(d.pick){H(hostId).plan=d.pick;save();toast(PLAN(d.pick).name+' plan selected')}
+  else if(d.pick){H(hostId).plan=d.pick;save();toast(PLAN(d.pick).name+' plan selected');setTimeout(()=>{const f=$('#codef');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});$('#pcode')?.focus({preventScroll:true})}},60)}
   else if(d.pay){const h=H(hostId);if(!h.plan){toast('Choose a plan first');return}const base=h.paidUntil&&h.paidUntil>=TODAY?h.paidUntil:TODAY;h.paidUntil=addD(base,30);save();toast('Paid (preview). Your dashboard is open until '+dn(h.paidUntil))}
+  else if(d.copycode){try{navigator.clipboard.writeText(d.copycode).then(()=>toast('Code copied'),()=>toast(d.copycode))}catch{toast(d.copycode)}}
+  else if(d.delcode){S.codes=S.codes.filter(c=>c.code!==d.delcode);save();toast('Code cancelled')}
   else if(d.reset){S=seed();save();toast('Sample data reset')}
   else if(d.newhost){const id=uid('h');S.hosts.push({id,name:'New test host',kind:'Individual',phone:'',status:'pending',wage:0,extra:0});hostId=id;save();toast('Test host created: waiting for admin approval')}
 });
@@ -449,6 +458,15 @@ document.addEventListener('submit',e=>{
   else if(f==='lf'){const id=e.target.dataset.id,old=L(id),hh=H(hostId),cap=PLAN(hh?.plan)?.listings||0;if(id==='new'&&me?.role!=='admin'&&mine().filter(x=>x.status!=='rejected').length>=cap){$('#lt').setCustomValidity('');toast('Your '+(PLAN(hh.plan)?.name||'')+' plan allows '+cap+' listings. Upgrade in Plan and fees.');return}const l={id:id==='new'?uid('l'):id,host:old?.host||hostId,title:$('#lt').value.trim(),type:$('#lty').value,area:$('#lar').value==='__other'?($('#lao').value.trim()||'Other'):$('#lar').value,city:$('#lci').value,sub:$('#lar').value==='__other'?'':$('#lsu').value,desc:$('#lde').value.trim(),amen:$('#lam').value.trim(),permit:$('#lpe').value.trim(),stays:{},status:old?.status==='live'?'live':'pending',c:old?.c??Math.floor(Math.random()*6)};
     STAYS.forEach(([k])=>l.stays[k]={on:$('#on_'+k).checked,min:+$('#mn_'+k).value||0,max:+$('#mx_'+k).value||0});
     S.listings=S.listings.filter(x=>x.id!==l.id).concat(l);close();save();toast(l.status==='live'?'Listing saved':'Saved: waiting for admin approval')}
+  else if(f==='mkf'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;do{c='HLH-'+[...Array(6)].map(()=>A[Math.floor(Math.random()*A.length)]).join('')}while((S.codes||[]).some(x=>x.code===c));
+    (S.codes||(S.codes=[])).push({code:c,plan:$('#mkp').value,host:$('#mkh').value,note:$('#mkn').value.trim(),created:TODAY,expires:addD(TODAY,30),usedBy:'',usedOn:''});save();toast('Code '+c+' created')}
+  else if(f==='codef'){const h=H(hostId),v=$('#pcode').value.trim().toUpperCase(),c=(S.codes||[]).find(x=>x.code===v),er=$('#pcerr');
+    if(!c){er.textContent='That code is not valid. Check it with Mr. Suman.';return}
+    if(c.usedBy){er.textContent='This code has already been used.';return}
+    if(c.expires<TODAY){er.textContent='This code has expired. Ask for a new one.';return}
+    if(c.host&&c.host!==h.id){er.textContent='This code was made for another host.';return}
+    if(c.plan!==h.plan){er.textContent='This code is for the '+(PLAN(c.plan)?.name||c.plan)+' plan. Choose that plan above, or ask for a new code.';return}
+    c.usedBy=h.id;c.usedOn=TODAY;const base=h.paidUntil&&h.paidUntil>=TODAY?h.paidUntil:TODAY;h.paidUntil=addD(base,30);save();toast('Code accepted. Your dashboard is open until '+dn(h.paidUntil))}
   else if(f==='exf'){S.expenses.push({id:uid('e'),host:hostId,month,cat:$('#ec').value,amount:+$('#ea').value,note:$('#en').value.trim()});save()}
   else if(f==='pf'){Object.assign(H(hostId),{name:$('#pn').value.trim(),kind:$('#pk').value,phone:$('#pp').value.trim()});save();toast('Profile saved')}
   else if(f==='sf2'){S.settings.suman=$('#ssu').value.trim();S.settings.commission=+$('#scm').value||0;S.settings.plans.forEach((pl,i)=>{pl.price=+$('#pp'+i).value||0;pl.listings=Math.max(1,+$('#pl'+i).value||1);pl.featured=+$('#pf'+i).value||0});save();toast('Settings saved')}
@@ -467,12 +485,12 @@ $('#regf').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();
   save();enter();toast(role==='host'?'Welcome! Your host account is waiting for approval.':'Welcome to Home Like Home, '+name.split(' ')[0]+'!')});
 if(location.hash==='#owner-sam'){me={id:'admin',name:'Sam (owner)',role:'admin'};try{localStorage.setItem('hlh-user',JSON.stringify(me));history.replaceState(null,'',location.pathname)}catch{}}
 $('#signout').addEventListener('click',()=>{me=null;try{localStorage.removeItem('hlh-user')}catch{}document.body.classList.add('gate');scrollTo(0,0)});
-try{const v=JSON.parse(localStorage.getItem('hlh-preview')||'null');if(v&&v.v===5)S=v}catch{}
+try{const v=JSON.parse(localStorage.getItem('hlh-preview')||'null');if(v&&v.v===6)S=v}catch{}
 render();if(me)enter();
 (async()=>{
   if(typeof claude==='undefined')return;
   const d=await claude.use('db');if(!d)return;db=d;
-  db.doc('preview/state').onSnapshot(s=>{if(s.exists&&s.data()?.v===5){S=JSON.parse(JSON.stringify(s.data()));render()}},()=>{});
+  db.doc('preview/state').onSnapshot(s=>{if(s.exists&&s.data()?.v===6){S=JSON.parse(JSON.stringify(s.data()));render()}},()=>{});
 })();
 }
 </script>
