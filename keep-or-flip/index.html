@@ -215,6 +215,22 @@ body:before{content:"";position:fixed;inset:0;z-index:-2;background:
 .whud .orb{position:absolute;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(8,16,36,.85);border:1.5px solid rgba(243,220,151,.6);display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(243,220,151,.35);animation:wbob 3.2s ease-in-out infinite}
 .whud .orb svg{width:26px;height:26px}
 @keyframes wbob{50%{transform:translateY(-6px)}}
+.whud{width:280px;height:280px}
+.whud .core{inset:92px;flex-direction:column;gap:2px}
+.whud .core svg{width:44px;height:44px}
+.whud .core b{font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:.18em;color:#F3DC97}
+.whud .orb.k{border-color:rgba(60,230,210,.8);box-shadow:0 0 18px rgba(60,230,210,.35)}
+.whud .orb.f{border-color:rgba(255,80,130,.85);box-shadow:0 0 18px rgba(255,80,130,.35)}
+.whud .orb small{position:absolute;top:47px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 9.5px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.02em;padding:1px 5px;border-radius:6px;background:rgba(5,11,24,.85)}
+.whud .orb.k small{color:#8FE9DE}.whud .orb.f small{color:#ff8fb0}
+.whud .orb i{position:absolute;top:-6px;right:-6px;font:800 9px/16px Montserrat,system-ui,sans-serif;width:16px;height:16px;border-radius:50%;text-align:center;font-style:normal;color:#0B1F3A;background:#F3DC97}
+.whud .side{position:absolute;top:50%;transform:translateY(-50%);font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:.16em;writing-mode:vertical-rl}
+.whud .side.k{left:-26px;color:#3ce6d2;transform:translateY(-50%) rotate(180deg)}.whud .side.f{right:-26px;color:#ff5082}
+.whud .orb.dim{opacity:.28;filter:grayscale(.6)}
+.whud .orb.me{transform:scale(1.25);z-index:2;animation:wme 1.6s ease-in-out infinite}
+@keyframes wme{50%{box-shadow:0 0 34px currentColor}}
+.whud.mini{margin:6px auto 4px}
+.youhere{text-align:center;font:800 12px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.12em;color:#F3DC97;margin:2px 0 8px}
 .pill{background:linear-gradient(90deg,#d4af37,#F3DC97);box-shadow:0 0 18px rgba(212,175,55,.6)}
 .hero h1{text-shadow:0 0 24px rgba(60,230,210,.25)}
 .card{background:rgba(12,22,44,.82);border:1px solid rgba(60,230,210,.28);box-shadow:0 0 0 1px rgba(212,175,55,.08),0 10px 40px rgba(0,0,0,.45),0 0 30px rgba(60,230,210,.08) inset;backdrop-filter:blur(6px);color:#E8EEF8}
@@ -268,15 +284,28 @@ body:before{content:"";position:fixed;inset:0;z-index:-2;background:
   var fl=document.createElement('div'); fl.className='wflt'; var ks=['coins','bar','gem','key','crown','million','chart'];
   for(var i=0;i<12;i++){ var e=document.createElement('i'); e.innerHTML=I[ks[i%ks.length]]; e.style.left=(Math.random()*95)+'%'; e.style.animationDuration=(14+Math.random()*14)+'s'; e.style.animationDelay=(-Math.random()*20)+'s'; var z=0.6+Math.random()*0.8; e.style.width=e.style.height=(34*z)+'px'; fl.appendChild(e); }
   document.body.insertBefore(fl,document.body.firstChild);
-  // hero HUD
-  var h=document.querySelector('.hero');
-  if(h){ var hud=document.createElement('div'); hud.className='whud';
-    var orbs=['coins','gem','chart','key','tower','rocket','crown','bar'], html='<div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core">'+I.vault+'</div>';
-    orbs.forEach(function(k,j){ var a=j/orbs.length*Math.PI*2-Math.PI/2, x=120+Math.cos(a)*108, y=120+Math.sin(a)*108; html+='<div class="orb" style="left:'+x+'px;top:'+y+'px;animation-delay:'+(j*0.4)+'s">'+I[k]+'</div>'; });
-    hud.innerHTML=html; h.insertBefore(hud,h.querySelector('h1')); }
+  // 8-level map: KEEP levels climb the left side, FLIP levels the right; "YOU" in the middle.
+  var LV=[['k',1,'Foundation','seed'],['k',2,'Steady','one'],['k',3,'Wealth','tower'],['k',4,'Portfolio','sky'],
+          ['f',1,'Starter','coins'],['f',2,'Launcher','rocket'],['f',3,'Recycler','chart'],['f',4,'Multiplier','crown']];
+  var YOU=s('<circle cx="24" cy="15" r="8"/><path d="M8 42c0-9 7-15 16-15s16 6 16 15"/>');
+  function buildHud(side,lvl,mini){
+    var R=118,c=140, html='<div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core">'+YOU+'<b>YOU</b></div><span class="side k">KEEP</span><span class="side f">FLIP</span>';
+    LV.forEach(function(L,j){
+      var deg=L[0]==='k'? 112.5+(L[1]-1)*45 : 67.5-(L[1]-1)*45, a=deg*Math.PI/180, x=c+Math.cos(a)*R, y=c+Math.sin(a)*R;
+      var ic=I[L[3]]; if(L[0]==='k') ic=ic.replace(/stroke="#[0-9a-fA-F]{6}"/,'stroke="'+C+'"'); else ic=ic.replace(/stroke="#[0-9a-fA-F]{6}"/,'stroke="'+P+'"');
+      var cls='orb '+L[0]+(side&&side!==L[0]?' dim':'')+(lvl&&side===L[0]&&lvl===L[1]?' me':'');
+      html+='<div class="'+cls+'" style="left:'+x+'px;top:'+y+'px;animation-delay:'+(j*0.4)+'s;color:'+(L[0]==='k'?C:P)+'">'+ic+'<i>'+L[1]+'</i><small>'+L[2]+'</small></div>';
+    });
+    var d=document.createElement('div'); d.className='whud'+(mini?' mini':''); d.innerHTML=html; return d;
+  }
+  var h=document.querySelector('.hero'), pre=(new URLSearchParams(location.search).get('p')||'').toLowerCase();
+  if(h){ h.insertBefore(buildHud(pre==='keep'?'k':pre==='flip'?'f':'',0), h.querySelector('h1')); }
   function deco(){
     document.querySelectorAll('#qa .opt').forEach(function(b){ if(b.querySelector('.wi')) return; var k=MAP[b.getAttribute('data-v')]; if(k) b.insertAdjacentHTML('afterbegin','<span class="wi">'+I[k]+'</span>'); });
     document.querySelectorAll('#qa .big').forEach(function(b){ if(b.querySelector('.wi')) return; b.insertAdjacentHTML('afterbegin','<span class="wi">'+s(b.classList.contains('keep')?'<path d="M16 42V12l8-6 8 6v30"/><path d="M8 42V24h8M40 42V24h-8"/><path d="M21 16h6M21 22h6M21 28h6M21 34h6"/><path d="M6 42h36"/>':'<path d="M24 5c7 5 10 13 8 23l-4 6h-8l-4-6c-2-10 1-18 8-23z"/><circle cx="24" cy="18" r="3"/><path d="M16 28l-6 6 7 1M32 28l6 6-7 1M21 38l3 6 3-6"/>','#0B1F3A')+'</span>'); });
+    var lv=document.querySelector('#result .lvl');
+    if(lv && !document.querySelector('#result .whud')){ var m=lv.textContent.match(/LEVEL (\d)/), kp=document.querySelector('#result h2').textContent.indexOf('Builder')>=0;
+      var hd=buildHud(kp?'k':'f', m?+m[1]:0, true); lv.insertAdjacentElement('afterend',hd); hd.insertAdjacentHTML('afterend','<div class="youhere">📍 YOU ARE HERE · '+(m?m[1]:'')+' OF 4 · NEXT LEVEL '+(m&&+m[1]<4?'↑ '+(+m[1]+1):'★ TOP')+'</div>'); }
     var em=document.querySelector('#result .em'); if(em && !document.querySelector('#result .wemb')){ var keep=em.textContent.indexOf('🚀')<0; em.insertAdjacentHTML('afterend','<div class="wemb" style="color:'+(keep?C:P)+'"><div class="ring"></div><div class="ring r2"></div>'+(keep?I.tower.replace('stroke="'+G+'"','stroke="'+C+'"'):I.rocket)+'</div>'); }
   }
   new MutationObserver(deco).observe(document.body,{childList:true,subtree:true}); deco();
