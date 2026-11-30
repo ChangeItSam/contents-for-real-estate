@@ -73,7 +73,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .bar{display:grid;grid-template-columns:52px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:13px}
 .bar i{display:block;height:11px;border-radius:6px;background:var(--sun)}.bar em{font-style:normal;text-align:right;white-space:nowrap}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
-.search{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-top:14px}
+.search{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-top:14px}
 dialog{border:0;border-radius:20px;padding:0;width:min(640px,95vw);max-height:92vh;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#0009}
 .dl{padding:18px;display:grid;gap:12px}
@@ -83,7 +83,7 @@ dialog::backdrop{background:#0009}
 .empty{padding:22px;text-align:center;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blue);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;opacity:0;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
-@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.search{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.search{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.search{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.grid,.hero,.f2,.f3{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.search{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:10em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:9.5em;margin-inline-start:-10em;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.toast{transition:opacity .2s}.lc{transition:transform .15s}.lc:hover{transform:translateY(-2px)}}
 </style>
@@ -114,7 +114,7 @@ const dn=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const TODAY=iso(new Date());
 const CITY={'Dubai':['Business Bay','Dubai Marina','JVC','Downtown','Al Barsha','Deira'],'Abu Dhabi':['Al Reem Island','Yas Island','Saadiyat Island','Al Raha Beach','Khalifa City','Al Maryah Island','Corniche','Masdar City']};
-const AREAS=Object.values(CITY).flat();const cityOf=a=>Object.keys(CITY).find(c=>CITY[c].includes(a))||'Dubai';
+const COUNTRY={'UAE':CITY};const AREAS=Object.values(CITY).flat();const cityOf=a=>Object.keys(CITY).find(c=>CITY[c].includes(a))||'Abu Dhabi';const lc=l=>l.city||cityOf(l.area);
 const areaOpts=sel=>Object.entries(CITY).map(([c,as])=>`<optgroup label="${c}">${as.map(a=>`<option ${a===sel?'selected':''}>${a}</option>`).join('')}</optgroup>`).join('');
 const TYPES=['Room','Studio','1 BR','2 BR','Villa'];
 const STAYS=[['hour','Per hour',' / hour'],['night','Per night',' / night'],['n2','2 nights',' for 2 nights'],['n3','3 nights',' for 3 nights']];
@@ -144,7 +144,7 @@ function seed(){
 }
 let S=seed(),db=null,saveT=null;
 let mode='guest',tab={guest:'browse',host:'today',admin:'overview'},hostId='h1',day=TODAY,month=TODAY.slice(0,7);
-let q={city:'',area:'',stay:'hour',date:TODAY},open=null,sel=[];
+let q={country:'UAE',city:'Abu Dhabi',area:'',stay:'hour',date:TODAY},open=null,sel=[];
 const L=id=>S.listings.find(x=>x.id===id),H=id=>S.hosts.find(x=>x.id===id);
 const live=()=>S.listings.filter(l=>l.status==='live'&&H(l.host)?.status==='live');
 const active=()=>S.bookings.filter(b=>b.status!=='declined');
@@ -159,14 +159,14 @@ function house(c,w=320,h=150){const col=PAL[c%PAL.length];return `<svg viewBox="
 
 /* ---------------- GUEST ---------------- */
 function gBrowse(){
-  const ls=live().filter(l=>(!q.city||cityOf(l.area)===q.city)&&(!q.area||l.area===q.area)&&(q.stay==='hour'?l.stays.hour.on:l.stays.night.on));
+  const ls=live().filter(l=>(!q.city||lc(l)===q.city)&&(!q.area||l.area===q.area)&&(q.stay==='hour'?l.stays.hour.on:l.stays.night.on));
   return `<div class="hero"><div><h1>Feel right at home in Dubai and Abu Dhabi, by the hour or the night.</h1><p>Private rooms, studios and apartments from local hosts. Book a few hours to rest between flights, or a few nights to stay.</p></div><div class="card" style="padding:0;overflow:hidden">${house(0,420,200)}</div></div>
-  <form class="search card" id="sf"><label>City<select id="qc"><option value="">Dubai and Abu Dhabi</option>${Object.keys(CITY).map(c=>`<option ${c===q.city?'selected':''}>${c}</option>`).join('')}</select></label><label>Area<select id="qa"><option value="">All areas</option>${q.city?CITY[q.city].map(a=>`<option ${a===q.area?'selected':''}>${a}</option>`).join(''):areaOpts(q.area)}</select></label>
+  <form class="search card" id="sf"><label>Country<select id="qco">${Object.keys(COUNTRY).map(c=>`<option ${c===q.country?'selected':''}>${c}</option>`).join('')}</select></label><label>City<select id="qc"><option value="">All cities</option>${Object.keys(CITY).map(c=>`<option ${c===q.city?'selected':''}>${c}</option>`).join('')}</select></label><label>Area<select id="qa"><option value="">All areas</option>${q.city?CITY[q.city].map(a=>`<option ${a===q.area?'selected':''}>${a}</option>`).join(''):areaOpts(q.area)}</select></label>
   <label>Stay<select id="qs"><option value="hour" ${q.stay==='hour'?'selected':''}>By the hour</option><option value="night" ${q.stay==='night'?'selected':''}>By the night</option></select></label>
   <label>Date<input type="date" id="qd" value="${q.date}" min="${TODAY}"></label><button class="pri" type="submit">Search</button></form>
-  <h2>${ls.length} place${ls.length===1?'':'s'} ${q.area?'in '+esc(q.area):q.city?'in '+esc(q.city):'in Dubai and Abu Dhabi'}</h2>
+  <h2>${ls.length} place${ls.length===1?'':'s'} ${q.area?'in '+esc(q.area):q.city?'in '+esc(q.city):'in the UAE'}</h2>
   ${ls.length?`<div class="grid">${ls.map(l=>{const s=q.stay==='hour'?l.stays.hour:l.stays.night;const free=q.stay==='hour'?16-busyHours(l.id,q.date).length:(nightBusy(l.id,q.date)?0:1);
-   return `<button class="card lc" data-open="${l.id}">${house(l.c)}<div class="b"><span class="tag">${esc(l.type)}</span><span class="tag">${esc(l.area)}, ${cityOf(l.area)}</span><h3 style="margin-top:6px">${esc(l.title)}</h3><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div><div class="p">AED ${s.min}–${s.max} ${q.stay==='hour'?'/ hour':'/ night'}</div><div class="note">${q.stay==='hour'?free+' free hours on '+dn(q.date):(free?'Free on '+dn(q.date):'Booked on '+dn(q.date))}</div></div></button>`}).join('')}</div>`:'<div class="card empty">No places match yet. Try another area or stay type.</div>'}
+   return `<button class="card lc" data-open="${l.id}">${house(l.c)}<div class="b"><span class="tag">${esc(l.type)}</span><span class="tag">${esc(l.area)}, ${lc(l)}</span><h3 style="margin-top:6px">${esc(l.title)}</h3><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div><div class="p">AED ${s.min}–${s.max} ${q.stay==='hour'?'/ hour':'/ night'}</div><div class="note">${q.stay==='hour'?free+' free hours on '+dn(q.date):(free?'Free on '+dn(q.date):'Booked on '+dn(q.date))}</div></div></button>`}).join('')}</div>`:'<div class="card empty">No places match yet. Try another area or stay type.</div>'}
   <p class="ind">${IND}</p>`;
 }
 function gDetail(l){
@@ -178,7 +178,7 @@ function gDetail(l){
   const est=hourMode?sel.reduce((s,h)=>s+band(l,h),0):Math.round((l.stays[open.kind].min+l.stays[open.kind].max)/2);
   const ph=String(S.settings.suman).replace(/\D/g,''),msg=`Hi Mr. Suman, I'd like to book "${l.title}" (${l.area}) on ${open.date}${hourMode&&sel.length?`, ${sel.length} hour(s) from ${hl(Math.min(...sel))}`:hourMode?'':`, ${STAYS.find(([k])=>k===open.kind)[1].toLowerCase()}`}.`;
   return `<div style="border-radius:14px;overflow:hidden">${house(l.c,600,200)}</div>
-  <div><span class="tag">${esc(l.type)}</span><span class="tag">${esc(l.area)}, ${cityOf(l.area)}</span>${l.permit?`<span class="tag ok">Permit ${esc(l.permit)}</span>`:''}<h2 style="margin:6px 0 2px">${esc(l.title)}</h2><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div></div>
+  <div><span class="tag">${esc(l.type)}</span><span class="tag">${esc(l.area)}, ${lc(l)}</span>${l.permit?`<span class="tag ok">Permit ${esc(l.permit)}</span>`:''}<h2 style="margin:6px 0 2px">${esc(l.title)}</h2><div class="mut">Hosted by ${esc(H(l.host)?.name)}</div></div>
   <p style="margin:0">${esc(l.desc)}</p><p class="mut" style="margin:0"><b>Includes:</b> ${esc(l.amen)}</p>
   <div class="chips">${kinds.map(([k,n])=>`<button class="chip ${open.kind===k?'on':''}" data-gk="${k}">${n} · AED ${l.stays[k].min}–${l.stays[k].max}</button>`).join('')}</div>
   <p class="ind" style="margin:0">${IND}</p>
@@ -220,10 +220,10 @@ function hListings(){
   ${mine().length?`<div class="grid">${mine().map(l=>`<div class="card lc" style="cursor:default">${house(l.c)}<div class="b"><span class="tag ${l.status==='live'?'ok':'req'}">${l.status==='live'?'Live':l.status==='rejected'?'Rejected':'Waiting for approval'}</span><span class="tag">${esc(l.type)}</span><h3 style="margin-top:6px">${esc(l.title)}</h3><div class="mut">${esc(l.area)} · ${STAYS.filter(([k])=>l.stays[k].on).map(s=>s[1]).join(', ')}</div><div class="p">${fromPrice(l)}</div><div class="row" style="margin-top:8px"><button class="sm" data-ledit="${l.id}">Edit</button><button class="sm" data-promo="${l.id}">Promote</button></div></div></div>`).join('')}</div>`:'<div class="card empty">No listings yet. Add your first room, studio or apartment.</div>'}`;
 }
 function lForm(l){
-  l=l||{id:'new',title:'',type:'Room',area:'Business Bay',desc:'',amen:'',permit:'',stays:{hour:{on:true,min:50,max:100},night:{on:true,min:250,max:350},n2:{on:false,min:500,max:700},n3:{on:false,min:750,max:1050}},c:Math.floor(Math.random()*6)};
+  l=l||{id:'new',title:'',type:'Room',area:'Al Reem Island',desc:'',amen:'',permit:'',stays:{hour:{on:true,min:50,max:100},night:{on:true,min:250,max:350},n2:{on:false,min:500,max:700},n3:{on:false,min:750,max:1050}},c:Math.floor(Math.random()*6)};
   return `<h2 style="margin:0">${l.id==='new'?'Add a listing':'Edit listing'}</h2><form id="lf" data-id="${l.id}" style="display:grid;gap:12px">
   <label>Title<input id="lt" value="${esc(l.title)}" required placeholder="e.g. Cosy room near the Metro"></label>
-  <div class="f2"><label>Type<select id="lty">${TYPES.map(t=>`<option ${t===l.type?'selected':''}>${t}</option>`).join('')}</select></label><label>Area<select id="lar">${areaOpts(l.area)}</select></label></div>
+  <div class="f2" style="grid-template-columns:minmax(0,1fr)"><label>Type<select id="lty">${TYPES.map(t=>`<option ${t===l.type?'selected':''}>${t}</option>`).join('')}</select></label></div><div class="f3"><label>Country<select id="lco">${Object.keys(COUNTRY).map(c=>`<option>${c}</option>`).join('')}</select></label><label>City<select id="lci">${Object.keys(CITY).map(c=>`<option ${c===lc(l)?'selected':''}>${c}</option>`).join('')}</select></label><label>Area<select id="lar">${CITY[lc(l)].map(a=>`<option ${a===l.area?'selected':''}>${a}</option>`).join('')}<option value="__other" ${l.area&&!CITY[lc(l)].includes(l.area)?'selected':''}>Other area…</option></select></label></div><label id="laow" style="${l.area&&!CITY[lc(l)].includes(l.area)?'':'display:none'}">Type the area<input id="lao" value="${l.area&&!CITY[lc(l)].includes(l.area)?esc(l.area):''}" placeholder="e.g. Al Khalidiyah"></label>
   <label>Description<textarea id="lde" rows="3">${esc(l.desc)}</textarea></label><label>What's included<input id="lam" value="${esc(l.amen)}" placeholder="AC, Wi-Fi, parking"></label>
   <label>Holiday home permit number (DET Dubai or DCT Abu Dhabi)<input id="lpe" value="${esc(l.permit)}" placeholder="Needed before going live"></label>
   <b>Stay options and price ranges (AED)</b>
@@ -232,9 +232,9 @@ function lForm(l){
   <div class="row"><button class="pri" type="submit">Save listing</button>${l.id!=='new'?`<button type="button" data-ldel="${l.id}">Delete</button>`:''}<button type="button" data-close="1">Cancel</button></div></form>`;
 }
 function promo(l){
-  const s=fromPrice(l),cap=`Need a place to rest in ${l.area}, ${cityOf(l.area)}? ${l.title}\n\n${STAYS.filter(([k])=>l.stays[k].on).map(([k,n])=>`• ${n}: AED ${l.stays[k].min}–${l.stays[k].max}`).join('\n')}\n\nIndicative prices. To fix your price, call Mr. Suman (Simon): ${S.settings.suman}\n\nBook on Home Like Home\n#${cityOf(l.area).replace(/\s/g,'')} #UAEStay #${l.area.replace(/\s/g,'')} #HomeLikeHome #ShortStayDubai`;
+  const s=fromPrice(l),cap=`Need a place to rest in ${l.area}, ${lc(l)}? ${l.title}\n\n${STAYS.filter(([k])=>l.stays[k].on).map(([k,n])=>`• ${n}: AED ${l.stays[k].min}–${l.stays[k].max}`).join('\n')}\n\nIndicative prices. To fix your price, call Mr. Suman (Simon): ${S.settings.suman}\n\nBook on Home Like Home\n#${lc(l).replace(/\s/g,'')} #UAEStay #${l.area.replace(/\s/g,'')} #HomeLikeHome #ShortStayDubai`;
   return `<h2 style="margin:0">Promote this listing</h2><p class="mut" style="margin:0">Post this card on Instagram, Facebook and TikTok. Every post brings guests back to Home Like Home.</p>
-  <div class="post">${house(l.c,340,190)}<div class="pb"><b style="font-size:18px">${esc(l.title)}</b><span>${esc(l.area)}, ${cityOf(l.area)} · ${esc(l.type)}</span><b style="color:#ffc94a">${esc(s)}</b><small>Call Mr. Suman (Simon) · Home Like Home</small></div></div>
+  <div class="post">${house(l.c,340,190)}<div class="pb"><b style="font-size:18px">${esc(l.title)}</b><span>${esc(l.area)}, ${lc(l)} · ${esc(l.type)}</span><b style="color:#ffc94a">${esc(s)}</b><small>Call Mr. Suman (Simon) · Home Like Home</small></div></div>
   <label>Caption<textarea id="cap" rows="9">${esc(cap)}</textarea></label>
   <div class="row"><button class="pri" data-copy="1">Copy caption</button><a class="btn" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a><a class="btn" href="https://www.facebook.com/" target="_blank" rel="noopener">Facebook</a><a class="btn" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">TikTok</a><button data-close="1">Close</button></div>
   <p class="note" style="margin:0">Preview: screenshot the card and paste the caption. In the launched version, hosts connect their accounts and post in one tap.</p>`;
@@ -323,6 +323,8 @@ document.addEventListener('change',e=>{
   const id=e.target.id,v=e.target.value;
   if(id==='hsel'){hostId=v;render()}
   else if(id==='qc'){q.city=v;q.area='';render()}
+  else if(id==='lci'){$('#lar').innerHTML=CITY[v].map(a=>`<option>${a}</option>`).join('')+'<option value="__other">Other area…</option>';$('#laow').style.display='none'}
+  else if(id==='lar'){$('#laow').style.display=v==='__other'?'':'none'}
   else if(id==='dpick'&&v){day=v;render()}
   else if(id==='mpick'&&v){month=v;render()}
   else if(id==='gd'&&v){open.date=v;sel=[];render()}
@@ -330,7 +332,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.id;
-  if(f==='sf'){q={city:$('#qc').value,area:$('#qa').value,stay:$('#qs').value,date:$('#qd').value||TODAY};render()}
+  if(f==='sf'){q={country:$('#qco').value,city:$('#qc').value,area:$('#qa').value,stay:$('#qs').value,date:$('#qd').value||TODAY};render()}
   else if(f==='rf'){const l=L(open.id),hourMode=open.kind==='hour';
     if(hourMode&&!sel.length){toast('Pick at least one hour');return}
     const n=hourMode?0:(open.kind==='night'?1:open.kind==='n2'?2:3);
@@ -343,7 +345,7 @@ document.addEventListener('submit',e=>{
     const clash=active().find(x=>x.id!==b.id&&x.listing===b.listing&&x.status==='confirmed'&&(b.kind==='hour'&&x.kind==='hour'?x.date===b.date&&b.start<x.start+x.len&&x.start<b.start+b.len:(b.kind==='night'&&x.kind==='night'?b.date<addD(x.date,x.len)&&x.date<addD(b.date,b.len):false)));
     if(clash){$('#berr').textContent='Clashes with '+clash.guest+' on '+dn(clash.date)+'.';return}
     S.bookings=S.bookings.filter(x=>x.id!==b.id).concat(b);close();save();toast('Booking saved')}
-  else if(f==='lf'){const id=e.target.dataset.id,old=L(id),l={id:id==='new'?uid('l'):id,host:old?.host||hostId,title:$('#lt').value.trim(),type:$('#lty').value,area:$('#lar').value,desc:$('#lde').value.trim(),amen:$('#lam').value.trim(),permit:$('#lpe').value.trim(),stays:{},status:old?.status==='live'?'live':'pending',c:old?.c??Math.floor(Math.random()*6)};
+  else if(f==='lf'){const id=e.target.dataset.id,old=L(id),l={id:id==='new'?uid('l'):id,host:old?.host||hostId,title:$('#lt').value.trim(),type:$('#lty').value,area:$('#lar').value==='__other'?($('#lao').value.trim()||'Other'):$('#lar').value,city:$('#lci').value,desc:$('#lde').value.trim(),amen:$('#lam').value.trim(),permit:$('#lpe').value.trim(),stays:{},status:old?.status==='live'?'live':'pending',c:old?.c??Math.floor(Math.random()*6)};
     STAYS.forEach(([k])=>l.stays[k]={on:$('#on_'+k).checked,min:+$('#mn_'+k).value||0,max:+$('#mx_'+k).value||0});
     S.listings=S.listings.filter(x=>x.id!==l.id).concat(l);close();save();toast(l.status==='live'?'Listing saved':'Saved: waiting for admin approval')}
   else if(f==='exf'){S.expenses.push({id:uid('e'),host:hostId,month,cat:$('#ec').value,amount:+$('#ea').value,note:$('#en').value.trim()});save()}
