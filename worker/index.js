@@ -11,6 +11,11 @@ export default {
     const hosts = String(env.AGENT_HOST || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
     const onAgents = hosts.includes(url.hostname) || url.hostname.startsWith("agents.");
     const p = url.pathname;
+    // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
+    if (/^(www\.)?hlh\./.test(url.hostname) && (p === "/" || p === "/index.html")) {
+      url.pathname = "/hlh/";
+      return fresh(await env.ASSETS.fetch(new Request(url.toString(), request)));
+    }
     if (p === "/api/story") return story();
     // IncomeOS lives at /incomeos. Until the app is hosted (INCOMEOS_ORIGIN set in wrangler.jsonc), visitors go to the early-access page.
     if (/^\/incomes?os(\/|$)/i.test(p) && !p.startsWith("/incomeos")) { url.pathname = p.replace(/^\/incomes?os/i, "/incomeos"); return Response.redirect(url.toString(), 301); }

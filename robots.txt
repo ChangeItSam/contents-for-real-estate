@@ -24,3 +24,4 @@ User-agent: ClaudeBot
 Allow: /
 
 Sitemap: https://samsuryarealty.com/sitemap.xml
+Disallow: /hlh/
