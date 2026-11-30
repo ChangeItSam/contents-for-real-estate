@@ -1,11 +1,11 @@
 {
- "checked_at": "2026-11-29T02:58:17.293483Z",
+ "checked_at": "2026-11-30T03:12:15.371920Z",
  "ok": true,
  "errors": [
   "dubaipulse: <urlopen error timed out>"
  ],
  "source": "datadubai-hf",
- "rows": 723,
+ "rows": 724,
  "mapped": {
   "no": "pn",
   "name": "name",
@@ -19,10 +19,10 @@
  },
  "featured": [
   "Emaar: Golf Trails",
-  "Sobha: The Grove At Sobha Sanctuary",
+  "Sobha: The Grove at Sobha Sanctuary",
   "DAMAC: Damac Islands 2 - Antigua 1",
   "Azizi: Azizi Abraham",
   "Binghatti: Binghatti Wraith",
-  "Danube: Greenz By Danube"
+  "Danube: Greenz by Danube"
  ]
 }
