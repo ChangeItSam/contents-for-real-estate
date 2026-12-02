@@ -5,10 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How rich are you? Free 60-second Wealth Test | Sam Surya</title>
-<meta name="description" content="How rich are you, how rich could you become, and how do you get there? 5 quick questions give your wealth level, your path and 10 steps to your goal. Free, by Sam Surya, Dubai off-plan advisor (BRN 58987).">
+<meta name="description" content="How rich are you, how rich could you become, and how do you get there? Find your level and stage on the 8-level Wealth Path, set your goal and get your steps. Free, by Sam Surya, Dubai off-plan advisor (BRN 58987).">
 <link rel="canonical" href="https://samsuryarealty.com/wealth-test/">
 <meta property="og:title" content="How rich are you? The 60-second Wealth Test">
-<meta property="og:description" content="5 quick questions: your wealth level today, where you could reach, and 10 steps to get there. Free.">
+<meta property="og:description" content="Find your level and stage on the Wealth Path, set your goal and get your steps. Free.">
 <meta property="og:url" content="https://samsuryarealty.com/wealth-test/">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0B1F3A">
@@ -61,18 +61,57 @@ a{color:var(--blue)}
 .sticky small{background:rgba(255,255,255,.22);border-radius:30px;padding:3px 11px;font-size:14px;white-space:nowrap}
 @media(min-width:760px){.sticky{display:none}}
 [hidden]{display:none!important}
+.ladder{display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.ladder span{font-size:11px;font-weight:800;letter-spacing:.5px;border-radius:20px;padding:5px 10px;background:rgba(255,255,255,.1);color:#D5DDEA;border:1px solid rgba(255,255,255,.15)}
+.ladder span.d{background:rgba(60,230,210,.18);color:var(--cyan);border-color:rgba(60,230,210,.4)}
+.ladder span.c{background:var(--yel);color:var(--navy);border-color:var(--yel)}
+.stg{background:#fff;border:1px solid var(--line);border-radius:18px;margin:14px 16px;box-shadow:0 6px 24px rgba(11,31,58,.06);overflow:hidden}
+.stg>h3{display:flex;align-items:center;gap:10px;padding:16px 18px;font-size:17px;font-weight:900;color:var(--navy);cursor:default}
+.stg>h3 small{display:block;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:800}
+.stg>h3 .tag{margin-left:auto;font-size:12px;font-weight:800;border-radius:20px;padding:4px 10px;white-space:nowrap}
+.stg.dn>h3{cursor:pointer}.stg.dn .tag{background:#E4FBF6;color:#0F7A6B}
+.stg.cur{border:2px solid var(--gold);box-shadow:0 10px 30px rgba(212,175,55,.18)}.stg.cur .tag{background:var(--yel);color:var(--navy)}
+.stg.lk{opacity:.72}.stg.lk .tag{background:#EEE9DD;color:var(--muted)}
+.stg .bd{padding:0 18px 18px}
+.it{border-top:1px solid #F0ECE3;padding:12px 0}
+.it .t{display:flex;gap:10px;font-weight:700;font-size:15px;color:var(--navy);line-height:1.4}
+.it .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--yel);font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.it.ok .n{background:#22C3A6;color:#fff}
+.it textarea{width:100%;margin-top:8px;font:500 15px Montserrat,system-ui,sans-serif;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;resize:vertical;background:#FBFAF6}
+.it textarea:focus{outline:none;border-color:var(--gold);background:#fff}
+.it .a{margin-top:6px;font-size:14px;color:#3A4558;background:#F5FBF9;border-left:3px solid #22C3A6;border-radius:8px;padding:6px 10px}
+.prog{font-size:13px;font-weight:800;color:var(--muted);margin:6px 0 10px}
+.go{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:900 17px Montserrat,system-ui,sans-serif;background:linear-gradient(135deg,var(--gold),var(--yel));color:var(--navy);cursor:pointer;margin-top:14px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.who{display:grid;gap:8px;margin-top:14px;background:#F8F6F0;border-radius:14px;padding:14px}
+.who input{font:600 15px Montserrat,system-ui,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px}
+.who label.ck{display:flex;gap:8px;font-size:13px;color:#3A4558;align-items:flex-start}
+.err{color:#C0392B;font-size:13.5px;font-weight:700;margin-top:8px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.yn button{border:0;border-radius:14px;padding:16px;font:900 18px Montserrat,system-ui,sans-serif;cursor:pointer}
+.yn .y{background:var(--cyan);color:var(--navy)}.yn .no{background:#F1EDE3;color:var(--navy)}
+.cele{text-align:center}.cele .em{font-size:54px;line-height:1}
+.cele h2{font-size:26px;font-weight:900;color:var(--navy);margin:8px 0}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}.cele .em{animation:pop .5s ease-out}
 </style>
 </head>
 <body>
 <div class="wrap">
 <div class="top"><a class="ssr" href="/checklist/" aria-label="SamSurya Realty"><svg class="mk" viewBox="0 0 230 142" aria-hidden="true"><defs><linearGradient id="mkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3DC97"/><stop offset="1" stop-color="#C9A24A"/></linearGradient><mask id="mkm"><rect width="230" height="142" fill="#fff"/><rect x="72" y="70" width="26" height="62" fill="#000"/><rect x="104" y="46" width="26" height="86" fill="#000"/><rect x="136" y="82" width="22" height="50" fill="#000"/></mask></defs><g stroke="#C9A24A" stroke-width="6" stroke-linecap="round"><line x1="115" y1="6" x2="115" y2="24"/><line x1="58" y1="22" x2="68" y2="37"/><line x1="172" y1="22" x2="162" y2="37"/><line x1="20" y1="62" x2="36" y2="70"/><line x1="210" y1="62" x2="194" y2="70"/></g><path d="M30 132 A85 85 0 0 1 200 132 Z" fill="url(#mkg)" mask="url(#mkm)"/><rect x="10" y="132" width="210" height="7" rx="3.5" fill="#C9A24A"/></svg><span class="wm"><b>Sam<i>Surya</i></b><small>REALTY</small></span></a><a href="/picks/">Picks ›</a></div>
 <header class="hero">
-  <span class="pill">⚡ 60-second Wealth Test</span>
+  <span class="pill">⚡ Free Wealth Test</span>
   <h1 id="hh">How rich are you? How rich could you become? <span class="k">And how do you get there?</span></h1>
-  <p id="hp">5 quick questions. Your wealth level today, where you could reach, and the 10 steps to get there. For everyone, from first-timers to seasoned investors. Free, no sign-up.</p>
+  <p id="hp">Find your level and stage on the Wealth Path, set your goal, and get the steps to reach it. For everyone, from first-timers to seasoned investors. Free, no sign-up.</p>
 </header>
 
-<section class="card" id="quiz">
+<section class="card" id="intro">
+  <div class="q">Before you start 🧭</div>
+  <p style="margin-top:10px">This is a quick exercise to help you set your goal and build its foundation, step by step. Your result depends on your answers: <b>5 questions</b> give you a good starting picture, and <b>10 questions</b> give you a more personal and precise plan.</p>
+  <p style="margin-top:10px">It's for motivation and goal setting only, not financial advice. Be honest with your answers: the plan only works if you do.</p>
+  <button class="go" id="start">I understand, take me to the test →</button>
+</section>
+
+<section class="card" id="quiz" hidden>
   <div class="step" id="st">Question 1 of 5</div>
   <div class="bar"><i id="pb"></i></div>
   <div id="qa"></div>
@@ -82,7 +121,7 @@ a{color:var(--blue)}
 
 <section class="card" id="why" style="font-size:15px">
   <div class="q" style="font-size:18px">How the Wealth Test works</div>
-  <p style="margin-top:8px">Answer 5 quick questions about where you are, your goal, your timeline and your monthly budget. You get your <b>wealth level</b>, your <b>investor mindset</b>, your <b>path in numbers</b> and <b>10 steps</b> to reach your goal. It's an approximate answer based on your replies, for motivation, not financial advice.</p>
+  <p style="margin-top:8px">The Wealth Path has <b>8 levels</b>, from The Dreamer to The Legacy Maker. Each level has <b>5 stages</b>, and each stage has <b>10 steps</b>. Your answers place you on your level and stage, and you get your first 5 steps right away. Sam sends steps 6 to 10 on WhatsApp, and the next stages open as you finish each one.</p>
   <p style="margin-top:8px">Want to test a real project first? <a href="/checklist/">Take my free Off-Plan Stress Test ›</a> · Saving for a deposit? <a href="/build-your-deposit/">Build-your-deposit calculator ›</a></p>
 </section>
 </div>
@@ -94,227 +133,70 @@ a{color:var(--blue)}
 <b style="color:#0B1F3A">Sam Surya Tamang</b> · Principal Property Advisor, Bricksfield Real Estate · Dubai Broker Licence (BRN) 58987 · <a href="https://dubailand.gov.ae/en/eservices/validate-real-estate-licenses-and-permits/" rel="noopener" style="color:#1E4FA3">Verify on DLD</a><br>
 Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E4FA3">+971 52 872 8248</a> · <a href="https://www.instagram.com/samtherealrealtor/" rel="noopener" style="color:#1E4FA3">@SamtheRealRealtor</a> · <a href="/about/" style="color:#1E4FA3">About Sam</a>
 </div>
+<script src="/assets/path-data.js?v=1"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var P='';
-  if(P!=='keep'&&P!=='flip')P='';
-  // Came from the reel comment (KEEP or FLIP already chosen): talk only about their choice, no either/or.
-  if(P){
-    var kp=P==='keep';
-    $('hh').innerHTML='You chose <span class="'+(kp?'k':'f')+'">'+(kp?'KEEP':'FLIP')+'</span> '+(kp?'🏗️':'🚀');
-    $('hp').textContent=kp?'4 quick questions to see what kind of keeper you are, and where holding and renting can take you. No sign-up.'
-                          :'4 quick questions to see what kind of flipper you are, and where recycling your profit can take you. No sign-up.';
-    $('why').hidden=true;
-  }
-  var A={};
+  var WA='https://wa.me/971528728248?text=';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var SN=WP.stages, L=WP.levels, A={}, step=0, extra=0, yr=new Date().getFullYear();
   var Q=[
-    {k:'stage',q:'Where are you today?',o:[['start','Just starting, no property yet'],['saving','Saving for my first property'],['own1','I own 1 to 2 properties'],['own3','I own 3 or more']]},
-    {k:'goal',q:'What is your big goal?',o:[['first','Own my first property'],['m1','Several properties, AED 1M+ in assets'],['retire','Retire a millionaire on rental income'],['port','A big portfolio of 10+ units']]},
-    {k:'when',q:'By when?',o:[['3','Within 3 years'],['5','Within 5 years'],['10','Within 10 years'],['15','15 years or more']]},
-    {k:'month',q:'How much can you invest each month?',o:[['2000','Under AED 3,000'],['6500','AED 3,000 to 10,000'],['20000','AED 10,000 to 30,000'],['40000','More than AED 30,000']]}
+    {k:'lv',q:'Where are you today?',o:[[0,'💭 I have a dream, but no plan or savings yet'],[1,'🎯 I save a little, but I haven\'t really decided'],[2,'💰 I\'m saving seriously for my first property'],[3,'🏠 I own 1 property (or I\'m paying for it)'],[4,'🏗️ I own 2 properties'],[5,'📈 I own 3 to 5 properties'],[6,'🌴 My rent covers a big part of my living costs'],[7,'👑 I\'m financially free and thinking of my family\'s future']]},
+    {k:'goal',q:'What\'s your goal?',o:[['Own my first home','🏡 Own my first home'],['Own my first investment property','🔑 Own my first investment property'],['Build a portfolio of several properties','🏢 Build a portfolio of several properties'],['Rent that covers my living costs','🌴 Rent that covers my living costs'],['Secure my family\'s future','👑 Secure my family\'s future']],own:true},
+    {k:'yrs',q:'By when do you want to reach it?',o:[[1,'Within 1 year'],[3,'In 3 years'],[5,'In 5 years'],[10,'In 10 years or more']]},
+    {k:'mo',q:'How much can you put towards it each month?',o:[[1500,'Under AED 3,000'],[5000,'AED 3,000 to 7,000'],[11000,'AED 7,000 to 15,000'],[22000,'AED 15,000 to 30,000'],[40000,'More than AED 30,000']]},
+    {k:'pg',q:'How far along are you on your next step?',o:[[1,'Just starting'],[2,'Some progress'],[3,'About halfway'],[4,'Nearly there'],[5,'Done, ready for the next level']]}
   ];
-  var total=Q.length+(P?0:1), step=0;
-  function bar(){ $('st').textContent='Question '+(step+1)+' of '+total; $('pb').style.width=(step/total*100)+'%'; }
+  $('start').onclick=function(){$('intro').hidden=true;$('quiz').hidden=false;ask();scrollTo({top:$('quiz').offsetTop-10,behavior:'smooth'})};
+  function bar(n,t){$('st').textContent='Question '+n+' of '+t;$('pb').style.width=(100*(n-1)/t)+'%'}
   function ask(){
-    var qa=$('qa'); bar();
-    var qi=step;
-    if(qi>=Q.length){
-      if(!P){
-        qa.innerHTML='<div class="q">Last one: your property goes up 25% in value. What would you do?</div><div class="choose"><button class="big keep" data-p="keep">KEEP<small>hold it and enjoy the rent</small></button><button class="big flip" data-p="flip">SELL SOME<small>take profit, reinvest it</small></button></div>';
-        qa.querySelectorAll('button').forEach(function(b){b.onclick=function(){P=b.getAttribute('data-p');show();}});
-        return;
-      }
-      show();return;
-    }
-    var x=Q[qi];
-    qa.innerHTML='<div class="q">'+x.q+'</div><div class="opts">'+x.o.map(function(o){return '<button class="opt" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>';
-    qa.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){A[x.k]=b.getAttribute('data-v');step++;ask();}});
+    var x=Q[step]; bar(step+1,5);
+    var h='<div class="q">'+esc(x.q)+'</div><div class="opts">'+x.o.map(function(o){return '<button class="opt" data-v="'+esc(o[0])+'">'+esc(o[1])+'</button>'}).join('')+'</div>';
+    if(x.own) h+='<div class="who" style="margin-top:12px"><b style="color:#0B1F3A">Or write your own goal</b><input id="og" maxlength="90" placeholder="e.g. Own a 2-bedroom in Dubai Hills by 2030"><button class="go" id="ogb" style="margin-top:4px">Use my goal →</button></div>';
+    $('qa').innerHTML=h;
+    [].forEach.call($('qa').querySelectorAll('.opt'),function(b){b.onclick=function(){var v=b.getAttribute('data-v');A[x.k]=isNaN(+v)?v:+v;next()}});
+    if(x.own) $('ogb').onclick=function(){var v=$('og').value.trim();if(v.length<4){$('og').focus();return}A.goal=v;next()};
   }
-  function yrs(m){ if(m<12) return m+' months'; var y=m/12; return (Math.round(y*2)/2)+' years'; }
+  function next(){step++; if(step<Q.length) ask(); else more()}
+  function more(){
+    $('pb').style.width='100%'; $('st').textContent='5 of 5 done';
+    $('qa').innerHTML='<div class="q">Want a more precise plan?</div><p style="margin-top:8px">Answer 5 more quick yes/no questions about your level, and your stage will be exact instead of approximate.</p>'+
+      '<button class="go" id="mx">Yes, 5 more questions (more precise)</button><button class="opt" id="nx" style="margin-top:10px;text-align:center">Show my result now</button>';
+    $('mx').onclick=function(){extra=1;ms(0)}; $('nx').onclick=function(){A.stage=Math.min(5,Math.max(1,A.pg));show()};
+  }
+  function ms(i){
+    var lv=L[A.lv]; bar(6+i,10);
+    $('qa').innerHTML='<div class="q">'+esc(lv.s[i].q)+'</div><div class="yn"><button class="y">✅ Yes, done</button><button class="no">Not yet</button></div>';
+    $('qa').querySelector('.y').onclick=function(){if(i<4)ms(i+1);else{A.stage=5;show()}};
+    $('qa').querySelector('.no').onclick=function(){A.stage=i+1;show()};
+  }
   function show(){
+    var lv=L[A.lv], s=A.stage, S=lv.s[s-1], code=lv.n.replace('The ','')+' · Stage '+s+' '+SN[s-1];
+    var tgt=yr+A.yrs, left=5-s+1, perYr=Math.max(1,Math.ceil(left/Math.max(1,A.yrs)));
+    var tot=A.mo*12*A.yrs, fmt=function(n){return 'AED '+Math.round(n).toLocaleString('en-US')};
+    var wa=WA+encodeURIComponent('Hi Sam, I did your Wealth Test 🧭\nMy code: '+code+'\nMy goal: '+A.goal+' by '+tgt+'\nPlease send my steps 6 to 10.');
     $('quiz').hidden=true; var r=$('result'); r.hidden=false;
-    var keep=P==='keep', m=+A.month, dep=126000, mo=Math.ceil(dep/m), owns=(A.stage==='own1'||A.stage==='own3');
-    // 4 levels per mindset, from where they are today (a bigger monthly budget lifts a non-owner one level).
-    var lvl={start:1,saving:2,own1:3,own3:4}[A.stage]||1; if(!owns&&m>=20000)lvl=Math.min(3,lvl+1);
-    var L=(keep?{
-      1:{t:'Foundation',i:'You think long term, and that is the most reliable way people build wealth through property. Right now there is just one job: your first deposit.',
-         tips:['Save a fixed amount every month, even a small one. The habit matters more than the size.','Learn what makes a home easy to rent: close to the metro, jobs and schools.','Your first property is the hardest. After that, rent starts helping you.','Keep an emergency fund of a few months of costs, so one surprise never stops your plan.','Follow one or two areas you like for a few months: rents, prices and new launches.']},
-      2:{t:'Steady Builder',i:'You are saving with patience and a plan. Keepers like you let rent and time do the heavy lifting once the first unit is in.',
-         tips:['Choose an area where tenants already want to live, not just a good launch price.','Plan for service charges and fees, not only the price.','Pick a payment plan you can finish comfortably, even in a slow month.','Before you book, compare the price per sq ft with nearby communities, not just the brochure.','Check the developer\'s track record: on-time handovers and build quality.']},
-      3:{t:'Wealth Builder',i:'You think like a <b>long-term wealth builder</b>. Keepers rarely get rich fast, but they very often get rich: the rent pays the loan, and time does the heavy lifting.',
-         tips:['Buy where tenants want to live: near metro, jobs and schools.','Let rent pay the loan, and review every 2 to 3 years.','Learn the moment to sell one unit to fund two. The richest keepers do.','Keep a cash buffer for empty months, repairs and service charges.','Think about who will rent it in 5 years, not only today.']},
-      4:{t:'Portfolio Builder',i:'You are building a portfolio that pays you. Your edge now is how you run it: rent, loans and timing, unit by unit.',
-         tips:['Check each unit\'s net rent after service charges every year, and fix the weak ones.','Use your equity, or one well-timed sale, to add the next unit.','Spread across areas and handover dates so one slow market never hits everything at once.','Keep good tenants happy: a long-staying tenant often beats a slightly higher rent.','Review your mortgage rates every year and refinance when the numbers make sense.']}
-    }:{
-      1:{t:'Starter',i:'You like the idea of money that moves, and that is a strong instinct. Your first job is simple: build the first deposit and learn how off-plan resale works before you ever flip.',
-         tips:['Set one goal for now: your first deposit. Save automatically every month.','Learn how a flip works: you pay part of the price during construction and can sell before or at handover.','Always count the costs first: every purchase costs about 4–6% plus admin fees, depending on who you buy from.','Follow new launches closely: early buyers usually get the best units and prices.','Start with one deal you fully understand before you think about two.']},
-      2:{t:'Launcher',i:'You are saving with a plan, and you think like an early mover: get in at launch, let the market move, then use the gain for your next step.',
-         tips:['Look for payment plans with less to pay before handover, so your savings go further.','Check the developer\'s resale rule: how much you must pay before you are allowed to resell.','Flip on the numbers, not on hype: every purchase costs about 4–6% plus admin fees, depending on who you buy from.','Pick units that resell easily: popular layouts, good views, close to the metro.','Know your exit price before you book, and the lowest price you would accept.']},
-      3:{t:'Capital Recycler',i:'You think like a <b>capital recycler</b>. Money that keeps moving grows faster, and you already think the way active investors do: take the profit, put it to work again.',
-         tips:['Flip on the numbers, not on hype: every purchase costs about 4–6% plus admin fees, depending on who you buy from.','Check the resale rules and your payment plan before you plan the exit.','Keep a few units for rental income. That is what makes flippers truly rich.','Get early access to launches through an advisor you trust: that is where good flips start.','Track your real return on the cash you put in, not just the profit.']},
-      4:{t:'Multiplier',i:'You run property like a business. Recycling profit across several units is exactly how portfolios multiply, and timing is now your biggest lever.',
-         tips:['Stagger your handovers so one exit funds the next deposits.','Know every unit\'s real numbers: profit after all costs, how long your money is tied up, and the return on the cash you actually paid.','Decide which units are flips and which are keepers before you buy, not at handover.','Set a clear rule for each deal: target profit, holding time and walk-away price.','Keep cash ready so a good launch never passes you by.']}
-    })[lvl];
-    var name=(keep?'The Builder':'The Accelerator')+' · Level '+lvl+': '+L.t, em=keep?'🏗️':'🚀', col=keep?'#3ce6d2':'#ff5082';
-    var intro=L.i;
-    var g={first:'Your first property is the hardest step. After that, rent and appreciation start working for you.',
-           m1:'AED 1 million in net worth usually comes from 2 to 3 well-bought units plus time, not from one lucky deal.',
-           retire:'Retiring on rent means owning units with no loan on them. That is the finish line keepers love, and flippers reach it faster by recycling profit.',
-           port:'10+ units almost always needs both: flip some to fund the next deposits, keep some for income.'}[A.goal];
-    var plan;
-    if(!owns) plan='At about <b>AED '+m.toLocaleString('en-US')+' a month</b>, you could have the first deposit on a AED 525K studio (20% + 4% DLD fee, about <b>AED 126,000</b>) in about <b>'+yrs(mo)+'</b>.';
-    else plan='With what you own and about <b>AED '+m.toLocaleString('en-US')+' a month</b>, you could add a studio deposit (about <b>AED 126,000</b>) every <b>'+yrs(mo)+'</b>.';
-    plan+= keep?(lvl<3?' Once you own it, the rent starts helping you towards the next one.':' Then each unit you keep adds rent that speeds up the next one.') : (lvl<3?' Once you own a unit, selling it at +25% at handover could fund your next deposit much sooner.':' Sell one unit at +25% at handover and you could fund the next deposit much sooner. In Dubai there is no capital gains tax on that profit.');
-    var short=(A.when==='3'&&(A.stage==='start'||A.stage==='saving')&&(A.goal==='m1'||A.goal==='port'||A.goal==='retire'));
-    var tips=L.tips;
-    r.innerHTML='<span class="badge" style="background:'+col+';color:'+(keep?'#0B1F3A':'#fff')+'">Your Wealth Mindset</span>'+
-      '<div class="em" style="margin-top:12px">'+em+'</div><h2>'+(keep?'The Builder':'The Accelerator')+'</h2><div class="lvl" style="margin:4px 0 10px;font-weight:800;letter-spacing:.04em;color:'+col+'">LEVEL '+lvl+' OF 4 · '+L.t.toUpperCase()+'</div>'+
-      '<p>'+intro+'</p><p>'+g+'</p>'+
-      '<div class="box">📈 <b>Your path, in numbers:</b><br>'+plan+(short?'<br><br>Your timeline is ambitious. It is doable with a higher monthly amount, a partner, or the right first deal. Let\'s map it.':'')+'</div>'+
-      '<div class="read">🔮 <b>Your wealth reading:</b> '+(short?'your goal is ambitious, but within reach':'your goal is within reach')+' <b>if you walk the path</b>. Years ago a fortune teller told me where I would end up. What got me here was taking the steps. Here is your path: <b>10 steps</b> for your level.</div>'+
-      '<div class="tips steps">'+tips.map(function(t,i){return '<div><b class="sn">Step '+(i+1)+'</b>'+t+'</div>'}).join('')+
-        [6,7,8,9,10].map(function(n){return '<div class="lock"><b class="sn">Step '+n+' · Advanced 🔒</b><span class="blur">Your personal next step for this level, sent by Sam on WhatsApp.</span></div>'}).join('')+'</div>'+
-      '<div class="box unlock">🔓 <b>Want steps 6 to 10?</b><br>These 5 advanced steps are for your level only. Send <b>"Hi"</b> on WhatsApp and I will send them to you personally, with your report.<br><a class="hi" id="rwa2" target="_blank" rel="noopener">💬 Send "Hi" on WhatsApp</a></div>'+
-      '<p style="margin-top:14px"><b>You have the mindset. Start with steps 1 to 5 today.</b> For a plan for your stage, from saving, to your first unit, to a portfolio, talk to me.</p>'+
-      '<div class="box" style="margin-top:14px">🏢 <b>Want to see this on a real unit from a developer?</b><br>Call me, or just send <b>"Hi"</b> on WhatsApp. Your report comes with it, so we start from your numbers.</div>'+
-      '<a class="cta" id="rwa" target="_blank" rel="noopener">💬 Send "Hi" · get steps 6 to 10</a>'+
-      '<a class="cta" href="tel:+971528728248" style="background:#0B1F3A;margin-top:10px">📞 Call Sam · +971 52 872 8248</a>'+
-      '<div class="sec"><button id="shr">📤 Share with a friend</button><a href="?">↺ Try again</a></div>'+
-      '<p class="fine">For entertainment and motivation only, not financial advice. It shows where you are today and a path forward; how far you go depends on the steps you actually take. The deposit example uses a AED 525,000 studio with 20% + 4% DLD fee; appreciation is never guaranteed. Results describe a mindset, not a prediction. Sam Surya, BRN 58987.</p>';
-    var lab=function(k){for(var i=0;i<Q.length;i++)if(Q[i].k===k)for(var j=0;j<Q[i].o.length;j++)if(Q[i].o[j][0]===A[k])return Q[i].o[j][1];return ''};
-    var pth=(owns?'a new studio deposit (about AED 126,000) every ':'my first studio deposit (about AED 126,000) in about ')+yrs(mo);
-    var KW=(keep?['FOUNDATION','STEADY','WEALTH','PORTFOLIO']:['STARTER','LAUNCHER','RECYCLER','MULTIPLIER'])[lvl-1];
-    var msg='STEPS '+KW+'\nHi Sam 👋\n\nMy Wealth Test report:\n• Mindset: '+name+' ('+P.toUpperCase()+')\n• Today: '+lab('stage')+'\n• Goal: '+lab('goal')+', '+lab('when').toLowerCase()+'\n• I can invest: '+lab('month')+' a month\n• My path: '+pth+'\n\nPlease send me steps 6 to 10 for my level ('+name+'). I\'d also like to see this on a real unit from a developer.';
-    var href='https://wa.me/971528728248?text='+encodeURIComponent(msg); $('rwa').href=href; $('rwa2').href=href; $('wa').href=href;
-    $('shr').onclick=function(){var u='https://samsuryarealty.com/wealth-test/', t='I got "'+name+'" on Sam Surya\'s 60-second Wealth Test. How rich are you?';
-      if(navigator.share){navigator.share({title:'How rich are you?',text:t,url:u}).catch(function(){});}else{location.href='https://wa.me/?text='+encodeURIComponent(t+' '+u);}};
-    window.scrollTo({top:r.offsetTop-10,behavior:'smooth'});
+    r.innerHTML='<span class="badge" style="background:#ffd23f;color:#0B1F3A">Your Wealth Path</span>'+
+      '<div class="em" style="margin-top:12px">'+lv.ic+'</div><h2>'+esc(lv.n)+'</h2>'+
+      '<div style="font-weight:800;color:#3ce6d2;letter-spacing:.5px">LEVEL '+(A.lv+1)+' OF 8 · STAGE '+s+' OF 5 · '+SN[s-1].toUpperCase()+'</div>'+
+      '<div class="ladder" style="margin-top:12px">'+SN.map(function(n,i){var c=i+1<s?'d':i+1===s?'c':'';return '<span class="'+c+'">'+(c==='d'?'✅ ':'')+(i+1)+' · '+n+'</span>'}).join('')+'</div>'+
+      '<p class="fine" style="text-align:center">'+(extra?'🎯 Precise result: based on your 10 answers.':'≈ Approximate result: based on your 5 answers. <a href="#" id="rx">Answer 5 more for a precise stage</a>')+'</p>'+
+      '<div class="box"><b>Your goal:</b> '+esc(A.goal)+' by '+tgt+'<br><b>Your level goal:</b> '+esc(lv.goal)+
+        '<div style="margin-top:10px;line-height:1.7">📅 <b>This week:</b> start step 1 below.<br>🗓️ <b>Next 90 days:</b> finish all 10 steps of Stage '+s+' ('+SN[s-1]+').<br>📈 <b>Every year:</b> move up about '+perYr+' stage'+(perYr>1?'s':'')+'.<br>🏁 <b>By '+tgt+':</b> finish '+esc(lv.n)+' and reach your goal.<br>💰 <b>Your habit:</b> about '+fmt(A.mo)+' a month, '+fmt(tot)+' over '+A.yrs+' year'+(A.yrs>1?'s':'')+' (before any growth).</div></div>'+
+      '<div class="q" style="font-size:19px;margin-top:20px;text-align:left">Your steps for Stage '+s+': '+SN[s-1]+'</div>'+
+      '<div class="tips steps">'+S.st.slice(0,5).map(function(t,j){return '<div><span class="sn">Step '+(j+1)+'</span>'+esc(t)+'</div>'}).join('')+
+        S.st.slice(5).map(function(t,j){return '<div class="lock"><span class="sn">🔒 Step '+(j+6)+'</span><span class="blur">'+esc(t)+'</span></div>'}).join('')+'</div>'+
+      '<div class="box unlock" style="text-align:center"><b>Get steps 6 to 10 from Sam</b><br>Send your code on WhatsApp and Sam sends your remaining steps, plus your full Wealth Path page. Stages '+(s<5?(s+1)+' to 5 open as you finish each stage.':'complete: next comes your new level.')+'<br><a class="hi" target="_blank" rel="noopener" href="'+wa+'">💬 Send my code: '+esc(code)+'</a></div>'+
+      '<p class="fine">For entertainment, motivation and goal setting only, not financial advice. Results are approximate and based on your own answers; how far you go depends on the steps you actually take.</p>'+
+      '<div class="sec"><button id="shr">📤 Share with a friend</button><a href="?">↺ Try again</a></div>';
+    $('wa').href=wa;
+    var rx=$('rx'); if(rx) rx.onclick=function(e){e.preventDefault();$('result').hidden=true;$('quiz').hidden=false;extra=1;ms(0);scrollTo({top:$('quiz').offsetTop-10,behavior:'smooth'})};
+    $('shr').onclick=function(){var u='https://samsuryarealty.com/wealth-test/',t='I\'m "'+lv.n+' · Stage '+s+'" on Sam Surya\'s Wealth Path. Where are you?';
+      if(navigator.share){navigator.share({title:'The Wealth Test',text:t,url:u}).catch(function(){})}else{location.href='https://wa.me/?text='+encodeURIComponent(t+' '+u)}};
+    scrollTo({top:r.offsetTop-10,behavior:'smooth'});
   }
-  ask();
 })();
 </script>
-<script src="/assets/permit.js?v=14" defer></script>
-<!-- ===== Sci-fi wealth skin (KEEP or FLIP page only) ===== -->
-<style id="wskin">
-.ss-id{color:#9FB2CF!important;border-top-color:rgba(255,255,255,.1)!important}.ss-id b{color:#fff!important}.ss-id a{color:#8FE9DE!important}.feat>span,.trust span,.trust{color:#9FB2CF!important}
-
-body{background:#050B18;color:#E8EEF8}
-body:before{content:"";position:fixed;inset:0;z-index:-2;background:
- radial-gradient(circle at 15% 10%,rgba(212,175,55,.18),transparent 40%),
- radial-gradient(circle at 85% 30%,rgba(60,230,210,.12),transparent 45%),
- linear-gradient(rgba(60,230,210,.05) 1px,transparent 1px) 0 0/40px 40px,
- linear-gradient(90deg,rgba(60,230,210,.05) 1px,transparent 1px) 0 0/40px 40px,#050B18}
-.wflt{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.wflt i{position:absolute;bottom:-60px;width:34px;height:34px;opacity:.32;animation:wup linear infinite;filter:drop-shadow(0 0 6px rgba(243,220,151,.8))}
-@keyframes wup{to{transform:translateY(-115vh) rotate(360deg)}}
-.hero{background:transparent;position:relative;overflow:hidden;padding-top:8px}
-.whud{position:relative;width:240px;height:240px;margin:18px auto -4px}
-.whud .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(60,230,210,.35);box-shadow:0 0 30px rgba(60,230,210,.15) inset}
-.whud .ring.r2{inset:24px;border:1.5px dashed rgba(212,175,55,.55);animation:wspin 40s linear infinite}
-.whud .ring.r3{inset:52px;border:2px solid rgba(212,175,55,.25);box-shadow:0 0 40px rgba(212,175,55,.25)}
-@keyframes wspin{to{transform:rotate(360deg)}}
-.whud .core{position:absolute;inset:72px;border-radius:50%;background:radial-gradient(circle,#2a2a10,#0b1222 70%);display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(243,220,151,.35)}
-.whud .core svg{width:60px;height:60px;filter:drop-shadow(0 0 10px #F3DC97)}
-.whud .orb{position:absolute;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(8,16,36,.85);border:1.5px solid rgba(243,220,151,.6);display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(243,220,151,.35);animation:wbob 3.2s ease-in-out infinite}
-.whud .orb svg{width:26px;height:26px}
-@keyframes wbob{50%{transform:translateY(-6px)}}
-.whud{width:280px;height:280px}
-.whud .core{inset:92px;flex-direction:column;gap:2px}
-.whud .core svg{width:62px;height:62px;filter:drop-shadow(0 0 10px #F3DC97)}
-.whud .core b{font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:.18em;color:#F3DC97}
-.whud .orb.k{border-color:rgba(60,230,210,.8);box-shadow:0 0 18px rgba(60,230,210,.35)}
-.whud .orb.f{border-color:rgba(255,80,130,.85);box-shadow:0 0 18px rgba(255,80,130,.35)}
-.whud .orb small{position:absolute;top:47px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 9.5px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.02em;padding:1px 5px;border-radius:6px;background:rgba(5,11,24,.85)}
-.whud .orb.k small{color:#8FE9DE}.whud .orb.f small{color:#ff8fb0}
-.whud .orb i{position:absolute;top:-6px;right:-6px;font:800 9px/16px Montserrat,system-ui,sans-serif;width:16px;height:16px;border-radius:50%;text-align:center;font-style:normal;color:#0B1F3A;background:#F3DC97}
-.whud .side{position:absolute;top:50%;transform:translateY(-50%);font:800 11px/1 Montserrat,system-ui,sans-serif;letter-spacing:.16em;writing-mode:vertical-rl}
-.whud .side.k{left:-26px;color:#3ce6d2;transform:translateY(-50%) rotate(180deg)}.whud .side.f{right:-26px;color:#ff5082}
-.whud .orb.dim{opacity:.28;filter:grayscale(.6)}
-.whud .orb.me{transform:scale(1.25);z-index:2;animation:wme 1.6s ease-in-out infinite}
-@keyframes wme{50%{box-shadow:0 0 34px currentColor}}
-.whud.mini{margin:6px auto 4px}
-.youhere{text-align:center;font:800 12px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.12em;color:#F3DC97;margin:2px 0 8px}
-.pill{background:linear-gradient(90deg,#d4af37,#F3DC97);box-shadow:0 0 18px rgba(212,175,55,.6);font-size:min(15px,3.85vw);padding:6px 16px;letter-spacing:1.2px;white-space:nowrap;max-width:100%}
-.hero h1{text-shadow:0 0 24px rgba(60,230,210,.25)}
-.card{background:rgba(12,22,44,.82);border:1px solid rgba(60,230,210,.28);box-shadow:0 0 0 1px rgba(212,175,55,.08),0 10px 40px rgba(0,0,0,.45),0 0 30px rgba(60,230,210,.08) inset;backdrop-filter:blur(6px);color:#E8EEF8}
-.step{color:#8FE9DE}
-.bar{background:rgba(255,255,255,.08)}.bar i{box-shadow:0 0 12px #ffd23f}
-.q,.res h2{color:#fff}
-.opt{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.04);border:1.5px solid rgba(60,230,210,.3);color:#fff}
-.opt:hover,.opt:focus{background:rgba(212,175,55,.12);border-color:#F3DC97;box-shadow:0 0 18px rgba(243,220,151,.35)}
-.opt .wi{flex:none;width:46px;height:46px;border-radius:12px;background:radial-gradient(circle,#1d2a48,#0a1226);border:1px solid rgba(243,220,151,.45);display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(243,220,151,.25)}
-.opt .wi svg{width:30px;height:30px}
-.big{position:relative;padding-top:86px}
-.big .wi{position:absolute;left:50%;top:14px;margin-left:-32px;width:64px;height:64px}
-.big.keep{background:linear-gradient(160deg,#3ce6d2,#14917f);box-shadow:0 0 30px rgba(60,230,210,.5)}
-.big.flip{background:linear-gradient(160deg,#ff5082,#a3164a);box-shadow:0 0 30px rgba(255,80,130,.5)}
-.res .em{display:none}
-.wemb{width:170px;height:170px;margin:10px auto 0;position:relative}
-.wemb .ring{position:absolute;inset:0;border-radius:50%;border:2px dashed currentColor;opacity:.6;animation:wspin 18s linear infinite}
-.wemb .ring.r2{inset:18px;border-style:solid;opacity:.3;animation:none}
-.wemb svg{position:absolute;inset:38px;width:94px;height:94px;filter:drop-shadow(0 0 12px currentColor)}
-.res p,.fine{color:#C9D3E3}.res b{color:#fff}
-.box{background:linear-gradient(160deg,#0f2550,#081633);border:1px solid rgba(243,220,151,.4);box-shadow:0 0 24px rgba(243,220,151,.15)}
-.tips div{background:rgba(255,255,255,.05);color:#E8EEF8;border-left-color:#F3DC97}
-.sec a,.sec button{background:transparent;color:#F3DC97;border-color:rgba(243,220,151,.6)}
-.cta{box-shadow:0 0 22px rgba(37,211,102,.45)}
-.card a{color:#8FE9DE}
-.top{background:rgba(5,11,24,.9);border-bottom:1px solid rgba(212,175,55,.35)}
-</style>
-<script id="wskinjs">
-(function(){
-  var G='#F3DC97',C='#3ce6d2',P='#ff5082',Y='#ffd23f';
-  function s(p,c){return '<svg viewBox="0 0 48 48" fill="none" stroke="'+(c||G)+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}
-  var I={
-    coins:s('<ellipse cx="24" cy="12" rx="13" ry="5"/><path d="M11 12v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8"/><path d="M11 20v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8"/><path d="M11 28v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8"/>'),
-    bar:s('<path d="M6 34l6-14h24l6 14z"/><path d="M14 20l4-9h12l4 9"/><path d="M18 27h12"/>',Y),
-    gem:s('<path d="M10 18l6-8h16l6 8-14 20z"/><path d="M10 18h28M20 10l-4 8 8 20 8-20-4-8"/>',C),
-    chart:s('<path d="M6 40h36"/><path d="M10 34l9-9 7 6 14-16"/><path d="M32 15h8v8"/>',C),
-    tower:s('<path d="M16 42V12l8-6 8 6v30"/><path d="M8 42V24h8M40 42V24h-8"/><path d="M21 16h6M21 22h6M21 28h6M21 34h6"/><path d="M6 42h36"/>'),
-    key:s('<circle cx="15" cy="24" r="8"/><path d="M23 24h19M36 24v6M41 24v5"/>',Y),
-    vault:s('<rect x="7" y="9" width="34" height="30" rx="4"/><circle cx="24" cy="24" r="8"/><path d="M24 16v3M24 29v3M16 24h3M29 24h3"/><path d="M12 39v3M36 39v3"/>'),
-    rocket:s('<path d="M24 5c7 5 10 13 8 23l-4 6h-8l-4-6c-2-10 1-18 8-23z"/><circle cx="24" cy="18" r="3"/><path d="M16 28l-6 6 7 1M32 28l6 6-7 1M21 38l3 6 3-6"/>',P),
-    crown:s('<path d="M8 36l-2-20 10 8 8-14 8 14 10-8-2 20z"/><path d="M8 40h32"/>',Y),
-    seed:s('<path d="M24 42V24"/><path d="M24 26c0-8-6-12-14-12 0 8 6 12 14 12zM24 22c0-7 5-11 13-11 0 7-5 11-13 11z"/>',C),
-    one:s('<path d="M14 42V14l10-6 10 6v28"/><path d="M19 20h10M19 27h10M19 34h10"/><path d="M8 42h32"/>'),
-    sky:s('<path d="M4 42h40"/><path d="M7 42V26h7v16M16 42V12l6-4 6 4v30M30 42V20h8v22"/><path d="M19 18h6M19 24h6M19 30h6"/>'),
-    palm:s('<path d="M24 42c0-10 1-18 4-24"/><path d="M28 18c-4-6-12-6-16-2M28 18c4-6 12-6 16-2M28 18c-2-6 0-11 5-13M28 18c-6-2-11 0-13 5"/><path d="M8 42h32"/>',C),
-    hour:s('<path d="M12 6h24M12 42h24"/><path d="M15 6c0 10 18 10 18 18S15 32 15 42M33 6c0 10-18 10-18 18s18 8 18 18"/>',C),
-    recyc:s('<path d="M18 9l-6 10h9"/><path d="M12 19l4-2"/><path d="M30 9a12 12 0 0 1 8 14l-4 6"/><path d="M38 23l-4 6-5-5"/><path d="M10 27a12 12 0 0 0 12 13h8"/><path d="M30 40l-4-4M30 40l-4 4"/>',P),
-    million:s('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="12"/><path d="M19 29V19l5 6 5-6v10"/>',Y)
-  };
-  var MAP={start:'seed',saving:'vault',own1:'one',own3:'sky',first:'key',m1:'million',retire:'palm',port:'crown','3':'hour','5':'hour','10':'hour','15':'hour','2000':'coins','6500':'coins','20000':'bar','40000':'gem'};
-  // floating background icons
-  var fl=document.createElement('div'); fl.className='wflt'; var ks=['coins','bar','gem','key','crown','million','chart'];
-  for(var i=0;i<12;i++){ var e=document.createElement('i'); e.innerHTML=I[ks[i%ks.length]]; e.style.left=(Math.random()*95)+'%'; e.style.animationDuration=(14+Math.random()*14)+'s'; e.style.animationDelay=(-Math.random()*20)+'s'; var z=0.6+Math.random()*0.8; e.style.width=e.style.height=(34*z)+'px'; fl.appendChild(e); }
-  document.body.insertBefore(fl,document.body.firstChild);
-  // 8-level map: KEEP levels climb the left side, FLIP levels the right; "YOU" in the middle.
-  var LV=[['k',1,'Foundation','seed'],['k',2,'Steady','one'],['k',3,'Wealth','tower'],['k',4,'Portfolio','sky'],
-          ['f',1,'Starter','coins'],['f',2,'Launcher','rocket'],['f',3,'Recycler','recyc'],['f',4,'Multiplier','crown']];
-  var YOU=s('<circle cx="24" cy="15" r="8"/><path d="M8 42c0-9 7-15 16-15s16 6 16 15"/>');
-  function buildHud(side,lvl,mini){
-    var R=118,c=140, html='<div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core">'+YOU+'</div>';
-    LV.forEach(function(L,j){
-      var deg=L[0]==='k'? 112.5+(L[1]-1)*45 : 67.5-(L[1]-1)*45, a=deg*Math.PI/180, x=c+Math.cos(a)*R, y=c+Math.sin(a)*R;
-      var ic=I[L[3]]; if(L[0]==='k') ic=ic.replace(/stroke="#[0-9a-fA-F]{6}"/,'stroke="'+C+'"'); else ic=ic.replace(/stroke="#[0-9a-fA-F]{6}"/,'stroke="'+P+'"');
-      var cls='orb '+L[0]+(side&&side!==L[0]?' dim':'')+(lvl&&side===L[0]&&lvl===L[1]?' me':'');
-      html+='<div class="'+cls+'" style="left:'+x+'px;top:'+y+'px;animation-delay:'+(j*0.4)+'s;color:'+(L[0]==='k'?C:P)+'">'+ic+'</div>';
-    });
-    var d=document.createElement('div'); d.className='whud'+(mini?' mini':''); d.innerHTML=html; return d;
-  }
-  var h=document.querySelector('.hero'), pre=(new URLSearchParams(location.search).get('p')||'').toLowerCase();
-  if(h){ h.insertBefore(buildHud(pre==='keep'?'k':pre==='flip'?'f':'',0), h.querySelector('h1')); }
-  function deco(){
-    document.querySelectorAll('#qa .opt').forEach(function(b){ if(b.querySelector('.wi')) return; var k=MAP[b.getAttribute('data-v')]; if(k) b.insertAdjacentHTML('afterbegin','<span class="wi">'+I[k]+'</span>'); });
-    document.querySelectorAll('#qa .big').forEach(function(b){ if(b.querySelector('.wi')) return; b.insertAdjacentHTML('afterbegin','<span class="wi">'+s(b.classList.contains('keep')?'<path d="M16 42V12l8-6 8 6v30"/><path d="M8 42V24h8M40 42V24h-8"/><path d="M21 16h6M21 22h6M21 28h6M21 34h6"/><path d="M6 42h36"/>':'<path d="M24 5c7 5 10 13 8 23l-4 6h-8l-4-6c-2-10 1-18 8-23z"/><circle cx="24" cy="18" r="3"/><path d="M16 28l-6 6 7 1M32 28l6 6-7 1M21 38l3 6 3-6"/>','#0B1F3A')+'</span>'); });
-    var lv=document.querySelector('#result .lvl');
-    if(lv && !document.querySelector('#result .whud')){ var m=lv.textContent.match(/LEVEL (\d)/), kp=document.querySelector('#result h2').textContent.indexOf('Builder')>=0;
-      var hd=buildHud(kp?'k':'f', m?+m[1]:0, true); lv.insertAdjacentElement('afterend',hd); hd.insertAdjacentHTML('afterend','<div class="youhere">📍 YOU ARE HERE · '+(m?m[1]:'')+' OF 4 · NEXT LEVEL '+(m&&+m[1]<4?'↑ '+(+m[1]+1):'★ TOP')+'</div>'); }
-    var em=document.querySelector('#result .em'); if(em && !document.querySelector('#result .wemb')){ var keep=em.textContent.indexOf('🚀')<0; em.insertAdjacentHTML('afterend','<div class="wemb" style="color:'+(keep?C:P)+'"><div class="ring"></div><div class="ring r2"></div>'+(keep?I.tower.replace('stroke="'+G+'"','stroke="'+C+'"'):I.rocket)+'</div>'); }
-  }
-  new MutationObserver(deco).observe(document.body,{childList:true,subtree:true}); deco();
-})();
-</script>
+<script src="/assets/permit.js?v=15" defer></script>
 </body>
 </html>
