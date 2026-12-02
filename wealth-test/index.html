@@ -104,14 +104,14 @@ a{color:var(--blue)}
   <p id="hp">Find your level and stage on the Wealth Path, set your goal, and get the steps to reach it. For everyone, from first-timers to seasoned investors. Free, no sign-up.</p>
 </header>
 
-<section class="card" id="intro">
-  <div class="q">Before you start 🧭</div>
+<section class="card" id="intro" hidden>
+  <div class="q">Before you see your result 🧭</div>
   <p style="margin-top:10px">This is a quick exercise to help you set your goal and build its foundation, step by step. Your result depends on your answers: <b>5 questions</b> give you a good starting picture, and <b>10 questions</b> give you a more personal and precise plan.</p>
-  <p style="margin-top:10px">It's for motivation and goal setting only, not financial advice. Be honest with your answers: the plan only works if you do.</p>
-  <button class="go" id="start">I understand, take me to the test →</button>
+  <p style="margin-top:10px">It's for motivation and goal setting only, not financial advice. The plan only works if you take the steps.</p>
+  <button class="go" id="start">I understand, show me my result →</button>
 </section>
 
-<section class="card" id="quiz" hidden>
+<section class="card" id="quiz">
   <div class="step" id="st">Question 1 of 5</div>
   <div class="bar"><i id="pb"></i></div>
   <div id="qa"></div>
@@ -148,7 +148,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     {k:'mo',q:'How much can you put towards it each month?',o:[[1500,'Under AED 3,000'],[5000,'AED 3,000 to 7,000'],[11000,'AED 7,000 to 15,000'],[22000,'AED 15,000 to 30,000'],[40000,'More than AED 30,000']]},
     {k:'pg',q:'How far along are you on your next step?',o:[[1,'Just starting'],[2,'Some progress'],[3,'About halfway'],[4,'Nearly there'],[5,'Done, ready for the next level']]}
   ];
-  $('start').onclick=function(){$('intro').hidden=true;$('quiz').hidden=false;ask();scrollTo({top:$('quiz').offsetTop-10,behavior:'smooth'})};
+  var seen=0;
+  function gate(){ if(seen) return show(); $('quiz').hidden=true; $('intro').hidden=false; scrollTo({top:$('intro').offsetTop-10,behavior:'smooth'}); }
+  $('start').onclick=function(){seen=1;$('intro').hidden=true;show()};
   function bar(n,t){$('st').textContent='Question '+n+' of '+t;$('pb').style.width=(100*(n-1)/t)+'%'}
   function ask(){
     var x=Q[step]; bar(step+1,5);
@@ -158,36 +160,37 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call($('qa').querySelectorAll('.opt'),function(b){b.onclick=function(){var v=b.getAttribute('data-v');A[x.k]=isNaN(+v)?v:+v;if(x.k==='lv'&&window.WW)WW.set(A.lv);next()}});
     if(x.own) $('ogb').onclick=function(){var v=$('og').value.trim();if(v.length<4){$('og').focus();return}A.goal=v;next()};
   }
+  ask();
   function next(){step++; if(step<Q.length) ask(); else more()}
   function more(){
     $('pb').style.width='100%'; $('st').textContent='5 of 5 done';
     $('qa').innerHTML='<div class="q">Want a more precise plan?</div><p style="margin-top:8px">Answer 5 more quick yes/no questions about your level, and your stage will be exact instead of approximate.</p>'+
       '<button class="go" id="mx">Yes, 5 more questions (more precise)</button><button class="opt" id="nx" style="margin-top:10px;text-align:center">Show my result now</button>';
-    $('mx').onclick=function(){extra=1;ms(0)}; $('nx').onclick=function(){A.stage=Math.min(5,Math.max(1,A.pg));show()};
+    $('mx').onclick=function(){extra=1;ms(0)}; $('nx').onclick=function(){A.stage=Math.min(5,Math.max(1,A.pg));gate()};
   }
   function ms(i){
     var lv=L[A.lv]; bar(6+i,10);
     $('qa').innerHTML='<div class="q">'+esc(lv.s[i].q)+'</div><div class="yn"><button class="y">✅ Yes, done</button><button class="no">Not yet</button></div>';
-    $('qa').querySelector('.y').onclick=function(){if(i<4)ms(i+1);else{A.stage=5;show()}};
-    $('qa').querySelector('.no').onclick=function(){A.stage=i+1;show()};
+    $('qa').querySelector('.y').onclick=function(){if(i<4)ms(i+1);else{A.stage=5;gate()}};
+    $('qa').querySelector('.no').onclick=function(){A.stage=i+1;gate()};
   }
   function show(){
     var lv=L[A.lv], s=A.stage, S=lv.s[s-1], code=lv.n.replace('The ','')+' · Stage '+s+' '+SN[s-1];
     var tgt=yr+A.yrs, left=5-s+1, perYr=Math.max(1,Math.ceil(left/Math.max(1,A.yrs)));
     var tot=A.mo*12*A.yrs, fmt=function(n){return 'AED '+Math.round(n).toLocaleString('en-US')};
-    var wa=WA+encodeURIComponent('Hi Sam, I did your Wealth Test 🧭\nMy code: '+code+'\nMy goal: '+A.goal+' by '+tgt+'\nPlease send my steps 6 to 10.');
+    var wa=WA+encodeURIComponent('Hi Sam 👋 I did your Wealth Test 🧭\nMy code: '+code+'\nMy goal: '+A.goal+' by '+tgt+'\nPlease send my steps 6 to 10.');
     $('quiz').hidden=true; var r=$('result'); r.hidden=false;
-    r.innerHTML='<span class="badge" style="background:#ffd23f;color:#0B1F3A">Your Wealth Path</span>'+
+    r.innerHTML='<div style="font-size:22px;font-weight:900;color:#ffd23f">🎉 Congratulations! This is your stage</div><span class="badge" style="background:#ffd23f;color:#0B1F3A;margin-top:8px">Your Wealth Path</span>'+
       '<div id="rww"></div><h2>'+esc(lv.n)+'</h2>'+
       '<div style="font-weight:800;color:#3ce6d2;letter-spacing:.5px">LEVEL '+(A.lv+1)+' OF 8 · STAGE '+s+' OF 5 · '+SN[s-1].toUpperCase()+'</div>'+
       '<div class="ladder" style="margin-top:12px">'+SN.map(function(n,i){var c=i+1<s?'d':i+1===s?'c':'';return '<span class="'+c+'">'+(c==='d'?'✅ ':'')+(i+1)+' · '+n+'</span>'}).join('')+'</div>'+
       '<p class="fine" style="text-align:center">'+(extra?'🎯 Precise result: based on your 10 answers.':'≈ Approximate result: based on your 5 answers. <a href="#" id="rx">Answer 5 more for a precise stage</a>')+'</p>'+
       '<div class="box"><b>Your goal:</b> '+esc(A.goal)+' by '+tgt+'<br><b>Your level goal:</b> '+esc(lv.goal)+
         '<div style="margin-top:10px;line-height:1.7">📅 <b>This week:</b> start step 1 below.<br>🗓️ <b>Next 90 days:</b> finish all 10 steps of Stage '+s+' ('+SN[s-1]+').<br>📈 <b>Every year:</b> move up about '+perYr+' stage'+(perYr>1?'s':'')+'.<br>🏁 <b>By '+tgt+':</b> finish '+esc(lv.n)+' and reach your goal.<br>💰 <b>Your habit:</b> about '+fmt(A.mo)+' a month, '+fmt(tot)+' over '+A.yrs+' year'+(A.yrs>1?'s':'')+' (before any growth).</div></div>'+
-      '<div class="q" style="font-size:19px;margin-top:20px;text-align:left">Your steps for Stage '+s+': '+SN[s-1]+'</div>'+
+      '<div class="q" style="font-size:19px;margin-top:20px;text-align:left">Your first 5 steps to reach your dream · Stage '+s+': '+SN[s-1]+'</div>'+
       '<div class="tips steps">'+S.st.slice(0,5).map(function(t,j){return '<div><span class="sn">Step '+(j+1)+'</span>'+esc(t)+'</div>'}).join('')+
         S.st.slice(5).map(function(t,j){return '<div class="lock"><span class="sn">🔒 Step '+(j+6)+'</span><span class="blur">'+esc(t)+'</span></div>'}).join('')+'</div>'+
-      '<div class="box unlock" style="text-align:center"><b>Get steps 6 to 10 from Sam</b><br>Send your code on WhatsApp and Sam sends your remaining steps, plus your full Wealth Path page. Stages '+(s<5?(s+1)+' to 5 open as you finish each stage.':'complete: next comes your new level.')+'<br><a class="hi" target="_blank" rel="noopener" href="'+wa+'">💬 Send my code: '+esc(code)+'</a></div>'+
+      '<div class="box unlock" style="text-align:center"><b>Want steps 6 to 10? Just say Hi 👋</b><br>Sam will send you your remaining steps, plus your next stages and levels, free.<br><a class="hi" target="_blank" rel="noopener" href="'+wa+'">💬 Say Hi to Sam</a></div>'+
       '<p class="fine">For entertainment, motivation and goal setting only, not financial advice. Results are approximate and based on your own answers; how far you go depends on the steps you actually take.</p>'+
       '<div class="sec"><button id="shr">📤 Share with a friend</button><a href="?">↺ Try again</a></div>';
     $('wa').href=wa;
