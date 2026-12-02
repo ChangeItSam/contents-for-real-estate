@@ -1,0 +1,85 @@
+/* Wealth Path skin for the Wealth Test and the /path/ pages:
+   - rising "wealth" emojis in the background (richer as they go up),
+   - the 8-level Wealth Wheel in the hero: YOU in the middle, the 8 levels around it, the current level glowing.
+   Pages call WW.set(levelIndex) (0-7) to highlight a level; -1 = none (all levels shimmer in turn). */
+(function () {
+  if (window.WW) return;
+  var LV = [['💭', 'Dreamer'], ['🎯', 'Decider'], ['💰', 'Saver'], ['🏠', 'Owner'], ['🏗️', 'Builder'], ['📈', 'Multiplier'], ['🌴', 'Free Earner'], ['👑', 'Legacy']];
+  var RICH = ['🪙', '💵', '💰', '💎', '⌚', '🏙️', '🏎️', '🛥️', '✈️', '🏰', '🥂', '🕶️', '🏝️', '👑', '💳', '🏡', '🗝️', '📈'];
+  var css =
+    '.wrap{position:relative;z-index:1}.hero{background:radial-gradient(circle at 50% 20%,rgba(27,58,102,.55),rgba(5,11,24,.15) 70%)!important}.wflt{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}' +
+    '.wflt i{position:absolute;bottom:-70px;font-style:normal;opacity:.3;animation:wup linear infinite;filter:drop-shadow(0 0 8px rgba(243,220,151,.9))}' +
+    '@keyframes wup{0%{transform:translateY(0) scale(.8) rotate(0);opacity:0}10%{opacity:.25}70%{opacity:.35}100%{transform:translateY(-118vh) scale(1.25) rotate(25deg);opacity:0}}' +
+    '.wsp{position:fixed;inset:0;z-index:0;pointer-events:none}.wsp b{position:absolute;width:3px;height:3px;border-radius:50%;background:#F3DC97;box-shadow:0 0 8px 2px rgba(243,220,151,.8);animation:wtw ease-in-out infinite}' +
+    '@keyframes wtw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.4)}}' +
+    '.ww{position:relative;width:290px;height:290px;margin:12px auto 44px}' +
+    '.ww .rg{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(60,230,210,.35);box-shadow:0 0 30px rgba(60,230,210,.15) inset}' +
+    '.ww .rg.r2{inset:26px;border:1.5px dashed rgba(212,175,55,.6);animation:wspin 36s linear infinite}' +
+    '.ww .rg.r3{inset:58px;border:2px solid rgba(212,175,55,.28);box-shadow:0 0 44px rgba(212,175,55,.28)}' +
+    '.ww .arc{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 0deg,rgba(243,220,151,0),rgba(243,220,151,.55) 8%,rgba(243,220,151,0) 16%);animation:wspin 6s linear infinite;-webkit-mask:radial-gradient(circle,transparent 66%,#000 67%,#000 70%,transparent 71%);mask:radial-gradient(circle,transparent 66%,#000 67%,#000 70%,transparent 71%)}' +
+    '@keyframes wspin{to{transform:rotate(360deg)}}' +
+    '.ww .core{position:absolute;inset:96px;border-radius:50%;background:radial-gradient(circle,#2e2a10,#0b1222 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(243,220,151,.4)}' +
+    '.ww .core span{font-size:40px;line-height:1;filter:drop-shadow(0 0 10px #F3DC97)}.ww .core b{font:800 10px/1 Montserrat,system-ui,sans-serif;letter-spacing:.2em;color:#F3DC97;margin-top:4px}' +
+    '.ww .orb{position:absolute;width:48px;height:48px;margin:-24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(8,16,36,.88);border:1.5px solid rgba(243,220,151,.55);animation:wbob 3.4s ease-in-out infinite}' +
+    '@keyframes wbob{50%{transform:translateY(-5px)}}' +
+    '.ww .orb small{position:absolute;top:50px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 9.5px/1.2 Montserrat,system-ui,sans-serif;color:#F3DC97;background:rgba(5,11,24,.85);padding:1px 5px;border-radius:6px}' +
+    '.ww .orb i{position:absolute;top:-6px;right:-6px;font:800 9px/16px Montserrat,system-ui,sans-serif;width:16px;height:16px;border-radius:50%;text-align:center;font-style:normal;color:#0B1F3A;background:#F3DC97}' +
+    '.ww .orb.g1{box-shadow:0 0 10px rgba(243,220,151,.25)}.ww .orb.g2{box-shadow:0 0 16px rgba(243,220,151,.4)}.ww .orb.g3{box-shadow:0 0 22px rgba(243,220,151,.55);border-color:#F3DC97}.ww .orb.g4{box-shadow:0 0 30px rgba(255,214,0,.7),0 0 4px #fff inset;border-color:#ffd23f}' +
+    '.ww .orb.dn{border-color:#3ce6d2;box-shadow:0 0 16px rgba(60,230,210,.45)}' +
+    '.ww .orb.dim{opacity:.35;filter:grayscale(.5)}' +
+    '.ww .orb.me{z-index:3;width:60px;height:60px;margin:-30px;font-size:30px;border:2.5px solid #ffd23f;animation:wme 1.5s ease-in-out infinite}.ww .orb.me small{top:62px;background:#ffd23f;color:#0B1F3A}' +
+    '@keyframes wme{50%{box-shadow:0 0 40px 6px rgba(255,214,0,.75)}}' +
+    '.ww .orb.sh{animation:wsh 1.2s ease-in-out}@keyframes wsh{50%{box-shadow:0 0 36px 6px rgba(255,214,0,.8);transform:scale(1.18)}}' +
+    '.ww .you{position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);font:800 11px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.12em;color:#F3DC97;white-space:nowrap}' +
+    '.ww.mini{width:230px;height:230px;margin:14px auto 46px}.ww.mini .core{inset:76px}.ww.mini .core span{font-size:30px}';
+  var st = document.createElement('style'); st.id = 'wwskin'; st.textContent = css; document.head.appendChild(st);
+
+  function bg() {
+    if (document.querySelector('.wflt')) return;
+    var fl = document.createElement('div'); fl.className = 'wflt';
+    for (var i = 0; i < 16; i++) {
+      var e = document.createElement('i'); e.textContent = RICH[i % RICH.length];
+      e.style.left = (Math.random() * 94) + '%'; e.style.fontSize = (20 + Math.random() * 22) + 'px';
+      e.style.animationDuration = (16 + Math.random() * 16) + 's'; e.style.animationDelay = (-Math.random() * 30) + 's';
+      fl.appendChild(e);
+    }
+    var sp = document.createElement('div'); sp.className = 'wsp';
+    for (var j = 0; j < 22; j++) {
+      var b = document.createElement('b'); b.style.left = (Math.random() * 100) + '%'; b.style.top = (Math.random() * 100) + '%';
+      b.style.animationDuration = (2 + Math.random() * 4) + 's'; b.style.animationDelay = (-Math.random() * 5) + 's'; sp.appendChild(b);
+    }
+    document.body.insertBefore(sp, document.body.firstChild); document.body.insertBefore(fl, document.body.firstChild);
+  }
+  var cur = -1, timer = 0;
+  function build(lvl, mini) {
+    var S = mini ? 230 : 290, R = mini ? 92 : 118, c = S / 2;
+    var h = '<div class="arc"></div><div class="rg"></div><div class="rg r2"></div><div class="rg r3"></div><div class="core"><span>🧍</span><b>YOU</b></div>';
+    LV.forEach(function (L, j) {
+      var a = (-90 + j * 45) * Math.PI / 180, x = c + Math.cos(a) * R, y = c + Math.sin(a) * R;
+      var g = 'g' + (1 + Math.floor(j / 2));
+      var cls = 'orb ' + g + (lvl >= 0 ? (j < lvl ? ' dn' : j === lvl ? ' me' : ' dim') : '');
+      h += '<div class="' + cls + '" data-j="' + j + '" style="left:' + x + 'px;top:' + y + 'px;animation-delay:' + (j * .35) + 's">' + L[0] + '<i>' + (j + 1) + '</i><small>' + L[1] + '</small></div>';
+    });
+    h += '<div class="you">' + (lvl >= 0 ? '📍 YOU ARE HERE · LEVEL ' + (lvl + 1) + ' OF 8' : '8 LEVELS · WHERE ARE YOU?') + '</div>';
+    var d = document.createElement('div'); d.className = 'ww' + (mini ? ' mini' : ''); d.innerHTML = h; return d;
+  }
+  function shimmer(w) {   // no level yet: the levels light up one after another, poorest to richest
+    clearInterval(timer); var k = 0;
+    timer = setInterval(function () {
+      var o = w.querySelectorAll('.orb'); if (!o.length || cur >= 0) return clearInterval(timer);
+      var e = o[k % 8]; e.classList.remove('sh'); void e.offsetWidth; e.classList.add('sh'); k++;
+    }, 650);
+  }
+  function place(lvl) {
+    var h = document.querySelector('.hero'); if (!h) return;
+    var old = h.querySelector('.ww'); var w = build(lvl, false);
+    if (old) old.replaceWith(w); else h.insertBefore(w, h.querySelector('h1'));
+    if (lvl < 0) shimmer(w);
+  }
+  window.WW = {
+    set: function (lvl) { cur = (typeof lvl === 'number') ? lvl : -1; place(cur); },
+    build: build, levels: LV
+  };
+  function go() { bg(); if (!document.querySelector('.hero .ww')) place(cur); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();

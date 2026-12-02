@@ -134,6 +134,7 @@ a{color:var(--blue)}
 Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E4FA3">+971 52 872 8248</a> · <a href="https://www.instagram.com/samtherealrealtor/" rel="noopener" style="color:#1E4FA3">@SamtheRealRealtor</a> · <a href="/about/" style="color:#1E4FA3">About Sam</a>
 </div>
 <script src="/assets/path-data.js?v=1"></script>
+<script src="/assets/wealth-skin.js?v=1"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
@@ -154,7 +155,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var h='<div class="q">'+esc(x.q)+'</div><div class="opts">'+x.o.map(function(o){return '<button class="opt" data-v="'+esc(o[0])+'">'+esc(o[1])+'</button>'}).join('')+'</div>';
     if(x.own) h+='<div class="who" style="margin-top:12px"><b style="color:#0B1F3A">Or write your own goal</b><input id="og" maxlength="90" placeholder="e.g. Own a 2-bedroom in Dubai Hills by 2030"><button class="go" id="ogb" style="margin-top:4px">Use my goal →</button></div>';
     $('qa').innerHTML=h;
-    [].forEach.call($('qa').querySelectorAll('.opt'),function(b){b.onclick=function(){var v=b.getAttribute('data-v');A[x.k]=isNaN(+v)?v:+v;next()}});
+    [].forEach.call($('qa').querySelectorAll('.opt'),function(b){b.onclick=function(){var v=b.getAttribute('data-v');A[x.k]=isNaN(+v)?v:+v;if(x.k==='lv'&&window.WW)WW.set(A.lv);next()}});
     if(x.own) $('ogb').onclick=function(){var v=$('og').value.trim();if(v.length<4){$('og').focus();return}A.goal=v;next()};
   }
   function next(){step++; if(step<Q.length) ask(); else more()}
@@ -177,7 +178,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var wa=WA+encodeURIComponent('Hi Sam, I did your Wealth Test 🧭\nMy code: '+code+'\nMy goal: '+A.goal+' by '+tgt+'\nPlease send my steps 6 to 10.');
     $('quiz').hidden=true; var r=$('result'); r.hidden=false;
     r.innerHTML='<span class="badge" style="background:#ffd23f;color:#0B1F3A">Your Wealth Path</span>'+
-      '<div class="em" style="margin-top:12px">'+lv.ic+'</div><h2>'+esc(lv.n)+'</h2>'+
+      '<div id="rww"></div><h2>'+esc(lv.n)+'</h2>'+
       '<div style="font-weight:800;color:#3ce6d2;letter-spacing:.5px">LEVEL '+(A.lv+1)+' OF 8 · STAGE '+s+' OF 5 · '+SN[s-1].toUpperCase()+'</div>'+
       '<div class="ladder" style="margin-top:12px">'+SN.map(function(n,i){var c=i+1<s?'d':i+1===s?'c':'';return '<span class="'+c+'">'+(c==='d'?'✅ ':'')+(i+1)+' · '+n+'</span>'}).join('')+'</div>'+
       '<p class="fine" style="text-align:center">'+(extra?'🎯 Precise result: based on your 10 answers.':'≈ Approximate result: based on your 5 answers. <a href="#" id="rx">Answer 5 more for a precise stage</a>')+'</p>'+
@@ -190,6 +191,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<p class="fine">For entertainment, motivation and goal setting only, not financial advice. Results are approximate and based on your own answers; how far you go depends on the steps you actually take.</p>'+
       '<div class="sec"><button id="shr">📤 Share with a friend</button><a href="?">↺ Try again</a></div>';
     $('wa').href=wa;
+    if(window.WW){WW.set(A.lv);$('rww').appendChild(WW.build(A.lv,true))}
     var rx=$('rx'); if(rx) rx.onclick=function(e){e.preventDefault();$('result').hidden=true;$('quiz').hidden=false;extra=1;ms(0);scrollTo({top:$('quiz').offsetTop-10,behavior:'smooth'})};
     $('shr').onclick=function(){var u='https://samsuryarealty.com/wealth-test/',t='I\'m "'+lv.n+' · Stage '+s+'" on Sam Surya\'s Wealth Path. Where are you?';
       if(navigator.share){navigator.share({title:'The Wealth Test',text:t,url:u}).catch(function(){})}else{location.href='https://wa.me/?text='+encodeURIComponent(t+' '+u)}};
