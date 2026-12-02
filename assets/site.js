@@ -27,11 +27,12 @@
   var url = location.origin + P, LS = 'ss-cb';
   // sci-fi theme (live 29 Nov 2026): on for everyone; ?theme=off turns it off in this browser, ?theme=dark back on
   try { var tq = new URLSearchParams(location.search).get('theme'); if (tq === 'dark') localStorage.removeItem('ss-theme'); if (tq === 'off') localStorage.setItem('ss-theme', 'off'); if (localStorage.getItem('ss-theme') !== 'off') { var tj = document.createElement('script'); tj.src = '/assets/theme.js?v=3'; document.head.appendChild(tj); } } catch (e) {}
-  // visit tracking for the pop-up (Sam, 29 Nov 2026): only after 1 minute on the page, OR once they've clicked through to another page
+  // pop-up timing (Sam, 2 Dec 2026): only after 2 minutes with no activity on the page, or when they click away to another page
   var PV = 1, T0 = Date.now();
   try { PV = (+sessionStorage.getItem('ss-pv') || 0) + 1; sessionStorage.setItem('ss-pv', PV); T0 = +sessionStorage.getItem('ss-t0') || Date.now(); sessionStorage.setItem('ss-t0', T0); } catch (e) {}
   var PAGE_T0 = Date.now();
-  function ready() { var p = Date.now() - PAGE_T0; return p >= 60000 || (PV >= 2 && p >= 8000); }
+  var IDLE = 120000, LAST_ACT = Date.now();
+  function ready() { return Date.now() - PAGE_T0 >= IDLE && Date.now() - LAST_ACT >= IDLE - 1000; }
   // where to send people after they leave their details, so they stay on the site
   function nextLink() { return /^\/picks\//.test(P) ? ['/data/', 'the Data Room'] : ['/picks/', 'the projects that passed all 20 checks']; }
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
@@ -240,9 +241,9 @@
   var shown = false;
   var GOTO = null;   // [href, label] of the link they clicked, when the pop-up opened on a click
   function close() { var b = document.getElementById('ssbye'); if (b) b.remove(); if (GOTO) location.href = GOTO[0]; }
-  function bye(target) {
+  function bye(target, force) {
     if (shown || ls(LS) || document.getElementById('ssbye')) return false;
-    if (!target && !ready()) return false;
+    if (!target && !force && !ready()) return false;
     var last = ls('ss-bye') || 0; if (Date.now() - last < 5 * 864e5) return false;
     if (/^\/checklist\//.test(P)) return false;                          // the Stress Test already asks for WhatsApp
     var a = document.activeElement; if (!target && a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return false;   // don't interrupt typing
@@ -268,19 +269,15 @@
       if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var l = e.target.closest && e.target.closest('a[href]'); if (!l || l.closest('#ssbye') || l.target === '_blank' || l.hasAttribute('download')) return;
       var u; try { u = new URL(l.href, location.href); } catch (x) { return; }
-      if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
+      if (u.origin !== location.origin || u.pathname === location.pathname) return;   // same page (e.g. restarting a quiz) never triggers it
       var lab = (l.textContent || '').replace(/\s+/g, ' ').replace(/[→›»▾]/g, '').trim(); if (!lab || lab.length > 40) lab = 'the next page';
       if (bye([u.href, lab])) e.preventDefault();
     }, true);
-    document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY < 8) bye(); });   // desktop: mouse leaves towards the tabs / close
-    setTimeout(bye, (PV >= 2 ? 8000 : 60000) + 500);                                                      // after 1 min on this page, or soon after they clicked through to another page
-    var lastY = window.scrollY, fast = 0;
-    window.addEventListener('scroll', function () {                                                         // phones: scrolled most of the page, or flicks back up to leave
-      var y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight;
-      if (h > 400 && y / h > 0.75) setTimeout(bye, 1500);
-      if (lastY - y > 260 && y < lastY && y > 300) { fast++; if (fast > 1) bye(); }
-      lastY = y;
-    }, { passive: true });
+    document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY < 8 && Date.now() - PAGE_T0 >= IDLE) bye(null, true); });   // desktop: heading for the tabs / close, after 2 min on the page
+    var idleT = null;                                                                                       // after 2 minutes idle (no taps, typing, scrolling or mouse movement)
+    function poke() { LAST_ACT = Date.now(); if (idleT) clearTimeout(idleT); if (!shown) idleT = setTimeout(bye, IDLE + 500); }
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'].forEach(function (ev) { window.addEventListener(ev, poke, { passive: true }); });
+    poke();
   }
 
   function go() {
