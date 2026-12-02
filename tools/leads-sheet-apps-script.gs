@@ -313,6 +313,11 @@ function doPost(e) {
     if (p.a === 'agent_profile') return agpProfile(p);
   if (p.a === 'agent_contact') return agpContact(p);
     if (p.a === 'callback') return ssCallback(p);
+    if (p.a === 'pl_signup') return plSignup(p);
+    if (/^pl_(login|verify|resend|forgot|reset)$/.test(p.a || '')) return plAuth(p);
+    if (p.a === 'pl_save') return plSave(p);
+    if (p.a === 'pl_load') return plLoad(p);
+    if (/^pl_admin_(list|get|note)$/.test(p.a || '')) return plAdminAct(p);
     var sh = leadsSheet();
     var digits = String(p.phone || '').replace(/[^0-9]/g, '');
     var name = String(p.name || '').trim();
@@ -788,4 +793,142 @@ function testAlert() {
   PropertiesService.getScriptProperties().setProperty('ALERT_TO', to);
   MailApp.sendEmail({ to: to, subject: '🔔 Test: Stress Test lead alerts are on', body: 'Lead alerts are working. Every new Stress Test lead will email you like this.', name: 'Stress Test Leads' });
   Logger.log('Test alert sent. Emails left today: ' + MailApp.getRemainingDailyQuota());
+}
+
+// ---------------- Wealth Path Planner (free goal dashboard at planner.samsuryarealty.com) ----------------
+// Accounts in tab "Planner users": email + password (salted hash), email codes for verify/reset, the user's
+// dashboard data as JSON split over the Data 1–8 columns. Sam (ALERT_TO email, or "yes" in the Admin column)
+// sees everyone in the Admin tab of the Planner and can leave each person a note.
+var PL_TAB = 'Planner users', PL_SITE = 'https://planner.samsuryarealty.com', PL_CHUNK = 45000, PL_CHUNKS = 8;
+var PL_HEAD = ['Token (keep private)', 'Name', 'Email', 'WhatsApp', 'Level', 'Stage', 'Goal', 'Signed up', 'Last active', 'Email verified',
+               'Password (scrambled)', 'Salt', 'Email code', 'Code valid until', 'Code tries', 'Admin', "Sam's note", 'Progress',
+               'Data 1', 'Data 2', 'Data 3', 'Data 4', 'Data 5', 'Data 6', 'Data 7', 'Data 8'];
+function plSheet() {
+  var sh = listSheet(PL_TAB, PL_HEAD);
+  if (sh.getLastColumn() < PL_HEAD.length) sh.getRange(1, 1, 1, PL_HEAD.length).setValues([PL_HEAD]).setFontWeight('bold').setBackground('#0B1F3A').setFontColor('#E8CF8E');
+  return sh;
+}
+function plRows() { var sh = plSheet(), n = sh.getLastRow(); return { sh: sh, v: n > 1 ? sh.getRange(1, 1, n, PL_HEAD.length).getValues() : [PL_HEAD] }; }
+function plFindMail(e) {
+  e = agpMail(e); if (!e) return null; var r = plRows();
+  for (var i = 1; i < r.v.length; i++) if (String(r.v[i][2]).trim().toLowerCase() === e) return { sh: r.sh, row: i + 1, v: r.v[i] };
+  return null;
+}
+function plFindTok(t) {
+  t = agpTok(t); if (!t) return null; var r = plRows();
+  for (var i = 1; i < r.v.length; i++) if (String(r.v[i][0]) === t) return { sh: r.sh, row: i + 1, v: r.v[i] };
+  return null;
+}
+function plAdmin(f) {
+  if (!f) return false; if (/yes/i.test(String(f.v[15]))) return true;
+  var to = String(PropertiesService.getScriptProperties().getProperty('ALERT_TO') || '').toLowerCase();
+  return !!to && String(f.v[2]).trim().toLowerCase() === to;
+}
+function plNow() { return Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd HH:mm'); }
+function plSetPw(f, pw) { var salt = Utilities.getUuid().replace(/-/g, ''); f.sh.getRange(f.row, 11, 1, 2).setValues([[agpHash(pw, salt), salt]]); }
+function plCode(f, why) {
+  var code = String(Math.floor(100000 + Math.random() * 900000)), until = new Date(Date.now() + 30 * 60000).toISOString();
+  f.sh.getRange(f.row, 13, 1, 3).setValues([["'" + code, until, 0]]);
+  var e = String(f.v[2]).trim(), first = String(f.v[1]).split(/\s+/)[0] || 'there';
+  var link = PL_SITE + '/?verify=' + code + '&e=' + encodeURIComponent(e);
+  var title = why === 'reset' ? 'Reset your Wealth Path Planner password' : 'Verify your email for your Wealth Path Planner';
+  var html = '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#1B2433">' +
+    '<div style="background:#050B18;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;font-size:20px;font-weight:bold">🧭 Wealth Path <span style="color:#F3DC97">Planner</span></div>' +
+    '<div style="border:1px solid #E6E1D6;border-top:0;padding:22px;border-radius:0 0 14px 14px">' +
+    '<p>Hi ' + first + ',</p><p>' + (why === 'reset' ? 'Use this code to set a new password:' : 'Welcome! Use this code to verify your email:') + '</p>' +
+    '<p style="font-size:34px;font-weight:bold;letter-spacing:8px;color:#0B1F3A;margin:10px 0">' + code + '</p>' +
+    (why === 'reset' ? '' : '<p><a href="' + link + '" style="display:inline-block;background:#d4af37;color:#0B1F3A;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:30px">Verify my email</a></p>') +
+    '<p style="color:#5B6678;font-size:13px">The code works for 30 minutes. If you didn\'t ask for this, ignore this email.</p>' +
+    '<p style="color:#5B6678;font-size:13px">Sam Surya · SamSurya Realty · WhatsApp +971 52 872 8248</p></div></div>';
+  MailApp.sendEmail({ to: e, name: 'Sam Surya · Wealth Path Planner', subject: title + ': ' + code, htmlBody: html,
+    body: title + '\n\nYour code: ' + code + (why === 'reset' ? '' : '\n\nOr open: ' + link) + '\n\nThe code works for 30 minutes.' });
+}
+function plCodeOk(f, code) {
+  var want = String(f.v[12] || '').replace(/^'/, ''), until = String(f.v[13] || ''), tries = Number(f.v[14]) || 0;
+  if (!want || tries >= 5 || !until || new Date(until) < new Date()) return 'expired';
+  if (String(code || '').replace(/\D/g, '') !== want) { f.sh.getRange(f.row, 15).setValue(tries + 1); return tries + 1 >= 5 ? 'expired' : 'wrong'; }
+  f.sh.getRange(f.row, 13, 1, 3).setValues([['', '', 0]]);
+  return 'ok';
+}
+function plData(v) { var s = ''; for (var i = 0; i < PL_CHUNKS; i++) s += String(v[18 + i] || ''); try { return s ? JSON.parse(s) : {}; } catch (e) { return {}; } }
+function plSession(f) {
+  var v = f.sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0];
+  f.sh.getRange(f.row, 9).setValue(plNow());
+  return { t: String(v[0]), name: String(v[1]), em: String(v[2]), ph: String(v[3]), admin: plAdmin({ v: v }), note: String(v[16] || ''), d: plData(v) };
+}
+function plSignup(p) {
+  var em = agpMail(p.email), pw = String(p.password || ''), name = String(p.name || '').trim();
+  if (name.length < 2) return agpOut({ ok: false, err: 'name' });
+  if (!em) return agpOut({ ok: false, err: 'email' });
+  if (pw.length < 8) return agpOut({ ok: false, err: 'short' });
+  if (plFindMail(em)) return agpOut({ ok: false, err: 'exists' });
+  var sh = plSheet(), t = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40);
+  var row = [t, clean(name), em, clean(p.phone), clean(p.level), clean(p.stage), clean(p.goal), plNow(), plNow(), '', '', '', '', '', 0, '', '', ''];
+  for (var i = 0; i < PL_CHUNKS; i++) row.push(i === 0 && p.d && String(p.d).length < PL_CHUNK ? "'" + String(p.d) : '');
+  sh.appendRow(row);
+  var f = { sh: sh, row: sh.getLastRow() }; f.v = sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0];
+  plSetPw(f, pw);
+  try { plCode(f, 'verify'); } catch (err) { Logger.log('planner verify mail failed: ' + err); }
+  try {
+    var to = PropertiesService.getScriptProperties().getProperty('ALERT_TO') || Session.getEffectiveUser().getEmail();
+    if (to) MailApp.sendEmail({ to: to, name: 'Wealth Path Planner', subject: '🧭 New Planner member: ' + clean(name) + (p.level ? ' · ' + clean(p.level) : ''),
+      body: 'New Wealth Path Planner member\n\nName: ' + clean(name) + '\nEmail: ' + em + '\nWhatsApp: ' + clean(p.phone) + '\nLevel: ' + clean(p.level) + ' · ' + clean(p.stage) + '\nGoal: ' + clean(p.goal) +
+            '\n\nSee everyone in the Admin tab of the Planner (' + PL_SITE + ') or in the sheet tab "' + PL_TAB + '": ' + book().getUrl() });
+  } catch (err) { Logger.log('planner alert failed: ' + err); }
+  return agpOut({ ok: true, need: 'verify' });
+}
+function plAuth(p) {
+  var a = p.a, f = plFindMail(p.email);
+  if (a === 'pl_login') {
+    if (!f || !f.v[10] || agpHash(String(p.password || ''), String(f.v[11])) !== String(f.v[10])) return agpOut({ ok: false, err: 'login' });
+    if (!/yes/i.test(String(f.v[9]))) { plCode(f, 'verify'); return agpOut({ ok: false, need: 'verify' }); }
+    return agpOut({ ok: true, s: plSession(f) });
+  }
+  if (!f) return agpOut({ ok: false, err: a === 'pl_forgot' ? 'sent' : 'nouser' });
+  if (a === 'pl_verify') {
+    var r = plCodeOk(f, p.code); if (r !== 'ok') return agpOut({ ok: false, err: r });
+    f.sh.getRange(f.row, 10).setValue('yes');
+    return agpOut({ ok: true, s: plSession(f) });
+  }
+  if (a === 'pl_resend' || a === 'pl_forgot') {
+    var until = String(f.v[13] || '');
+    if (until && new Date(until).getTime() - Date.now() > 29 * 60000) return agpOut({ ok: true, err: 'wait' });
+    plCode(f, a === 'pl_forgot' ? 'reset' : 'verify');
+    return agpOut({ ok: true });
+  }
+  if (a === 'pl_reset') {
+    if (String(p.password || '').length < 8) return agpOut({ ok: false, err: 'short' });
+    var r2 = plCodeOk(f, p.code); if (r2 !== 'ok') return agpOut({ ok: false, err: r2 });
+    plSetPw(f, String(p.password)); f.sh.getRange(f.row, 10).setValue('yes');
+    return agpOut({ ok: true, s: plSession(f) });
+  }
+  return agpOut({ ok: false });
+}
+function plSave(p) {
+  var f = plFindTok(p.t); if (!f) return agpOut({ ok: false, err: 'auth' });
+  var d = String(p.d || ''); if (d.length > PL_CHUNK * PL_CHUNKS) return agpOut({ ok: false, err: 'big' });
+  try { JSON.parse(d || '{}'); } catch (e) { return agpOut({ ok: false, err: 'json' }); }
+  var parts = []; for (var i = 0; i < PL_CHUNKS; i++) { var c = d.slice(i * PL_CHUNK, (i + 1) * PL_CHUNK); parts.push(c ? "'" + c : ''); }   // ' = keep as plain text
+  f.sh.getRange(f.row, 5, 1, 3).setValues([[clean(p.level), clean(p.stage), clean(p.goal)]]);
+  f.sh.getRange(f.row, 9).setValue(plNow());
+  f.sh.getRange(f.row, 18).setValue(clean(p.sum));
+  f.sh.getRange(f.row, 19, 1, PL_CHUNKS).setValues([parts]);
+  return agpOut({ ok: true, at: plNow() });
+}
+function plLoad(p) { var f = plFindTok(p.t); return f ? agpOut({ ok: true, s: plSession(f) }) : agpOut({ ok: false, err: 'auth' }); }
+function plAdminAct(p) {
+  var me = plFindTok(p.t); if (!plAdmin(me)) return agpOut({ ok: false, err: 'auth' });
+  var r = plRows();
+  if (p.a === 'pl_admin_list') {
+    var out = [];
+    for (var i = 1; i < r.v.length; i++) { var v = r.v[i]; if (!v[2]) continue;
+      out.push({ id: i + 1, name: String(v[1]), em: String(v[2]), ph: String(v[3]), lv: String(v[4]), st: String(v[5]), goal: String(v[6]),
+                 since: String(v[7]), last: String(v[8]), ok: /yes/i.test(String(v[9])), note: String(v[16] || ''), sum: String(v[17] || '') }); }
+    return agpOut({ ok: true, users: out });
+  }
+  var id = Number(p.id); if (!(id > 1 && id <= r.v.length)) return agpOut({ ok: false });
+  var u = r.v[id - 1];
+  if (p.a === 'pl_admin_get') return agpOut({ ok: true, name: String(u[1]), em: String(u[2]), ph: String(u[3]), note: String(u[16] || ''), d: plData(u) });
+  if (p.a === 'pl_admin_note') { r.sh.getRange(id, 17).setValue(clean(String(p.note || '').slice(0, 290))); return agpOut({ ok: true }); }
+  return agpOut({ ok: false });
 }

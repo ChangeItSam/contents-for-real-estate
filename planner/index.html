@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>if(location.hostname.indexOf("github.io")>-1){location.replace("https://samsuryarealty.com"+location.pathname.replace(/^\/contents-for-real-estate/,"")+location.search+location.hash);}</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wealth Path Planner | Sam Surya</title>
+<meta name="description" content="Your free Wealth Path Planner: plan your goal, schedule your steps, track your money and build daily habits. By Sam Surya.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B1F3A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B1F3A;--navy2:#132E52;--ink:#14161B;--gold:#d4af37;--gold2:#F3DC97;--yel:#ffd23f;--blue:#1e5bd8;--cyan:#3ce6d2;--pink:#ff5082;--muted:#5B6678;--line:#E6E1D6;--bg:#F5F3EE;--wa:#25D366}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Montserrat,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.55;padding-bottom:76px}
+a{color:var(--blue)}
+.wrap{max-width:720px;margin:0 auto}
+.top{background:var(--navy);color:var(--gold2);font-size:12.5px;letter-spacing:2px;text-transform:uppercase;font-weight:700;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top a{color:var(--gold2);text-decoration:none}
+.ssr{text-transform:none;display:inline-flex;align-items:center;gap:9px;text-decoration:none}.ssr .mk{width:44px;height:27px;flex:none}.ssr .wm{display:flex;flex-direction:column;line-height:1}.ssr .wm b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:23px;letter-spacing:.3px;color:#fff}.ssr .wm b i{font-style:normal;color:#C9A24A}.ssr .wm small{font-family:Montserrat,system-ui,sans-serif;font-weight:600;font-size:8.5px;letter-spacing:4.2px;color:#E8CF8E;margin-top:3px;padding-left:2px}.top .ssr .mk{width:38px;height:23px}.top .ssr .wm b{font-size:20px}
+.hero{background:radial-gradient(circle at 20% 0,#1b3a66,var(--navy) 60%);color:#fff;padding:26px 18px 28px;text-align:center}
+.pill{display:inline-block;background:var(--yel);color:var(--navy);font-weight:800;font-size:12px;letter-spacing:1px;border-radius:20px;padding:4px 12px;text-transform:uppercase}
+.hero h1{font-size:30px;line-height:1.15;font-weight:900;margin-top:12px}
+.hero h1 .k{color:var(--cyan)}.hero h1 .f{color:var(--pink)}
+.hero p{color:#D5DDEA;font-size:15.5px;margin-top:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;margin:16px;padding:20px 18px;box-shadow:0 6px 24px rgba(11,31,58,.06)}
+.step{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.bar{height:6px;background:#EEE9DD;border-radius:6px;margin:8px 0 14px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--yel));width:0;transition:width .3s}
+.q{font-size:21px;font-weight:800;line-height:1.25;color:var(--navy)}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{display:block;width:100%;text-align:left;font:700 16px Montserrat,system-ui,sans-serif;color:var(--navy);background:#F8F6F0;border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}
+.opt:hover,.opt:focus{border-color:var(--gold);background:#FFF9E5;outline:none}
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.big{border:0;border-radius:18px;padding:22px 10px;font:900 30px Montserrat,system-ui,sans-serif;cursor:pointer;color:var(--navy)}
+.big small{display:block;font:700 13px Montserrat,system-ui,sans-serif;margin-top:6px}
+.big.keep{background:var(--cyan)}.big.flip{background:var(--pink);color:#fff}
+.res{text-align:center}
+.badge{display:inline-block;border-radius:40px;padding:6px 16px;font-weight:900;letter-spacing:1px;font-size:13px;text-transform:uppercase}
+.res h2{font-size:34px;font-weight:900;line-height:1.1;margin:10px 0 6px;color:var(--navy)}
+.res .em{font-size:52px;line-height:1}
+.res p{margin-top:10px;text-align:left}
+.box{background:var(--navy);color:#fff;border-radius:16px;padding:16px;margin-top:14px;text-align:left}
+.box b{color:var(--yel)}
+.tips{margin-top:14px;text-align:left;display:grid;gap:8px}
+.read{margin-top:14px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(155,93,229,.18),rgba(243,220,151,.14));border:1px solid rgba(243,220,151,.45);font-size:15px;text-align:left}
+.steps .sn{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#C9A24A;margin-bottom:2px}
+.steps .lock{opacity:.75;padding:6px 12px!important}.steps .lock .blur{filter:blur(4px);user-select:none}
+.unlock{border:1px dashed #F3DC97}
+.unlock .hi{display:inline-block;margin-top:10px;padding:7px 14px;border-radius:20px;background:#25D366;color:#fff!important;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 0 14px rgba(37,211,102,.45)}
+.tips div{background:#F8F6F0;border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:15px}
+.cta{display:block;text-align:center;background:var(--wa);color:#fff;font-weight:800;font-size:18px;border-radius:14px;padding:15px;margin-top:16px;text-decoration:none}
+.sec{display:flex;gap:10px;margin-top:10px}.sec a,.sec button{flex:1;text-align:center;font:800 14px Montserrat,system-ui,sans-serif;border-radius:12px;padding:12px 8px;border:2px solid var(--navy);color:var(--navy);background:#fff;text-decoration:none;cursor:pointer}
+.fine{font-size:12px;color:var(--muted);margin-top:14px;text-align:left}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--wa);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 12px calc(13px + env(safe-area-inset-bottom));font-weight:800;font-size:16.5px;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+.sticky small{background:rgba(255,255,255,.22);border-radius:30px;padding:3px 11px;font-size:14px;white-space:nowrap}
+@media(min-width:760px){.sticky{display:none}}
+[hidden]{display:none!important}
+.ladder{display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.ladder span{font-size:11px;font-weight:800;letter-spacing:.5px;border-radius:20px;padding:5px 10px;background:rgba(255,255,255,.1);color:#D5DDEA;border:1px solid rgba(255,255,255,.15)}
+.ladder span.d{background:rgba(60,230,210,.18);color:var(--cyan);border-color:rgba(60,230,210,.4)}
+.ladder span.c{background:var(--yel);color:var(--navy);border-color:var(--yel)}
+.stg{background:#fff;border:1px solid var(--line);border-radius:18px;margin:14px 16px;box-shadow:0 6px 24px rgba(11,31,58,.06);overflow:hidden}
+.stg>h3{display:flex;align-items:center;gap:10px;padding:16px 18px;font-size:17px;font-weight:900;color:var(--navy);cursor:default}
+.stg>h3 small{display:block;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:800}
+.stg>h3 .tag{margin-left:auto;font-size:12px;font-weight:800;border-radius:20px;padding:4px 10px;white-space:nowrap}
+.stg.dn>h3{cursor:pointer}.stg.dn .tag{background:#E4FBF6;color:#0F7A6B}
+.stg.cur{border:2px solid var(--gold);box-shadow:0 10px 30px rgba(212,175,55,.18)}.stg.cur .tag{background:var(--yel);color:var(--navy)}
+.stg.lk{opacity:.72}.stg.lk .tag{background:#EEE9DD;color:var(--muted)}
+.stg .bd{padding:0 18px 18px}
+.it{border-top:1px solid #F0ECE3;padding:12px 0}
+.it .t{display:flex;gap:10px;font-weight:700;font-size:15px;color:var(--navy);line-height:1.4}
+.it .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--yel);font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.it.ok .n{background:#22C3A6;color:#fff}
+.it textarea{width:100%;margin-top:8px;font:500 15px Montserrat,system-ui,sans-serif;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;resize:vertical;background:#FBFAF6}
+.it textarea:focus{outline:none;border-color:var(--gold);background:#fff}
+.it .a{margin-top:6px;font-size:14px;color:#3A4558;background:#F5FBF9;border-left:3px solid #22C3A6;border-radius:8px;padding:6px 10px}
+.prog{font-size:13px;font-weight:800;color:var(--muted);margin:6px 0 10px}
+.go{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:900 17px Montserrat,system-ui,sans-serif;background:linear-gradient(135deg,var(--gold),var(--yel));color:var(--navy);cursor:pointer;margin-top:14px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.who{display:grid;gap:8px;margin-top:14px;background:#F8F6F0;border-radius:14px;padding:14px}
+.who input{font:600 15px Montserrat,system-ui,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px}
+.who label.ck{display:flex;gap:8px;font-size:13px;color:#3A4558;align-items:flex-start}
+.err{color:#C0392B;font-size:13.5px;font-weight:700;margin-top:8px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.yn button{border:0;border-radius:14px;padding:16px;font:900 18px Montserrat,system-ui,sans-serif;cursor:pointer}
+.yn .y{background:var(--cyan);color:var(--navy)}.yn .no{background:#F1EDE3;color:var(--navy)}
+.cele{text-align:center}.cele .em{font-size:54px;line-height:1}
+.cele h2{font-size:26px;font-weight:900;color:var(--navy);margin:8px 0}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}.cele .em{animation:pop .5s ease-out}
+body{padding-bottom:84px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;background:rgba(5,11,24,.96);border-top:1px solid rgba(243,220,151,.3);padding:6px 4px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+.tabs button{flex:1;background:none;border:0;color:#9FB2CF;font:700 10.5px Montserrat,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer}
+.tabs button span{font-size:20px;line-height:1}
+.tabs button.on{color:#ffd23f}
+.pg{display:none}.pg.on{display:block}
+.h2{font-size:20px;font-weight:900;color:#fff;margin-bottom:6px}
+.sub{color:#9FB2CF;font-size:14px}
+.chip{display:inline-block;border-radius:20px;padding:4px 11px;font-size:12px;font-weight:800;background:rgba(243,220,151,.14);color:#F3DC97;border:1px solid rgba(243,220,151,.35)}
+.row{display:flex;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:rgba(255,255,255,.05);border:1px solid rgba(60,230,210,.22);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:22px;color:#ffd23f}.stat small{color:#9FB2CF;font-size:12px;font-weight:700}
+.pbar{height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#d4af37,#ffd23f);box-shadow:0 0 10px #ffd23f}
+.in,.sel,.ta{width:100%;font:600 15px Montserrat,system-ui,sans-serif;background:rgba(255,255,255,.07);color:#fff;border:1.5px solid rgba(60,230,210,.4);border-radius:12px;padding:11px 12px;margin-top:6px}
+.ta{min-height:70px;resize:vertical}
+.sel option{background:#0b1222}
+.lbl{display:block;font-size:12px;font-weight:800;letter-spacing:.5px;color:#8FE9DE;margin-top:10px;text-transform:uppercase}
+.btn{display:inline-block;border:0;border-radius:12px;padding:12px 16px;font:900 15px Montserrat,system-ui,sans-serif;background:linear-gradient(135deg,#d4af37,#ffd23f);color:#0B1F3A;cursor:pointer;text-decoration:none;text-align:center}
+.btn.ghost{background:transparent;color:#F3DC97;border:1.5px solid rgba(243,220,151,.6)}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+.btn.wa{background:#25D366;color:#fff}
+.btn.full{display:block;width:100%;margin-top:12px}
+.li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+.li:first-child{border-top:0}
+.li .tx{flex:1;color:#E8EEF8;font-size:15px}.li .tx small{display:block;color:#9FB2CF;font-size:12px}
+.ck{width:26px;height:26px;flex:none;border-radius:8px;border:2px solid rgba(243,220,151,.6);background:transparent;color:#0B1F3A;font-weight:900;cursor:pointer}
+.ck.on{background:#22C3A6;border-color:#22C3A6;color:#fff}
+.x{background:none;border:0;color:#7f90ad;font-size:18px;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.cal div{text-align:center;font-size:11px;font-weight:800;color:#8FE9DE}
+.cal button{aspect-ratio:1;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#E8EEF8;font:700 14px Montserrat,system-ui,sans-serif;position:relative;cursor:pointer}
+.cal button.o{opacity:.35}.cal button.t{border-color:#3ce6d2}.cal button.s{background:linear-gradient(135deg,#d4af37,#ffd23f);color:#0B1F3A}
+.cal button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#ff5082}
+.hab{display:grid;grid-template-columns:1fr repeat(7,26px);gap:5px;align-items:center;margin-top:8px}
+.hab span{font-size:14px;color:#E8EEF8}.hab em{font-style:normal;font-size:10px;color:#9FB2CF;text-align:center}
+.hab button{width:26px;height:26px;border-radius:7px;border:1px solid rgba(243,220,151,.4);background:transparent;cursor:pointer}
+.hab button.on{background:#22C3A6;border-color:#22C3A6}
+.note{background:linear-gradient(135deg,rgba(255,214,0,.16),rgba(60,230,210,.1));border:1px solid rgba(243,220,151,.5);border-radius:14px;padding:12px 14px;margin-bottom:12px;color:#fff}
+.sv{position:fixed;top:8px;right:10px;z-index:40;font:700 11px Montserrat,system-ui,sans-serif;color:#8FE9DE;background:rgba(5,11,24,.8);border-radius:20px;padding:3px 9px}
+.au{max-width:460px;margin:0 auto}
+.au .sw{text-align:center;margin-top:12px;font-size:14px}.au .sw a{color:#8FE9DE;cursor:pointer}
+.msg{margin-top:10px;font-size:14px;font-weight:700}.msg.e{color:#ff8fb0}.msg.s{color:#8FE9DE}
+.tip{font-size:14px;color:#C9D3E3;border-left:3px solid #F3DC97;padding:6px 10px;margin-top:8px;background:rgba(255,255,255,.04);border-radius:8px}
+.usr{border-top:1px solid rgba(255,255,255,.08);padding:10px 0;cursor:pointer}.usr b{color:#fff}.usr small{display:block;color:#9FB2CF}
+body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}body.in .ww{transform:scale(.72);margin:-30px auto -20px}
+.ring2{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900;color:#fff;font-size:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><a class="ssr" href="/checklist/" aria-label="SamSurya Realty"><svg class="mk" viewBox="0 0 230 142" aria-hidden="true"><defs><linearGradient id="mkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3DC97"/><stop offset="1" stop-color="#C9A24A"/></linearGradient><mask id="mkm"><rect width="230" height="142" fill="#fff"/><rect x="72" y="70" width="26" height="62" fill="#000"/><rect x="104" y="46" width="26" height="86" fill="#000"/><rect x="136" y="82" width="22" height="50" fill="#000"/></mask></defs><g stroke="#C9A24A" stroke-width="6" stroke-linecap="round"><line x1="115" y1="6" x2="115" y2="24"/><line x1="58" y1="22" x2="68" y2="37"/><line x1="172" y1="22" x2="162" y2="37"/><line x1="20" y1="62" x2="36" y2="70"/><line x1="210" y1="62" x2="194" y2="70"/></g><path d="M30 132 A85 85 0 0 1 200 132 Z" fill="url(#mkg)" mask="url(#mkm)"/><rect x="10" y="132" width="210" height="7" rx="3.5" fill="#C9A24A"/></svg><span class="wm"><b>Sam<i>Surya</i></b><small>REALTY</small></span></a><a href="/picks/">Picks ›</a></div>
+<div class="sv" id="sv"></div>
+<header class="hero">
+  <span class="pill">🧭 Wealth Path Planner</span>
+  <h1 style="font-size:26px">Your goal. Your steps. <span class="k">Every day.</span></h1>
+  <p>Free for founding members. Plan it, track it, reach it, with Sam by your side.</p>
+</header>
+<div id="auth"></div>
+<div id="app" hidden></div>
+<p class="fine" style="text-align:center;margin:10px 16px 20px">For motivation and goal setting only, not financial advice. Your data is private: only you and Sam Surya can see it.</p>
+</div>
+<nav class="tabs" id="tabs" hidden></nav>
+<footer style="text-align:center;color:#5B6678;font-size:13px;padding:24px 16px 40px;line-height:1.9"><a style="color:#0B1F3A;font-weight:700" href="/legal/terms/">Terms &amp; Conditions</a> · <a style="color:#0B1F3A;font-weight:700" href="/legal/privacy/">Privacy Policy</a><br>SURYA TAMANG Marketing Management · DET Dubai Trade Licence 1661461</footer>
+<div class="ss-id" style="text-align:center;font:13px/1.7 Montserrat,system-ui,sans-serif;color:#5B6678;padding:18px 16px 28px;border-top:1px solid #E6E1D6">
+<b style="color:#0B1F3A">Sam Surya Tamang</b> · Principal Property Advisor, Bricksfield Real Estate · Dubai Broker Licence (BRN) 58987 · <a href="https://dubailand.gov.ae/en/eservices/validate-real-estate-licenses-and-permits/" rel="noopener" style="color:#1E4FA3">Verify on DLD</a><br>
+Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E4FA3">+971 52 872 8248</a> · <a href="https://www.instagram.com/samtherealrealtor/" rel="noopener" style="color:#1E4FA3">@SamtheRealRealtor</a> · <a href="/about/" style="color:#1E4FA3">About Sam</a>
+</div>
+
+<script src="/assets/path-data.js?v=1"></script>
+<script src="/assets/wealth-skin.js?v=2"></script>
+<script>
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
+  var WA='https://wa.me/971528728248?text=';
+  var $=function(i){return document.getElementById(i)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function ld(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function post(d){return fetch(API,{method:'POST',body:new URLSearchParams(d)}).then(function(r){return r.json()})}
+  function today(o){var d=new Date();if(o)d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
+  function fmt(n){return 'AED '+Math.round(+n||0).toLocaleString('en-US')}
+  function uid(){return Math.random().toString(36).slice(2,9)}
+  var SN=WP.stages, L=WP.levels;
+  var S=ld('pl_s')||null, D=ld('pl_d')||null, tab='home', dirty=0, timer=0;
+  var ROUT=['Wake up early and get moving','Write today\'s top 3 tasks for your goal','Read or learn for 20 minutes','Exercise or walk for 30 minutes','Check your money: spending and savings','Do one step from your Wealth Path','Reach out to one person who can help you grow','Review your day: what went well?'];
+  function blank(){
+    var r=ld('wt_res')||{}, lv=typeof r.lv==='number'?r.lv:0;
+    var d={v:1,created:today(),goal:{text:r.goal||'',year:r.year||(new Date().getFullYear()+3),mo:r.mo||0,lv:lv},path:{},cal:[],money:{target:0,saved:[],inc:[],exp:[],assets:[],debts:[]},routine:{items:ROUT.slice(),log:{}},habits:[{n:'Save money',log:{}},{n:'No impulse buying',log:{}},{n:'Read 20 minutes',log:{}}],journal:[]};
+    L.forEach(function(l){var p=ld('wp_'+l.k);if(p&&(p.stage||p.complete))d.path[l.k]={stage:p.stage||5,ans:p.ans||{},done:p.done||{},complete:!!p.complete}});
+    if(!d.path[L[lv].k]) d.path[L[lv].k]={stage:r.stage||1,ans:{},done:{}};
+    return d;
+  }
+  function lvl(){return D.goal.lv||0}
+  function P(){var k=L[lvl()].k;D.path[k]=D.path[k]||{stage:1,ans:{},done:{}};return D.path[k]}
+  function okA(v){v=(v||'').trim();return v.length>=8&&v.split(/\s+/).length>=2}
+  function savedTotal(){return D.money.saved.reduce(function(a,b){return a+(+b.amt||0)},0)}
+  function summary(){var p=P(),a=p.ans['s'+p.stage]||[],c=a.filter(okA).length;return L[lvl()].n.replace('The ','')+' · Stage '+p.stage+' '+SN[p.stage-1]+' · '+c+'/10 steps · saved '+fmt(savedTotal())}
+  function save(){
+    sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer);
+    timer=setTimeout(function(){ if(!S) return;
+      var p=P();
+      post({a:'pl_save',t:S.t,d:JSON.stringify(D),level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}).then(function(j){
+        if(j&&j.ok){dirty=0;$('sv').textContent='Saved ✓'} else if(j&&j.err==='auth'){logout()} else $('sv').textContent='Not saved, retrying…';
+      }).catch(function(){$('sv').textContent='Offline · saved on this phone'});
+    },1200);
+  }
+  // ---------- auth ----------
+  function auth(mode,msg){
+    $('app').hidden=true; $('tabs').hidden=true; var c=$('auth'); c.hidden=false;
+    var me=ld('wp_me')||{}, r=ld('wt_res')||{};
+    var h='<section class="card au">';
+    if(mode==='up') h+='<div class="h2">Create your free Planner 🧭</div><p class="sub">Plan your goal, schedule your steps, track your money and build the daily habits that get you there. Free, no card needed.</p>'+
+      '<label class="lbl">Your name</label><input class="in" id="fn" value="'+esc(me.name||'')+'" autocomplete="name">'+
+      '<label class="lbl">Email</label><input class="in" id="fe" type="email" autocomplete="email">'+
+      '<label class="lbl">WhatsApp</label><input class="in" id="fp" type="tel" value="'+esc(me.phone||'')+'" autocomplete="tel">'+
+      '<label class="lbl">Password (8+ characters)</label><input class="in" id="fw" type="password" autocomplete="new-password">'+
+      '<label class="row" style="margin-top:12px;font-size:13px;color:#C9D3E3;align-items:flex-start"><input type="checkbox" id="fc" style="margin-top:3px"> I agree Sam Surya may see my progress and contact me on WhatsApp or email to help me with my goal.</label>'+
+      '<button class="btn full" id="go">Create my free Planner →</button><div class="sw">Already have one? <a data-m="in">Log in</a></div>';
+    else if(mode==='in') h+='<div class="h2">Welcome back 👋</div><p class="sub">Log in to your Wealth Path Planner.</p>'+
+      '<label class="lbl">Email</label><input class="in" id="fe" type="email" autocomplete="email" value="'+esc(ld('pl_em')||'')+'">'+
+      '<label class="lbl">Password</label><input class="in" id="fw" type="password" autocomplete="current-password">'+
+      '<button class="btn full" id="go">Log in →</button><div class="sw"><a data-m="forgot">Forgot password?</a> · <a data-m="up">Create a free Planner</a></div>';
+    else if(mode==='verify') h+='<div class="h2">Check your email 📩</div><p class="sub">We sent a 6-digit code to <b>'+esc(ld('pl_em')||'')+'</b>. Check spam too.</p>'+
+      '<label class="lbl">Code</label><input class="in" id="fk" inputmode="numeric" maxlength="6" value="'+esc(new URLSearchParams(location.search).get('verify')||'')+'">'+
+      '<button class="btn full" id="go">Verify →</button><div class="sw"><a data-m="resend">Send a new code</a> · <a data-m="in">Back</a></div>';
+    else if(mode==='forgot') h+='<div class="h2">Reset your password</div><p class="sub">Enter your email and we\'ll send you a code.</p>'+
+      '<label class="lbl">Email</label><input class="in" id="fe" type="email" value="'+esc(ld('pl_em')||'')+'">'+
+      '<button class="btn full" id="go">Send me a code →</button><div class="sw"><a data-m="in">Back to log in</a></div>';
+    else if(mode==='reset') h+='<div class="h2">Set a new password</div><p class="sub">Code sent to <b>'+esc(ld('pl_em')||'')+'</b>.</p>'+
+      '<label class="lbl">Code</label><input class="in" id="fk" inputmode="numeric" maxlength="6">'+
+      '<label class="lbl">New password (8+ characters)</label><input class="in" id="fw" type="password" autocomplete="new-password">'+
+      '<button class="btn full" id="go">Save and log in →</button><div class="sw"><a data-m="in">Back</a></div>';
+    h+='<div class="msg '+(msg&&msg[1]?'s':'e')+'" id="am">'+(msg?esc(msg[0]):'')+'</div></section>';
+    c.innerHTML=h;
+    [].forEach.call(c.querySelectorAll('[data-m]'),function(a){a.onclick=function(){var m=a.getAttribute('data-m');if(m==='resend'){post({a:'pl_resend',email:ld('pl_em')}).then(function(){auth('verify',['New code sent ✓',1])});return}auth(m)}});
+    var go=$('go'), say=function(t,ok){var m=$('am');m.className='msg '+(ok?'s':'e');m.textContent=t};
+    var E={login:'Wrong email or password.',exists:'This email already has a Planner. Log in instead.',short:'Password needs 8+ characters.',email:'Please enter a valid email.',name:'Please add your name.',wrong:'Wrong code. Try again.',expired:'Code expired. Send a new one.',nouser:'No Planner with this email.'};
+    function busy(b){go.disabled=b;go.style.opacity=b?.6:1}
+    function done(j){busy(false);if(j&&j.ok&&j.s){start(j.s)}else if(j&&j.need==='verify'){auth('verify')}else say(E[(j&&j.err)||'']||'Something went wrong. Please try again.')}
+    go.onclick=function(){
+      var em=$('fe')?$('fe').value.trim():ld('pl_em'); if($('fe')) sv('pl_em',em);
+      if(mode==='up'){ var n=$('fn').value.trim(),ph=$('fp').value.trim(),pw=$('fw').value;
+        if(n.length<2)return say(E.name); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say(E.email); if(pw.length<8)return say(E.short); if(!$('fc').checked)return say('Please tick the box.');
+        D=D||blank(); var g=D.goal, p=P(); busy(true);
+        post({a:'pl_signup',name:n,email:em,phone:ph,password:pw,level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:g.text,d:JSON.stringify(D)}).then(done).catch(function(){busy(false);say('No connection. Please try again.')}); }
+      else if(mode==='in'){ busy(true); post({a:'pl_login',email:em,password:$('fw').value}).then(done).catch(function(){busy(false);say('No connection.')}); }
+      else if(mode==='verify'){ busy(true); post({a:'pl_verify',email:em,code:$('fk').value}).then(done).catch(function(){busy(false);say('No connection.')}); }
+      else if(mode==='forgot'){ busy(true); post({a:'pl_forgot',email:em}).then(function(){busy(false);auth('reset',['If this email has a Planner, a code is on its way.',1])}).catch(function(){busy(false);say('No connection.')}); }
+      else if(mode==='reset'){ busy(true); post({a:'pl_reset',email:em,code:$('fk').value,password:$('fw').value}).then(done).catch(function(){busy(false);say('No connection.')}); }
+    };
+  }
+  function start(s){
+    S={t:s.t,name:s.name,em:s.em,ph:s.ph,admin:s.admin,note:s.note}; sv('pl_s',S);
+    var server=s.d&&s.d.v?s.d:null, local=ld('pl_d');
+    D=server||local||blank(); if(!server) save(); sv('pl_d',D);
+    history.replaceState(null,'',location.pathname);
+    $('auth').hidden=true; $('app').hidden=false; $('tabs').hidden=false; document.body.classList.add('in'); nav(); go(tab);
+  }
+  function logout(){document.body.classList.remove('in');localStorage.removeItem('pl_s');localStorage.removeItem('pl_d');S=null;D=null;auth('in')}
+  // ---------- navigation ----------
+  var TABS=[['home','🏠','Home'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['day','☀️','Routine'],['jr','✍️','Journal']];
+  function nav(){
+    var t=TABS.slice(); if(S&&S.admin) t.push(['admin','🛡️','Admin']);
+    $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
+    [].forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){go(b.getAttribute('data-t'))}});
+  }
+  function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,day:day,jr:jr,admin:admin};$('app').innerHTML='';(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
+  function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
+  // ---------- home ----------
+  function home(){
+    var lv=L[lvl()], p=P(), a=p.ans['s'+p.stage]||[], c=a.filter(okA).length, td=today(), items=D.cal.filter(function(e){return e.date===td});
+    var rl=D.routine.log[td]||[], rd=rl.length, rt=D.routine.items.length;
+    var first=(S.name||'').split(' ')[0];
+    if(S.note) card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>').classList.remove('card');
+    card('<div class="row" style="justify-content:space-between"><div><div class="h2">Hi '+esc(first)+' 👋</div><div class="sub">'+new Date().toDateString()+'</div></div><span class="chip">⭐ Founding member · Free</span></div>'+
+      '<div class="row" style="margin-top:14px"><div class="ring2" style="background:conic-gradient(#ffd23f '+(c*36)+'deg,rgba(255,255,255,.08) 0)"><div class="ring2" style="width:88px;height:88px;background:#0b1222;font-size:20px">'+c+'/10</div></div>'+
+      '<div><div style="font-size:26px">'+lv.ic+'</div><b style="color:#fff;font-size:18px">'+esc(lv.n)+'</b><div class="sub">Stage '+p.stage+' of 5 · '+SN[p.stage-1]+'</div><button class="btn sm" style="margin-top:8px" id="hp">Continue my steps →</button></div></div>');
+    $('hp').onclick=function(){go('path')};
+    var g=D.goal;
+    var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
+      (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
+      '<button class="btn ghost sm" style="margin-top:10px" id="eg">✏️ Edit goal</button>');
+    $('eg').onclick=function(){
+      gc.innerHTML='<div class="h2">🎯 My goal</div><label class="lbl">Goal</label><input class="in" id="gt" value="'+esc(g.text)+'" placeholder="e.g. Own a 1-bedroom in JVC to rent out">'+
+        '<div class="grid2"><div><label class="lbl">Target year</label><input class="in" id="gy" type="number" value="'+esc(g.year)+'"></div><div><label class="lbl">Monthly saving (AED)</label><input class="in" id="gm" type="number" value="'+esc(g.mo||'')+'"></div></div>'+
+        '<label class="lbl">My level</label><select class="sel" id="gl">'+L.map(function(l,i){return '<option value="'+i+'"'+(i===lvl()?' selected':'')+'>'+l.ic+' Level '+(i+1)+' · '+l.n+'</option>'}).join('')+'</select>'+
+        '<button class="btn full" id="gs">Save goal</button>';
+      $('gs').onclick=function(){g.text=$('gt').value.trim();g.year=+$('gy').value||g.year;g.mo=+$('gm').value||0;g.lv=+$('gl').value;save();go('home')};
+    };
+    card('<div class="h2">📅 Today</div>'+(items.length?items.map(function(e){return '<div class="li"><span class="tx">'+(e.time?'<small>'+esc(e.time)+'</small>':'')+esc(e.title)+'</span>'+(e.done?'✅':'')+'</div>'}).join(''):'<p class="sub">Nothing planned today. <a href="#" id="ac">Plan a step →</a></p>')+
+      '<div class="grid2" style="margin-top:12px"><div class="stat"><b>'+rd+'/'+rt+'</b><small>Routine done today</small></div><div class="stat"><b>🔥 '+streak()+'</b><small>Day streak</small></div></div>');
+    var ac=$('ac'); if(ac) ac.onclick=function(e){e.preventDefault();go('cal')};
+    card('<div class="h2">Need help? 🙋</div><p class="sub">I\'m here to help you reach your goal. Message me any time.</p><a class="btn wa full" target="_blank" rel="noopener" href="'+WA+encodeURIComponent('Hi Sam, I\'m on the Wealth Path Planner: '+summary())+'">💬 WhatsApp Sam</a>'+
+      '<p class="sub" style="margin-top:12px;font-size:12px">Logged in as '+esc(S.em)+' · <a href="#" id="lo" style="color:#8FE9DE">Log out</a></p>');
+    $('lo').onclick=function(e){e.preventDefault();logout()};
+  }
+  function streak(){var n=0;for(var i=0;i<400;i++){var k=today(-i),l=D.routine.log[k];if(l&&l.length){n++}else if(i>0)break}return n}
+  // ---------- path ----------
+  function path(){
+    var lv=L[lvl()], p=P();
+    var h='<div class="h2">'+lv.ic+' '+esc(lv.n)+'</div><p class="sub">'+esc(lv.goal)+'</p><div class="ladder" style="margin-top:10px">'+SN.map(function(n,i){var c=p.complete||i+1<p.stage?'d':i+1===p.stage?'c':'';return '<span class="'+c+'">'+(c==='d'?'✅ ':'')+(i+1)+' · '+n+'</span>'}).join('')+'</div>';
+    card(h);
+    if(p.complete){var nx=L[lvl()+1];var cc=card('<div class="cele"><div class="em">🏆</div><h2 style="color:#fff">You completed '+esc(lv.n)+'!</h2>'+(nx?'<button class="btn full" id="nl">Start Level '+(lvl()+2)+' · '+esc(nx.n)+' →</button>':'')+'</div>');var nl=$('nl');if(nl)nl.onclick=function(){D.goal.lv=lvl()+1;save();go('path')};return}
+    var S1=lv.s[p.stage-1], a=p.ans['s'+p.stage]=p.ans['s'+p.stage]||[];
+    var c=card('<div class="h2">Stage '+p.stage+' · '+SN[p.stage-1]+'</div><div class="sub" id="pc"></div>'+S1.st.map(function(t,j){return '<div class="it'+(okA(a[j])?' ok':'')+'" id="i'+j+'"><div class="t"><span class="n">'+(j+1)+'</span><span>'+esc(t)+'</span></div><textarea data-j="'+j+'" placeholder="What I did…">'+esc(a[j]||'')+'</textarea><button class="btn ghost sm" data-s="'+j+'" style="margin-top:6px">📅 Plan this step</button></div>'}).join('')+
+      '<button class="btn full" id="fs">I finished this stage ✅</button><p class="sub" style="margin-top:8px">Not on the right stage? <a href="#" id="cs" style="color:#8FE9DE">Change stage</a></p>');
+    function upd(){var n=a.filter(okA).length;$('pc').textContent=n+' of 10 steps done';$('fs').disabled=n<10;$('fs').style.opacity=n<10?.45:1;for(var j=0;j<10;j++)$('i'+j).className='it'+(okA(a[j])?' ok':'')}
+    [].forEach.call(c.querySelectorAll('textarea'),function(t){t.oninput=function(){a[+t.getAttribute('data-j')]=t.value;upd();save()}});
+    [].forEach.call(c.querySelectorAll('[data-s]'),function(b){b.onclick=function(){var j=+b.getAttribute('data-s');D.cal.push({id:uid(),date:today(1),time:'',title:'Step '+(j+1)+': '+S1.st[j],done:false});save();b.textContent='✓ Added to tomorrow';b.disabled=true}});
+    $('cs').onclick=function(e){e.preventDefault();var s=prompt('Which stage are you on? (1-5)',p.stage);s=+s;if(s>=1&&s<=5){p.stage=s;save();go('path')}};
+    $('fs').onclick=function(){p.done[p.stage]=today();if(p.stage>=5)p.complete=true;else p.stage++;save();
+      post({a:'callback',name:S.name,phone:S.ph,email:S.em,ready:'',interest:'Wealth Path Planner: '+lv.n+' · Stage '+(p.complete?5:p.stage-1)+' done',date:'',time:'',msg:summary(),page:location.href,title:'Planner',src:'planner',hp:''}).catch(function(){});
+      go('path')};
+    upd();
+    for(var i=1;i<p.stage;i++){(function(n){var s=card('<div class="row" style="justify-content:space-between;cursor:pointer"><b style="color:#fff">✅ Stage '+n+' · '+SN[n-1]+'</b><span class="sub">'+(p.done[n]||'')+'</span></div>');})(i)}
+  }
+  // ---------- calendar ----------
+  var cm=null, csel=today();
+  function ics(e){
+    var d=e.date.replace(/-/g,''), t=(e.time||'09:00').replace(':','')+'00';
+    var s='BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//SamSurya//Planner//EN\nBEGIN:VEVENT\nUID:'+e.id+'@samsuryarealty.com\nDTSTAMP:'+d+'T000000\nDTSTART:'+d+'T'+t+'\nDURATION:PT30M\nSUMMARY:'+e.title.replace(/[,;\n]/g,' ')+'\nBEGIN:VALARM\nTRIGGER:-PT10M\nACTION:DISPLAY\nDESCRIPTION:Reminder\nEND:VALARM'+(e.rep==='d'?'\nRRULE:FREQ=DAILY':e.rep==='w'?'\nRRULE:FREQ=WEEKLY':'')+'\nEND:VEVENT\nEND:VCALENDAR';
+    var a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(s);a.download='wealth-path-step.ics';document.body.appendChild(a);a.click();a.remove();
+  }
+  function occurs(e,day){if(e.date===day)return true;if(!e.rep||day<e.date)return false;if(e.rep==='d')return true;if(e.rep==='w')return new Date(day).getDay()===new Date(e.date).getDay();return false}
+  function cal(){
+    if(!cm){var t=new Date();cm=[t.getFullYear(),t.getMonth()]}
+    var y=cm[0],m=cm[1],f=new Date(y,m,1),st=(f.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),td=today();
+    var h='<div class="row" style="justify-content:space-between"><button class="btn ghost sm" id="pm">‹</button><div class="h2" style="margin:0">'+f.toLocaleString('en',{month:'long',year:'numeric'})+'</div><button class="btn ghost sm" id="nm">›</button></div><div class="cal">'+['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){return '<div>'+x+'</div>'}).join('');
+    for(var i=0;i<st;i++)h+='<span></span>';
+    for(var dd=1;dd<=days;dd++){var k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(dd).padStart(2,'0'),has=D.cal.some(function(e){return occurs(e,k)});h+='<button data-d="'+k+'" class="'+(k===td?'t ':'')+(k===csel?'s':'')+'">'+dd+(has?'<i></i>':'')+'</button>'}
+    h+='</div>';
+    var c=card(h);
+    $('pm').onclick=function(){cm=m?[y,m-1]:[y-1,11];go('cal')};$('nm').onclick=function(){cm=m<11?[y,m+1]:[y+1,0];go('cal')};
+    [].forEach.call(c.querySelectorAll('[data-d]'),function(b){b.onclick=function(){csel=b.getAttribute('data-d');go('cal')}});
+    var ev=D.cal.filter(function(e){return occurs(e,csel)}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+    var e2=card('<div class="h2">'+new Date(csel).toDateString()+'</div>'+(ev.length?ev.map(function(e){var dn=e.rep?(e.dl||{})[csel]:e.done;return '<div class="li"><button class="ck'+(dn?' on':'')+'" data-c="'+e.id+'">'+(dn?'✓':'')+'</button><span class="tx">'+(e.time?'<small>'+esc(e.time)+(e.rep?' · '+(e.rep==='d'?'every day':'every week'):'')+'</small>':(e.rep?'<small>'+(e.rep==='d'?'every day':'every week')+'</small>':''))+esc(e.title)+'</span><button class="x" data-i="'+e.id+'" title="Add to phone calendar">🔔</button><button class="x" data-x="'+e.id+'">✕</button></div>'}).join(''):'<p class="sub">Nothing on this day yet.</p>')+
+      '<label class="lbl">Add a task or step</label><input class="in" id="et" placeholder="e.g. Visit 2 show homes in Dubai South"><div class="grid2"><input class="in" id="eh" type="time"><select class="sel" id="er"><option value="">Once</option><option value="d">Every day</option><option value="w">Every week</option></select></div><button class="btn full" id="ea">+ Add</button>'+
+      '<p class="sub" style="margin-top:8px;font-size:12px">🔔 adds the reminder to your phone\'s calendar.</p>');
+    $('ea').onclick=function(){var t=$('et').value.trim();if(!t)return;D.cal.push({id:uid(),date:csel,time:$('eh').value,title:t,rep:$('er').value,done:false,dl:{}});save();go('cal')};
+    [].forEach.call(e2.querySelectorAll('[data-c]'),function(b){b.onclick=function(){var e=D.cal.filter(function(x){return x.id===b.getAttribute('data-c')})[0];if(e.rep){e.dl=e.dl||{};e.dl[csel]=!e.dl[csel]}else e.done=!e.done;save();go('cal')}});
+    [].forEach.call(e2.querySelectorAll('[data-x]'),function(b){b.onclick=function(){D.cal=D.cal.filter(function(x){return x.id!==b.getAttribute('data-x')});save();go('cal')}});
+    [].forEach.call(e2.querySelectorAll('[data-i]'),function(b){b.onclick=function(){ics(D.cal.filter(function(x){return x.id===b.getAttribute('data-i')})[0])}});
+  }
+  // ---------- money ----------
+  function money(){
+    var M=D.money, tot=savedTotal(), inc=M.inc.reduce(function(a,b){return a+(+b.v||0)},0), exp=M.exp.reduce(function(a,b){return a+(+b.v||0)},0);
+    var as=M.assets.reduce(function(a,b){return a+(+b.v||0)},0), db=M.debts.reduce(function(a,b){return a+(+b.v||0)},0);
+    var c=card('<div class="h2">💰 My savings goal</div><div class="grid2"><div class="stat"><b>'+fmt(tot)+'</b><small>Saved so far</small></div><div class="stat"><b>'+(M.target?Math.min(100,Math.round(tot/M.target*100))+'%':'–')+'</b><small>of '+(M.target?fmt(M.target):'your target')+'</small></div></div>'+
+      (M.target?'<div class="pbar"><i style="width:'+Math.min(100,tot/M.target*100)+'%"></i></div>':'')+
+      '<label class="lbl">Savings target (AED), e.g. your deposit</label><input class="in" id="mt" type="number" value="'+(M.target||'')+'">'+
+      '<label class="lbl">Add what I saved this month</label><div class="grid2"><input class="in" id="mm" type="month" value="'+today().slice(0,7)+'"><input class="in" id="ma" type="number" placeholder="AED"></div><button class="btn full" id="mb">+ Add saving</button>'+
+      M.saved.slice().reverse().slice(0,12).map(function(s,i){return '<div class="li"><span class="tx">'+esc(s.m)+'</span><b style="color:#ffd23f">'+fmt(s.amt)+'</b><button class="x" data-sx="'+(M.saved.length-1-i)+'">✕</button></div>'}).join(''));
+    $('mt').onchange=function(){M.target=+this.value||0;save();go('money')};
+    $('mb').onclick=function(){var a=+$('ma').value;if(!a)return;M.saved.push({m:$('mm').value,amt:a});save();go('money')};
+    [].forEach.call(c.querySelectorAll('[data-sx]'),function(b){b.onclick=function(){M.saved.splice(+b.getAttribute('data-sx'),1);save();go('money')}});
+    function list(title,key,ph,hint){
+      var arr=M[key], s=card('<div class="h2">'+title+'</div>'+arr.map(function(x,i){return '<div class="li"><span class="tx">'+esc(x.n)+'</span><b style="color:#fff">'+fmt(x.v)+'</b><button class="x" data-r="'+i+'">✕</button></div>'}).join('')+
+        '<div class="grid2" style="margin-top:6px"><input class="in" placeholder="'+ph+'" id="n_'+key+'"><input class="in" type="number" placeholder="AED" id="v_'+key+'"></div><button class="btn ghost sm" style="margin-top:8px" id="b_'+key+'">+ Add</button>'+(hint?'<p class="sub" style="margin-top:6px;font-size:12px">'+hint+'</p>':''));
+      $('b_'+key).onclick=function(){var n=$('n_'+key).value.trim(),v=+$('v_'+key).value;if(!n||!v)return;arr.push({n:n,v:v});save();go('money')};
+      [].forEach.call(s.querySelectorAll('[data-r]'),function(b){b.onclick=function(){arr.splice(+b.getAttribute('data-r'),1);save();go('money')}});
+    }
+    card('<div class="h2">📊 My monthly budget</div><div class="grid2"><div class="stat"><b>'+fmt(inc)+'</b><small>Income</small></div><div class="stat"><b>'+fmt(exp)+'</b><small>Expenses</small></div></div><div class="stat" style="margin-top:10px"><b style="color:'+(inc-exp>=0?'#3ce6d2':'#ff5082')+'">'+fmt(inc-exp)+'</b><small>Left each month to save and invest</small></div>');
+    list('💵 Income','inc','Salary, side income…');
+    list('🧾 Expenses','exp','Rent, food, transport…','Tip: list your biggest expenses first, then find one to cut.');
+    card('<div class="h2">🏦 My net worth</div><div class="stat"><b>'+fmt(as-db)+'</b><small>What I own minus what I owe</small></div>');
+    list('✅ What I own','assets','Savings, property, gold…');
+    list('⚠️ What I owe','debts','Credit card, loan…');
+  }
+  // ---------- routine ----------
+  function day(){
+    var td=today(), lg=D.routine.log[td]=D.routine.log[td]||[];
+    var c=card('<div class="h2">☀️ My daily routine</div><p class="sub">Small things done every day build big results. Tick what you did today.</p>'+
+      D.routine.items.map(function(t,i){var on=lg.indexOf(i)>=0;return '<div class="li"><button class="ck'+(on?' on':'')+'" data-k="'+i+'">'+(on?'✓':'')+'</button><span class="tx">'+esc(t)+'</span><button class="x" data-rx="'+i+'">✕</button></div>'}).join('')+
+      '<div class="row" style="margin-top:8px"><input class="in" id="ri" placeholder="Add my own routine item"><button class="btn sm" id="ra" style="margin-top:6px">+</button></div>'+
+      '<div class="grid2" style="margin-top:12px"><div class="stat"><b>'+lg.length+'/'+D.routine.items.length+'</b><small>Done today</small></div><div class="stat"><b>🔥 '+streak()+'</b><small>Day streak</small></div></div>');
+    [].forEach.call(c.querySelectorAll('[data-k]'),function(b){b.onclick=function(){var i=+b.getAttribute('data-k'),x=lg.indexOf(i);if(x>=0)lg.splice(x,1);else lg.push(i);save();go('day')}});
+    [].forEach.call(c.querySelectorAll('[data-rx]'),function(b){b.onclick=function(){D.routine.items.splice(+b.getAttribute('data-rx'),1);D.routine.log={};D.routine.log[td]=[];save();go('day')}});
+    $('ra').onclick=function(){var v=$('ri').value.trim();if(v){D.routine.items.push(v);save();go('day')}};
+    var days=[];for(var i=6;i>=0;i--)days.push(today(-i));
+    var h=card('<div class="h2">✅ My habits · last 7 days</div><div class="hab"><span></span>'+days.map(function(d){return '<em>'+'SMTWTFS'[new Date(d).getDay()]+'</em>'}).join('')+'</div>'+
+      D.habits.map(function(hb,i){return '<div class="hab"><span>'+esc(hb.n)+' <button class="x" data-hx="'+i+'" style="width:auto;border:0;font-size:13px">✕</button></span>'+days.map(function(d){return '<button data-h="'+i+'" data-dd="'+d+'" class="'+(hb.log[d]?'on':'')+'"></button>'}).join('')+'</div>'}).join('')+
+      '<div class="row" style="margin-top:10px"><input class="in" id="hi" placeholder="New habit, e.g. No eating out"><button class="btn sm" id="ha" style="margin-top:6px">+</button></div>');
+    [].forEach.call(h.querySelectorAll('[data-h]'),function(b){b.onclick=function(){var hb=D.habits[+b.getAttribute('data-h')],d=b.getAttribute('data-dd');hb.log[d]=!hb.log[d];save();go('day')}});
+    [].forEach.call(h.querySelectorAll('[data-hx]'),function(b){b.onclick=function(){D.habits.splice(+b.getAttribute('data-hx'),1);save();go('day')}});
+    $('ha').onclick=function(){var v=$('hi').value.trim();if(v){D.habits.push({n:v,log:{}});save();go('day')}};
+    card('<div class="h2">🏆 What successful people tend to do</div>'+['They write their goals down and read them often.','They plan tomorrow tonight: the top 3 tasks that move the goal.','They pay themselves first: saving happens before spending.','They keep learning every day, even 20 minutes.','They protect their health: sleep, movement, focus.','They spend time with people who are where they want to be.','They review their money every week, not once a year.','They act on small steps daily instead of waiting for the perfect moment.'].map(function(t){return '<div class="tip">'+t+'</div>'}).join(''));
+  }
+  // ---------- journal ----------
+  function jr(){
+    var td=today(), e=D.journal.filter(function(x){return x.date===td})[0];
+    if(!e){e={date:td,win:'',grat:'',lesson:''};D.journal.push(e)}
+    var c=card('<div class="h2">✍️ Today\'s journal</div><p class="sub">Two minutes a day. It keeps you focused on your goal.</p>'+
+      '<label class="lbl">🏆 My win today</label><textarea class="ta" data-f="win">'+esc(e.win)+'</textarea>'+
+      '<label class="lbl">🙏 I\'m grateful for</label><textarea class="ta" data-f="grat">'+esc(e.grat)+'</textarea>'+
+      '<label class="lbl">💡 What I learned / tomorrow I will</label><textarea class="ta" data-f="lesson">'+esc(e.lesson)+'</textarea>');
+    [].forEach.call(c.querySelectorAll('[data-f]'),function(t){t.oninput=function(){e[t.getAttribute('data-f')]=t.value;save()}});
+    var past=D.journal.filter(function(x){return x.date!==td&&(x.win||x.grat||x.lesson)}).slice(-30).reverse();
+    if(past.length) card('<div class="h2">📖 Past entries</div>'+past.map(function(x){return '<div class="li" style="display:block"><b style="color:#F3DC97">'+esc(x.date)+'</b>'+(x.win?'<div class="tx">🏆 '+esc(x.win)+'</div>':'')+(x.grat?'<div class="tx">🙏 '+esc(x.grat)+'</div>':'')+(x.lesson?'<div class="tx">💡 '+esc(x.lesson)+'</div>':'')+'</div>'}).join(''));
+  }
+  // ---------- admin ----------
+  function admin(){
+    var c=card('<div class="h2">🛡️ Members</div><p class="sub">Loading…</p>');
+    post({a:'pl_admin_list',t:S.t}).then(function(j){
+      if(!j||!j.ok){c.innerHTML='<p class="sub">No admin access.</p>';return}
+      var u=j.users.sort(function(a,b){return String(b.last).localeCompare(String(a.last))});
+      c.innerHTML='<div class="h2">🛡️ Members ('+u.length+')</div>'+u.map(function(x){return '<div class="usr" data-u="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.ok?'':' <span class="chip">not verified</span>')+'<small>'+esc(x.sum||(x.lv+' · '+x.st))+'</small><small>Goal: '+esc(x.goal||'–')+' · last active '+esc(x.last)+'</small></div>'}).join('');
+      [].forEach.call(c.querySelectorAll('[data-u]'),function(d){d.onclick=function(){member(+d.getAttribute('data-u'))}});
+    }).catch(function(){c.innerHTML='<p class="sub">No connection.</p>'});
+  }
+  function member(id){
+    $('app').innerHTML=''; var c=card('<p class="sub">Loading…</p>');
+    post({a:'pl_admin_get',t:S.t,id:id}).then(function(j){
+      if(!j||!j.ok){c.innerHTML='<p class="sub">Not found.</p>';return}
+      var d=j.d||{}, g=d.goal||{}, lv=L[g.lv||0], p=(d.path||{})[lv.k]||{stage:1,ans:{}}, a=(p.ans||{})['s'+p.stage]||[];
+      var sv2=(d.money&&d.money.saved||[]).reduce(function(x,y){return x+(+y.amt||0)},0), ph=String(j.ph||'').replace(/\D/g,'');
+      c.innerHTML='<button class="btn ghost sm" id="bk">‹ All members</button><div class="h2" style="margin-top:10px">'+esc(j.name)+'</div><div class="sub">'+esc(j.em)+' · '+esc(j.ph)+'</div>'+
+        '<div class="stat" style="margin-top:10px"><b>'+lv.ic+' '+esc(lv.n)+' · Stage '+p.stage+'</b><small>'+a.filter(okA).length+'/10 steps · saved '+fmt(sv2)+(d.money&&d.money.target?' of '+fmt(d.money.target):'')+'</small></div>'+
+        '<p style="margin-top:10px;color:#fff"><b>Goal:</b> '+esc(g.text||'–')+' by '+esc(g.year||'')+'</p>'+
+        lv.s[p.stage-1].st.map(function(t,i){return '<div class="tip"><b>'+(i+1)+'. '+esc(t)+'</b><br>'+(a[i]?'→ '+esc(a[i]):'<span class="sub">not yet</span>')+'</div>'}).join('')+
+        '<label class="lbl">Message shown on their Home screen</label><textarea class="ta" id="nt">'+esc(j.note)+'</textarea><button class="btn full" id="ns">Save message</button><div class="msg s" id="nm"></div>'+
+        (ph?'<a class="btn wa full" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent('Hi '+String(j.name).split(' ')[0]+', Sam here. I saw your progress on the Wealth Path Planner 👏')+'">💬 WhatsApp '+esc(String(j.name).split(' ')[0])+'</a>':'');
+      $('bk').onclick=function(){go('admin')};
+      $('ns').onclick=function(){post({a:'pl_admin_note',t:S.t,id:id,note:$('nt').value}).then(function(r){$('nm').textContent=r&&r.ok?'Saved ✓':'Not saved'})};
+    });
+  }
+  // ---------- boot ----------
+  window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
+  var q=new URLSearchParams(location.search);
+  if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
+  else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false; document.body.classList.add('in'); nav(); go('home');
+    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;S.admin=j.s.admin;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}nav();go(tab)}else if(j&&j.err==='auth')logout()}).catch(function(){});
+  }
+  else auth(q.get('m')==='in'?'in':'up');
+})();
+</script>
+<script src="/assets/permit.js?v=16" defer></script>
+</body>
+</html>

@@ -12,6 +12,11 @@ export default {
     const onAgents = hosts.includes(url.hostname) || url.hostname.startsWith("agents.");
     const p = url.pathname;
     // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
+    // Wealth Path Planner lives at planner.samsuryarealty.com (and samsuryarealty.com/planner/): the subdomain's root serves /planner/.
+    if (/^planner\./.test(url.hostname) && (p === "/" || p === "/index.html")) {
+      url.pathname = "/planner/";
+      return fresh(await env.ASSETS.fetch(new Request(url.toString(), request)));
+    }
     if (/^(www\.)?hlh\./.test(url.hostname) && (p === "/" || p === "/index.html")) {
       url.pathname = "/hlh/";
       return fresh(await env.ASSETS.fetch(new Request(url.toString(), request)));

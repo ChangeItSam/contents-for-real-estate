@@ -191,9 +191,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="tips steps">'+S.st.slice(0,5).map(function(t,j){return '<div><span class="sn">Step '+(j+1)+'</span>'+esc(t)+'</div>'}).join('')+
         S.st.slice(5).map(function(t,j){return '<div class="lock"><span class="sn">🔒 Step '+(j+6)+'</span><span class="blur">'+esc(t)+'</span></div>'}).join('')+'</div>'+
       '<div class="box unlock" style="text-align:center"><b>Want steps 6 to 10? Just say Hi 👋</b><br>Sam will send you your remaining steps, plus your next stages and levels, free.<br><a class="hi" target="_blank" rel="noopener" href="'+wa+'">💬 Say Hi to Sam</a></div>'+
+      '<div class="box" style="text-align:center"><b>🧭 Track it in your free Planner</b><br>Calendar, savings tracker and daily routine for your goal. Free for founding members.<br><a class="hi" style="background:linear-gradient(135deg,#d4af37,#ffd23f);color:#0B1F3A!important" href="/planner/">Open my free Planner →</a></div>'+
       '<p class="fine">For entertainment, motivation and goal setting only, not financial advice. Results are approximate and based on your own answers; how far you go depends on the steps you actually take.</p>'+
       '<div class="sec"><button id="shr">📤 Share with a friend</button><a href="?">↺ Try again</a></div>';
     $('wa').href=wa;
+    try{localStorage.setItem('wt_res',JSON.stringify({lv:A.lv,stage:s,goal:A.goal,year:tgt,mo:A.mo}))}catch(e){}
     if(window.WW){WW.set(A.lv);$('rww').appendChild(WW.build(A.lv,true))}
     var rx=$('rx'); if(rx) rx.onclick=function(e){e.preventDefault();$('result').hidden=true;$('quiz').hidden=false;extra=1;ms(0);scrollTo({top:$('quiz').offsetTop-10,behavior:'smooth'})};
     $('shr').onclick=function(){var u='https://samsuryarealty.com/wealth-test/',t='I\'m "'+lv.n+' · Stage '+s+'" on Sam Surya\'s Wealth Path. Where are you?';
@@ -202,6 +204,6 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
 })();
 </script>
-<script src="/assets/permit.js?v=15" defer></script>
+<script src="/assets/permit.js?v=16" defer></script>
 </body>
 </html>

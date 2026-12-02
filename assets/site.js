@@ -9,6 +9,7 @@
 (function () {
   if (window.__ssKit) return; window.__ssKit = 1;
   var P = location.pathname;
+  if (/^planner\./.test(location.hostname) || /^\/planner\//.test(P)) return;   // the Planner app: no site kit (menu, share card, pop-ups)
   if (/^\/legal\//.test(P) || /\/ad\.html$/.test(P) || /^\/agent\//.test(P)) return;
   if (/[?&](agent|pm)=1/.test(location.search)) return;          // agent-branded reports: not Sam's own visitors
   var API = 'https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -134,7 +135,7 @@
   }
 
   /* 2. Share card (middle of the page) */
-  var QUIZ = /^\/(keep-or-flip|wealth-test|path)\//;   // Sam: mindset tests show only the questions + result, no share card / callback form
+  var QUIZ = /^\/(keep-or-flip|wealth-test|path|planner)\//;   // Sam: mindset tests show only the questions + result, no share card / callback form
   function share() {
     if (/^\/checklist\//.test(P) || QUIZ.test(P)) return;                          // Sam: no "do me a favour" card on the Stress Test page
     var d = document.createElement('div'); d.id = 'ssshare'; d.className = 'sskit';
