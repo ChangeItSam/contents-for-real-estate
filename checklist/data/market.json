@@ -602,19 +602,6 @@
    "src": "VILA recently-added off-plan list (vila.ae, updated 21 Nov 2026, read 22 Nov 2026): Baron Development, Al Furjan, handover Q4 2027"
   },
   {
-   "name": "Eterna by Grid",
-   "dev": "Grid",
-   "area": "International Media Production Zone",
-   "comm": "Dubai Production City",
-   "ll": [
-    25.0321,
-    55.1913
-   ],
-   "tags": "dpc impz dubai production city grid eterna",
-   "added": "2026-11-22",
-   "src": "VILA recently-added off-plan list (vila.ae, updated 21 Nov 2026, read 22 Nov 2026): Grid Realty, Dubai Production City, handover Q1 2029"
-  },
-  {
    "name": "Volante by Zoya",
    "dev": "Zoya",
    "area": "Dubai South",
@@ -816,19 +803,6 @@
    "tags": "qube development business bay lux elire branded",
    "added": "2026-11-27",
    "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 26 Nov 2026, read 27 Nov 2026): listed 13 Nov 2026, from AED 2.8M, handover Q4 2028"
-  },
-  {
-   "name": "Avior",
-   "dev": "Acube",
-   "area": "Al Wasl",
-   "near": "Sheikh Zayed Road",
-   "ll": [
-    25.19593,
-    55.25574
-   ],
-   "tags": "acube developments al wasl sheikh zayed road avior",
-   "added": "2026-11-27",
-   "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 26 Nov 2026, read 27 Nov 2026): listed 19 Nov 2026, Pre-Launch, from AED 3.9M, handover Q3 2031"
   },
   {
    "name": "Orvessa Residences",
