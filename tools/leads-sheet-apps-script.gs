@@ -372,6 +372,7 @@ function doPost(e) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {}, cb = String(p.callback || '').replace(/[^\w$]/g, '').slice(0, 60);
+  if (p.a === 'pl_ics') return ContentService.createTextOutput(plIcs(p.k)).setMimeType(ContentService.MimeType.ICAL);
   if (p.a) {
     var out, lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -802,7 +803,7 @@ function testAlert() {
 var PL_TAB = 'Planner users', PL_SITE = 'https://planner.samsuryarealty.com', PL_CHUNK = 45000, PL_CHUNKS = 8;
 var PL_HEAD = ['Token (keep private)', 'Name', 'Email', 'WhatsApp', 'Level', 'Stage', 'Goal', 'Signed up', 'Last active', 'Email verified',
                'Password (scrambled)', 'Salt', 'Email code', 'Code valid until', 'Code tries', 'Admin', "Sam's note", 'Progress',
-               'Data 1', 'Data 2', 'Data 3', 'Data 4', 'Data 5', 'Data 6', 'Data 7', 'Data 8'];
+               'Data 1', 'Data 2', 'Data 3', 'Data 4', 'Data 5', 'Data 6', 'Data 7', 'Data 8', 'Calendar key', 'Last reminder'];
 function plSheet() {
   var sh = listSheet(PL_TAB, PL_HEAD);
   if (sh.getLastColumn() < PL_HEAD.length) sh.getRange(1, 1, 1, PL_HEAD.length).setValues([PL_HEAD]).setFontWeight('bold').setBackground('#0B1F3A').setFontColor('#E8CF8E');
@@ -854,7 +855,9 @@ function plData(v) { var s = ''; for (var i = 0; i < PL_CHUNKS; i++) s += String
 function plSession(f) {
   var v = f.sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0];
   f.sh.getRange(f.row, 9).setValue(plNow());
-  return { t: String(v[0]), name: String(v[1]), em: String(v[2]), ph: String(v[3]), admin: plAdmin({ v: v }), note: String(v[16] || ''), d: plData(v) };
+  var ck = String(v[26] || ''); if (!ck) { ck = Utilities.getUuid().replace(/-/g, '').slice(0, 24); f.sh.getRange(f.row, 27).setValue(ck); }
+  plEnsureTrigger();
+  return { t: String(v[0]), name: String(v[1]), em: String(v[2]), ph: String(v[3]), admin: plAdmin({ v: v }), note: String(v[16] || ''), ck: ck, d: plData(v) };
 }
 function plSignup(p) {
   var em = agpMail(p.email), pw = String(p.password || ''), name = String(p.name || '').trim();
@@ -865,6 +868,7 @@ function plSignup(p) {
   var sh = plSheet(), t = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40);
   var row = [t, clean(name), em, clean(p.phone), clean(p.level), clean(p.stage), clean(p.goal), plNow(), plNow(), '', '', '', '', '', 0, '', '', ''];
   for (var i = 0; i < PL_CHUNKS; i++) row.push(i === 0 && p.d && String(p.d).length < PL_CHUNK ? "'" + String(p.d) : '');
+  row.push(Utilities.getUuid().replace(/-/g, '').slice(0, 24), '');
   sh.appendRow(row);
   var f = { sh: sh, row: sh.getLastRow() }; f.v = sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0];
   plSetPw(f, pw);
@@ -931,4 +935,70 @@ function plAdminAct(p) {
   if (p.a === 'pl_admin_get') return agpOut({ ok: true, name: String(u[1]), em: String(u[2]), ph: String(u[3]), note: String(u[16] || ''), d: plData(u) });
   if (p.a === 'pl_admin_note') { r.sh.getRange(id, 17).setValue(clean(String(p.note || '').slice(0, 290))); return agpOut({ ok: true }); }
   return agpOut({ ok: false });
+}
+
+// Calendar feed: the member's Planner tasks as an .ics calendar (Google Calendar / iPhone subscribe to it).
+function plIcs(k) {
+  k = String(k || '').replace(/[^a-f0-9]/gi, ''); var head = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SamSurya//Wealth Path Planner//EN\r\nX-WR-CALNAME:Wealth Path Planner\r\nX-WR-TIMEZONE:Asia/Dubai\r\n';
+  if (k.length < 16) return head + 'END:VCALENDAR\r\n';
+  var r = plRows(), d = null;
+  for (var i = 1; i < r.v.length; i++) if (String(r.v[i][26]) === k) { d = plData(r.v[i]); break; }
+  var out = head, esc = function (t) { return String(t || '').replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ').slice(0, 200); };
+  ((d && d.cal) || []).forEach(function (e) {
+    if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date || '')) return;
+    var day = e.date.replace(/-/g, ''), tm = /^\d{2}:\d{2}$/.test(e.time || '') ? e.time.replace(':', '') + '00' : '';
+    out += 'BEGIN:VEVENT\r\nUID:' + esc(e.id) + '@samsuryarealty.com\r\nDTSTAMP:' + day + 'T000000Z\r\n' +
+      (tm ? 'DTSTART;TZID=Asia/Dubai:' + day + 'T' + tm + '\r\nDURATION:PT30M\r\n' : 'DTSTART;VALUE=DATE:' + day + '\r\n') +
+      'SUMMARY:' + esc(e.title) + '\r\n' + (e.rep === 'd' ? 'RRULE:FREQ=DAILY\r\n' : e.rep === 'w' ? 'RRULE:FREQ=WEEKLY\r\n' : '') +
+      'BEGIN:VALARM\r\nTRIGGER:-PT15M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + esc(e.title) + '\r\nEND:VALARM\r\nEND:VEVENT\r\n';
+  });
+  return out + 'END:VCALENDAR\r\n';
+}
+// Reminder emails: an hourly trigger (created automatically the first time anyone logs in) sends each member
+// their daily or weekly Planner reminder at the hour they chose (Dubai time). Gmail limits apply (about 100 a day on a free Gmail).
+function plEnsureTrigger() {
+  var pr = PropertiesService.getScriptProperties(); if (pr.getProperty('PL_TRIG') === '1') return;
+  try {
+    var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'plDigest'; });
+    if (!has) ScriptApp.newTrigger('plDigest').timeBased().everyHours(1).create();
+    pr.setProperty('PL_TRIG', '1');
+  } catch (err) { Logger.log('planner trigger: ' + err); }
+}
+function plDigest() {
+  var r = plRows(), now = new Date(), hour = Number(Utilities.formatDate(now, 'Asia/Dubai', 'H')), dow = Utilities.formatDate(now, 'Asia/Dubai', 'u');
+  var today = Utilities.formatDate(now, 'Asia/Dubai', 'yyyy-MM-dd');
+  var STG = ['Starting', 'Moving', 'Halfway', 'Almost there', 'Ready to level up'];
+  for (var i = 1; i < r.v.length; i++) {
+    var v = r.v[i]; if (!/yes/i.test(String(v[9])) || !v[2]) continue;
+    if (String(v[27]) === today) continue;
+    var d = plData(v), n = d.notif || {}, mode = n.email || 'daily', h = Number(n.hour); if (isNaN(h)) h = 7;
+    if (mode === 'off' || hour !== h) continue;
+    if (mode === 'weekly' && dow !== '7') continue;
+    if (MailApp.getRemainingDailyQuota() < 3) { Logger.log('Planner reminders paused: Gmail quota used up for today'); return; }
+    var first = String(v[1]).split(/\s+/)[0] || 'there', tasks = [];
+    (d.cal || []).forEach(function (e) {
+      var on = e.date === today || (e.rep === 'd' && e.date <= today) || (e.rep === 'w' && e.date <= today && new Date(e.date + 'T12:00:00').getDay() === new Date(today + 'T12:00:00').getDay());
+      var done = e.rep ? (e.dl || {})[today] : e.done;
+      if (on && !done) tasks.push((e.time ? e.time + ' · ' : '') + e.title);
+    });
+    var stage = String(v[5] || ''), sum = String(v[17] || ''), routine = ((d.routine || {}).items || []).length;
+    var html = '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1B2433">' +
+      '<div style="background:#050B18;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;font-size:19px;font-weight:bold">🧭 Wealth Path <span style="color:#F3DC97">Planner</span></div>' +
+      '<div style="border:1px solid #E6E1D6;border-top:0;padding:22px;border-radius:0 0 14px 14px">' +
+      '<p>Good morning ' + first + ' ☀️</p>' +
+      (d.goal && d.goal.text ? '<p>🎯 <b>Your goal:</b> ' + String(d.goal.text).slice(0, 120) + (d.goal.year ? ' by ' + d.goal.year : '') + '</p>' : '') +
+      (sum ? '<p>📍 <b>Where you are:</b> ' + sum + '</p>' : '') +
+      '<p><b>📅 ' + (mode === 'weekly' ? 'This week' : 'Today') + ':</b></p>' +
+      (tasks.length ? '<ul>' + tasks.slice(0, 8).map(function (t) { return '<li>' + String(t).slice(0, 140) + '</li>'; }).join('') + '</ul>' : '<p style="color:#5B6678">Nothing planned yet. Open your Planner and put your next step on the calendar.</p>') +
+      (routine ? '<p>☀️ Your daily routine: ' + routine + ' small things. Tick them off today to keep your streak.</p>' : '') +
+      '<p>✍️ Two minutes in your journal tonight: your win, your gratitude, your lesson.</p>' +
+      '<p><a href="' + PL_SITE + '" style="display:inline-block;background:#d4af37;color:#0B1F3A;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:30px">Open my Planner</a></p>' +
+      '<p style="color:#5B6678;font-size:12px">You get this ' + (mode === 'weekly' ? 'every Sunday' : 'every day') + ' at ' + h + ':00 (Dubai). Change or stop it in your Planner: 🔔 → Email reminders. For motivation and goal setting only, not financial advice.</p>' +
+      '<p style="color:#5B6678;font-size:12px">Sam Surya · SamSurya Realty · WhatsApp +971 52 872 8248</p></div></div>';
+    try {
+      MailApp.sendEmail({ to: String(v[2]).trim(), name: 'Sam Surya · Wealth Path Planner', subject: (tasks.length ? '📅 ' + tasks.length + ' thing' + (tasks.length > 1 ? 's' : '') + ' for your goal ' + (mode === 'weekly' ? 'this week' : 'today') : '🧭 Your goal is waiting: one step today'),
+        htmlBody: html, body: 'Open your Wealth Path Planner: ' + PL_SITE });
+      r.sh.getRange(i + 1, 28).setValue(today);
+    } catch (err) { Logger.log('planner reminder failed: ' + err); }
+  }
 }

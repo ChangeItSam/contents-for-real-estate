@@ -12,6 +12,12 @@ export default {
     const onAgents = hosts.includes(url.hostname) || url.hostname.startsWith("agents.");
     const p = url.pathname;
     // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
+    // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
+    if (p === "/api/ics") {
+      const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
+      const r = await fetch("https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec?a=pl_ics&k=" + k, { redirect: "follow" });
+      return new Response(await r.text(), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "max-age=900" } });
+    }
     // Wealth Path Planner lives at planner.samsuryarealty.com (and samsuryarealty.com/planner/): the subdomain's root serves /planner/.
     if (/^planner\./.test(url.hostname) && (p === "/" || p === "/index.html")) {
       url.pathname = "/planner/";

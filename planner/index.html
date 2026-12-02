@@ -7,8 +7,14 @@
 <title>Wealth Path Planner | Sam Surya</title>
 <meta name="description" content="Your free Wealth Path Planner: plan your goal, schedule your steps, track your money and build daily habits. By Sam Surya.">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="/planner/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/planner/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wealth Path">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B1F3A">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/planner/icon-192.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -135,6 +141,7 @@ body{padding-bottom:84px}
 .tip{font-size:14px;color:#C9D3E3;border-left:3px solid #F3DC97;padding:6px 10px;margin-top:8px;background:rgba(255,255,255,.04);border-radius:8px}
 .usr{border-top:1px solid rgba(255,255,255,.08);padding:10px 0;cursor:pointer}.usr b{color:#fff}.usr small{display:block;color:#9FB2CF}
 body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}body.in .ww{transform:scale(.72);margin:-30px auto -20px}
+.card a.btn{color:#0B1F3A!important}.card a.btn.ghost{color:#F3DC97!important}.card a.btn.wa{color:#fff!important}
 .ring2{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900;color:#fff;font-size:22px}
 </style>
 </head>
@@ -242,11 +249,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     };
   }
   function start(s){
-    S={t:s.t,name:s.name,em:s.em,ph:s.ph,admin:s.admin,note:s.note}; sv('pl_s',S);
+    S={t:s.t,name:s.name,em:s.em,ph:s.ph,admin:s.admin,note:s.note,ck:s.ck}; sv('pl_s',S);
     var server=s.d&&s.d.v?s.d:null, local=ld('pl_d');
     D=server||local||blank(); if(!server) save(); sv('pl_d',D);
     history.replaceState(null,'',location.pathname);
-    $('auth').hidden=true; $('app').hidden=false; $('tabs').hidden=false; document.body.classList.add('in'); nav(); go(tab);
+    $('auth').hidden=true; $('app').hidden=false; $('tabs').hidden=false; document.body.classList.add('in'); nav(); go(tab); daily();
   }
   function logout(){document.body.classList.remove('in');localStorage.removeItem('pl_s');localStorage.removeItem('pl_d');S=null;D=null;auth('in')}
   // ---------- navigation ----------
@@ -256,7 +263,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
     [].forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){go(b.getAttribute('data-t'))}});
   }
-  function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,day:day,jr:jr,admin:admin};$('app').innerHTML='';(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
+  function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
   function home(){
@@ -415,12 +422,81 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       $('ns').onclick=function(){post({a:'pl_admin_note',t:S.t,id:id,note:$('nt').value}).then(function(r){$('nm').textContent=r&&r.ok?'Saved ✓':'Not saved'})};
     });
   }
+
+  // ---------- notifications, calendar sync, install as an app ----------
+  var dip=null; window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dip=e});
+  var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), AND=/android/i.test(navigator.userAgent);
+  var APP=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('/planner/sw.js',{scope:'/planner/'}).catch(function(){});
+  function alerts(){
+    var a=[], td=today();
+    if(S.note) a.push(['💬','Message from Sam: '+S.note]);
+    var t=D.cal.filter(function(e){return occurs(e,td)&&!(e.rep?(e.dl||{})[td]:e.done)});
+    if(t.length) a.push(['📅',t.length+' task'+(t.length>1?'s':'')+' for today: '+t.slice(0,3).map(function(e){return e.title}).join(' · ')]);
+    var p=P(), left=10-(p.ans['s'+p.stage]||[]).filter(okA).length;
+    if(!p.complete&&left) a.push(['🧭',left+' step'+(left>1?'s':'')+' left in Stage '+p.stage+' · '+SN[p.stage-1]]);
+    var rl=(D.routine.log[td]||[]).length, rn=D.routine.items.length; if(rn&&rl<rn) a.push(['☀️','Daily routine: '+rl+' of '+rn+' done today']);
+    if(!D.money.saved.some(function(x){return x.m===td.slice(0,7)})) a.push(['💰','Log what you saved this month']);
+    var j=D.journal.filter(function(x){return x.date===td})[0]; if(!j||!(j.win||j.grat||j.lesson)) a.push(['✍️','Write today\'s journal (2 minutes)']);
+    return a;
+  }
+  function bar(){
+    var n=alerts().length, b=document.createElement('div');
+    b.className='row'; b.style.cssText='justify-content:flex-end;gap:8px;margin:6px 16px 0';
+    b.innerHTML=(APP?'':'<button class="btn ghost sm" id="bi">📲 Get the app</button>')+'<button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button>';
+    $('app').appendChild(b);
+    $('bn').onclick=function(){go('notif')};
+    var bi=$('bi'); if(bi) bi.onclick=function(){go('notif');setTimeout(function(){var x=$('inst');if(x)x.scrollIntoView({behavior:'smooth'})},80)};
+  }
+  function showNote(title,body){
+    if(!('Notification' in window)||Notification.permission!=='granted') return;
+    var o={body:body,icon:'/planner/icon-192.png',badge:'/planner/icon-192.png',tag:'wpp'};
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(r){r.showNotification(title,o)}).catch(function(){try{new Notification(title,o)}catch(e){}});
+    else try{new Notification(title,o)}catch(e){}
+  }
+  function daily(){   // once a day, when they open the Planner: a notification with what's left today
+    if(!D||ld('pl_nd')===today()) return; var a=alerts(); if(!a.length) return;
+    showNote('Your goal today 🧭',a.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n')); sv('pl_nd',today());
+  }
+  function notif(){
+    var a=alerts();
+    card('<div class="h2">🔔 Your reminders</div>'+(a.length?a.map(function(x){return '<div class="li"><span style="font-size:20px">'+x[0]+'</span><span class="tx">'+esc(x[1])+'</span></div>'}).join(''):'<p class="sub">All done for today 🎉 Great work.</p>'));
+    var N=D.notif, hrs=''; for(var h=5;h<=22;h++) hrs+='<option value="'+h+'"'+(+N.hour===h?' selected':'')+'>'+(h<12?h+' am':h===12?'12 pm':(h-12)+' pm')+'</option>';
+    var e=card('<div class="h2">📧 Email reminders</div><p class="sub">Get your tasks, steps left and routine in your Gmail, so your phone pops up a reminder.</p>'+
+      '<label class="lbl">How often</label><select class="sel" id="ne"><option value="daily"'+(N.email==='daily'?' selected':'')+'>Every day</option><option value="weekly"'+(N.email==='weekly'?' selected':'')+'>Once a week (Sunday)</option><option value="off"'+(N.email==='off'?' selected':'')+'>Off</option></select>'+
+      '<label class="lbl">At (Dubai time)</label><select class="sel" id="nh">'+hrs+'</select><div class="msg s" id="nm2"></div>'+
+      '<p class="sub" style="font-size:12px;margin-top:8px">Emails come from "Sam Surya · Wealth Path Planner" to '+esc(S.em)+'. Add it to your contacts so it never lands in spam.</p>');
+    $('ne').onchange=$('nh').onchange=function(){N.email=$('ne').value;N.hour=+$('nh').value;save();$('nm2').textContent='Saved ✓'};
+    var ns=('Notification' in window)?Notification.permission:'none';
+    var pn=card('<div class="h2">📲 Phone & computer notifications</div>'+
+      (ns==='none'?'<p class="sub">'+(IOS?'On iPhone, first add the Planner to your Home Screen (see below), open it from there, then come back here to turn on notifications.':'This browser doesn\'t support notifications. Try Chrome.')+'</p>':
+       ns==='granted'?'<p class="sub">✅ Notifications are on. Each day you open the Planner, you get a reminder of what\'s left.</p><button class="btn ghost sm" id="nt">Send me a test</button>':
+       ns==='denied'?'<p class="sub">Notifications are blocked. Turn them on in your browser settings for this site.</p>':
+       '<p class="sub">Get a pop-up with your tasks and steps left.</p><button class="btn full" id="np">🔔 Turn on notifications</button>'));
+    var np=$('np'); if(np) np.onclick=function(){Notification.requestPermission().then(function(r){if(r==='granted')showNote('Notifications are on ✅','You\'ll get reminders for your goal here.');go('notif')})};
+    var nt=$('nt'); if(nt) nt.onclick=function(){showNote('Your goal today 🧭',(alerts()[0]||['','You\'re all set'])[1])};
+    var feed='https://samsuryarealty.com/api/ics?k='+(S.ck||''), wc=feed.replace(/^https:/,'webcal:');
+    card('<div class="h2">📅 Connect your calendar</div><p class="sub">Your Planner tasks show up in your phone\'s calendar, with alarms.</p>'+
+      (S.ck?'<a class="btn full" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid='+encodeURIComponent(wc)+'">➕ Add to Google Calendar</a><a class="btn ghost full" href="'+wc+'">🍎 Add to iPhone / Apple Calendar</a><button class="btn ghost full" id="cpy">📋 Copy calendar link (Outlook, others)</button>'+
+       '<p class="sub" style="font-size:12px;margin-top:8px">Google updates subscribed calendars every few hours. For an exact alarm on one task, tap 🔔 next to it in the Calendar tab.</p>':'<p class="sub">Log out and in again to get your calendar link.</p>'));
+    var cp=$('cpy'); if(cp) cp.onclick=function(){try{navigator.clipboard.writeText(feed);cp.textContent='✓ Copied'}catch(e){prompt('Copy this link',feed)}};
+    var ih='<div class="h2" id="inst">📲 Put the Planner on your phone</div><p class="sub">Open it with one tap, like an app.</p>';
+    if(APP) ih+='<p class="sub">✅ You\'re using the Planner app already.</p>';
+    else {
+      if(dip) ih+='<button class="btn full" id="ins">📲 Install the Planner app</button>';
+      ih+='<div class="tip"><b>iPhone (Safari)</b><br>1. Tap the Share button <b>⬆️</b> at the bottom<br>2. Scroll and tap <b>Add to Home Screen</b><br>3. Tap <b>Add</b>. The round Wealth Path icon appears on your Home Screen.</div>'+
+          '<div class="tip"><b>Samsung / Android (Chrome)</b><br>1. Tap <b>⋮</b> (top right)<br>2. Tap <b>Install app</b> or <b>Add to Home screen</b><br>3. Tap <b>Install</b>.</div>'+
+          '<div class="tip"><b>Computer (Chrome or Edge)</b><br>Click the install icon <b>⊕</b> in the address bar, or drag this button to your desktop:<br><a href="'+location.origin+'/planner/" draggable="true" class="btn sm" style="margin-top:8px">🧭 Wealth Path Planner</a></div>';
+    }
+    card('<div style="text-align:center;margin-bottom:8px"><img src="/planner/icon-192.png" alt="" width="84" height="84" style="border-radius:50%;box-shadow:0 0 30px rgba(255,214,0,.4)"></div>'+ih);
+    var ins=$('ins'); if(ins) ins.onclick=function(){dip.prompt();dip.userChoice.finally(function(){dip=null;go('notif')})};
+  }
   // ---------- boot ----------
   window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
   var q=new URLSearchParams(location.search);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
   else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false; document.body.classList.add('in'); nav(); go('home');
-    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;S.admin=j.s.admin;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}nav();go(tab)}else if(j&&j.err==='auth')logout()}).catch(function(){});
+    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;S.admin=j.s.admin;S.ck=j.s.ck;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}nav();go(tab);daily()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
 })();
