@@ -67,13 +67,25 @@
     g.secSize = W > 6 ? 3 : Math.max(1, Math.ceil(W / 2)); g.secNames = [];
     return g;
   }
-  function cnt(g, c, r) {
+  // Members fill in their own numbers: sample stages and tasks, every number left blank until they type it.
+  function blank(g) {
+    var t = T[g.pro] || T.custom, W = Math.max(1, Math.min(12, Math.ceil(g.days / 7)));
+    g.own = 1; g.done = {}; g.extra = {};
+    g.cols = t.cols.map(function (c) { return c.m === 'result' ? { l: c.l, m: 'result', sh: c.sh, t: c.t.slice() } : { l: c.l, m: 'wk', sh: c.sh, u: c.u, t: c.t.slice() } });
+    g.rows = []; for (var i = 0; i < W; i++) g.rows.push({ label: t.result, n: null, value: null, c: g.cols.map(function () { return null }) });
+    g.secSize = W > 6 ? 3 : Math.max(1, Math.ceil(W / 2)); g.secNames = []; return g;
+  }
+  function missing(g) {
+    var m = 0; g.rows.forEach(function (r) { if (r.n == null || r.n === '') m++; if (r.value == null || r.value === '') m++; g.cols.forEach(function (c, ci) { if (c.m === 'wk' && (r.c[ci] == null || r.c[ci] === '')) m++ }) }); return m;
+  }
+  function cnt(g, c, r, ci) {
+    if (c.m === 'wk') return +((r.c || [])[ci]) || 0;
     if (c.m === 'ratio') return r.n * c.per; if (c.m === 'fixed') return c.per;
     if (c.m === 'share') return Math.round(val(g, r) * c.per); if (c.m === 'list') return (r.notes || '').split(',').filter(function (s) { return s.trim() }).length;
     return r.n;
   }
   function tasks(g, ci, r) {
-    var c = g.cols[ci], n = cnt(g, c, r);
+    var c = g.cols[ci], n = cnt(g, c, r, ci);
     return (c.t || []).map(function (s) { return s.replace(/\{n\}/g, fmt(n)).replace(/\{d\}/g, fmt(Math.ceil(n / 7))).replace(/\{r\}/g, r.n).replace(/\{v\}/g, fmt(val(g, r))).replace(/\{notes\}/g, r.notes || '') });
   }
   var CSS = '.fl{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 70% 0%,#123264,#07142A 60%);color:#EAF0FA;font:14px/1.45 Inter,Montserrat,system-ui,sans-serif;overflow:hidden;text-align:left}' +
@@ -118,21 +130,51 @@
       var g = isNew ? null : G(), pro = g ? g.pro : (opts.pro || 'custom');
       var h = '<h2>' + (isNew ? 'Your goal' : 'Edit goal') + '</h2><p class="m">Pick your profession and your goal: the board breaks it into weeks, stages and small tasks. You can change every part after.</p>' +
         '<div class="fg"><label for="fpn">Goal</label><input id="fpn" maxlength="70" value="' + esc(g ? g.name : (opts.name || 'My goal')) + '"></div>' +
-        '<div class="fg"><label for="fpp">Profession</label><select id="fpp">' + Object.keys(T).map(function (k) { return '<option value="' + k + '"' + (k === pro ? ' selected' : '') + '>' + T[k].label + '</option>' }).join('') + '</select></div>' +
+        '<div class="fg"><label for="fpp">Profession</label><select id="fpp">' + Object.keys(T).filter(function (k) { return opts.admin || k !== 'realestate' }).map(function (k) { return '<option value="' + k + '"' + (k === pro ? ' selected' : '') + '>' + T[k].label + '</option>' }).join('') + '</select></div>' +
         '<div class="g2"><div class="fg"><label for="fpa">Target (AED)</label><input id="fpa" type="number" min="1000" value="' + (g ? g.amt : (opts.amt || 1000000)) + '"></div><div class="fg"><label for="fpd">Days</label><input id="fpd" type="number" min="7" max="365" value="' + (g ? g.days : 45) + '"></div></div>' +
         '<div class="g2" id="fpre"><div class="fg"><label for="fpc">Commission %</label><input id="fpc" type="number" step="0.5" value="' + (g ? g.cp || 4 : 4) + '"></div><div class="fg"><label for="fps">Your share %</label><input id="fps" type="number" step="5" value="' + (g ? g.sh || 60 : 60) + '"></div></div>' +
         '<div class="fg" id="fpvw"><label for="fpv">Average value of one <span id="fpu"></span> (AED)</label><input id="fpv" type="number" min="1" value="' + (g && g.value ? g.value : '') + '"></div>' +
-        '<button class="b y" id="fpgo" style="width:100%;margin-top:8px">Break it down →</button>' + (g ? '<p class="nt">Breaking it down again resets the weeks, stages and ticks of this goal.</p>' : '');
-      if (g) h += stageEditor(g);
+        '<button class="b y" id="fpgo" style="width:100%;margin-top:8px">' + (opts.admin ? 'Break it down →' : 'Next: my numbers →') + '</button>' + (g ? '<p class="nt">This starts the goal again: weeks, stages and ticks are reset.</p>' : (opts.admin ? '' : '<p class="nt">Next you’ll see sample stages and tasks for your profession. Change them to fit you, and type your own numbers.</p>'));
+      if (g && !g.own) h += stageEditor(g);
       drawer(h);
-      function sync() { var p = q('fpp').value, t = T[p]; q('fpre').style.display = p === 'realestate' ? '' : 'none'; q('fpvw').style.display = p === 'realestate' || SHARE({ cols: t.cols }) ? 'none' : ''; q('fpu').textContent = t.result; if (!q('fpv').value || !g || g.pro !== p) q('fpv').value = t.value || '' }
+      function sync() { var p = q('fpp').value, t = T[p]; q('fpre').style.display = p === 'realestate' ? '' : 'none'; q('fpvw').style.display = !opts.admin || p === 'realestate' || SHARE({ cols: t.cols }) ? 'none' : ''; q('fpu').textContent = t.result; if (!q('fpv').value || !g || g.pro !== p) q('fpv').value = t.value || '' }
       q('fpp').onchange = sync; sync();
       q('fpgo').onclick = function () {
         var ng = { name: q('fpn').value.trim() || 'My goal', pro: q('fpp').value, amt: Math.max(1000, +q('fpa').value || 1e6), days: Math.max(7, Math.min(365, +q('fpd').value || 45)), cp: +q('fpc').value || 4, sh: +q('fps').value || 60, value: +q('fpv').value || 0 };
-        plan(ng); if (isNew || !g) { data.goals.push(ng); data.cur = data.goals.length - 1 } else data.goals[data.cur] = ng;
-        put(); sel = null; closeDr(); bar(); draw();
+        if (opts.admin) plan(ng); else blank(ng);
+        if (isNew || !g) { data.goals.push(ng); data.cur = data.goals.length - 1 } else data.goals[data.cur] = ng;
+        put(); sel = null; closeDr(); bar(); draw(); if (ng.own) nums(ng);
       };
       if (g) wireStages(g);
+    }
+    function nums(g) {
+      var t = T[g.pro] || T.custom, r0 = g.rows[0] || {}, same = function (ci) { var v = g.rows.map(function (r) { return ci < 0 ? r.n : r.c[ci] }); return v.every(function (x) { return x === v[0] }) ? (v[0] == null ? '' : v[0]) : '' };
+      var sameV = (function () { var v = g.rows.map(function (r) { return r.value }); return v.every(function (x) { return x === v[0] }) ? (v[0] == null ? '' : v[0]) : '' })();
+      var h = '<h2>My numbers</h2><p class="m">' + esc(g.name) + ' · AED ' + fmt(g.amt) + ' in ' + g.days + ' days (' + g.rows.length + ' weeks). The stages and tasks are samples: rename them, rewrite the tasks and type your own weekly numbers. Your chart appears when every number is filled in.</p>';
+      g.cols.forEach(function (c, i) {
+        if (c.m === 'result') return;
+        h += '<div class="bx"><div class="g2"><div class="fg"><label for="fc' + i + '">Stage ' + (i + 1) + '</label><input id="fc' + i + '" value="' + esc(c.l) + '"></div><div class="fg"><label for="fu' + i + '">Counted in</label><input id="fu' + i + '" value="' + esc(c.u || '') + '" placeholder="e.g. calls"></div></div>' +
+          '<div class="fg"><label for="fr' + i + '">How many each week?</label><input id="fr' + i + '" type="number" min="0" inputmode="numeric" value="' + same(i) + '" placeholder="Your number"></div>' +
+          '<div class="fg"><label for="ft' + i + '">Tasks (samples: edit, one per line; {n} = your weekly number)</label><textarea id="ft' + i + '" rows="3">' + esc((c.t || []).join('\n')) + '</textarea></div></div>';
+      });
+      var ri = g.cols.length - 1, rc = g.cols[ri];
+      h += '<div class="bx"><h4>Final result</h4><div class="g2"><div class="fg"><label for="fc' + ri + '">Stage name</label><input id="fc' + ri + '" value="' + esc(rc.l) + '"></div><div class="fg"><label for="fwl">One result is a…</label><input id="fwl" value="' + esc(r0.label || t.result) + '"></div></div>' +
+        '<div class="g2"><div class="fg"><label for="fwn">How many each week?</label><input id="fwn" type="number" min="0" value="' + same(-1) + '" placeholder="Your number"></div><div class="fg"><label for="fwv">AED value of each</label><input id="fwv" type="number" min="0" value="' + sameV + '" placeholder="Your number"></div></div>' +
+        '<div class="fg"><label for="ft' + ri + '">Tasks (samples)</label><textarea id="ft' + ri + '" rows="3">' + esc((rc.t || []).join('\n')) + '</textarea></div></div>';
+      h += '<div class="bx"><h4>Goal &amp; sections</h4><div class="fg"><label for="fpn">Goal</label><input id="fpn" maxlength="70" value="' + esc(g.name) + '"></div><div class="g2"><div class="fg"><label for="fpa">Target (AED)</label><input id="fpa" type="number" value="' + g.amt + '"></div><div class="fg"><label for="fss">Weeks per section</label><input id="fss" type="number" min="1" max="12" value="' + g.secSize + '"></div></div>';
+      for (var sI = 0; sI < Math.ceil(g.rows.length / g.secSize); sI++) h += '<div class="fg"><label for="fsn' + sI + '">Section ' + String.fromCharCode(65 + sI) + ' name</label><input id="fsn' + sI + '" maxlength="30" value="' + esc((g.secNames || [])[sI] || '') + '" placeholder="e.g. Month 1"></div>';
+      h += '</div><p class="nt" id="fmiss"></p><button class="b y" id="fsv" style="width:100%">Show my goal chart →</button><p class="nt">Leave a number empty to keep different numbers per week (set them by tapping a week on the chart).</p>';
+      drawer(h);
+      q('fsv').onclick = function () {
+        g.cols.forEach(function (c, i) { c.l = q('fc' + i).value.trim() || c.l; c.t = q('ft' + i).value.split('\n').map(function (x) { return x.trim() }).filter(Boolean); if (c.m === 'wk') { c.u = q('fu' + i).value.trim(); var v = q('fr' + i).value; if (v !== '') g.rows.forEach(function (r) { r.c[i] = Math.max(0, +v) }) } });
+        var lb = q('fwl').value.trim(), n = q('fwn').value, v = q('fwv').value;
+        g.rows.forEach(function (r) { if (lb) r.label = lb; if (n !== '') r.n = Math.max(0, Math.round(+n)); if (v !== '') r.value = Math.max(0, +v) });
+        g.name = q('fpn').value.trim() || g.name; g.amt = Math.max(1, +q('fpa').value || g.amt);
+        g.secSize = Math.max(1, Math.min(12, Math.round(+q('fss').value || g.secSize))); g.secNames = []; for (var k = 0; q('fsn' + k); k++) g.secNames[k] = q('fsn' + k).value.trim();
+        put(); bar(); var m = missing(g);
+        if (m) { q('fmiss').textContent = m + ' number' + (m > 1 ? 's are' : ' is') + ' still empty: fill in every “How many” and “AED value”.'; q('fmiss').style.color = '#ff8fb0'; draw(); return }
+        closeDr();
+      };
     }
     function stageEditor(g) {
       var h = '<div class="bx"><h4>Stages (columns)</h4><p class="nt" style="margin:0 0 6px">Rename a stage, change how many it needs per ' + esc((T[g.pro] || T.custom).result) + ', and edit its tasks, one per line. {n} is the week’s number, {d} per day.</p>';
@@ -163,12 +205,12 @@
     }
     function nodeTasks(k) {
       var g = G(), p = k.split(':'), l = [], t = '', m = '';
-      if (p[0] === 'c') { var c = g.cols[+p[1]], r = g.rows[+p[2]]; t = 'Week ' + (+p[2] + 1) + ' · ' + c.l; var n = cnt(g, c, r);
+      if (p[0] === 'c') { var c = g.cols[+p[1]], r = g.rows[+p[2]]; t = 'Week ' + (+p[2] + 1) + ' · ' + c.l; var n = cnt(g, c, r, +p[1]);
         m = c.m === 'result' ? r.n + ' × ' + r.label + ' = AED ' + fmt(val(g, r)) + (g.pro === 'realestate' ? ' (AED ' + aed(r.price) + '+ at ' + g.cp + '%, your ' + g.sh + '%)' : '') : c.m === 'list' ? (r.notes || 'Add the projects in the week settings below.') : fmt(n) + ' ' + (c.u || '') + ' this week.';
         l = tasks(g, +p[1], r) }
       else if (p[0] === 'sec') { var a = +p[1] * g.secSize, rs = g.rows.slice(a, a + g.secSize); t = (g.secNames || [])[+p[1]] || 'Section ' + String.fromCharCode(65 + +p[1]); m = 'AED ' + fmt(rs.reduce(function (s, r) { return s + val(g, r) }, 0)) + ' from weeks ' + (a + 1) + '–' + (a + rs.length) + '.'; l = rs.map(function (r, j) { return 'Week ' + (a + j + 1) + ': ' + r.n + ' × ' + r.label + ' = AED ' + fmt(val(g, r)) }) }
       else if (p[0] === 'res') { t = g.name; m = 'Plan total AED ' + fmt(tot(g)) + ' against a target of AED ' + fmt(g.amt) + '.'; l = g.rows.map(function (r, j) { return 'Week ' + (j + 1) + ' done' }) }
-      else { t = 'Totals'; m = g.cols.map(function (c) { return fmt(g.rows.reduce(function (s, r) { return s + cnt(g, c, r) }, 0)) + ' ' + (c.m === 'result' ? (T[g.pro] || T.custom).result + 's' : c.u || '') }).join(' · '); l = ['Review this board every Sunday evening', 'Move unfinished tasks to next week'] }
+      else { t = 'Totals'; m = g.cols.map(function (c, ci) { return fmt(g.rows.reduce(function (s, r) { return s + cnt(g, c, r, ci) }, 0)) + ' ' + (c.m === 'result' ? (T[g.pro] || T.custom).result + 's' : c.u || '') }).join(' · '); l = ['Review this board every Sunday evening', 'Move unfinished tasks to next week'] }
       return { t: t, m: m, l: l.concat((g.extra || {})[k] || []) };
     }
     function open(k) {
@@ -179,7 +221,7 @@
       var p = k.split(':');
       if (p[0] === 'c') { var r = g.rows[+p[2]], re = g.pro === 'realestate';
         h += '<div class="bx"><h4>Week ' + (+p[2] + 1) + ' settings</h4><div class="fg"><label for="fwl">Result type</label><input id="fwl" value="' + esc(r.label) + '"></div><div class="g2"><div class="fg"><label for="fwv">' + (re ? 'Min price (AED)' : 'Value each (AED)') + '</label><input id="fwv" type="number" value="' + (re ? r.price : r.value) + '"></div><div class="fg"><label for="fwn">How many</label><input id="fwn" type="number" min="0" value="' + r.n + '"></div></div>' +
-          '<div class="fg"><label for="fwo">' + (re ? 'Projects (comma separated)' : 'Notes') + '</label><input id="fwo" value="' + esc(r.notes || '') + '"></div><div class="row2"><button class="b y" id="fws">Update week</button><button class="b" id="fwa">+ Add a week</button>' + (g.rows.length > 1 ? '<button class="b" id="fwd">Remove week</button>' : '') + '</div></div>';
+          (g.own ? '<div class="g2">' + g.cols.map(function (c, ci) { return c.m === 'wk' ? '<div class="fg"><label for="fwc' + ci + '">' + esc(c.l) + '</label><input id="fwc' + ci + '" type="number" min="0" value="' + (r.c[ci] == null ? '' : r.c[ci]) + '"></div>' : '' }).join('') + '</div>' : '') + '<div class="fg"><label for="fwo">' + (re ? 'Projects (comma separated)' : 'Notes') + '</label><input id="fwo" value="' + esc(r.notes || '') + '"></div><div class="row2"><button class="b y" id="fws">Update week</button><button class="b" id="fwa">+ Add a week</button>' + (g.rows.length > 1 ? '<button class="b" id="fwd">Remove week</button>' : '') + '</div></div>';
       }
       drawer(h); draw();
       el.querySelectorAll('#flk input[type=checkbox]').forEach(function (cb) { cb.onchange = function () { g.done = g.done || {}; (g.done[k] = g.done[k] || [])[+cb.dataset.j] = cb.checked; put(); open(k) } });
@@ -188,13 +230,14 @@
       q('fat').onkeydown = function (e) { if (e.key === 'Enter') q('faa').click() };
       if (q('fws')) {
         var i = +p[2];
-        q('fws').onclick = function () { var r = g.rows[i]; r.label = q('fwl').value.trim() || r.label; var v = Math.max(0, +q('fwv').value || 0); if (g.pro === 'realestate') r.price = v; else r.value = v; r.n = Math.max(0, Math.round(+q('fwn').value || 0)); r.notes = q('fwo').value.trim(); put(); open(k) };
+        q('fws').onclick = function () { var r = g.rows[i]; r.label = q('fwl').value.trim() || r.label; var v = Math.max(0, +q('fwv').value || 0); if (g.pro === 'realestate') r.price = v; else r.value = v; r.n = Math.max(0, Math.round(+q('fwn').value || 0)); r.notes = q('fwo').value.trim(); if (g.own) g.cols.forEach(function (c, ci) { var e = q('fwc' + ci); if (e) r.c[ci] = e.value === '' ? null : Math.max(0, +e.value) }); put(); open(k) };
         q('fwa').onclick = function () { if (g.rows.length >= 16) return; g.rows.splice(i + 1, 0, JSON.parse(JSON.stringify(g.rows[i]))); put(); open('c:0:' + (i + 1)) };
         if (q('fwd')) q('fwd').onclick = function () { g.rows.splice(i, 1); g.done = {}; put(); closeDr() };
       }
     }
     function draw() {
       var g = G(), b = q('flb'); if (!g) { b.innerHTML = ''; return }
+      if (g.own && missing(g)) { b.style.width = '900px'; b.style.height = '420px'; b.classList.remove('dim'); b.innerHTML = '<div class="n res" data-k="nums" tabindex="0" style="left:300px;top:40px;width:300px;height:300px"><small style="color:#EAF0FA;font-size:14px">' + esc(g.name) + '</small><b style="font-size:24px">Add your numbers</b><small>' + missing(g) + ' still empty</small><small style="margin-top:8px;color:#F3DC97">Tap to fill them in</small></div>'; fit(); return }
       var C = g.cols, W = g.rows.length, RH = 118, TOP = 46, X0 = 120, CW = 190, GAP = 50, x = function (i) { return X0 + i * (CW + GAP) };
       var xs = x(C.length) + 10, xr = xs + 230, BW = xr + 290, h = '';
       C.forEach(function (c, i) { h += '<div class="hd" style="left:' + (x(i) - 15) + 'px;top:12px;width:' + (CW + 30) + 'px">' + esc(c.l) + '</div>' });
@@ -205,7 +248,7 @@
         var y = TOP + ri * RH + 10;
         h += '<div class="wk" style="left:0;top:' + (y + 30) + 'px;width:' + (X0 - 20) + 'px">Week ' + (ri + 1) + '</div>';
         C.forEach(function (c, ci) {
-          var n = cnt(g, c, r), dm = c.sh === 'dia', inner;
+          var n = cnt(g, c, r, ci), dm = c.sh === 'dia', inner;
           if (c.m === 'result') inner = '<b>' + r.n + ' × ' + esc(r.label) + '</b><small><span style="color:#F3DC97">AED ' + fmt(val(g, r)) + '</span></small>';
           else if (c.m === 'list') inner = '<b>' + n + ' ' + esc(c.u || '') + '</b><small>' + esc((r.notes || '').slice(0, 48)) + ((r.notes || '').length > 48 ? '…' : '') + '</small>';
           else inner = '<b>' + (c.m === 'share' ? 'AED ' : '') + fmt(n) + '</b><small>' + esc(c.u || '') + '</small>';
@@ -223,15 +266,15 @@
       h += '<div class="vb" style="left:' + (xs + 195) + 'px;top:' + (TOP + 40) + 'px;height:' + Math.max(40, bh - TOP - 80) + 'px"></div><div class="ar" style="left:' + (xs + 207) + 'px;top:' + (ry + 130) + 'px;width:' + (xr - xs - 217) + 'px"></div>';
       h += node('res:0', 'res', xr, ry, 260, 260, '<small style="color:#EAF0FA;font-size:14px">' + (T0 >= g.amt ? 'Goal reached on paper' : 'AED ' + aed(g.amt - T0) + ' still to plan') + '</small><b>AED ' + aed(T0) + '</b><small>in ' + g.days + ' days</small><small style="margin-top:6px;color:#F3DC97">' + esc(g.name) + '</small>');
       var ty = bh + 8; h += '<div class="wk" style="left:0;top:' + (ty + 20) + 'px;width:' + (X0 - 20) + 'px">Total</div>';
-      C.forEach(function (c, ci) { var sm = g.rows.reduce(function (t, r) { return t + (c.m === 'result' ? r.n : cnt(g, c, r)) }, 0); h += node('tot:0', 'tot', x(ci), ty, CW, 60, '<b>' + (c.m === 'share' ? 'AED ' : '') + fmt(sm) + ' ' + esc(c.m === 'result' ? (T[g.pro] || T.custom).result + 's' : c.m === 'share' ? '' : c.u || '') + '</b>') });
+      C.forEach(function (c, ci) { var sm = g.rows.reduce(function (t, r) { return t + (c.m === 'result' ? r.n : cnt(g, c, r, ci)) }, 0); h += node('tot:0', 'tot', x(ci), ty, CW, 60, '<b>' + (c.m === 'share' ? 'AED ' : '') + fmt(sm) + ' ' + esc(c.m === 'result' ? (T[g.pro] || T.custom).result + 's' : c.m === 'share' ? '' : c.u || '') + '</b>') });
       b.style.width = BW + 'px'; b.style.height = (ty + 80) + 'px'; b.innerHTML = h; b.classList.toggle('dim', !!sel); fit();
     }
     function fit() { var st = q('fls'), b = q('flb'); if (!st || !b.style.width) return; var s = Math.min(st.clientWidth / parseFloat(b.style.width), st.clientHeight / parseFloat(b.style.height)); b.style.transform = 'scale(' + s + ')'; b.style.left = Math.max(0, (st.clientWidth - parseFloat(b.style.width) * s) / 2) + 'px' }
     if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(q('fls')) } else window.addEventListener('resize', fit);
-    q('flb').addEventListener('click', function (e) { var n = e.target.closest('.n'); if (n) open(n.dataset.k) });
+    q('flb').addEventListener('click', function (e) { var n = e.target.closest('.n'); if (n) { if (n.dataset.k === 'nums') nums(G()); else open(n.dataset.k) } });
     q('flb').addEventListener('keydown', function (e) { var n = e.target.closest('.n'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(n.dataset.k) } });
     q('fls').addEventListener('click', function (e) { if (e.target === q('fls') || e.target === q('flb')) closeDr() });
-    q('flx').onclick = closeDr; q('fln').onclick = function () { setup(true) }; q('fle').onclick = function () { if (G()) setup(false); else setup(true) };
+    q('flx').onclick = closeDr; q('fln').onclick = function () { setup(true) }; q('fle').onclick = function () { var g = G(); if (!g) setup(true); else if (g.own) nums(g); else setup(false) };
     q('flg').onchange = function () { data.cur = +q('flg').value; put(); sel = null; q('fld').classList.remove('on'); bar(); draw() };
     if (opts.close) q('flc').onclick = function () { if (ro) ro.disconnect(); opts.close() };
     bar(); draw(); if (!G()) setup(true);
