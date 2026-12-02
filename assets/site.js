@@ -134,8 +134,9 @@
   }
 
   /* 2. Share card (middle of the page) */
+  var QUIZ = /^\/(keep-or-flip|wealth-test)\//;   // Sam: mindset tests show only the questions + result, no share card / callback form
   function share() {
-    if (/^\/checklist\//.test(P)) return;                          // Sam: no "do me a favour" card on the Stress Test page
+    if (/^\/checklist\//.test(P) || QUIZ.test(P)) return;                          // Sam: no "do me a favour" card on the Stress Test page
     var d = document.createElement('div'); d.id = 'ssshare'; d.className = 'sskit';
     var msg = 'Found this free Dubai off-plan guide, worth a look: ';
     d.innerHTML = '<div class="card"><h3>🙏 Liking this? <em>Do me a small favour.</em></h3>' +
@@ -221,7 +222,7 @@
     }).catch(fallback);
   }
   function callback() {
-    if (document.getElementById('callback')) return;
+    if (document.getElementById('callback') || QUIZ.test(P)) return;
     var rep = /^\/checklist\//.test(P) ? /^#r[=_]/.test(location.hash) : false;
     if (/^\/checklist\//.test(P) && !rep) return;   // Stress Test: only on the full report, not in the test itself
     var d = document.createElement('div'); d.id = 'callback'; d.className = 'sskit';
