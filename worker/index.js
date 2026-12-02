@@ -39,6 +39,9 @@ export default {
         url.pathname = "/agent/";
         return fresh(await env.ASSETS.fetch(new Request(url.toString(), request)));
       }
+    } else if (hosts.length && (p === "/pricing" || p.startsWith("/pricing/"))) {   // Sam: no paid plans / DealPro on samsuryarealty.com
+      url.hostname = hosts[0];
+      return Response.redirect(url.toString(), 301);
     } else if (hosts.length && (p === "/agent" || p.startsWith("/agent/"))) {
       url.hostname = hosts[0];
       url.pathname = "/";
