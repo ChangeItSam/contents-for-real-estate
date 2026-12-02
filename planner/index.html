@@ -258,20 +258,26 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function logout(){document.body.classList.remove('in');localStorage.removeItem('pl_s');localStorage.removeItem('pl_d');S=null;D=null;auth('in')}
   // ---------- navigation ----------
-  var TABS=[['home','🏠','Home'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['day','☀️','Routine'],['jr','✍️','Journal']];
+  var TABS=[['home','🏠','Home'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['port','📈','Portfolio'],['day','☀️','Routine'],['jr','✍️','Journal']];
   function nav(){
     var t=TABS.slice(); if(S&&S.admin) t.push(['admin','🛡️','Admin']);
     $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
     $('tabs').classList.toggle('lk',!(S&&S.t));
     [].forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.lastChild.textContent+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}go(b.getAttribute('data-t'))}});
   }
-  function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
+  function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,port:port,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   function flow(){
     var o=document.createElement('div');o.id='flov';o.style.cssText='position:fixed;inset:0;z-index:300;background:#07142A';document.body.appendChild(o);document.body.style.overflow='hidden';
     var shut=function(){o.remove();document.body.style.overflow='';go('home')};
     if(!window.FLOW){var sc=document.createElement('script');sc.src='/planner/flow.js?v=2';sc.onload=function(){run()};sc.onerror=function(){o.innerHTML='<p style="padding:30px;color:#fff">Could not load the flowchart. Check your connection.</p>';setTimeout(shut,2500)};document.head.appendChild(sc)}else run();
     function run(){FLOW.mount(o,{get:function(){return D.flow},set:function(x){D.flow=x;save()}},{close:shut,admin:!!S.admin,name:D.goal.text||(S.admin?'1 Million AED in 45 days':''),pro:S.admin?'realestate':'buyer',amt:S.admin?1e6:(D.money.target||200000)})}
+  }
+  function port(){
+    var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
+    if(window.PORT)return PORT.render(D,k);
+    card('<p class="sub">Loading your portfolio…</p>');
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=1';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -372,9 +378,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     card('<div class="h2">📊 My monthly budget</div><div class="grid2"><div class="stat"><b>'+fmt(inc)+'</b><small>Income</small></div><div class="stat"><b>'+fmt(exp)+'</b><small>Expenses</small></div></div><div class="stat" style="margin-top:10px"><b style="color:'+(inc-exp>=0?'#3ce6d2':'#ff5082')+'">'+fmt(inc-exp)+'</b><small>Left each month to save and invest</small></div>');
     list('💵 Income','inc','Salary, side income…');
     list('🧾 Expenses','exp','Rent, food, transport…','Tip: list your biggest expenses first, then find one to cut.');
-    card('<div class="h2">🏦 My net worth</div><div class="stat"><b>'+fmt(as-db)+'</b><small>What I own minus what I owe</small></div>');
-    list('✅ What I own','assets','Savings, property, gold…');
-    list('⚠️ What I owe','debts','Credit card, loan…');
+    card('<div class="h2">🏦 My net worth &amp; portfolio</div><p class="sub">Your property, savings, investments and debts, with your net worth, milestone date, deposit date, debt-free date and more.</p><button class="btn full" id="gport">📈 Open my Portfolio</button>');$('gport').onclick=function(){go('port')};
   }
   // ---------- routine ----------
   function day(){

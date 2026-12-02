@@ -1,0 +1,121 @@
+/* Wealth Path Planner: Portfolio tab. Net worth at a glance, assets and debts with expected returns,
+   and free projections: milestone date, time to double, on track vs plan, debt-free date, FIRE date, property deposit date.
+   PORT.render(D, k) draws into the planner's #app using the planner's helpers k = {card, save, go, esc, fmt, $}. */
+(function () {
+  var CAT = { prop: ['🏠', 'Real estate', 0], bank: ['🏦', 'Bank & cash', 1], inv: ['📈', 'Investments', 0], gold: ['🪙', 'Gold', 0], crypto: ['🪙', 'Crypto', 0], ret: ['🧓', 'Pension / gratuity', 0], car: ['🚗', 'Vehicle', 0], biz: ['💼', 'Business', 0], other: ['📦', 'Other', 0] };
+  var DEF = { bank: 2, inv: 7, prop: 6, gold: 5, crypto: 10, ret: 5, car: -12, biz: 8, other: 0 };
+  var DC = { card: 'Credit card', loan: 'Personal loan', car: 'Car loan', mort: 'Mortgage', other: 'Other' };
+  var CSS = '.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat b{font-size:15px}' +
+    '.pt-big{font:800 34px Montserrat,system-ui,sans-serif;color:#fff;text-align:center;margin:6px 0 2px}.pt-chg{text-align:center;font-size:13px}' +
+    '.pt-svg{width:100%;height:150px;display:block;margin-top:10px}.pt-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px}' +
+    '.pt-tabs button{flex:none;border:1px solid rgba(243,220,151,.3);background:rgba(255,255,255,.04);color:#cfd8e8;border-radius:999px;padding:8px 12px;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}.pt-tabs button.on{background:#ffd23f;color:#0b1222;border-color:#ffd23f}' +
+    '.pt-date{font:800 30px Montserrat,system-ui,sans-serif;color:#ffd23f}.pt-row{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)}.pt-row b{color:#fff}' +
+    '.pt-rg{width:100%;accent-color:#ffd23f;margin:6px 0}.pt-g{font-size:12px;color:#9FB2CF;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px}' +
+    '.pt-leg{display:flex;gap:12px;justify-content:center;font-size:12px;color:#9FB2CF;margin-top:4px}.pt-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}';
+  var view = 'mile';
+  function ym(m) { var d = new Date(); d.setMonth(d.getMonth() + m); return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) }
+  function away(m) { var y = Math.floor(m / 12), r = m % 12; return '~' + (y ? y + ' yr' + (y > 1 ? 's' : '') + (r ? ', ' : '') : '') + (r || !y ? r + ' mo' : '') + ' away' }
+  function line(series, colors, mark) {
+    var all = [].concat.apply([], series), W = 600, H = 150, mx = Math.max.apply(null, all.concat([1])), mn = Math.min.apply(null, all.concat([0])), n = Math.max.apply(null, series.map(function (s) { return s.length })) - 1 || 1;
+    var P = function (i, v) { return (i / n * (W - 10) + 5).toFixed(1) + ',' + (H - 8 - (v - mn) / (mx - mn || 1) * (H - 20)).toFixed(1) };
+    var h = '<svg class="pt-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+    [0.25, 0.5, 0.75].forEach(function (f) { h += '<line x1="0" x2="' + W + '" y1="' + (H * f) + '" y2="' + (H * f) + '" stroke="rgba(255,255,255,.06)"/>' });
+    series.forEach(function (s, k) { if (s.length < 2) return; h += '<polyline fill="none" stroke="' + colors[k] + '" stroke-width="3" vector-effect="non-scaling-stroke" points="' + s.map(function (v, i) { return P(i, v) }).join(' ') + '"/>' });
+    if (mark != null && mark >= 0 && mark <= n) { var x = (mark / n * (W - 10) + 5).toFixed(1); h += '<line x1="' + x + '" x2="' + x + '" y1="0" y2="' + H + '" stroke="#ffd23f" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>' }
+    return h + '</svg>';
+  }
+  function init(D) {
+    if (D.port) return D.port;
+    var M = D.money || {}, p = { assets: [], debts: [], snaps: [], set: { monthly: (D.goal && D.goal.mo) || 0, target: 1000000, expenses: 10000, age: 0, extra: 0, price: 1000000, dep: 20 } };
+    (M.assets || []).forEach(function (a) { p.assets.push({ n: a.n, cat: 'other', v: +a.v || 0, r: 0 }) });
+    (M.debts || []).forEach(function (a) { p.debts.push({ n: a.n, cat: 'other', bal: +a.v || 0, rate: 0, pay: 0 }) });
+    return (D.port = p);
+  }
+  function sums(p) {
+    var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += x.v; wr += x.v * x.r; if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
+    var d = p.debts.reduce(function (s, x) { return s + x.bal }, 0);
+    return { a: a, d: d, nw: a - d, liq: l, r: a ? wr / a : 5, gain: gain };
+  }
+  function snap(p, k) {
+    var s = sums(p), td = new Date().toISOString().slice(0, 10), last = p.snaps[p.snaps.length - 1];
+    if (last && last.d === td) { last.a = s.a; last.b = s.d } else p.snaps.push({ d: td, a: s.a, b: s.d });
+    if (p.snaps.length > 400) p.snaps.splice(0, p.snaps.length - 400);
+  }
+  function grow(v0, c, r, months) { var out = [v0], v = v0, m = r / 100 / 12; for (var i = 0; i < months; i++) { v = v * (1 + m) + c; out.push(v) } return out }
+  function until(v0, c, r, goal) { var v = v0, m = r / 100 / 12; for (var i = 0; i < 1200; i++) { if (v >= goal) return i; v = v * (1 + m) + c } return -1 }
+  function payoff(bal, rate, pay) { var b = bal, m = rate / 100 / 12, i = 0, int = 0, path = [b]; if (pay <= b * m) return { n: -1, int: 0, path: path }; while (b > 0.5 && i < 1200) { var it = b * m; int += it; b = b + it - pay; i++; path.push(Math.max(0, b)) } return { n: i, int: int, path: path } }
+  function render(D, k) {
+    if (!document.getElementById('ptcss')) { var st = document.createElement('style'); st.id = 'ptcss'; st.textContent = CSS; document.head.appendChild(st) }
+    var p = init(D), S = p.set, s = sums(p), fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, esc = k.esc, card = k.card, $ = k.$;
+    var put = function (nv) { snap(p, k); k.save(); if (nv) view = nv; k.go('port') };
+    if (!p.snaps.length && (s.a || s.d)) snap(p, k);
+    // 1 · net worth at a glance
+    var first = p.snaps[0], chg = first && (first.a - first.b) ? ((s.nw - (first.a - first.b)) / Math.abs(first.a - first.b) * 100) : 0;
+    card('<div class="h2">📈 My net worth</div><div class="pt-big">AED ' + fmt(s.nw) + '</div>' +
+      (p.snaps.length > 1 ? '<div class="pt-chg" style="color:' + (chg >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (chg >= 0 ? '↑ ' : '↓ ') + Math.abs(chg).toFixed(1) + '% since ' + esc(first.d) + '</div>' : '<div class="pt-chg sub">Add what you own and owe below. Your history builds every day you update.</div>') +
+      (p.snaps.length > 1 ? line([p.snaps.map(function (x) { return x.a - x.b }), p.snaps.map(function (x) { return x.b })], ['#5aa0ff', '#ff6b6b']) + '<div class="pt-leg"><span><i style="background:#5aa0ff"></i>Net worth</span><span><i style="background:#ff6b6b"></i>Debt</span></div>' : '') +
+      (s.gain ? '<div class="pt-chg" style="margin-top:6px;color:' + (s.gain >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (s.gain >= 0 ? '+' : '−') + 'AED ' + fmt(Math.abs(s.gain)) + ' gain on what you bought</div>' : '') + '<div class="pt-tile"><div class="stat"><b>' + fmt(s.a) + '</b><small>Assets</small></div><div class="stat"><b>' + fmt(s.d) + '</b><small>Debts</small></div><div class="stat"><b>' + fmt(s.liq) + '</b><small>Cash</small></div></div>');
+    // 2 · assets
+    var groups = {}; p.assets.forEach(function (a, i) { (groups[a.cat] = groups[a.cat] || []).push(i) });
+    var ah = '<div class="h2">✅ What I own</div><p class="sub">No bank login needed. For a property: its title, what you bought it for (OP) and what it’s worth today. Your net worth uses today’s valuation.</p>';
+    Object.keys(CAT).forEach(function (c) { if (!groups[c]) return; var t = groups[c].reduce(function (s2, i) { return s2 + p.assets[i].v }, 0); ah += '<div class="pt-g">' + CAT[c][0] + ' ' + CAT[c][1] + ' · AED ' + fmt(t) + '</div>' + groups[c].map(function (i) { var a = p.assets[i]; var gn = a.op ? (a.v - a.op) / a.op * 100 : null; return '<div class="li"><span class="tx">' + esc(a.n) + '<br><small class="sub">' + (a.op ? 'Bought AED ' + fmt(a.op) + ' · <span style="color:' + (gn >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (gn >= 0 ? '+' : '') + gn.toFixed(1) + '%</span> · ' : '') + a.r + '% a year</small></span><input class="in" style="width:110px;margin:0" type="number" data-av="' + i + '" value="' + a.v + '" aria-label="Value of ' + esc(a.n) + '"><button class="x" data-ax="' + i + '" aria-label="Remove">✕</button></div>' }).join('') });
+    ah += '<div class="pt-g" style="margin-top:14px">+ Add an asset</div><label class="lbl" for="pan">Title</label><div class="grid2"><input class="in" id="pan" placeholder="e.g. 1-bedroom in JVC"><select class="sel" id="pac">' + Object.keys(CAT).map(function (c) { return '<option value="' + c + '">' + CAT[c][0] + ' ' + CAT[c][1] + '</option>' }).join('') + '</select></div><div class="grid2"><div><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current valuation (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><label class="lbl" for="par">Expected yearly growth %</label><input class="in" id="par" type="number" step="0.5"><button class="btn full" id="paa">+ Add asset</button>';
+    var ac = card(ah);
+    $('pac').onchange = function () { $('par').placeholder = 'e.g. ' + DEF[this.value] }; $('pac').onchange();
+    $('paa').onclick = function () { var n = $('pan').value.trim(), v = +$('pav').value || +$('pao').value; if (!n || !v) return; var c = $('pac').value; p.assets.push({ n: n, cat: c, v: v, op: +$('pao').value || 0, r: $('par').value === '' ? DEF[c] : +$('par').value }); put() };
+    [].forEach.call(ac.querySelectorAll('[data-av]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-av')].v = +e.value || 0; put() } });
+    [].forEach.call(ac.querySelectorAll('[data-ax]'), function (e) { e.onclick = function () { p.assets.splice(+e.getAttribute('data-ax'), 1); put() } });
+    // 3 · debts
+    var dh = '<div class="h2">⚠️ What I owe</div>' + p.debts.map(function (d, i) { return '<div class="li"><span class="tx">' + esc(d.n) + '<br><small class="sub">' + d.rate + '% · pays ' + fmt(d.pay) + '/mo</small></span><input class="in" style="width:110px;margin:0" type="number" data-dv="' + i + '" value="' + d.bal + '" aria-label="Balance of ' + esc(d.n) + '"><button class="x" data-dx="' + i + '" aria-label="Remove">✕</button></div>' }).join('') +
+      '<div class="grid2" style="margin-top:8px"><input class="in" id="pdn" placeholder="Name, e.g. Credit card"><select class="sel" id="pdc">' + Object.keys(DC).map(function (c) { return '<option value="' + c + '">' + DC[c] + '</option>' }).join('') + '</select></div><div class="grid2"><input class="in" id="pdb" type="number" placeholder="Balance (AED)"><input class="in" id="pdr" type="number" step="0.1" placeholder="Interest % a year"></div><input class="in" id="pdp" type="number" placeholder="Monthly payment (AED)"><button class="btn full" id="pda">+ Add debt</button>';
+    var dc = card(dh);
+    $('pda').onclick = function () { var n = $('pdn').value.trim(), b = +$('pdb').value; if (!n || !b) return; p.debts.push({ n: n, cat: $('pdc').value, bal: b, rate: +$('pdr').value || 0, pay: +$('pdp').value || 0 }); put() };
+    [].forEach.call(dc.querySelectorAll('[data-dv]'), function (e) { e.onchange = function () { p.debts[+e.getAttribute('data-dv')].bal = +e.value || 0; put() } });
+    [].forEach.call(dc.querySelectorAll('[data-dx]'), function (e) { e.onclick = function () { p.debts.splice(+e.getAttribute('data-dx'), 1); put() } });
+    // 4 · projections
+    var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date']];
+    var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
+    var inp = function (id, lbl, val, step) { return '<label class="lbl" for="' + id + '">' + lbl + '</label><input class="in" id="' + id + '" type="number" step="' + (step || 'any') + '" value="' + (val || val === 0 ? val : '') + '">' };
+    var mo = inp('psm', 'I can add every month (AED)', S.monthly), rr = '<p class="sub">Uses your assets’ average expected return: <b>' + s.r.toFixed(1) + '% a year</b>.</p>';
+    if (view === 'mile') {
+      var m = until(s.nw, S.monthly, s.r, S.target), g = grow(s.nw, S.monthly, s.r, Math.max(12, m < 0 ? 120 : m + 12));
+      h += '<p class="sub">Pick a number. Get a date.</p>' + inp('pst', 'My target (AED)', S.target) + mo + rr +
+        (m < 0 ? '<p class="sub" style="color:#ff8fb0">Not reached in 100 years at this pace. Add a monthly amount.</p>' : '<div class="pt-date">' + (m ? ym(m) : 'Reached! 🎉') + '</div><div class="sub">' + (m ? away(m) : '') + ' · ' + Math.max(0, Math.min(100, s.nw / S.target * 100)).toFixed(1) + '% funded</div>') +
+        line([g], ['#5aa0ff'], m >= 0 ? m : null);
+    } else if (view === 'dep') {
+      var need = S.price * S.dep / 100 + S.price * 0.04, md = until(s.liq, S.monthly, 2, need);
+      h += '<p class="sub">When can I book my own property? Deposit plus the 4% DLD fee, saved in cash.</p>' + inp('psp', 'Property price (AED)', S.price) + inp('psd', 'Deposit %', S.dep, 1) + mo +
+        '<div class="pt-row"><span>Cash needed</span><b>AED ' + fmt(need) + '</b></div><div class="pt-row"><span>Cash today</span><b>AED ' + fmt(s.liq) + '</b></div>' +
+        (md < 0 ? '<p class="sub" style="color:#ff8fb0">Add a monthly amount to see your date.</p>' : '<div class="pt-date" style="margin-top:8px">' + (md ? ym(md) : 'Ready now 🎉') + '</div><div class="sub">' + (md ? away(md) : 'You have the deposit') + '</div>') +
+        '<p class="sub" style="margin-top:8px">Many off-plan projects need only 5–20% to book, with the rest paid during construction. Ask Sam which fit your date.</p><a class="btn full" href="https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, my Planner says I can book a property around ' + (md > 0 ? ym(md) : 'now') + ' with about AED ' + fmt(need) + '. Which projects fit?') + '" target="_blank" rel="noopener">💬 Ask Sam which projects fit</a>';
+    } else if (view === 'dbl') {
+      var yrs = s.r > 0 ? Math.log(2) / Math.log(1 + s.r / 100) : 0, mm = until(s.nw, S.monthly, s.r, s.nw * 2);
+      h += mo + rr + '<div class="pt-row"><span>Doubling by growth alone</span><b>' + (yrs ? yrs.toFixed(1) + ' years' : '–') + '</b></div><div class="pt-row"><span>With your monthly amount</span><b>' + (mm > 0 ? ym(mm) + ' (' + away(mm).replace('~', '') + ')' : mm === 0 ? '–' : 'Add a monthly amount') + '</b></div><div class="pt-row"><span>Net worth then</span><b>AED ' + fmt(s.nw * 2) + '</b></div><p class="sub" style="margin-top:8px">Rule of 72: 72 ÷ yearly return ≈ years to double.</p>';
+    } else if (view === 'plan') {
+      var gy = (D.goal && +D.goal.year) || new Date().getFullYear() + 3, mos = Math.max(1, (gy - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())), planned = grow(0, (D.goal && D.goal.mo) || S.monthly, s.r, mos), act = grow(s.nw, S.monthly, s.r, mos), tg = S.target, end = act[act.length - 1];
+      h += '<p class="sub">Your goal: <b>' + esc((D.goal && D.goal.text) || 'not set yet') + '</b> by ' + gy + '.</p>' + inp('pst', 'Target value (AED)', S.target) + mo + rr +
+        '<div class="pt-row"><span>Projected by Dec ' + gy + '</span><b>AED ' + fmt(end) + '</b></div><div class="pt-row"><span>Target</span><b>AED ' + fmt(tg) + '</b></div>' +
+        '<div class="pt-date" style="font-size:22px;margin-top:8px;color:' + (end >= tg ? '#3ce6d2' : '#ff8fb0') + '">' + (end >= tg ? '✓ On track' : 'Behind by AED ' + fmt(tg - end)) + '</div>' +
+        (end < tg ? '<div class="sub">Add about AED ' + fmt(Math.max(0, (tg - end) / mos)) + ' more a month to catch up.</div>' : '') +
+        line([act, planned], ['#5aa0ff', '#ffd23f']) + '<div class="pt-leg"><span><i style="background:#5aa0ff"></i>You</span><span><i style="background:#ffd23f"></i>Plan from zero</span></div>';
+    } else if (view === 'debt') {
+      var tb = s.d, pays = p.debts.reduce(function (a, d) { return a + d.pay }, 0), wr2 = tb ? p.debts.reduce(function (a, d) { return a + d.bal * d.rate }, 0) / tb : 0, o = payoff(tb, wr2, pays), x = payoff(tb, wr2, pays + S.extra);
+      h += tb ? '<div class="pt-row"><span>Total owed</span><b>AED ' + fmt(tb) + '</b></div><div class="pt-row"><span>Paying each month</span><b>AED ' + fmt(pays) + '</b></div>' +
+        '<label class="lbl" for="pse">Extra payment each month: <b id="psev">AED ' + fmt(S.extra) + '</b></label><input class="pt-rg" id="pse" type="range" min="0" max="' + Math.max(5000, Math.ceil(tb / 20 / 500) * 500) + '" step="100" value="' + S.extra + '">' +
+        (x.n < 0 ? '<p class="sub" style="color:#ff8fb0">Your payments don’t cover the interest. Add each debt’s monthly payment.</p>' : '<div class="pt-date">' + ym(x.n) + '</div><div class="sub">' + away(x.n) + (S.extra && o.n > 0 ? ' · ' + (o.n - x.n) + ' months sooner, AED ' + fmt(o.int - x.int) + ' less interest' : '') + '</div>' + line([o.path, x.path], ['#5aa0ff', '#3ce6d2']) + '<div class="pt-leg"><span><i style="background:#5aa0ff"></i>Now</span><span><i style="background:#3ce6d2"></i>With extra</span></div>')
+        : '<p class="sub">No debts added. 🎉 If you have any, add them above with their interest and monthly payment.</p>';
+    } else {
+      var fn = S.expenses * 12 * 25, mf = until(s.nw, S.monthly, s.r, fn);
+      h += '<p class="sub">FIRE: financially independent when your money is about 25× your yearly spending (the 4% rule).</p>' + inp('psx', 'My monthly expenses (AED)', S.expenses) + inp('psa', 'My age (optional)', S.age || '', 1) + mo + rr +
+        '<div class="pt-row"><span>FIRE number</span><b>AED ' + fmt(fn) + '</b></div>' +
+        (mf < 0 ? '<p class="sub" style="color:#ff8fb0">Add a monthly amount to see your date.</p>' : '<div class="pt-date">' + (S.age ? 'Age ' + (S.age + Math.ceil(mf / 12)) : ym(mf)) + '</div><div class="sub">' + (mf ? away(mf) + (S.age ? ' · ' + ym(mf) : '') : 'You are there 🎉') + ' · ' + Math.min(100, s.nw / fn * 100).toFixed(1) + '% funded</div>') + line([grow(s.nw, S.monthly, s.r, Math.max(12, mf < 0 ? 240 : mf + 12))], ['#ff9f43'], mf >= 0 ? mf : null);
+    }
+    h += '<p class="sub" style="margin-top:10px;font-size:12px">Projections are estimates for planning only, not financial advice. Returns are never guaranteed.</p>';
+    var pc = card(h);
+    [].forEach.call(pc.querySelectorAll('[data-pv]'), function (b) { b.onclick = function () { view = b.getAttribute('data-pv'); k.go('port') } });
+    var bind = function (id, key) { var e = $(id); if (e) e.onchange = function () { S[key] = Math.max(0, +e.value || 0); k.save(); k.go('port') } };
+    bind('psm', 'monthly'); bind('pst', 'target'); bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
+    var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go('port') } }
+  }
+  window.PORT = { render: render };
+})();
