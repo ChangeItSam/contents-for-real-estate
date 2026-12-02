@@ -270,6 +270,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var lv=L[lvl()], p=P(), a=p.ans['s'+p.stage]||[], c=a.filter(okA).length, td=today(), items=D.cal.filter(function(e){return e.date===td});
     var rl=D.routine.log[td]||[], rd=rl.length, rt=D.routine.items.length;
     var first=(S.name||'').split(' ')[0];
+    installCard();
     if(S.note) card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>').classList.remove('card');
     card('<div class="row" style="justify-content:space-between"><div><div class="h2">Hi '+esc(first)+' 👋</div><div class="sub">'+new Date().toDateString()+'</div></div><span class="chip">⭐ Founding member · Free</span></div>'+
       '<div class="row" style="margin-top:14px"><div class="ring2" style="background:conic-gradient(#ffd23f '+(c*36)+'deg,rgba(255,255,255,.08) 0)"><div class="ring2" style="width:88px;height:88px;background:#0b1222;font-size:20px">'+c+'/10</div></div>'+
@@ -490,6 +491,24 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     }
     card('<div style="text-align:center;margin-bottom:8px"><img src="/planner/icon-192.png" alt="" width="84" height="84" style="border-radius:50%;box-shadow:0 0 30px rgba(255,214,0,.4)"></div>'+ih);
     var ins=$('ins'); if(ins) ins.onclick=function(){dip.prompt();dip.userChoice.finally(function(){dip=null;go('notif')})};
+  }
+
+  var later=0;
+  function installCard(){
+    if(APP||later||ld('pl_inst')) return;
+    var dev=IOS?'ios':AND?'and':'pc';
+    var G={ios:'<b>On iPhone (Safari):</b><br>1. Tap the <b>Share</b> button <b>⬆️</b> at the bottom of Safari<br>2. Scroll down and tap <b>Add to Home Screen</b><br>3. Tap <b>Add</b> (top right)<br>The round Wealth Path icon appears on your Home Screen. Tap it any time to open your Planner.<br><small style="color:#9FB2CF">Using Chrome on iPhone? Tap ⬆️ Share (top right) → Add to Home Screen.</small>',
+           and:(dip?'<button class="btn full" id="ins2" style="margin-bottom:8px">📲 Add to my Home screen</button>':'')+'<b>On Samsung / Android (Chrome):</b><br>1. Tap <b>⋮</b> at the top right of Chrome<br>2. Tap <b>Add to Home screen</b> (or <b>Install app</b>)<br>3. Tap <b>Install</b> / <b>Add</b><br>The round Wealth Path icon appears on your Home screen.<br><small style="color:#9FB2CF">Samsung Internet: tap ☰ → Add page to → Home screen.</small>',
+           pc:(dip?'<button class="btn full" id="ins2" style="margin-bottom:8px">💻 Install on my computer</button>':'')+'<b>On a computer (Chrome or Edge):</b><br>1. Click the <b>install icon ⊕</b> at the right end of the address bar (or menu <b>⋮ → Cast, save and share → Install page as app</b>)<br>2. Click <b>Install</b><br>The Planner opens in its own window with the round icon, and you can pin it to your taskbar/Dock.<br>Or drag this button onto your desktop:<br><a href="'+location.origin+'/planner/" draggable="true" class="btn sm" style="margin-top:8px">🧭 Wealth Path Planner</a>'};
+    var c=card('<div class="row"><img src="/planner/icon-192.png" alt="" width="64" height="64" style="border-radius:50%;box-shadow:0 0 24px rgba(255,214,0,.45);flex:none"><div><div class="h2" style="margin:0">Add the Planner to your home screen 📲</div><div class="sub">One tap to open it, like an app.</div></div></div>'+
+      '<div class="row" style="gap:6px;margin-top:12px">'+[['ios','📱 iPhone'],['and','🤖 Android'],['pc','💻 Computer']].map(function(x){return '<button class="btn sm '+(x[0]===dev?'':'ghost')+'" data-dv="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+      '<div class="tip" id="ig" style="margin-top:10px;line-height:1.7">'+G[dev]+'</div>'+
+      '<div class="row" style="margin-top:10px"><button class="btn sm" id="idn">✅ I added it</button><button class="btn ghost sm" id="ilt">Later</button></div>');
+    c.style.borderColor='#ffd23f';
+    function wire(){var b=$('ins2');if(b)b.onclick=function(){dip.prompt();dip.userChoice.then(function(r){if(r&&r.outcome==='accepted'){sv('pl_inst',1);go('home')}})}}
+    [].forEach.call(c.querySelectorAll('[data-dv]'),function(b){b.onclick=function(){[].forEach.call(c.querySelectorAll('[data-dv]'),function(x){x.classList.add('ghost')});b.classList.remove('ghost');$('ig').innerHTML=G[b.getAttribute('data-dv')];wire()}});
+    wire();
+    $('idn').onclick=function(){sv('pl_inst',1);go('home')}; $('ilt').onclick=function(){later=1;go('home')};
   }
   // ---------- boot ----------
   window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
