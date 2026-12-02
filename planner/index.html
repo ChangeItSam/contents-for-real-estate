@@ -142,6 +142,7 @@ body{padding-bottom:84px}
 .usr{border-top:1px solid rgba(255,255,255,.08);padding:10px 0;cursor:pointer}.usr b{color:#fff}.usr small{display:block;color:#9FB2CF}
 body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}body.in .ww{transform:scale(.72);margin:-30px auto -20px}
 .card a.btn{color:#0B1F3A!important}.card a.btn.ghost{color:#F3DC97!important}.card a.btn.wa{color:#fff!important}
+body.tn{padding-bottom:0;padding-top:64px}body.tn .tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid rgba(243,220,151,.3);padding:6px 4px;overflow-x:auto;justify-content:flex-start}body.tn .tabs button{flex:0 0 auto;min-width:56px}
 .ring2{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900;color:#fff;font-size:22px}
 </style>
 </head>
@@ -403,10 +404,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     post({a:'pl_admin_list',t:S.t}).then(function(j){
       if(!j||!j.ok){c.innerHTML='<p class="sub">No admin access.</p>';return}
       var u=j.users.sort(function(a,b){return String(b.last).localeCompare(String(a.last))});
-      c.innerHTML='<div class="h2">🛡️ Members ('+u.length+')</div>'+u.map(function(x){return '<div class="usr" data-u="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.ok?'':' <span class="chip">not verified</span>')+'<small>'+esc(x.sum||(x.lv+' · '+x.st))+'</small><small>Goal: '+esc(x.goal||'–')+' · last active '+esc(x.last)+'</small></div>'}).join('');
+      c.innerHTML='<div class="h2">🛡️ Members ('+u.length+')</div>'+u.map(function(x){return '<div class="usr" data-u="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.ok?'':' <span class="chip">not verified</span>')+'<small>'+esc(x.sum||(x.lv+' · '+x.st))+'</small><small>Goal: '+esc(x.goal||'–')+' · last active '+esc(dt(x.last))+'</small></div>'}).join('');
       [].forEach.call(c.querySelectorAll('[data-u]'),function(d){d.onclick=function(){member(+d.getAttribute('data-u'))}});
     }).catch(function(){c.innerHTML='<p class="sub">No connection.</p>'});
   }
+  function dt(x){var d=new Date(x);return isNaN(d)?String(x||''):d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
   function member(id){
     $('app').innerHTML=''; var c=card('<p class="sub">Loading…</p>');
     post({a:'pl_admin_get',t:S.t,id:id}).then(function(j){
@@ -427,6 +429,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // ---------- notifications, calendar sync, install as an app ----------
   var dip=null; window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dip=e});
   var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), AND=/android/i.test(navigator.userAgent);
+  if(/CriOS|FxiOS|EdgiOS|Android/i.test(navigator.userAgent)) document.body.classList.add('tn');   // Chrome & others: bottom toolbar hides fixed bottom bars, so the tabs go on top
   var APP=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   if('serviceWorker' in navigator) navigator.serviceWorker.register('/planner/sw.js',{scope:'/planner/'}).catch(function(){});
   function alerts(){
