@@ -266,6 +266,13 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.lastChild.textContent+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}go(b.getAttribute('data-t'))}});
   }
   function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
+  // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
+  function flow(){
+    var o=document.createElement('div');o.id='flov';o.style.cssText='position:fixed;inset:0;z-index:300;background:#07142A';document.body.appendChild(o);document.body.style.overflow='hidden';
+    var shut=function(){o.remove();document.body.style.overflow='';go('home')};
+    if(!window.FLOW){var sc=document.createElement('script');sc.src='/planner/flow.js?v=1';sc.onload=function(){run()};sc.onerror=function(){o.innerHTML='<p style="padding:30px;color:#fff">Could not load the flowchart. Check your connection.</p>';setTimeout(shut,2500)};document.head.appendChild(sc)}else run();
+    function run(){FLOW.mount(o,{get:function(){return D.flow},set:function(x){D.flow=x;save()}},{close:shut,name:D.goal.text||(S.admin?'1 Million AED in 45 days':''),pro:S.admin?'realestate':'buyer',amt:S.admin?1e6:(D.money.target||200000)})}
+  }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
   function home(){
@@ -281,7 +288,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
-      '<button class="btn ghost sm" style="margin-top:10px" id="eg">✏️ Edit goal</button>');
+      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="gfc">🗺️ My goal flowchart</button><button class="btn ghost sm" id="eg">✏️ Edit goal</button></div>');
+    $('gfc').onclick=flow;
     $('eg').onclick=function(){
       gc.innerHTML='<div class="h2">🎯 My goal</div><label class="lbl">Goal</label><input class="in" id="gt" value="'+esc(g.text)+'" placeholder="e.g. Own a 1-bedroom in JVC to rent out">'+
         '<div class="grid2"><div><label class="lbl">Target year</label><input class="in" id="gy" type="number" value="'+esc(g.year)+'"></div><div><label class="lbl">Monthly saving (AED)</label><input class="in" id="gm" type="number" value="'+esc(g.mo||'')+'"></div></div>'+
