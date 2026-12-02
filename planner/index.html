@@ -142,7 +142,7 @@ body{padding-bottom:84px}
 .usr{border-top:1px solid rgba(255,255,255,.08);padding:10px 0;cursor:pointer}.usr b{color:#fff}.usr small{display:block;color:#9FB2CF}
 body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}body.in .ww{transform:scale(.72);margin:-30px auto -20px}
 .card a.btn{color:#0B1F3A!important}.card a.btn.ghost{color:#F3DC97!important}.card a.btn.wa{color:#fff!important}
-body.tn{padding-bottom:0;padding-top:64px}body.tn .tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid rgba(243,220,151,.3);padding:6px 4px;overflow-x:auto;justify-content:flex-start}body.tn .tabs button{flex:0 0 auto;min-width:56px}
+@media (max-width:999px){body{padding-bottom:0!important;padding-top:64px!important}.tabs{top:0!important;bottom:auto!important;border-top:0;border-bottom:1px solid rgba(243,220,151,.3);padding:6px 4px!important;overflow-x:auto;justify-content:flex-start}.tabs button{flex:0 0 auto;min-width:56px}}.tabs.lk button{opacity:.6}
 .ring2{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900;color:#fff;font-size:22px}
 </style>
 </head>
@@ -206,7 +206,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   // ---------- auth ----------
   function auth(mode,msg){
-    $('app').hidden=true; $('tabs').hidden=true; var c=$('auth'); c.hidden=false;
+    $('app').hidden=true; nav(); $('tabs').hidden=false; var c=$('auth'); c.hidden=false;
     var me=ld('wp_me')||{}, r=ld('wt_res')||{};
     var h='<section class="card au">';
     if(mode==='up') h+='<div class="h2">Create your free Planner 🧭</div><p class="sub">Plan your goal, schedule your steps, track your money and build the daily habits that get you there. Free, no card needed.</p>'+
@@ -262,7 +262,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function nav(){
     var t=TABS.slice(); if(S&&S.admin) t.push(['admin','🛡️','Admin']);
     $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
-    [].forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){go(b.getAttribute('data-t'))}});
+    $('tabs').classList.toggle('lk',!(S&&S.t));
+    [].forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.lastChild.textContent+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}go(b.getAttribute('data-t'))}});
   }
   function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
@@ -429,7 +430,6 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // ---------- notifications, calendar sync, install as an app ----------
   var dip=null; window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dip=e});
   var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), AND=/android/i.test(navigator.userAgent);
-  if(/CriOS|FxiOS|EdgiOS|Android/i.test(navigator.userAgent)) document.body.classList.add('tn');   // Chrome & others: bottom toolbar hides fixed bottom bars, so the tabs go on top
   var APP=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   if('serviceWorker' in navigator) navigator.serviceWorker.register('/planner/sw.js',{scope:'/planner/'}).catch(function(){});
   function alerts(){
