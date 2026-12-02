@@ -166,7 +166,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 </div>
 
 <script src="/assets/path-data.js?v=1"></script>
-<script src="/assets/wealth-skin.js?v=2"></script>
+<script src="/assets/wealth-skin.js?v=5"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -271,7 +271,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var rl=D.routine.log[td]||[], rd=rl.length, rt=D.routine.items.length;
     var first=(S.name||'').split(' ')[0];
     installCard();
-    if(S.note) card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>').classList.remove('card');
+    if(S.note){var nn=card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>');nn.className='full';}
     card('<div class="row" style="justify-content:space-between"><div><div class="h2">Hi '+esc(first)+' 👋</div><div class="sub">'+new Date().toDateString()+'</div></div><span class="chip">⭐ Founding member · Free</span></div>'+
       '<div class="row" style="margin-top:14px"><div class="ring2" style="background:conic-gradient(#ffd23f '+(c*36)+'deg,rgba(255,255,255,.08) 0)"><div class="ring2" style="width:88px;height:88px;background:#0b1222;font-size:20px">'+c+'/10</div></div>'+
       '<div><div style="font-size:26px">'+lv.ic+'</div><b style="color:#fff;font-size:18px">'+esc(lv.n)+'</b><div class="sub">Stage '+p.stage+' of 5 · '+SN[p.stage-1]+'</div><button class="btn sm" style="margin-top:8px" id="hp">Continue my steps →</button></div></div>');
@@ -299,11 +299,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function path(){
     var lv=L[lvl()], p=P();
     var h='<div class="h2">'+lv.ic+' '+esc(lv.n)+'</div><p class="sub">'+esc(lv.goal)+'</p><div class="ladder" style="margin-top:10px">'+SN.map(function(n,i){var c=p.complete||i+1<p.stage?'d':i+1===p.stage?'c':'';return '<span class="'+c+'">'+(c==='d'?'✅ ':'')+(i+1)+' · '+n+'</span>'}).join('')+'</div>';
-    card(h);
+    card(h).classList.add('full');
     if(p.complete){var nx=L[lvl()+1];var cc=card('<div class="cele"><div class="em">🏆</div><h2 style="color:#fff">You completed '+esc(lv.n)+'!</h2>'+(nx?'<button class="btn full" id="nl">Start Level '+(lvl()+2)+' · '+esc(nx.n)+' →</button>':'')+'</div>');var nl=$('nl');if(nl)nl.onclick=function(){D.goal.lv=lvl()+1;save();go('path')};return}
     var S1=lv.s[p.stage-1], a=p.ans['s'+p.stage]=p.ans['s'+p.stage]||[];
     var c=card('<div class="h2">Stage '+p.stage+' · '+SN[p.stage-1]+'</div><div class="sub" id="pc"></div>'+S1.st.map(function(t,j){return '<div class="it'+(okA(a[j])?' ok':'')+'" id="i'+j+'"><div class="t"><span class="n">'+(j+1)+'</span><span>'+esc(t)+'</span></div><textarea data-j="'+j+'" placeholder="What I did…">'+esc(a[j]||'')+'</textarea><button class="btn ghost sm" data-s="'+j+'" style="margin-top:6px">📅 Plan this step</button></div>'}).join('')+
-      '<button class="btn full" id="fs">I finished this stage ✅</button><p class="sub" style="margin-top:8px">Not on the right stage? <a href="#" id="cs" style="color:#8FE9DE">Change stage</a></p>');
+      '<button class="btn full" id="fs">I finished this stage ✅</button><p class="sub" style="margin-top:8px">Not on the right stage? <a href="#" id="cs" style="color:#8FE9DE">Change stage</a></p>'); c.classList.add('full');
     function upd(){var n=a.filter(okA).length;$('pc').textContent=n+' of 10 steps done';$('fs').disabled=n<10;$('fs').style.opacity=n<10?.45:1;for(var j=0;j<10;j++)$('i'+j).className='it'+(okA(a[j])?' ok':'')}
     [].forEach.call(c.querySelectorAll('textarea'),function(t){t.oninput=function(){a[+t.getAttribute('data-j')]=t.value;upd();save()}});
     [].forEach.call(c.querySelectorAll('[data-s]'),function(b){b.onclick=function(){var j=+b.getAttribute('data-s');D.cal.push({id:uid(),date:today(1),time:'',title:'Step '+(j+1)+': '+S1.st[j],done:false});save();b.textContent='✓ Added to tomorrow';b.disabled=true}});
@@ -504,7 +504,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="row" style="gap:6px;margin-top:12px">'+[['ios','📱 iPhone'],['and','🤖 Android'],['pc','💻 Computer']].map(function(x){return '<button class="btn sm '+(x[0]===dev?'':'ghost')+'" data-dv="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
       '<div class="tip" id="ig" style="margin-top:10px;line-height:1.7">'+G[dev]+'</div>'+
       '<div class="row" style="margin-top:10px"><button class="btn sm" id="idn">✅ I added it</button><button class="btn ghost sm" id="ilt">Later</button></div>');
-    c.style.borderColor='#ffd23f';
+    c.style.borderColor='#ffd23f'; c.classList.add('full');
     function wire(){var b=$('ins2');if(b)b.onclick=function(){dip.prompt();dip.userChoice.then(function(r){if(r&&r.outcome==='accepted'){sv('pl_inst',1);go('home')}})}}
     [].forEach.call(c.querySelectorAll('[data-dv]'),function(b){b.onclick=function(){[].forEach.call(c.querySelectorAll('[data-dv]'),function(x){x.classList.add('ghost')});b.classList.remove('ghost');$('ig').innerHTML=G[b.getAttribute('data-dv')];wire()}});
     wire();
