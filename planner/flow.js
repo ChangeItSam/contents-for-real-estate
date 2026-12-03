@@ -11,7 +11,7 @@
     realestate: { label: 'Real estate agent', result: 'deal', money: 'commission', cols: [
       { l: 'Lead source', m: 'ratio', per: 800, sh: 'box', u: 'raw leads', t: ['Get {n} raw leads this week, about {d} a day', 'Sources: ' + SRC, 'Log every lead in one sheet or CRM'] },
       { l: 'Qualified leads', m: 'ratio', per: 40, sh: 'dia', u: 'qualified', t: ['Call every new lead within 1 hour', 'Check budget, timeline, cash or mortgage, decision maker', 'Tag each lead hot, warm or nurture', 'Move the No\'s to nurture'] },
-      { l: 'Present projects', m: 'list', sh: 'box', u: 'projects', t: ['Prepare brochure, payment plan and floor plans: {notes}', 'Send a short video or deck to each qualified lead', 'Upgrade or downgrade each lead to the right project'] },
+      { l: 'Present projects', m: 'list', sh: 'box', u: 'projects to pitch', t: ['Pick 3 high-level projects to pitch (any developer), e.g. {notes}', 'Prepare brochure, payment plan and floor plans for each', 'Send a short video or deck to each qualified lead', 'Upgrade or downgrade each lead to the right project'] },
       { l: 'Meetings with agenda', m: 'ratio', per: 4, sh: 'dia', u: 'meetings', t: ['Book {n} meetings, each with a written agenda', 'Agenda: goal, cash plan, unit shortlist, next step'] },
       { l: 'Deals', m: 'result', sh: 'box', t: ['Hold the unit with the developer', 'Passport copy and booking form', 'Booking amount collected', 'SPA signed and registered', 'Commission invoice raised'] }],
       rows: [['Mansion deal', 20e6, 1, 'Palm Jebel Ali (Nakheel), Oasis Mansions (Emaar), La Mer (Meraas)'], ['Mansion deal', 8e6, 1, 'Acres (Meraas), Farm Gardens (Emaar), Damac Islands, The Wilds (Aldar)'], ['Villa deal', 3e6, 1, 'The Valley (Emaar), Emaar South, Damac Islands, Cherrywood'], ['Big-ticket apartment', 5e6, 1, 'Emaar Beachfront, Creek Harbour, Damac Islands'], ['Medium apartment', 3e6, 1, 'CityWalk (Meraas), Dubai Hills (Emaar), Riverside'], ['Small apartment', 1e6, 3, 'Town Square (Nshama), Binghatti, Tiger, Deca']] },
@@ -81,7 +81,7 @@
   function cnt(g, c, r, ci) {
     if (c.m === 'wk') return +((r.c || [])[ci]) || 0;
     if (c.m === 'ratio') return r.n * c.per; if (c.m === 'fixed') return c.per;
-    if (c.m === 'share') return Math.round(val(g, r) * c.per); if (c.m === 'list') return (r.notes || '').split(',').filter(function (s) { return s.trim() }).length;
+    if (c.m === 'share') return Math.round(val(g, r) * c.per); if (c.m === 'list') return g.pro === 'realestate' ? 3 : (r.notes || '').split(',').filter(function (s) { return s.trim() }).length;
     return r.n;
   }
   function tasks(g, ci, r) {
@@ -207,6 +207,8 @@
       var g = G(), p = k.split(':'), l = [], t = '', m = '';
       if (p[0] === 'c') { var c = g.cols[+p[1]], r = g.rows[+p[2]]; t = 'Week ' + (+p[2] + 1) + ' · ' + c.l; var n = cnt(g, c, r, +p[1]);
         m = c.m === 'result' ? r.n + ' × ' + r.label + ' = AED ' + fmt(val(g, r)) + (g.pro === 'realestate' ? ' (AED ' + aed(r.price) + '+ at ' + g.cp + '%, your ' + g.sh + '%)' : '') : c.m === 'list' ? (r.notes || 'Add the projects in the week settings below.') : fmt(n) + ' ' + (c.u || '') + ' this week.';
+        if (c.sh === 'dia' && +p[1] > 0) { var pv = g.cols[+p[1] - 1], nx = g.cols[+p[1] + 1], re2 = g.pro === 'realestate' && +p[1] === 1;
+          m += ' Decision: Yes, ' + fmt(n) + ' ' + (c.u || '') + ' reached → go on to ' + (nx ? nx.l : 'the next step') + '. No → go back to ' + pv.l + (re2 ? ' and bring in 800 more raw leads (100 raw ≈ 5 qualified), until you have ' + fmt(n) + ' qualified.' : ' and repeat until you reach ' + fmt(n) + '.') }
         l = tasks(g, +p[1], r) }
       else if (p[0] === 'sec') { var a = +p[1] * g.secSize, rs = g.rows.slice(a, a + g.secSize); t = (g.secNames || [])[+p[1]] || 'Section ' + String.fromCharCode(65 + +p[1]); m = 'AED ' + fmt(rs.reduce(function (s, r) { return s + val(g, r) }, 0)) + ' from weeks ' + (a + 1) + '–' + (a + rs.length) + '.'; l = rs.map(function (r, j) { return 'Week ' + (a + j + 1) + ': ' + r.n + ' × ' + r.label + ' = AED ' + fmt(val(g, r)) }) }
       else if (p[0] === 'res') { t = g.name; m = 'Plan total AED ' + fmt(tot(g)) + ' against a target of AED ' + fmt(g.amt) + '.'; l = g.rows.map(function (r, j) { return 'Week ' + (j + 1) + ' done' }) }
@@ -238,7 +240,7 @@
     function draw() {
       var g = G(), b = q('flb'); if (!g) { b.innerHTML = ''; return }
       if (g.own && missing(g)) { b.style.width = '900px'; b.style.height = '420px'; b.classList.remove('dim'); b.innerHTML = '<div class="n res" data-k="nums" tabindex="0" style="left:300px;top:40px;width:300px;height:300px"><small style="color:#EAF0FA;font-size:14px">' + esc(g.name) + '</small><b style="font-size:24px">Add your numbers</b><small>' + missing(g) + ' still empty</small><small style="margin-top:8px;color:#F3DC97">Tap to fill them in</small></div>'; fit(); return }
-      var C = g.cols, W = g.rows.length, RH = 118, TOP = 46, X0 = 120, CW = 190, GAP = 50, x = function (i) { return X0 + i * (CW + GAP) };
+      var C = g.cols, W = g.rows.length, RH = 160, TOP = 70, X0 = 120, CW = 190, GAP = 50, x = function (i) { return X0 + i * (CW + GAP) };
       var xs = x(C.length) + 10, xr = xs + 230, BW = xr + 290, h = '';
       C.forEach(function (c, i) { h += '<div class="hd" style="left:' + (x(i) - 15) + 'px;top:12px;width:' + (CW + 30) + 'px">' + esc(c.l) + '</div>' });
       h += '<div class="hd" style="left:' + xs + 'px;top:12px;width:180px">Sections</div>';
@@ -252,7 +254,16 @@
           if (c.m === 'result') inner = '<b>' + r.n + ' × ' + esc(r.label) + '</b><small><span style="color:#F3DC97">AED ' + fmt(val(g, r)) + '</span></small>';
           else if (c.m === 'list') inner = '<b>' + n + ' ' + esc(c.u || '') + '</b><small>' + esc((r.notes || '').slice(0, 48)) + ((r.notes || '').length > 48 ? '…' : '') + '</small>';
           else inner = '<b>' + (c.m === 'share' ? 'AED ' : '') + fmt(n) + '</b><small>' + esc(c.u || '') + '</small>';
+          if (ci === 0 && g.pro === 'realestate' && c.m === 'ratio') inner += '<small style="color:#F3DC97">100 raw ≈ 5 qualified</small>';
+          if (dm && c.m !== 'result') inner = '<b>' + (c.m === 'share' ? 'AED ' : '') + fmt(n) + '</b><small>' + esc(c.u || '') + '?</small>';
           h += node('c:' + ci + ':' + ri, dm ? 'dm' : '', dm ? x(ci) + 30 : x(ci), dm ? y - 6 : y, dm ? 130 : CW, dm ? 100 : 88, inner);
+          if (dm && ci > 0) {   // decision: No loops back to the step before, Yes carries on
+            var bx = x(ci - 1) + CW / 2, dx = x(ci) + 95;
+            h += '<div style="position:absolute;left:' + bx + 'px;top:' + (y - 34) + 'px;width:' + (dx - bx) + 'px;height:30px;border-top:2px dashed #ff8fb0;border-left:2px dashed #ff8fb0;border-right:2px dashed #ff8fb0;border-radius:8px 8px 0 0;pointer-events:none"></div>' +
+              '<div style="position:absolute;left:' + (bx - 6) + 'px;top:' + (y - 10) + 'px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ff8fb0;pointer-events:none"></div>' +
+              '<div style="position:absolute;left:' + (dx - 22) + 'px;top:' + (y - 46) + 'px;padding:1px 9px;border-radius:8px;background:#ff8fb0;color:#0B1F3A;font:800 12px Montserrat,system-ui,sans-serif;pointer-events:none">No</div>' +
+              '<div style="position:absolute;left:' + (x(ci) + 158) + 'px;top:' + (y + 22) + 'px;padding:1px 8px;border-radius:8px;background:#3ce6d2;color:#0B1F3A;font:800 12px Montserrat,system-ui,sans-serif;pointer-events:none">Yes</div>';
+          }
           if (ci < C.length - 1) { var a = dm ? x(ci) + 155 : x(ci) + CW, bb = C[ci + 1].sh === 'dia' ? x(ci + 1) + 45 : x(ci + 1); h += '<div class="ar" style="left:' + (a + 4) + 'px;top:' + (y + 44) + 'px;width:' + Math.max(8, bb - a - 14) + 'px"></div>' }
         });
       });

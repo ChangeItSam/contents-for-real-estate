@@ -290,7 +290,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(window.FX)FX.open();
     var o=document.createElement('div');o.id='flov';o.style.cssText='position:fixed;inset:0;z-index:300;background:#07142A';document.body.appendChild(o);document.body.style.overflow='hidden';
     var shut=function(){o.remove();document.body.style.overflow='';go('home')};
-    if(!window.FLOW){var sc=document.createElement('script');sc.src='/planner/flow.js?v=3';sc.onload=function(){run()};sc.onerror=function(){o.innerHTML='<p style="padding:30px;color:#fff">Could not load the flowchart. Check your connection.</p>';setTimeout(shut,2500)};document.head.appendChild(sc)}else run();
+    if(!window.FLOW){var sc=document.createElement('script');sc.src='/planner/flow.js?v=4';sc.onload=function(){run()};sc.onerror=function(){o.innerHTML='<p style="padding:30px;color:#fff">Could not load the flowchart. Check your connection.</p>';setTimeout(shut,2500)};document.head.appendChild(sc)}else run();
     function run(){FLOW.mount(o,{get:function(){return D.flow},set:function(x){D.flow=x;save()}},{close:shut,admin:!!S.admin,name:D.goal.text||(S.admin?'1 Million AED in 45 days':''),pro:S.admin?'realestate':'buyer',amt:S.admin?1e6:(D.money.target||200000)})}
   }
   function port(){
