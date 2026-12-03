@@ -1,7 +1,8 @@
 """Nightly: every DLD project that has registered sales on Data Dubai (datadubai.ae, CC BY 4.0,
 built from Dubai Land Department registrations), with its 12-month AED/sqft by bedroom type.
 Used by the planner's property valuation. Output: checklist/data/dd_projects.json
-Row: [pn, name, slug, community, status, pct, end, developer, psf12, n12, [[bed, psf, n, sqft, rent]]]"""
+Row: [pn, name, slug, community, status, pct, end, developer, psf12, n12, [[bed, psf, n, sqft, rent]], registered, units]
+Includes every project each developer has registered (new launches and Pending ones too)."""
 import json, re, os, urllib.request, concurrent.futures as cf, datetime
 BASE = "https://datadubai.ae"
 OUT = "checklist/data/dd_projects.json"
@@ -21,6 +22,37 @@ comm = {p["slug"]: p.get("community") or "" for p in idx.get("projects", [])}
 slugs = list(dict.fromkeys(re.findall(r"/projects/([^/<]+)/</loc>", get("/sitemap.xml"))))
 for s in comm:
     if s not in slugs: slugs.append(s)
+# every project each developer has registered with DLD, including new launches and "Pending" ones the sitemap skips
+dev_of = {}
+try:
+    devs = json.loads(get("/developers.json"))
+    devs = devs.get("developers") or next(v for v in devs.values() if isinstance(v, list))
+except Exception: devs = []
+def dev_projects(d):
+    u = (d.get("url") or "/developers/" + d["slug"] + "/").rstrip("/") + ".json"
+    j = json.loads(get(u))
+    return [(re.sub(r"^/projects/|/$", "", p.get("url") or ""), p) for p in (j.get("projects") or [])]
+with cf.ThreadPoolExecutor(8) as ex:
+    for d, fut in [(d, ex.submit(dev_projects, d)) for d in devs]:
+        try:
+            for s, p in fut.result():
+                if s and "/" not in s:
+                    dev_of[s] = d.get("name") or ""
+                    if s not in slugs: slugs.append(s)
+        except Exception: pass
+# newest registrations by week (gives the community for launches)
+launch_where = {}
+try:
+    pl = json.loads(get("/pulse.json"))
+    for w in (pl.get("weeks") or [])[-12:] + (pl.get("weeks") or [])[:12]:
+        try:
+            wj = json.loads(get((w.get("url") or "").rstrip("/") + ".json"))
+            for p in (wj.get("launches") or []) + (wj.get("projects") or []):
+                s = re.sub(r"^/projects/|/$", "", p.get("url") or "")
+                if s and p.get("where"): launch_where.setdefault(s, p["where"])
+                if s and s not in slugs and "/" not in s: slugs.append(s)
+        except Exception: pass
+except Exception: pass
 
 # community fallback by DLD project number, from our own DLD files
 pn_comm = {}
@@ -43,22 +75,31 @@ def one(s):
     beds = [[b["code"], round(b["psf_median"]), b.get("n") or 0, round(b.get("sqft_median") or 0), round(b.get("rent_median") or 0)]
             for b in p.get("bedrooms") or [] if b.get("psf_median")]
     pn = g.get("pn") or ""
-    c = comm.get(s) or pn_comm.get(str(pn), "")
+    c = comm.get(s) or pn_comm.get(str(pn), "") or launch_where.get(s, "")
     pct = g.get("completion")
     return [pn, p.get("entity") or s, s, c, g.get("status") or "", "" if pct is None else round(pct),
-            (g.get("completion_date") or "")[:10], DEV_TAIL.sub("", g.get("developer") or "").strip(),
-            round(sm.get("psf_median") or 0), sm.get("n") or 0, beds]
+            (g.get("completion_date") or "")[:10], DEV_TAIL.sub("", g.get("developer") or dev_of.get(s, "")).strip(),
+            round(sm.get("psf_median") or 0), sm.get("n") or 0, beds, (g.get("registration_date") or "")[:10], g.get("total_units") or 0]
 
 rows, fails = [], []
-with cf.ThreadPoolExecutor(8) as ex:
+with cf.ThreadPoolExecutor(10) as ex:
     for s, fut in [(s, ex.submit(one, s)) for s in slugs]:
         try: rows.append(fut.result())
         except Exception as e: fails.append(f"{s}: {e}")
+# a developer that builds almost only in one community (Nshama: Town Square) lends it to projects with no community on file
+from collections import Counter
+dc = {}
+for r in rows:
+    if r[3] and r[7]: dc.setdefault(r[7], Counter())[r[3]] += 1
+for r in rows:
+    if not r[3] and r[7] in dc:
+        top, n = dc[r[7]].most_common(1)[0]
+        if n >= 3 and n / sum(dc[r[7]].values()) >= 0.7: r[3] = top
 rows.sort(key=lambda r: r[1].lower())
 if len(rows) < 300:
     raise SystemExit(f"only {len(rows)} projects, keeping the old file; fails: {fails[:5]}")
 json.dump({"updated": datetime.date.today().isoformat(), "through": idx.get("through"),
            "source": "Data Dubai (datadubai.ae), Dubai Land Department registrations, CC BY 4.0",
-           "f": ["pn", "name", "slug", "community", "status", "pct", "end", "dev", "psf12", "n12", "beds"], "p": rows},
+           "f": ["pn", "name", "slug", "community", "status", "pct", "end", "dev", "psf12", "n12", "beds", "reg", "units"], "p": rows},
           open(OUT, "w"), separators=(",", ":"), ensure_ascii=False)
 print(f"{len(rows)} projects, {len(fails)} failed", fails[:5])

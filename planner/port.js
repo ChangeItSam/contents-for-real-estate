@@ -27,11 +27,11 @@
       var ddP = j[4].p ? Promise.resolve(j[4].p) : J(DDB + '/projects.json').then(function (x) { return (x.projects || []).map(function (p) { return [p.pn, p.name, p.slug, p.community || '', p.status, p.completion, p.completion_date, p.developer, p.psf_median, p.n, null] }) });
       ddP.then(function (dd) {
         var by = {}, pj = [];
-        (j[1].p || []).forEach(function (x) { var o = { no: String(x[0]), n: x[1], area: x[7], fin: x[3] === 'Finished', dev: x[2] || '', end: x[6] }; by[o.no] = o; pj.push(o) });
+        (j[1].p || []).forEach(function (x) { var o = { no: String(x[0]), n: x[1], area: x[7], fin: x[3] === 'Finished', dev: x[2] || '', end: x[6], reg: x[8] || '' }; by[o.no] = o; pj.push(o) });
         (dd || []).forEach(function (r) {
           var no = r[0] ? String(r[0]) : 'dd-' + r[2], o = by[no];
           if (!o) { o = { no: no, n: r[1], area: r[3], fin: r[4] === 'Finished', dev: r[7] || '', end: r[6] }; by[no] = o; pj.push(o) }
-          o.slug = r[2]; if (!o.area && r[3]) o.area = r[3]; o.st = r[4]; o.pct = r[5]; o.psf12 = r[8]; o.n12 = r[9]; o.dev = o.dev || r[7] || '';
+          o.slug = r[2]; o.reg = r[11] || o.reg || ''; if (!o.area && r[3]) o.area = r[3]; o.st = r[4]; o.pct = r[5]; o.psf12 = r[8]; o.n12 = r[9]; o.dev = o.dev || r[7] || '';
           if (r[10]) { o.beds = {}; r[10].forEach(function (b) { o.beds[b[0]] = [b[1], b[2], b[3], b[4]] }) }
         });
         pj.forEach(function (x) { x.nn = norm(x.n); x.tk = toks(x.n); x.dk = (norm(x.dev).trim().split(' ')[0] || '') });
@@ -158,7 +158,7 @@
       var rent = rr ? Math.round(rr[0] * Math.pow(sz / (rr[3] || sz), 0.6) / 1000) * 1000 : 0;
       cb({ v: v, lo: Math.round(v * (1 - band) / 1000) * 1000, hi: Math.round(v * (1 + band) / 1000) * 1000, psf: Math.round(psf * (1 + tot)), sz: sz, typ: !size,
         ev: ev.map(function (e) { return { k: e.k, psf: Math.round(e.psf), w: Math.round(e.w / W * 100) } }), adj: adj, conf: conf, rent: rent, yld: rent ? rent / v * 100 : 0,
-        proj: proj && proj.n, pinfo: proj ? [proj.no.indexOf('dd-') ? 'DLD project ' + proj.no : '', proj.st || (proj.fin ? 'Finished' : ''), proj.pct != null && proj.pct !== '' && !proj.fin ? proj.pct + '% built' : '', proj.area ? titled(proj.area) : ''].filter(Boolean).join(' · ') : '',
+        proj: proj && proj.n, pinfo: proj ? [proj.no.indexOf('dd-') ? 'DLD project ' + proj.no : '', proj.st || (proj.fin ? 'Finished' : ''), proj.pct != null && proj.pct !== '' && !proj.fin ? proj.pct + '% built' : '', proj.area ? titled(proj.area) : '', proj.reg ? 'registered ' + proj.reg : ''].filter(Boolean).join(' · ') : '',
         has: beds && !bd ? Object.keys(beds).filter(function (k) { return beds[k][1] >= 3 }).map(function (k) { return k === 'Studio' ? 'studio' : k.split(' ')[0] + '-bed' }).join(', ') : '', alt: fp.alt, link: link, com: com && titled(com), thru: (L && L.through) || M.thru, src: (proj ? proj.n : titled(com || dk || '')) + ' · ' + conf + ' confidence' });
     }
   }
@@ -206,7 +206,7 @@
     var groups = {}; p.assets.forEach(function (a, i) { (groups[a.cat] = groups[a.cat] || []).push(i) });
     var ah = '<div class="h2">✅ What I own</div><p class="sub">No bank login needed. For a property: its title, what you bought it for (OP) and what it’s worth today. Your net worth uses today’s valuation.</p>';
     Object.keys(CAT).forEach(function (c) { if (!groups[c]) return; var t = groups[c].reduce(function (s2, i) { return s2 + p.assets[i].v }, 0); ah += '<div class="pt-g">' + CAT[c][0] + ' ' + CAT[c][1] + ' · AED ' + fmt(t) + '</div>' + groups[c].map(function (i) { var a = p.assets[i]; var gn = a.op ? (a.v - a.op) / a.op * 100 : null; return '<div class="li"><span class="tx">' + esc(a.n) + '<br><small class="sub">' + (a.est ? '<span style="color:#ffd23f">Est. ' + esc(a.est.at) + '</span> · ' : '') + (a.op ? 'Bought AED ' + fmt(a.op) + ' · <span style="color:' + (gn >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (gn >= 0 ? '+' : '') + gn.toFixed(1) + '%</span> · ' : '') + a.r + '% a year</small></span><input class="in" style="width:110px;margin:0" type="number" data-av="' + i + '" value="' + a.v + '" aria-label="Value of ' + esc(a.n) + '">' + (a.est && a.est.q ? '<button class="x" data-rv="' + i + '" aria-label="Revalue today" title="Revalue today" style="color:#ffd23f">↻</button>' : '') + '<button class="x" data-ax="' + i + '" aria-label="Remove">✕</button></div>' }).join('') });
-    ah += '<div class="pt-g" style="margin-top:14px">+ Add an asset</div><label class="lbl" for="pac">Type</label><select class="sel" id="pac">' + Object.keys(CAT).map(function (c) { return '<option value="' + c + '">' + CAT[c][0] + ' ' + CAT[c][1] + '</option>' }).join('') + '</select><label class="lbl" for="pan">Title (project or building name)</label><input class="in" id="pan" list="pjl" autocomplete="off" placeholder="e.g. Binghatti Amberhall"><datalist id="pjl"></datalist>' +
+    ah += '<div class="pt-g" style="margin-top:14px">+ Add an asset</div><label class="lbl" for="pac">Type</label><select class="sel" id="pac">' + Object.keys(CAT).map(function (c) { return '<option value="' + c + '">' + CAT[c][0] + ' ' + CAT[c][1] + '</option>' }).join('') + '</select><label class="lbl" for="pan">Title (project or building name)</label><input class="in" id="pan" list="pjl" autocomplete="off" placeholder="e.g. Binghatti Amberhall"><datalist id="pjl"></datalist><p class="sub" id="pnew" style="margin:4px 0 0;font-size:12px"></p>' +
       '<div id="pprop"><div class="grid2"><div><label class="lbl" for="pbr">Bedrooms</label><select class="sel" id="pbr"><option value="0">Studio</option><option value="1" selected>1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 bedrooms</option><option value="5">5+ bedrooms</option></select></div><div><label class="lbl" for="psz">Size (sq ft)</label><input class="in" id="psz" type="number" placeholder="Optional"></div></div>' +
       '<div class="grid2"><div><label class="lbl" for="pfl">Floor</label><select class="sel" id="pfl"><option value="mid">Mid floor</option><option value="low">Low floor</option><option value="high">High floor</option></select></div><div><label class="lbl" for="pvw">View</label><select class="sel" id="pvw"><option value="std">Standard</option><option value="good">Good (park, pool, open)</option><option value="prem">Premium (sea, Burj, golf, lagoon)</option></select></div></div>' +
       '<div class="grid2"><div><label class="lbl" for="pcd">Condition</label><select class="sel" id="pcd"><option value="orig">Original</option><option value="up">Upgraded</option><option value="work">Needs work</option></select></div><div><label class="lbl" for="pst">Status</label><select class="sel" id="pst"><option value="ready">Ready</option><option value="off">Off-plan</option></select></div></div>' +
@@ -216,7 +216,13 @@
     var ac = card(ah);
     var est = null, tm = 0;
     $('pac').onchange = function () { $('par').placeholder = 'e.g. ' + DEF[this.value]; $('pprop').style.display = this.value === 'prop' ? '' : 'none'; if (this.value === 'prop') check() }; $('pac').onchange();
-    market(function (M) { var dl = $('pjl'); if (dl) dl.innerHTML = M.pj.map(function (x) { return '<option value="' + esc(x.n) + '">' }).join('') });
+    market(function (M) {
+      var dl = $('pjl'); if (dl) dl.innerHTML = M.pj.map(function (x) { return '<option value="' + esc(x.n) + '">' }).join('');
+      // newest projects registered with DLD, tap to fill the title
+      var nw = M.pj.filter(function (x) { return x.reg && !x.fin && (Date.now() - new Date(x.reg)) < 1.6e10 }).sort(function (a, b) { return a.reg < b.reg ? 1 : -1 }).slice(0, 8), pe = $('pnew');
+      if (pe && nw.length) { pe.innerHTML = '🆕 Newly registered with DLD: ' + nw.map(function (x) { return '<a href="#" data-nw="' + esc(x.n) + '" style="color:#3ce6d2;font-weight:700">' + esc(x.n) + '</a> <span style="opacity:.6">' + x.reg.slice(5).split('-').reverse().join('/') + '</span>' }).join(' · ');
+        [].forEach.call(pe.querySelectorAll('[data-nw]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); $('pan').value = a.getAttribute('data-nw'); check() } }) }
+    });
     function check() {
       if ($('pac').value !== 'prop') return; var ti = $('pan').value.trim(); if (!ti) { $('pest').textContent = 'Type the project name, pick bedrooms: today’s value appears here.'; return }
       $('pest').textContent = 'Checking Dubai Land Department sales…';
