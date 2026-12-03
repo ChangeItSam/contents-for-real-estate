@@ -52,6 +52,13 @@
       J('https://open.er-api.com/v6/latest/AED').then(function (x) { fin(x && x.rates && x.rates.NPR ? { NPR: x.rates.NPR, INR: x.rates.INR, at: 'live' } : { NPR: 37.5, INR: 23.4, at: 'approx.' }) });
     });
   }
+  // a debt pays itself down: each full month since it was entered, add the month's interest and take off the monthly payment
+  function debtNow(d) {
+    if (!d.at) return d.bal;
+    var a = new Date(d.at), n = new Date(), m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate() ? 1 : 0), b = d.base != null ? d.base : d.bal;
+    for (var i = 0; i < Math.max(0, m) && b > 0; i++) b = b * (1 + (d.rate || 0) / 1200) - (d.pay || 0);
+    return Math.max(0, Math.round(b));
+  }
   function alertMsg(m) { try { var d = document.createElement('div'); d.textContent = m; d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0b1f3a;color:#ffd23f;border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;z-index:99999;font-weight:700'; document.body.appendChild(d); setTimeout(function () { d.remove() }, 3000) } catch (e) {} }
   function landNow(L) { var yrs = Math.max(0, (Date.now() - new Date(L.at)) / 3.15576e10); return L.base * Math.pow(1 + (L.g || 0) / 100, Math.floor(yrs * 365) / 365) }
   // crypto prices in AED: CoinGecko live (open to browsers), else the site's copy refreshed every 3 hours
@@ -272,6 +279,9 @@
     if (!document.getElementById('ptcss')) { var st = document.createElement('style'); st.id = 'ptcss'; st.textContent = CSS; document.head.appendChild(st) }
     var p = init(D), S = p.set, s = sums(p), fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, esc = k.esc, card = k.card, $ = k.$;
     var put = function (nv) { var b0 = sums(p).nw; snap(p, k); k.save(); var a0 = sums(p).nw; if (window.FX && S.target && b0 < S.target && a0 >= S.target) FX.win('You hit your number! 🏁', 'Net worth AED ' + fmt(a0)); if (nv) view = nv; k.go('port') };
+    var dch = false, today = new Date().toISOString().slice(0, 10);
+    p.debts.forEach(function (x) { if (!x.at) { x.at = today; x.base = x.bal; dch = true } var nb = debtNow(x); if (nb !== x.bal) { x.bal = nb; dch = true } });
+    if (dch) { k.save(); s = sums(p) }
     if (!p.snaps.length && (s.a || s.d)) snap(p, k);
     // gold assets follow today's gold price
     var cids = p.assets.filter(function (a) { return a.crypto }).map(function (a) { return a.crypto.id });
@@ -452,11 +462,23 @@
     [].forEach.call(ac.querySelectorAll('[data-gg]'), function (e) { e.onclick = function () { var a = p.assets[+e.getAttribute('data-gg')], g = parseFloat(prompt('Total grams of gold in “' + a.n + '”?', '') || ''); if (!(g > 0)) return; var kk = String(parseInt(prompt('Purity: 24, 22, 21 or 18 (karat)?', '22') || '22', 10)); if (['24', '22', '21', '18'].indexOf(kk) < 0) kk = '22'; if (!a.op && a.v) a.op = a.v; a.gold = { g: g, k: kk }; put() } });
     [].forEach.call(ac.querySelectorAll('[data-ax]'), function (e) { e.onclick = function () { p.assets.splice(+e.getAttribute('data-ax'), 1); put() } });
     // 3 · debts
-    var dh = '<div class="h2">⚠️ What I owe</div>' + p.debts.map(function (d, i) { return '<div class="li"><span class="tx">' + esc(d.n) + '<br><small class="sub">' + d.rate + '% · pays ' + fmt(d.pay) + '/mo</small></span><input class="in" style="width:110px;margin:0" type="number" data-dv="' + i + '" value="' + d.bal + '" aria-label="Balance of ' + esc(d.n) + '"><button class="x" data-dx="' + i + '" aria-label="Remove">✕</button></div>' }).join('') +
-      '<div class="grid2" style="margin-top:8px"><input class="in" id="pdn" placeholder="Name, e.g. Credit card"><select class="sel" id="pdc">' + Object.keys(DC).map(function (c) { return '<option value="' + c + '">' + DC[c] + '</option>' }).join('') + '</select></div><div class="grid2"><input class="in" id="pdb" type="number" placeholder="Balance (AED)"><input class="in" id="pdr" type="number" step="0.1" placeholder="Interest % a year"></div><input class="in" id="pdp" type="number" placeholder="Monthly payment (AED)"><button class="btn full" id="pda">+ Add debt</button>';
+    var dh = '<div class="h2">⚠️ What I owe</div>' + p.debts.map(function (d, i) { return '<div class="li"><span class="tx">' + esc(d.n) + '<br><small class="sub">' + d.rate + '% · pays ' + fmt(d.pay) + '/mo' + (d.pay ? ' · goes down by itself every month' + (d.bal > 0 && d.pay > d.bal * (d.rate || 0) / 1200 ? ', paid off in about ' + Math.ceil(Math.log(d.pay / (d.pay - d.bal * (d.rate || 0) / 1200)) / Math.log(1 + (d.rate || 0) / 1200) || d.bal / d.pay) + ' months' : '') : '') + '</small></span><input class="in" style="width:110px;margin:0" type="number" data-dv="' + i + '" value="' + d.bal + '" aria-label="Balance of ' + esc(d.n) + '"><button class="x" data-de="' + i + '" aria-label="Edit ' + esc(d.n) + '" title="Edit" style="color:#F3DC97">✏️</button><button class="x" data-dx="' + i + '" aria-label="Remove">✕</button></div>' }).join('') +
+      '<div class="grid2" style="margin-top:8px"><input class="in" id="pdn" placeholder="Name, e.g. Credit card"><select class="sel" id="pdc">' + Object.keys(DC).map(function (c) { return '<option value="' + c + '">' + DC[c] + '</option>' }).join('') + '</select></div><div class="grid2"><input class="in" id="pdb" type="number" placeholder="Balance (AED)"><input class="in" id="pdr" type="number" step="0.1" placeholder="Interest % a year"></div><input class="in" id="pdp" type="number" placeholder="Monthly payment (AED)"><button class="btn full" id="pda">+ Add debt</button><button class="btn ghost full" id="pdk" style="display:none;margin-top:6px">Cancel</button>';
     var dc = card(dh);
-    $('pda').onclick = function () { var n = $('pdn').value.trim(), b = +$('pdb').value; if (!n || !b) return; p.debts.push({ n: n, cat: $('pdc').value, bal: b, rate: +$('pdr').value || 0, pay: +$('pdp').value || 0 }); put() };
-    [].forEach.call(dc.querySelectorAll('[data-dv]'), function (e) { e.onchange = function () { p.debts[+e.getAttribute('data-dv')].bal = +e.value || 0; put() } });
+    var dEd = -1;   // index of the debt being edited, -1 = adding a new one
+    $('pda').onclick = function () {
+      var n = $('pdn').value.trim(), b = +$('pdb').value; if (!n || !b) return;
+      var o = { n: n, cat: $('pdc').value, bal: b, rate: +$('pdr').value || 0, pay: +$('pdp').value || 0, base: b, at: new Date().toISOString().slice(0, 10) };
+      if (dEd >= 0 && p.debts[dEd]) p.debts[dEd] = o; else p.debts.push(o); put();
+    };
+    $('pdk').onclick = function () { dEd = -1; ['pdn', 'pdb', 'pdr', 'pdp'].forEach(function (id) { $(id).value = '' }); $('pda').textContent = '+ Add debt'; $('pdk').style.display = 'none' };
+    [].forEach.call(dc.querySelectorAll('[data-de]'), function (e) { e.onclick = function () {
+      dEd = +e.getAttribute('data-de'); var d = p.debts[dEd];
+      $('pdn').value = d.n; $('pdc').value = DC[d.cat] ? d.cat : Object.keys(DC)[0]; $('pdb').value = d.bal; $('pdr').value = d.rate || ''; $('pdp').value = d.pay || '';
+      $('pda').textContent = '✓ Save changes'; $('pdk').style.display = '';
+      var y = $('pdn').getBoundingClientRect().top + window.pageYOffset - 120; window.scrollTo({ top: y, behavior: 'smooth' }); $('pdn').focus();
+    } });
+    [].forEach.call(dc.querySelectorAll('[data-dv]'), function (e) { e.onchange = function () { var x = p.debts[+e.getAttribute('data-dv')]; x.bal = x.base = +e.value || 0; x.at = new Date().toISOString().slice(0, 10); put() } });
     [].forEach.call(dc.querySelectorAll('[data-dx]'), function (e) { e.onclick = function () { p.debts.splice(+e.getAttribute('data-dx'), 1); put() } });
     // 4 · projections
     var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date']];
