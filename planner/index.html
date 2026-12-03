@@ -18,6 +18,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
 <style>
+#side{display:none}
+@media (min-width:1000px){body.in #side{display:block;margin-top:6px;text-align:left}}
+.mo{display:flex;gap:16px;align-items:center;padding:14px;border:1px solid rgba(243,220,151,.25);border-radius:20px;background:rgba(255,255,255,.04)}
+.mo .gz{flex:none;width:118px;height:118px;border-radius:50%;display:grid;place-items:center;position:relative}
+.mo .gz i{position:absolute;inset:10px;border-radius:50%;background:#0b1222}
+.mo .gz b{position:relative;font:800 30px Montserrat,system-ui,sans-serif;color:#fff;line-height:1;text-align:center}.mo .gz small{display:block;font-size:11px;color:#9FB2CF;font-weight:600}
+.mo h3{margin:0;color:#ffd23f;font:800 17px Montserrat,system-ui,sans-serif}.mo p{margin:4px 0 0;font-size:13px;color:#cfd8e8}
+.mo .bars{margin-top:8px;display:grid;gap:5px}.mo .bars div{font-size:11px;color:#9FB2CF}.mo .bars span{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}.mo .bars span i{display:block;height:100%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)}
+.qt{margin:12px 0 4px;font-size:14px;color:#F3DC97;font-style:italic;text-align:center}
+.acth{margin:14px 0 8px;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.08em;color:#9FB2CF;text-transform:uppercase}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.acts button{aspect-ratio:1;border-radius:16px;border:1px solid rgba(243,220,151,.22);background:rgba(255,255,255,.05);color:#eaf0fa;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px;font:600 11px/1.2 Inter,system-ui,sans-serif;text-align:center}
+.acts button:hover,.acts button:focus-visible{border-color:#ffd23f;background:rgba(255,210,63,.1)}
+.acts button b{font-size:22px;line-height:1}.acts button small{color:#9FB2CF;font-size:10px}
+.acts .sg{border-style:dashed;opacity:.6}.acts .sg:hover{opacity:1}
 :root{--navy:#0B1F3A;--navy2:#132E52;--ink:#14161B;--gold:#d4af37;--gold2:#F3DC97;--yel:#ffd23f;--blue:#1e5bd8;--cyan:#3ce6d2;--pink:#ff5082;--muted:#5B6678;--line:#E6E1D6;--bg:#F5F3EE;--wa:#25D366}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Montserrat,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.55;padding-bottom:76px}
@@ -154,6 +169,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   <span class="pill">🧭 Wealth Path Planner</span>
   <h1 style="font-size:26px">Your goal. Your steps. <span class="k">Every day.</span></h1>
   <p>Free for founding members. Plan it, track it, reach it, with Sam by your side.</p>
+  <div id="side"></div>
 </header>
 <div id="auth"></div>
 <div id="app" hidden></div>
@@ -196,6 +212,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function savedTotal(){return D.money.saved.reduce(function(a,b){return a+(+b.amt||0)},0)}
   function summary(){var p=P(),a=p.ans['s'+p.stage]||[],c=a.filter(okA).length;return L[lvl()].n.replace('The ','')+' · Stage '+p.stage+' '+SN[p.stage-1]+' · '+c+'/10 steps · saved '+fmt(savedTotal())}
   function save(){
+    logAct();
     sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer);
     timer=setTimeout(function(){ if(!S) return;
       var p=P();
@@ -265,7 +282,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     $('tabs').classList.toggle('lk',!(S&&S.t));
     [].forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.lastChild.textContent+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}go(b.getAttribute('data-t'))}});
   }
-  function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,port:port,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
+  function go(t){tab=t;nav();var R={home:home,path:path,cal:cal,money:money,port:port,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   function flow(){
     var o=document.createElement('div');o.id='flov';o.style.cssText='position:fixed;inset:0;z-index:300;background:#07142A';document.body.appendChild(o);document.body.style.overflow='hidden';
@@ -310,6 +327,35 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<p class="sub" style="margin-top:12px;font-size:12px">Logged in as '+esc(S.em)+' · <a href="#" id="lo" style="color:#8FE9DE">Log out</a></p>');
     $('lo').onclick=function(e){e.preventDefault();logout()};
   }
+  // ---------- activity log + momentum (left side on computer, a card on phones) ----------
+  var ACT={home:['🎯','Updated my goal'],path:['🧭','Worked on my Path'],cal:['📅','Planned my calendar'],money:['💰','Updated my money'],port:['📈','Updated my portfolio'],day:['☀️','Did my routine'],jr:['✍️','Wrote in my journal'],flow:['🗺️','Worked on my goal chart'],notif:['🔔','Set my reminders'],admin:['🛡️','Admin']};
+  function logAct(){
+    if(!D)return; var t=document.getElementById('flov')?'flow':tab, now=Date.now(); D.act=D.act||[];
+    var l=D.act[0]; if(l&&l.t===t&&now-l.at<30*60000){l.at=now}else D.act.unshift({t:t,at:now});
+    if(D.act.length>40)D.act.length=40; setTimeout(side,0);
+  }
+  function ago(ms){var m=Math.round((Date.now()-ms)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' h ago';var d=Math.round(h/24);return d+' day'+(d>1?'s':'')+' ago'}
+  function momentum(){
+    var p=P(),a=p.ans['s'+p.stage]||[],steps=a.filter(okA).length,st=streak(),days={};
+    (D.act||[]).forEach(function(x){var d=new Date(x.at);if(Date.now()-x.at<7*864e5)days[d.toDateString()]=1});
+    var wk=Object.keys(days).length,sc=Math.round(Math.min(st,7)/7*35+wk/7*35+steps/10*30);
+    return {sc:sc,st:st,wk:wk,steps:steps};
+  }
+  var QT=['Small steps every day beat big plans someday.','Your future home is built one saving at a time.','Discipline today, freedom tomorrow.','Rich people buy assets. Start with one.','The best time to start was yesterday. The next best is today.','Don’t wait to buy property. Buy property and wait.','Track it, and you’ll improve it.','One good decision a day changes a year.'];
+  function sideHTML(){
+    var m=momentum(),tier=m.sc>=90?'Unstoppable 🚀':m.sc>=70?'On fire 🔥':m.sc>=40?'Building momentum 💪':'Warming up 🌱';
+    var gy=+D.goal.year||0,dl=gy?Math.max(0,Math.ceil((new Date(gy,11,31)-new Date())/864e5)):0;
+    var h='<div class="mo"><div class="gz" style="background:conic-gradient(#ffd23f '+(m.sc*3.6)+'deg,rgba(255,255,255,.08) 0)"><i></i><b>'+m.sc+'<small>momentum</small></b></div><div style="min-width:0"><h3>'+tier+'</h3><p>'+(dl?dl+' days left to reach my goal by '+gy+'.':'Set your goal year on Home.')+'</p>'+
+      '<div class="bars"><div>🔥 Routine streak · '+m.st+' day'+(m.st===1?'':'s')+'<span><i style="width:'+Math.min(100,m.st/7*100)+'%"></i></span></div><div>📆 Active days this week · '+m.wk+'/7<span><i style="width:'+m.wk/7*100+'%"></i></span></div><div>🧭 Path steps · '+m.steps+'/10<span><i style="width:'+m.steps*10+'%"></i></span></div></div></div></div>'+
+      '<p class="qt">“'+QT[new Date().getDate()%QT.length]+'”</p><div class="acth">My last 8 activities</div><div class="acts">';
+    var A=(D.act||[]).slice(0,8);
+    h+=A.map(function(x,i){var c=ACT[x.t]||['⭐','Activity'];return '<button data-ag="'+esc(x.t)+'"><b>'+c[0]+'</b>'+c[1]+'<small>'+ago(x.at)+'</small></button>'}).join('');
+    var used={};A.forEach(function(x){used[x.t]=1});var SUG=[['path','Next step on my Path'],['day','Tick my routine'],['money','Add a saving'],['port','Update my portfolio'],['jr','Write my journal'],['cal','Plan this week'],['flow','Open my goal chart'],['notif','Set reminders']];
+    SUG.filter(function(x){return !used[x[0]]}).slice(0,8-A.length).forEach(function(x){h+='<button class="sg" data-ag="'+x[0]+'"><b>'+ACT[x[0]][0]+'</b>'+x[1]+'<small>Try next</small></button>'});
+    return h+'</div>';
+  }
+  function wireAct(el){[].forEach.call(el.querySelectorAll('[data-ag]'),function(b){b.onclick=function(){var t=b.getAttribute('data-ag');if(t==='flow'){go('home');flow()}else go(ACT[t]?t:'home')}})}
+  function side(){var e=$('side');if(!e)return;if(!S||!D){e.innerHTML='';return}e.innerHTML=sideHTML();wireAct(e)}
   function streak(){var n=0;for(var i=0;i<400;i++){var k=today(-i),l=D.routine.log[k];if(l&&l.length){n++}else if(i>0)break}return n}
   // ---------- path ----------
   function path(){
