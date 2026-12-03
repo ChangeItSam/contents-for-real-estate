@@ -480,6 +480,43 @@
     } });
     [].forEach.call(dc.querySelectorAll('[data-dv]'), function (e) { e.onchange = function () { var x = p.debts[+e.getAttribute('data-dv')]; x.bal = x.base = +e.value || 0; x.at = new Date().toISOString().slice(0, 10); put() } });
     [].forEach.call(dc.querySelectorAll('[data-dx]'), function (e) { e.onclick = function () { p.debts.splice(+e.getAttribute('data-dx'), 1); put() } });
+    // 3b · Rich Dad Poor Dad check (Robert Kiyosaki): assets put money in your pocket, liabilities take it out
+    (function () {
+      var cin = function (a) { return a.cin != null ? +a.cin : (a.cat === 'bank' ? Math.round(a.v * (a.r || 0) / 1200) : 0) }, cout = function (a) { return +a.cout || 0 };
+      var pas = p.assets.reduce(function (t, a) { return t + cin(a) }, 0), acost = p.assets.reduce(function (t, a) { return t + cout(a) }, 0);
+      var dpay = p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), ex = +S.expenses || 0, out = ex + dpay + acost, earned = +S.earned || 0;
+      var pct = out ? Math.min(100, Math.round(pas / out * 100)) : 0, pyf = earned ? Math.round((+S.monthly || 0) / earned * 100) : 0;
+      var Q = { E: ['Employee', 'You trade time for a salary'], S: ['Self-employed', 'You own a job: stop working, income stops'], B: ['Business owner', 'A system and people work for you'], I: ['Investor', 'Your money works for you'] };
+      var tag = function (a) { var n = cin(a) - cout(a); return n > 0 ? ['✅ Asset', '#3ce6d2', '+AED ' + fmt(n) + '/mo'] : n < 0 ? ['⚠️ Liability', '#ff8fb0', '−AED ' + fmt(-n) + '/mo'] : ['⏳ No cash flow yet', '#F3DC97', 'grows in value only'] };
+      var rows = p.assets.map(function (a, i) { var tg = tag(a); return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + esc(a.n) + '<br><small style="color:' + tg[1] + ';font-weight:800">' + tg[0] + '</small> <small class="sub">' + tg[2] + '</small></span>' +
+        '<input class="in" style="width:92px;margin:0" type="number" data-rci="' + i + '" value="' + (a.cin != null ? a.cin : '') + '" placeholder="' + (cin(a) || 'Pays me') + '" aria-label="What ' + esc(a.n) + ' pays you a month">' +
+        '<input class="in" style="width:92px;margin:0" type="number" data-rco="' + i + '" value="' + (a.cout || '') + '" placeholder="Costs me" aria-label="What ' + esc(a.n) + ' costs you a month"></div>' }).join('');
+      // months to get out of the rat race if what you set aside each month goes into cash-flow assets at 6% a year
+      var mo = +S.monthly || 0, mExit = -1;
+      // each month's saving adds 6% a year (0.5% a month) of itself to monthly cash flow
+      if (mo > 0 && pas < out) { var K = 0; for (var m2 = 1; m2 <= 600; m2++) { K = K * 1.005 + mo; if (pas + K * 0.005 >= out) { mExit = m2; break } } }
+      var qq = S.quad || '';
+      var h = '<div class="h2">📘 Rich Dad check</div><p class="sub">From <i>Rich Dad Poor Dad</i> by Robert Kiyosaki: an <b>asset</b> puts money in your pocket, a <b>liability</b> takes money out. You’re out of the <b>rat race</b> when your passive income pays all your expenses.</p>' +
+        '<div class="grid2"><div><label class="lbl" for="rde">Earned income a month (AED)</label><input class="in" id="rde" type="number" value="' + (S.earned || '') + '" placeholder="Salary or commission"></div><div><label class="lbl" for="rdx">Living expenses a month (AED)</label><input class="in" id="rdx" type="number" value="' + (S.expenses || '') + '"></div></div>' +
+        '<label class="lbl" for="rdp">I pay myself first, every month (AED)</label><input class="in" id="rdp" type="number" value="' + (S.monthly || '') + '" placeholder="Saved or invested before spending">' +
+        '<div class="lbl" style="margin-top:12px">Where most of my income comes from</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + Object.keys(Q).map(function (k2) { return '<button class="btn ' + (qq === k2 ? '' : 'ghost') + '" data-rq="' + k2 + '" style="padding:8px 6px;font-size:13px;text-align:left"><b>' + k2 + '</b> · ' + Q[k2][0] + '<br><span style="font-weight:600;font-size:11.5px;opacity:.85">' + Q[k2][1] + '</span></button>' }).join('') + '</div>' +
+        '<div class="lbl" style="margin-top:14px">My assets: what each one pays me and costs me a month</div>' + (rows || '<p class="sub">Add what you own above, then come back here.</p>') +
+        '<div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(243,220,151,.08);border:1px solid rgba(243,220,151,.3)">' +
+        '<div style="display:flex;justify-content:space-between;font-weight:800"><span>Passive income</span><span style="color:#3ce6d2">AED ' + fmt(pas) + '/mo</span></div>' +
+        '<div style="display:flex;justify-content:space-between;font-weight:800;margin-top:4px"><span>Expenses + debt payments + asset costs</span><span style="color:#ff8fb0">AED ' + fmt(out) + '/mo</span></div>' +
+        '<div style="height:14px;border-radius:8px;background:rgba(255,255,255,.1);margin:10px 0 6px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#F3DC97,#3ce6d2)"></div></div>' +
+        '<div style="font-weight:800;color:#F3DC97">' + (out ? (pct >= 100 ? '🎉 You’re out of the rat race: your money pays your life.' : pct + '% of the way out of the rat race') : 'Add your monthly expenses to see how far out you are.') + '</div>' +
+        (earned ? '<div class="sub" style="margin-top:6px">Pay yourself first: <b>' + pyf + '%</b> of what you earn' + (pyf < 10 ? ' · aim for at least 10–20%' : pyf >= 20 ? ' · great habit 💪' : '') + '</div>' : '') +
+        (mExit > 0 ? '<div class="sub" style="margin-top:4px">If the AED ' + fmt(mo) + ' you set aside each month goes into assets that pay about 6% a year, and you reinvest what they pay, you’re out of the rat race in about <b>' + (mExit >= 12 ? (mExit / 12).toFixed(1) + ' years' : mExit + ' months') + '</b>.</div>' : '') +
+        (qq ? '<div class="sub" style="margin-top:4px">' + (qq === 'E' || qq === 'S' ? 'Rich Dad’s lesson for the ' + Q[qq][0].toLowerCase() + ': keep your job, but build the <b>B</b> or <b>I</b> side with every dirham you pay yourself first.' : 'You’re on the right side of the quadrant: buy more assets that pay you, and keep liabilities small.') + '</div>' : '') +
+        '</div><p class="sub" style="font-size:11.5px;margin-top:8px">Rent, dividends and interest count as passive income. A home you live in or a car usually costs you each month, so the book calls it a liability. Motivation and planning only, not financial advice.</p>';
+      var rc = card(h);
+      var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go('port') };
+      $('rde').onchange = function () { setS('earned', this.value) }; $('rdx').onchange = function () { setS('expenses', this.value) }; $('rdp').onchange = function () { setS('monthly', this.value) };
+      [].forEach.call(rc.querySelectorAll('[data-rq]'), function (e) { e.onclick = function () { S.quad = e.getAttribute('data-rq'); k.save(); k.go('port') } });
+      [].forEach.call(rc.querySelectorAll('[data-rci]'), function (e) { e.onchange = function () { var a = p.assets[+e.getAttribute('data-rci')]; if (e.value === '') delete a.cin; else a.cin = Math.max(0, +e.value || 0); k.save(); k.go('port') } });
+      [].forEach.call(rc.querySelectorAll('[data-rco]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-rco')].cout = Math.max(0, +e.value || 0); k.save(); k.go('port') } });
+    })();
     // 4 · projections
     var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date']];
     var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
