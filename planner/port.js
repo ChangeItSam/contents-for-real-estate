@@ -128,10 +128,12 @@
       if (!dk) Object.keys(DEVHINT).some(function (h) { if (t.indexOf(' ' + h + ' ') >= 0) { dk = DEVHINT[h]; return true } });
       if (!dk) { var tw = toks(title); M.pj.some(function (x) { if (x.dk.length >= 4 && tw.indexOf(x.dk) >= 0) { dk = x.dk; return true } }) }
       if (dk && W0 < 0.45) {
-        var dl = [], dn = 0, dc = 0;
+        var dl, dn, dc, anyStage = false;
+        for (var pass = 0; pass < 2; pass++) { dl = []; dn = 0; dc = 0; anyStage = pass === 1;
         var dks = [dk].concat(DEVSYN[dk] || []);
-        M.pj.forEach(function (x) { if ((dks.indexOf(x.dk) < 0 && x.nn.indexOf(' ' + dk + ' ') < 0) || (proj && x.no === proj.no) || !!(x.fin || x.st === 'Finished') !== !!ready) return; var r = x.beds && x.beds[code]; if (r && r[1] >= 3 && okT(r)) { var same = com && x.area === com; for (var i = 0; i < (same ? 3 : 1); i++) dl.push(r[0]); dn += r[1]; if (same) dc++ } });
-        if (dl.length >= 2) add(dk[0].toUpperCase() + dk.slice(1) + '’s other ' + (ready ? 'ready' : 'off-plan') + ' projects' + (dc ? ' (nearby ones weighted up)' : '') + ' (' + label + ', ' + dn + ' sales)', med(dl), (dc ? 0.25 : 0.15) * Math.min(1, dn / 80));
+        M.pj.forEach(function (x) { if ((dks.indexOf(x.dk) < 0 && x.nn.indexOf(' ' + dk + ' ') < 0) || (proj && x.no === proj.no) || (!anyStage && !!(x.fin || x.st === 'Finished') !== !!ready)) return; var r = x.beds && x.beds[code]; if (r && r[1] >= 3 && okT(r)) { var same = com && x.area === com; for (var i = 0; i < (same ? 3 : 1); i++) dl.push(r[0]); dn += r[1]; if (same) dc++ } });
+        if (dl.length >= 2) break }
+        if (dl.length >= 2) add(dk[0].toUpperCase() + dk.slice(1) + '’s other ' + (anyStage ? '' : ready ? 'ready ' : 'off-plan ') + 'projects' + (dc ? ' (nearby ones weighted up)' : '') + ' (' + label + ', ' + dn + ' sales)', med(dl), (dc ? 0.25 : 0.15) * Math.min(1, dn / 80));
       }
       // F · asking prices the member saw, less a typical 5% gap to the sale price
       var asks = String(o.asks || '').replace(/,/g, '').match(/\d{5,}/g) || [];
