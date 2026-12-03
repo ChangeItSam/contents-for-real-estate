@@ -32,7 +32,7 @@
 .acts button{aspect-ratio:1;border-radius:16px;border:1px solid rgba(243,220,151,.22);background:rgba(255,255,255,.05);color:#eaf0fa;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px;font:600 11px/1.2 Inter,system-ui,sans-serif;text-align:center}
 .acts button:hover,.acts button:focus-visible{border-color:#ffd23f;background:rgba(255,210,63,.1)}
 .acts button b{font-size:22px;line-height:1}.acts button small{color:#9FB2CF;font-size:10px}
-.acts .sg{border-style:dashed;opacity:.6}.acts .sg:hover{opacity:1}
+.st5{grid-template-columns:repeat(5,minmax(0,1fr))}.acts .dn{border-color:#3ce6d2;background:rgba(60,230,210,.1)}.acts .cu{border:2px solid #ffd23f;background:rgba(255,210,63,.12);box-shadow:0 0 18px rgba(255,210,63,.25)}.acts .lk{border-style:dashed;opacity:.55}
 :root{--navy:#0B1F3A;--navy2:#132E52;--ink:#14161B;--gold:#d4af37;--gold2:#F3DC97;--yel:#ffd23f;--blue:#1e5bd8;--cyan:#3ce6d2;--pink:#ff5082;--muted:#5B6678;--line:#E6E1D6;--bg:#F5F3EE;--wa:#25D366}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Montserrat,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.55;padding-bottom:76px}
@@ -343,15 +343,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   var QT=['Small steps every day beat big plans someday.','Your future home is built one saving at a time.','Discipline today, freedom tomorrow.','Rich people buy assets. Start with one.','The best time to start was yesterday. The next best is today.','Don’t wait to buy property. Buy property and wait.','Track it, and you’ll improve it.','One good decision a day changes a year.'];
   function sideHTML(){
-    var m=momentum(),tier=m.sc>=90?'Unstoppable 🚀':m.sc>=70?'On fire 🔥':m.sc>=40?'Building momentum 💪':'Warming up 🌱';
-    var gy=+D.goal.year||0,dl=gy?Math.max(0,Math.ceil((new Date(gy,11,31)-new Date())/864e5)):0;
-    var h='<div class="mo"><div class="gz" style="background:conic-gradient(#ffd23f '+(m.sc*3.6)+'deg,rgba(255,255,255,.08) 0)"><i></i><b>'+m.sc+'<small>momentum</small></b></div><div style="min-width:0"><h3>'+tier+'</h3><p>'+(dl?dl+' days left to reach my goal by '+gy+'.':'Set your goal year on Home.')+'</p>'+
-      '<div class="bars"><div>🔥 Routine streak · '+m.st+' day'+(m.st===1?'':'s')+'<span><i style="width:'+Math.min(100,m.st/7*100)+'%"></i></span></div><div>📆 Active days this week · '+m.wk+'/7<span><i style="width:'+m.wk/7*100+'%"></i></span></div><div>🧭 Path steps · '+m.steps+'/10<span><i style="width:'+m.steps*10+'%"></i></span></div></div></div></div>'+
-      '<p class="qt">“'+QT[new Date().getDate()%QT.length]+'”</p><div class="acth">My last 8 activities</div><div class="acts">';
-    var A=(D.act||[]).slice(0,8);
-    h+=A.map(function(x,i){var c=ACT[x.t]||['⭐','Activity'];return '<button data-ag="'+esc(x.t)+'"><b>'+c[0]+'</b>'+c[1]+'<small>'+ago(x.at)+'</small></button>'}).join('');
-    var used={};A.forEach(function(x){used[x.t]=1});var SUG=[['path','Next step on my Path'],['day','Tick my routine'],['money','Add a saving'],['port','Update my portfolio'],['jr','Write my journal'],['cal','Plan this week'],['flow','Open my goal chart'],['notif','Set reminders']];
-    SUG.filter(function(x){return !used[x[0]]}).slice(0,8-A.length).forEach(function(x){h+='<button class="sg" data-ag="'+x[0]+'"><b>'+ACT[x[0]][0]+'</b>'+x[1]+'<small>Try next</small></button>'});
+    var lv=lvl(),Lv=L[lv],p=P(),gy=+D.goal.year||0,dl=gy?Math.max(0,Math.ceil((new Date(gy,11,31)-new Date())/864e5)):0;
+    var pct=Math.round((lv+(p.complete?5:p.stage-1)/5)/L.length*100);
+    var h='<div class="mo"><div class="gz" style="background:conic-gradient(#ffd23f '+(pct*3.6)+'deg,rgba(255,255,255,.08) 0)"><i></i><b>'+(lv+1)+'<small style="font-size:14px;color:#fff">of '+L.length+'</small><small>level</small></b></div><div style="min-width:0"><div style="font-size:26px">'+Lv.ic+'</div><h3>'+esc(Lv.n)+'</h3><p>'+pct+'% of the way to '+esc(L[L.length-1].n)+'</p><p>'+(dl?dl+' days left to my goal year '+gy+'.':'Set your goal year on Home.')+'</p></div></div>'+
+      '<p class="qt">“'+QT[new Date().getDate()%QT.length]+'”</p><div class="acth">My stages in '+esc(Lv.n)+'</div><div class="acts st5">';
+    for(var n=1;n<=5;n++){var a=p.ans['s'+n]||[],c=a.filter(okA).length,done=n<p.stage||p.complete,cur=n===p.stage&&!p.complete;
+      h+='<button data-ag="path" class="'+(done?'dn':cur?'cu':'lk')+'"><b>'+(done?'✅':cur?'📍':'🔒')+'</b>'+SN[n-1]+'<small>'+(done?'Done':cur?c+'/10 steps':'Stage '+n)+'</small></button>'}
     return h+'</div>';
   }
   function wireAct(el){[].forEach.call(el.querySelectorAll('[data-ag]'),function(b){b.onclick=function(){var t=b.getAttribute('data-ag');if(t==='flow'){go('home');flow()}else go(ACT[t]?t:'home')}})}
