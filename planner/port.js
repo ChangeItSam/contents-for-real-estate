@@ -218,6 +218,9 @@
     if (last && last.d === td) { last.a = s.a; last.b = s.d } else p.snaps.push({ d: td, a: s.a, b: s.d });
     if (p.snaps.length > 400) p.snaps.splice(0, p.snaps.length - 400);
   }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function ym(m) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + m); return MON[d.getMonth()] + ' ' + d.getFullYear() }
+  function away(m) { var y = Math.floor(m / 12), r = m % 12; return '~' + (y ? y + ' year' + (y > 1 ? 's' : '') : '') + (y && r ? ' ' : '') + (r ? r + ' month' + (r > 1 ? 's' : '') : '') + ' away' }
   function grow(v0, c, r, months) { var out = [v0], v = v0, m = r / 100 / 12; for (var i = 0; i < months; i++) { v = v * (1 + m) + c; out.push(v) } return out }
   function until(v0, c, r, goal) { var v = v0, m = r / 100 / 12; for (var i = 0; i < 1200; i++) { if (v >= goal) return i; v = v * (1 + m) + c } return -1 }
   function payoff(bal, rate, pay) { var b = bal, m = rate / 100 / 12, i = 0, int = 0, path = [b]; if (pay <= b * m) return { n: -1, int: 0, path: path }; while (b > 0.5 && i < 1200) { var it = b * m; int += it; b = b + it - pay; i++; path.push(Math.max(0, b)) } return { n: i, int: int, path: path } }
