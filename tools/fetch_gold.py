@@ -30,3 +30,13 @@ try:
         print(open("checklist/data/fx.json").read())
 except Exception as e:
     print("fx failed:", e)
+
+# top cryptocurrencies in AED (backup for the planner when the browser can't reach CoinGecko)
+try:
+    rows = get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=aed&order=market_cap_desc&per_page=150&page=1")
+    json.dump({"updated": datetime.datetime.utcnow().isoformat(timespec="minutes") + "Z", "source": "CoinGecko",
+               "c": [[r["id"], r["symbol"].upper(), r["name"], r["current_price"], round(r.get("price_change_percentage_24h") or 0, 2)] for r in rows if r.get("current_price")]},
+              open("checklist/data/crypto_price.json", "w"), separators=(",", ":"))
+    print("crypto", len(rows))
+except Exception as e:
+    print("crypto failed:", e)
