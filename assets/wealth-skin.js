@@ -56,21 +56,45 @@
   // the member's own photo in the middle of the wheel (kept on this device; the Planner also syncs it with the account)
   function photo() { try { return localStorage.getItem('ww_photo') || '' } catch (e) { return '' } }
   function face() { var p = photo(); return p && /^data:image\//.test(p) ? '<img alt="You" src="' + p + '">' : '<span>🧍</span>' }
+  function store(d) {
+    try { localStorage.setItem('ww_photo', d) } catch (e) {}
+    window.dispatchEvent(new CustomEvent('ww-photo', { detail: d }));
+    document.querySelectorAll('.ww .core').forEach(function (k) { var o = k.querySelector('img,span'); if (o) o.outerHTML = face() });
+  }
+  // crop editor: starts on the detected face (or the top-centre of a portrait); drag and zoom to adjust
+  function editor(img) {
+    var V = 260, ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(3,8,18,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 14px Montserrat,system-ui,sans-serif;color:#F3DC97;touch-action:none';
+    ov.innerHTML = '<div>Move and zoom so your face fills the circle</div><canvas width="' + V * 2 + '" height="' + V * 2 + '" style="width:' + V + 'px;height:' + V + 'px;border-radius:50%;border:3px solid #F3DC97;box-shadow:0 0 30px rgba(243,220,151,.5);cursor:grab;touch-action:none"></canvas>' +
+      '<input type="range" min="1" max="6" step="0.01" style="width:240px;accent-color:#F3DC97"><div style="display:flex;gap:10px"><button data-x="c" style="padding:10px 18px;border-radius:12px;border:1.5px solid #F3DC97;background:none;color:#F3DC97;font:inherit">Cancel</button><button data-x="s" style="padding:10px 22px;border-radius:12px;border:0;background:#F3DC97;color:#0B1F3A;font:inherit">Save photo</button></div>';
+    document.body.appendChild(ov);
+    var cv = ov.querySelector('canvas'), cx = cv.getContext('2d'), zr = ov.querySelector('input');
+    var base = Math.min(img.width, img.height), st = { z: 1, x: img.width / 2, y: img.height / 2 };
+    function head(fx, fy, fs) { st.z = Math.max(1, Math.min(6, base / fs)); st.x = fx; st.y = fy; zr.value = st.z; draw() }
+    // default guess for a portrait: the head sits in the top-centre
+    head(img.width / 2, img.height * 0.2, Math.min(img.width * 0.42, img.height * 0.3));
+    if ('FaceDetector' in window) { try { new FaceDetector({ fastMode: true }).detect(img).then(function (f) { if (f && f[0]) { var b = f[0].boundingBox; head(b.x + b.width / 2, b.y + b.height * 0.42, Math.max(b.width, b.height) * 1.7) } }).catch(function () {}) } catch (e) {} }
+    function draw() {
+      var s = base / st.z; st.x = Math.min(Math.max(st.x, s / 2), img.width - s / 2); st.y = Math.min(Math.max(st.y, s / 2), img.height - s / 2);
+      cx.clearRect(0, 0, V * 2, V * 2); cx.drawImage(img, st.x - s / 2, st.y - s / 2, s, s, 0, 0, V * 2, V * 2);
+    }
+    zr.oninput = function () { st.z = +zr.value; draw() };
+    var drag = null;
+    cv.onpointerdown = function (e) { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId) };
+    cv.onpointermove = function (e) { if (!drag) return; var k = (base / st.z) / V; st.x -= (e.clientX - drag.x) * k; st.y -= (e.clientY - drag.y) * k; drag = { x: e.clientX, y: e.clientY }; draw() };
+    cv.onpointerup = cv.onpointercancel = function () { drag = null };
+    cv.onwheel = function (e) { e.preventDefault(); st.z = Math.min(6, Math.max(1, st.z * (e.deltaY < 0 ? 1.08 : 0.93))); zr.value = st.z; draw() };
+    ov.onclick = function (e) {
+      var x = e.target.getAttribute && e.target.getAttribute('data-x'); if (!x) return;
+      if (x === 's') { var o = document.createElement('canvas'); o.width = o.height = 240; var s = base / st.z; o.getContext('2d').drawImage(img, st.x - s / 2, st.y - s / 2, s, s, 0, 0, 240, 240); store(o.toDataURL('image/jpeg', 0.85)) }
+      ov.remove();
+    };
+  }
   function pick() {
     var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
     f.onchange = function () {
       var file = f.files && f.files[0]; if (!file) return;
-      var img = new Image(), url = URL.createObjectURL(file);
-      img.onload = function () {
-        var n = 220, c = document.createElement('canvas'); c.width = c.height = n;
-        var s = Math.min(img.width, img.height), sx = (img.width - s) / 2, sy = Math.max(0, (img.height - s) / 2 - s * 0.08);
-        c.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, n, n);
-        var d = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
-        try { localStorage.setItem('ww_photo', d) } catch (e) {}
-        window.dispatchEvent(new CustomEvent('ww-photo', { detail: d }));
-        document.querySelectorAll('.ww .core').forEach(function (k) { var o = k.querySelector('img,span'); if (o) o.outerHTML = face() });
-      };
-      img.src = url;
+      var img = new Image(); img.onload = function () { editor(img) }; img.src = URL.createObjectURL(file);
     };
     f.click();
   }
