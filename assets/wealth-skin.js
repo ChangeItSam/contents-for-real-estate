@@ -31,6 +31,7 @@
     '@keyframes wme{50%{box-shadow:0 0 40px 6px rgba(255,214,0,.75)}}' +
     '.ww .orb.sh{animation:wsh 1.2s ease-in-out}@keyframes wsh{50%{box-shadow:0 0 36px 6px rgba(255,214,0,.8);transform:scale(1.18)}}' +
     '.ww .you{position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);font:800 11px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.12em;color:#F3DC97;white-space:nowrap}' +
+    '.ww .core{cursor:pointer}.ww .core img{width:74%;height:74%;border-radius:50%;object-fit:cover;border:2px solid #F3DC97;box-shadow:0 0 18px rgba(243,220,151,.6)}.ww .core em{position:absolute;bottom:-2px;right:-2px;font-style:normal;font-size:13px;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#F3DC97}.ww.mini .core img{width:72%;height:72%}' +
     '.ww.mini{width:230px;height:230px;margin:14px auto 46px}.ww.mini .core{inset:76px}.ww.mini .core span{font-size:30px}';
   css += '@media (min-width:1000px){'+'.wrap{max-width:1240px!important;display:grid!important;grid-template-columns:minmax(380px,450px) minmax(0,1fr);column-gap:36px;align-items:start;padding:0 28px!important}'+'.wrap>*{grid-column:2;min-width:0;align-self:start}.wrap>.top{grid-column:1/-1}'+'.wrap>.hero{grid-column:1;grid-row:2/span 40;position:sticky;top:24px;padding-top:30px!important;border-radius:28px}'+'.wrap>.card,.wrap .stg,.wrap>section{margin-left:0!important;margin-right:0!important}'+'.hero h1{font-size:34px!important;line-height:1.15}.hero .ww{transform:scale(1.12);margin-top:26px;margin-bottom:56px}'+'.card{padding:26px 28px!important}.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts .opt{margin:0!important}'+'body.in #app{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}body.in #app>*{min-width:0;margin-left:0!important;margin-right:0!important}body.in #app>.row,body.in #app>.full{grid-column:1/-1}'+'body.in{padding-bottom:0!important;padding-top:58px}body.in .tabs{top:0;bottom:auto;justify-content:center;gap:4px;border-top:0;border-bottom:1px solid rgba(243,220,151,.3);padding:6px 10px}'+'body.in .tabs button{flex:0 0 auto;flex-direction:row;gap:8px;font-size:14px;padding:8px 16px;border-radius:12px}body.in .tabs button.on{background:rgba(255,214,0,.14)}body.in .tabs button span{font-size:18px}'+'body.in .hero .ww{transform:scale(.95);margin:48px auto 54px}.hero .ww{margin-top:40px}'+'}';
   var st = document.createElement('style'); st.id = 'wwskin'; st.textContent = css; document.head.appendChild(st);
@@ -52,9 +53,31 @@
     document.body.insertBefore(sp, document.body.firstChild); document.body.insertBefore(fl, document.body.firstChild);
   }
   var cur = -1, timer = 0;
+  // the member's own photo in the middle of the wheel (kept on this device; the Planner also syncs it with the account)
+  function photo() { try { return localStorage.getItem('ww_photo') || '' } catch (e) { return '' } }
+  function face() { var p = photo(); return p && /^data:image\//.test(p) ? '<img alt="You" src="' + p + '">' : '<span>🧍</span>' }
+  function pick() {
+    var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = function () {
+      var file = f.files && f.files[0]; if (!file) return;
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var n = 220, c = document.createElement('canvas'); c.width = c.height = n;
+        var s = Math.min(img.width, img.height), sx = (img.width - s) / 2, sy = Math.max(0, (img.height - s) / 2 - s * 0.08);
+        c.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, n, n);
+        var d = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
+        try { localStorage.setItem('ww_photo', d) } catch (e) {}
+        window.dispatchEvent(new CustomEvent('ww-photo', { detail: d }));
+        document.querySelectorAll('.ww .core').forEach(function (k) { var o = k.querySelector('img,span'); if (o) o.outerHTML = face() });
+      };
+      img.src = url;
+    };
+    f.click();
+  }
+  document.addEventListener('click', function (e) { var k = e.target.closest && e.target.closest('.ww .core'); if (k) { e.preventDefault(); pick() } });
   function build(lvl, mini) {
     var S = mini ? 230 : 290, R = mini ? 92 : 118, c = S / 2;
-    var h = '<div class="arc"></div><div class="rg"></div><div class="rg r2"></div><div class="rg r3"></div><div class="core"><span>🧍</span><b>YOU</b></div>';
+    var h = '<div class="arc"></div><div class="rg"></div><div class="rg r2"></div><div class="rg r3"></div><div class="core" title="Tap to add your photo">' + face() + '<b>YOU</b><em>📷</em></div>';
     LV.forEach(function (L, j) {
       var a = (-90 + j * 45) * Math.PI / 180, x = c + Math.cos(a) * R, y = c + Math.sin(a) * R;
       var g = 'g' + (1 + Math.floor(j / 2));
@@ -79,7 +102,7 @@
   }
   window.WW = {
     set: function (lvl) { cur = (typeof lvl === 'number') ? lvl : -1; place(cur); },
-    build: build, levels: LV
+    build: build, levels: LV, photo: function (d) { try { if (d) localStorage.setItem('ww_photo', d) } catch (e) {} document.querySelectorAll('.ww .core').forEach(function (k) { var o = k.querySelector('img,span'); if (o) o.outerHTML = face() }) }
   };
   function go() { bg(); if (!document.querySelector('.hero .ww')) place(cur); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
