@@ -14,84 +14,145 @@
     '.pt-leg{display:flex;gap:12px;justify-content:center;font-size:12px;color:#9FB2CF;margin-top:4px}.pt-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}';
   var view = 'mile';
   // ---------- tentative valuation from Dubai Land Department sales (site data, refreshed daily) ----------
-  var MK = null, MKp = null;
+  var MK = null, MKp = null, DDB = 'https://datadubai.ae', LV = {};
   var J = function (u) { return fetch(u).then(function (r) { return r.json() }).catch(function () { return {} }) };
+  var STOP = { by: 1, the: 1, at: 1, of: 1, and: 1, in: 1, a: 1, dubai: 1, apartment: 1, apartments: 1, apt: 1, flat: 1, villa: 1, villas: 1, townhouse: 1, townhouses: 1, bedroom: 1, bedrooms: 1, bed: 1, beds: 1, br: 1, studio: 1, unit: 1, project: 1, phase: 1, residence: 1, residences: 1, l: 1, c: 1, llc: 1 };
+  function toks(t) { var o = []; norm(String(t || '').replace(/\b\d+\s*(b\s*\/?\s*r|bed(room)?s?|bhk)\b/gi, ' ')).trim().split(' ').forEach(function (w) { if (w && !STOP[w] && o.indexOf(w) < 0) o.push(w) }); return o }
+  function lev1(a, b) { if (Math.abs(a.length - b.length) > 1) return false; var i = 0, j = 0, e = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++ } } return e + (a.length - i) + (b.length - j) <= 1 }
+  function tm(u, p) { if (u === p) return true; if (/^\d+$/.test(u) || /^\d+$/.test(p)) return false; if (u.replace(/s$/, '') === p.replace(/s$/, '')) return true; if (u.length >= 4 && p.indexOf(u) === 0) return true; return u.length >= 5 && p.length >= 5 && lev1(u, p) }
   function market(cb) {
     if (MK) return cb(MK); if (MKp) return MKp.push(cb); MKp = [cb];
-    Promise.all([J('/checklist/data/market_stats.json'), J('/checklist/data/projects.json'), J('/checklist/data/cma.json'), J('/checklist/data/insights.json')]).then(function (j) {
-      MK = { cm: j[0].cm || {}, thru: j[0].data_through || j[2].updated, pj: (j[1].p || []).map(function (x) { return { no: x[0], n: x[1], nn: norm(x[1]), area: x[7], fin: x[3] === 'Finished' } }), cma: j[2].p || {}, ip: (j[3] && j[3].p) || {}, rent: (j[3] && j[3].r) || {}, yoy: (j[3] && j[3].y) || {} };
-      var q = MKp; MKp = null; q.forEach(function (f) { f(MK) });
+    Promise.all([J('/checklist/data/market_stats.json'), J('/checklist/data/projects.json'), J('/checklist/data/cma.json'), J('/checklist/data/insights.json'), J('/checklist/data/dd_projects.json')]).then(function (j) {
+      // every DLD-registered project with sales: the site's nightly copy, or the live Data Dubai list when that copy is missing
+      var ddP = j[4].p ? Promise.resolve(j[4].p) : J(DDB + '/projects.json').then(function (x) { return (x.projects || []).map(function (p) { return [p.pn, p.name, p.slug, p.community || '', p.status, p.completion, p.completion_date, p.developer, p.psf_median, p.n, null] }) });
+      ddP.then(function (dd) {
+        var by = {}, pj = [];
+        (j[1].p || []).forEach(function (x) { var o = { no: String(x[0]), n: x[1], area: x[7], fin: x[3] === 'Finished', dev: x[2] || '', end: x[6] }; by[o.no] = o; pj.push(o) });
+        (dd || []).forEach(function (r) {
+          var no = r[0] ? String(r[0]) : 'dd-' + r[2], o = by[no];
+          if (!o) { o = { no: no, n: r[1], area: r[3], fin: r[4] === 'Finished', dev: r[7] || '', end: r[6] }; by[no] = o; pj.push(o) }
+          o.slug = r[2]; if (!o.area && r[3]) o.area = r[3]; o.st = r[4]; o.pct = r[5]; o.psf12 = r[8]; o.n12 = r[9]; o.dev = o.dev || r[7] || '';
+          if (r[10]) { o.beds = {}; r[10].forEach(function (b) { o.beds[b[0]] = [b[1], b[2], b[3], b[4]] }) }
+        });
+        pj.forEach(function (x) { x.nn = norm(x.n); x.tk = toks(x.n); x.dk = (norm(x.dev).trim().split(' ')[0] || '') });
+        MK = { cm: j[0].cm || {}, thru: j[0].data_through || j[2].updated, pj: pj, cma: j[2].p || {}, ip: (j[3] && j[3].p) || {}, rent: (j[3] && j[3].r) || {}, yoy: (j[3] && j[3].y) || {} };
+        var q = MKp; MKp = null; q.forEach(function (f) { f(MK) });
+      });
     });
   }
+  // the newest DLD registrations for one project (Data Dubai, refreshed nightly; open to browsers)
+  function live(slug, cb) {
+    if (!slug) return cb(null); if (LV[slug]) return cb(LV[slug]);
+    var done = false, t = setTimeout(function () { if (!done) { done = true; cb(null) } }, 6000);
+    J(DDB + '/projects/' + slug + '.json').then(function (x) { if (done) return; done = true; clearTimeout(t); if (x && x.summary) LV[slug] = x; cb(x && x.summary ? x : null) });
+  }
   function norm(t) { return ' ' + String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ' }
-  var ALIAS = { 'jvc': 'Jumeirah Village Circle', 'jvt': 'Jumeirah Village Triangle', 'jlt': 'Jumeirah Lakes Towers', 'jbr': 'Jumeriah Beach Residence - JBR', 'downtown': 'DownTown Dubai', 'marina': 'Dubai Marina', 'dso': 'Silicon Oasis', 'silicon oasis': 'Silicon Oasis', 'creek harbour': 'Dubai Creek Harbour', 'dubai hills': 'Dubai Hills Estate', 'sports city': 'Dubai Sports City', 'studio city': 'Dubai Studio City', 'damac hills 2': 'DAMAC HILLS 2', 'akoya': 'DAMAC HILLS 2', 'palm jumeirah': 'Palm Jumeirah', 'the palm': 'Palm Jumeirah', 'business bay': 'Business Bay', 'town square': 'TOWN SQUARE', 'al furjan': 'Al Furjan', 'furjan': 'Al Furjan', 'arjan': 'Arjan', 'meydan': 'Meydan One Community', 'mbr city': 'Mohammed Bin Rashid AL Maktoum District 11', 'sobha hartland': 'SOBHA HARTLAND', 'discovery gardens': 'Discovery Gardens', 'international city': 'International City Phase 1', 'motor city': 'Motor City', 'dubai south': 'Dubai South Residential District', 'emaar south': 'Dubai South Residential District', 'expo city': 'EXPO CITY', 'city walk': 'City Walk', 'citywalk': 'City Walk', 'la mer': 'LA MER', 'the valley': 'The Valley', 'tilal al ghaf': 'TILAL AL GHAF', 'arabian ranches 3': 'Arabian Ranches 3', 'arabian ranches': 'Arabian Ranches - 1', 'jumeirah park': 'Jumeirah Park', 'jumeirah golf estates': 'Jumeirah Golf Estates', 'remraam': 'Remraam', 'mudon': 'Mudon', 'majan': 'Majan', 'dubailand': 'Dubai Land Residence Complex', 'dlrc': 'Dubai Land Residence Complex', 'dwc': 'Dubai World Central', 'damac lagoons': 'DAMAC Lagoons', 'falcon city': 'Falcon City', 'the greens': 'The Greens', 'barsha heights': 'Barsha Heights', 'tecom': 'Barsha Heights', 'jebel ali': 'Down Town Jabal Ali' };
+  var ALIAS = { 'jvc': 'Jumeirah Village Circle', 'jvt': 'Jumeirah Village Triangle', 'jlt': 'Jumeirah Lakes Towers', 'jbr': 'Jumeriah Beach Residence - JBR', 'downtown': 'DownTown Dubai', 'marina': 'Dubai Marina', 'dso': 'Silicon Oasis', 'silicon oasis': 'Silicon Oasis', 'creek harbour': 'Dubai Creek Harbour', 'creek beach': 'Dubai Creek Harbour', 'dubai hills': 'Dubai Hills Estate', 'sports city': 'Dubai Sports City', 'studio city': 'Dubai Studio City', 'damac hills 2': 'DAMAC HILLS 2', 'damac hills': 'DAMAC HILLS', 'akoya': 'DAMAC HILLS 2', 'palm jumeirah': 'Palm Jumeirah', 'the palm': 'Palm Jumeirah', 'business bay': 'Business Bay', 'town square': 'TOWN SQUARE', 'al furjan': 'Al Furjan', 'furjan': 'Al Furjan', 'arjan': 'Arjan', 'meydan': 'Meydan One Community', 'mbr city': 'Mohammed Bin Rashid AL Maktoum District 11', 'sobha hartland': 'SOBHA HARTLAND', 'discovery gardens': 'Discovery Gardens', 'international city': 'International City Phase 1', 'motor city': 'Motor City', 'dubai south': 'Dubai South Residential District', 'emaar south': 'Dubai South Residential District', 'expo city': 'EXPO CITY', 'city walk': 'City Walk', 'citywalk': 'City Walk', 'la mer': 'LA MER', 'the valley': 'The Valley', 'tilal al ghaf': 'TILAL AL GHAF', 'arabian ranches 3': 'Arabian Ranches 3', 'arabian ranches': 'Arabian Ranches - 1', 'jumeirah park': 'Jumeirah Park', 'jumeirah golf estates': 'Jumeirah Golf Estates', 'remraam': 'Remraam', 'mudon': 'Mudon', 'majan': 'Majan', 'dubailand': 'Dubai Land Residence Complex', 'dlrc': 'Dubai Land Residence Complex', 'dwc': 'Dubai World Central', 'damac lagoons': 'DAMAC Lagoons', 'lagoons': 'DAMAC Lagoons', 'falcon city': 'Falcon City', 'the greens': 'The Greens', 'barsha heights': 'Barsha Heights', 'tecom': 'Barsha Heights', 'jebel ali': 'Down Town Jabal Ali', 'emaar beachfront': 'Dubai Harbour', 'beachfront': 'Dubai Harbour', 'dubai harbour': 'Dubai Harbour', 'dubai islands': 'Palm Deira', 'al barari': 'Al Barari', 'bluewaters': 'Bluewaters Island', 'difc': 'Dubai International Financial Center', 'nad al sheba': 'Nad Al Sheba Gardens', 'jumeirah islands': 'Jumeirah Islands', 'palm jebel ali': 'Palm Jabal Ali', 'festival city': 'Festival City', 'al jaddaf': 'Sama Al Jadaf', 'jaddaf': 'Sama Al Jadaf' };
   var SZ = { apt: [420, 750, 1150, 1650, 2400, 3500], villa: [0, 0, 1500, 2100, 2900, 4200] };
   var titled = function (k) { return k.replace(/\b\w+/g, function (w) { return w[0] + w.slice(1).toLowerCase() }) };
+  // name matching: whole name in the title, else word-by-word (typos, plurals and short forms allowed); r.alt = close names to pick from
   function findProject(M, title) {
-    var t = norm(title), best = null, pre = null;
-    M.pj.forEach(function (x) {
-      if (x.nn.length > 4 && t.indexOf(x.nn) >= 0 && (!best || x.nn.length > best.nn.length)) best = x;
-      else if (t.length > 6 && x.nn.indexOf(t) === 0 && t.length >= x.nn.length * 0.6 && (!pre || x.nn.length < pre.nn.length)) pre = x;
+    var t = norm(title), ut = toks(title), best = null, sc = [];
+    M.pj.forEach(function (x) { if (x.nn.length > 4 && t.indexOf(x.nn) >= 0 && (!best || x.nn.length > best.nn.length || (x.nn.length === best.nn.length && (x.n12 || 0) > (best.n12 || 0)))) best = x });
+    if (ut.length) M.pj.forEach(function (x) {
+      if (!x.tk.length) return; var m = 0, u = 0;
+      x.tk.forEach(function (p) { if (ut.some(function (w) { return tm(w, p) })) m++ });
+      ut.forEach(function (w) { if (x.tk.some(function (p) { return tm(w, p) })) u++ });
+      if (!m) return; var mr = m / x.tk.length, ur = u / ut.length, s = mr * 0.6 + ur * 0.4;
+      if (s >= 0.45) sc.push({ x: x, s: s + Math.min(0.03, (x.n12 || 0) / 3000), strong: (ur === 1 && (m >= 2 || mr >= 0.5)) || (ur >= 0.75 && mr >= 0.6) });
     });
-    return best || pre;
+    sc.sort(function (a, b) { return b.s - a.s });
+    if (!best && sc[0] && sc[0].strong && !(sc[1] && sc[1].strong && sc[1].s === sc[0].s && sc[1].x.tk.length < sc[0].x.tk.length)) best = sc[0].x;
+    var seen = {}, alt = [];
+    sc.forEach(function (c) { if (alt.length < 4 && c.x !== best && !seen[c.x.n]) { seen[c.x.n] = 1; alt.push(c.x.n) } });
+    return { p: best, alt: alt };
   }
   function comPsf(M, com) { var rows = (M.cm[com] || []).filter(function (r) { return r[1] && r[3] }).slice(-6), s = 0, n = 0; rows.forEach(function (r) { s += r[1] * r[3]; n += r[3] }); return n ? { psf: s / n, n: n, m: rows.length } : null }
   // Valuer-style estimate: sold comparables (same building, nearby buildings in the same community, community median),
   // indexed to today's market, plus asking prices the member saw (less a typical negotiation gap), then property adjustments.
   var ADJ = { fl: { low: [-0.02, 'Low floor'], mid: [0, 'Mid floor'], high: [0.04, 'High floor'] }, vw: { std: [0, 'Standard view'], good: [0.04, 'Good view'], prem: [0.1, 'Premium view'] }, cd: { orig: [0, 'Original condition'], up: [0.05, 'Upgraded'], work: [-0.07, 'Needs work'] }, st: { ready: [0, 'Ready'], off: [0, 'Off-plan'] } };
   var fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') };
+  function med(a) { a = a.slice().sort(function (x, y) { return x - y }); var n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : 0 }
   function estimate(title, br, size, cb, o) {
     o = o || {};
     market(function (M) {
-      var t = norm(title), proj = findProject(M, title), com = null, best = '';
+      var t = norm(title), fp = findProject(M, title), proj = fp.p, com = null, best = '';
       if (proj && t.indexOf(proj.nn) < 0 && (ALIAS[t.trim()] || Object.keys(M.cm).some(function (k) { return norm(k) === t }))) proj = null;
+      live(proj && proj.slug, function (L) { calc(M, t, fp, proj, L) });
+    });
+    function calc(M, t, fp, proj, L) {
+      var com = null, best = '';
       if (proj && M.cm[proj.area]) com = proj.area;
       if (!com) Object.keys(M.cm).forEach(function (k) { var n = norm(k); if (n.length > 5 && t.indexOf(n) >= 0 && n.length > best.length) { best = n; com = k } });
       if (!com) Object.keys(ALIAS).sort(function (a, b) { return b.length - a.length }).some(function (a) { if (t.indexOf(' ' + a + ' ') >= 0 && M.cm[ALIAS[a]]) { com = ALIAS[a]; return true } });
-      var c = proj && M.cma[proj.no], ip = proj && M.ip[proj.no], villa = (c && c[0] !== 'apt') || /villa|townhouse|town house|\bth\b/.test(t);
-      var code = br ? br + ' B/R' : 'Studio', row = c && c[1][code], label = br ? br + '-bed' : 'studio';
-      var ready = proj ? proj.fin : o.st !== 'off', rc = com && M.rent[com] && M.rent[com][code];
-      var typ = (row && row[1] >= 3 && row[2]) || (rc && rc[3]) || SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0, sz = +size || Math.round(typ), ev = [];
-      var add = function (k, psf, w, note) { if (psf > 0 && w > 0) ev.push({ k: k, psf: psf, w: w, note: note }) };
-      // A · same building, same bedroom type, sold
-      if (row && row[1] >= 3) add('Sold in ' + proj.n + ' (' + label + ', ' + row[1] + ' sales)', row[0], 0.45 * Math.min(1, row[1] / 20));
-      // B · same building, all unit types, sold (only when A is thin)
-      else if (ip && ip[12] && ip[5] >= 5) add('Sold in ' + proj.n + ' (all units, ' + ip[5] + ' sales)', ip[12], 0.2 * Math.min(1, ip[5] / 40));
+      var code = br ? br + ' B/R' : 'Studio', label = br ? br + '-bed' : 'studio';
+      var c = proj && M.cma[proj.no], ip = proj && M.ip[proj.no];
+      var beds = (L && L.bedrooms) ? (function () { var b = {}; L.bedrooms.forEach(function (x) { if (x.psf_median) b[x.code] = [x.psf_median, x.n, x.sqft_median, x.rent_median] }); return b })() : proj && proj.beds;
+      var recent = ((L && L.recent_sales) || []).filter(function (r) { return r.sqft > 0 && r.price_aed > 0 && (code === 'Studio' ? /studio/i.test(r.property) : String(r.property).indexOf(code) === 0) && (Date.now() - new Date(r.date)) < 1.2e10 });
+      var villa = /villa|town/i.test(((L && L.recent_sales) || []).map(function (r) { return r.property }).join(' ')) || (c && c[0] !== 'apt') || /villa|townhouse|town house|\bth\b/.test(t);
+      var bd = beds && beds[code], row = c && c[1][code];
+      var ready = proj ? (proj.fin || proj.st === 'Finished') : o.st !== 'off', rc = com && M.rent[com] && M.rent[com][code];
+      var typ = (bd && bd[1] >= 3 && bd[2]) || (row && row[1] >= 3 && row[2]) || (rc && rc[3]) || SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0, sz = +size || Math.round(typ), ev = [], fresh = 0;
+      var add = function (k, psf, w) { if (psf > 0 && w > 0) ev.push({ k: k, psf: psf, w: w }) };
+      // A · same building, same bedroom type, sold in the last 12 months
+      if (bd && bd[1] >= 3) add('Sold in ' + proj.n + ' (' + label + ', ' + bd[1] + ' sales, last 12 months)', bd[0], 0.45 * Math.min(1, bd[1] / 20));
+      else if (row && row[1] >= 3) add('Sold in ' + proj.n + ' (' + label + ', ' + row[1] + ' sales)', row[0], 0.45 * Math.min(1, row[1] / 20));
+      // A2 · the newest registrations in the same building (last 4 months): already at today's prices
+      if (recent.length >= 2) { var rp = med(recent.map(function (r) { return r.price_aed / r.sqft })); fresh = 0.3 * Math.min(1, recent.length / 6); add('Latest DLD sales in ' + proj.n + ' (' + label + ', ' + recent.length + ', newest ' + recent[0].date + ')', rp, fresh) }
+      // B · same building, all unit types (only when A is thin)
+      if (!ev.length && proj) { if (proj.psf12 && proj.n12 >= 5) add('Sold in ' + proj.n + ' (all units, ' + proj.n12 + ' sales)', proj.psf12, 0.2 * Math.min(1, proj.n12 / 40)); else if (ip && ip[12] && ip[5] >= 5) add('Sold in ' + proj.n + ' (all units, ' + ip[5] + ' sales)', ip[12], 0.2 * Math.min(1, ip[5] / 40)) }
+      var cy = null;
       if (com) {
-        // C · nearby buildings in the same community, same stage (ready buildings for a ready unit, off-plan for off-plan)
+        // C · nearby buildings in the same community at the same stage, same bedroom type where known
         var ps = 0, pn = 0, pb = 0;
-        if (ready) { Object.keys(M.ip).forEach(function (no) { var x = M.ip[no]; if (x[9] === com && x[1] === 'Finished' && x[12] && x[5] >= 5 && !(proj && no === proj.no)) { ps += x[12] * x[5]; pn += x[5]; pb++ } }) }
-        else { M.pj.forEach(function (x) { if (x.area !== com || x.fin || (proj && x.no === proj.no)) return; var r = M.cma[x.no] && M.cma[x.no][1][code]; if (r && r[1] >= 3) { ps += r[0] * r[1]; pn += r[1]; pb++ } }) }
-        if (pn) add('Sold in ' + pb + ' nearby ' + (ready ? 'ready' : 'off-plan') + ' building' + (pb > 1 ? 's' : '') + ' (' + (ready ? 'all units' : label) + ', ' + pn + ' sales)', ps / pn, 0.25 * Math.min(1, pn / 60));
+        M.pj.forEach(function (x) {
+          if (x.area !== com || (proj && x.no === proj.no) || !!(x.fin || x.st === 'Finished') !== !!ready) return;
+          var r = (x.beds && x.beds[code]) || (M.cma[x.no] && M.cma[x.no][1][code]);
+          if (r && r[1] >= 3) { ps += r[0] * r[1]; pn += r[1]; pb++ }
+          else if (ready && M.ip[x.no] && M.ip[x.no][12] && M.ip[x.no][5] >= 5 && !villa) { ps += M.ip[x.no][12] * M.ip[x.no][5]; pn += M.ip[x.no][5]; pb++ }
+        });
+        if (pn) add('Sold in ' + pb + ' nearby ' + (ready ? 'ready' : 'off-plan') + ' project' + (pb > 1 ? 's' : '') + ' in ' + titled(com) + ' (' + label + ', ' + pn + ' sales)', ps / pn, 0.25 * Math.min(1, pn / 60));
         // D · income approach: what tenants pay for this bedroom type here, divided by the area's gross yield
         var yl = rc && (rc[2] || (M.rent[com].all && M.rent[com].all[2]));
         if (rc && rc[0] && yl && rc[3]) add('Rent approach: AED ' + fmt(rc[0]) + ' a year (' + rc[1] + ' Ejari contracts) ÷ ' + yl + '% yield', rc[0] / (yl / 100) / rc[3], ready ? 0.25 : 0.08);
         // E · whole community, all sales
-        var cy = M.yoy[com], cp = comPsf(M, com);
+        cy = M.yoy[com]; var cp = comPsf(M, com);
         if (cp) add(titled(com) + ' all sales, last ' + cp.m + ' months (' + cp.n + ')', cp.psf, 0.08);
+      }
+      // G · the same developer's other projects at the same stage (for launches with few or no registered sales yet)
+      var dk = proj ? proj.dk : '', W0 = ev.reduce(function (a, e) { return a + e.w }, 0);
+      if (!dk) { var tw = toks(title); M.pj.some(function (x) { if (x.dk.length >= 4 && tw.indexOf(x.dk) >= 0) { dk = x.dk; return true } }) }
+      if (dk && W0 < 0.45) {
+        var dl = [], dn = 0, dc = 0;
+        M.pj.forEach(function (x) { if (x.dk !== dk || (proj && x.no === proj.no) || !!(x.fin || x.st === 'Finished') !== !!ready) return; var r = x.beds && x.beds[code]; if (r && r[1] >= 3) { var same = com && x.area === com; for (var i = 0; i < (same ? 3 : 1); i++) dl.push(r[0]); dn += r[1]; if (same) dc++ } });
+        if (dl.length >= 2) add(titled(dk) + '’s other ' + (ready ? 'ready' : 'off-plan') + ' projects' + (dc ? ' (nearby ones weighted up)' : '') + ' (' + label + ', ' + dn + ' sales)', med(dl), (dc ? 0.25 : 0.15) * Math.min(1, dn / 80));
       }
       // F · asking prices the member saw, less a typical 5% gap to the sale price
       var asks = String(o.asks || '').replace(/,/g, '').match(/\d{5,}/g) || [];
       if (asks.length && sz) { var am = asks.map(Number).sort(function (a, b) { return a - b })[Math.floor(asks.length / 2)]; add(asks.length + ' asking price' + (asks.length > 1 ? 's' : '') + ' (median AED ' + fmt(am) + ', less 5%)', am * 0.95 / sz, 0.25) }
       var W = ev.reduce(function (a, e) { return a + e.w }, 0);
-      if (!W || !sz) return cb(null, { com: com, proj: proj && proj.n });
+      var link = proj && proj.slug ? DDB + '/projects/' + proj.slug + '/' : '';
+      if (!W || !sz) return cb(null, { com: com, proj: proj && proj.n, alt: fp.alt, link: link });
       var psf = ev.reduce(function (a, e) { return a + e.psf * e.w }, 0) / W, adj = [], tot = 0;
-      // market: sold medians are about 6 months old on average, so bring them to today with half the yearly change
+      // market: 12-month medians are about 6 months old, so bring them to today with half the yearly change (not the newest sales)
       var yy = cy && cy[1] != null ? cy[1] / 100 : null;
       if (yy == null && com) { var rows = (M.cm[com] || []).filter(function (r) { return r[1] && r[3] }), avg = function (a) { var s = 0, n = 0; a.forEach(function (r) { s += r[1] * r[3]; n += r[3] }); return n ? s / n : 0 }, r3 = avg(rows.slice(-3)), r12 = avg(rows.slice(-15, -3)); if (r3 && r12) yy = r3 / r12 - 1 }
-      if (yy) { var mk = Math.max(-0.08, Math.min(0.08, yy / 2)); adj.push(['Market: ' + titled(com) + ' ' + (yy > 0 ? '+' : '') + (yy * 100).toFixed(1) + '% a year, so sales are indexed to today', mk]); tot += mk }
+      if (yy) { var mk = Math.max(-0.08, Math.min(0.08, yy / 2)) * (1 - fresh / W); if (Math.abs(mk) >= 0.002) { adj.push(['Market: ' + titled(com) + ' ' + (yy > 0 ? '+' : '') + (yy * 100).toFixed(1) + '% a year, so older sales are indexed to today', mk]); tot += mk } }
       // size: bigger units sell for a little less per sq ft than the typical one, smaller for a little more
       if (+size && typ && Math.abs(sz / typ - 1) > 0.05) { var sa = Math.max(-0.1, Math.min(0.1, Math.pow(sz / typ, -0.15) - 1)); adj.push(['Size ' + fmt(sz) + ' vs typical ' + fmt(typ) + ' sq ft', sa]); tot += sa }
       // age: older ready buildings trade a little lower (from the DLD completion date)
-      if (ready && ip && ip[3]) { var age = (Date.now() - new Date(ip[3])) / 3.156e10; if (age > 5) { var aa = -Math.min(0.08, (age - 5) * 0.007); adj.push(['Building age about ' + Math.round(age) + ' years', aa]); tot += aa } }
+      var cd = (ip && ip[3]) || (proj && proj.end);
+      if (ready && cd) { var age = (Date.now() - new Date(cd)) / 3.156e10; if (age > 5) { var aa = -Math.min(0.08, (age - 5) * 0.007); adj.push(['Building age about ' + Math.round(age) + ' years', aa]); tot += aa } }
       [['fl', o.fl], ['vw', o.vw], ['cd', o.cd]].forEach(function (x) { var a = ADJ[x[0]][x[1]]; if (a && a[0]) { adj.push([a[1], a[0]]); tot += a[0] } });
       var v = Math.round(psf * (1 + tot) * sz / 1000) * 1000;
       var conf = W >= 0.6 ? 'High' : W >= 0.35 ? 'Medium' : 'Low', band = conf === 'High' ? 0.06 : conf === 'Medium' ? 0.1 : 0.15;
-      var rent = rc && rc[0] ? Math.round(rc[0] * Math.pow(sz / (rc[3] || sz), 0.6) / 1000) * 1000 : 0;
+      var rr = rc && rc[0] ? rc : bd && bd[3] ? [bd[3], 0, 0, bd[2]] : null;
+      var rent = rr ? Math.round(rr[0] * Math.pow(sz / (rr[3] || sz), 0.6) / 1000) * 1000 : 0;
       cb({ v: v, lo: Math.round(v * (1 - band) / 1000) * 1000, hi: Math.round(v * (1 + band) / 1000) * 1000, psf: Math.round(psf * (1 + tot)), sz: sz, typ: !size,
         ev: ev.map(function (e) { return { k: e.k, psf: Math.round(e.psf), w: Math.round(e.w / W * 100) } }), adj: adj, conf: conf, rent: rent, yld: rent ? rent / v * 100 : 0,
-        proj: proj && proj.n, com: com && titled(com), thru: M.thru, src: (proj ? proj.n : titled(com || '')) + ' · ' + conf + ' confidence' });
-    });
+        proj: proj && proj.n, pinfo: proj ? [proj.no.indexOf('dd-') ? 'DLD project ' + proj.no : '', proj.st || (proj.fin ? 'Finished' : ''), proj.pct != null && proj.pct !== '' && !proj.fin ? proj.pct + '% built' : '', proj.area ? titled(proj.area) : ''].filter(Boolean).join(' · ') : '',
+        alt: fp.alt, link: link, com: com && titled(com), thru: (L && L.through) || M.thru, src: (proj ? proj.n : titled(com || dk || '')) + ' · ' + conf + ' confidence' });
+    }
   }
   function line(series, colors, mark) {
     var all = [].concat.apply([], series), W = 600, H = 150, mx = Math.max.apply(null, all.concat([1])), mn = Math.min.apply(null, all.concat([0])), n = Math.max.apply(null, series.map(function (s) { return s.length })) - 1 || 1;
@@ -154,12 +215,14 @@
       estimate(ti, +$('pbr').value, +$('psz').value, function (e, miss) {
         $('plk').href = 'https://www.google.com/search?q=' + encodeURIComponent(ti + ' ' + ($('pbr').value === '0' ? 'studio' : $('pbr').value + ' bedroom') + ' for sale site:bayut.com OR site:propertyfinder.ae');
         var est0 = est; est = e;
-        if (!e) { if (est0) $('pav').value = ''; $('pest').innerHTML = !miss.com && !miss.proj ? 'Project not found. Add the area to the title, e.g. “' + esc(ti) + ', JVC”, or type the value yourself.' : 'No recent sales data for this one. Type the value yourself.'; return }
+        var altH = function (a, lead) { return a && a.length ? '<span style="display:block;margin-top:6px;font-size:12.5px">' + lead + ' ' + a.map(function (n) { return '<a href="#" data-pj="' + esc(n) + '" style="color:#3ce6d2;font-weight:700">' + esc(n) + '</a>' }).join(' · ') + '</span>' : '' };
+        var wire = function () { [].forEach.call($('pest').querySelectorAll('[data-pj]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); $('pan').value = a.getAttribute('data-pj'); check() } }) };
+        if (!e) { if (est0) $('pav').value = ''; $('pest').innerHTML = (!miss.com && !miss.proj ? 'Not found among the DLD-registered projects with sales. Add the area to the title, e.g. “' + esc(ti) + ', JVC”, or type the value yourself.' : 'Not enough registered sales for this one yet. Add the area to the title, or type the value yourself.') + altH(miss.alt, 'Did you mean:'); wire(); return }
         $('pav').value = e.v; if ($('pao').value) { var g = (e.v - +$('pao').value) / +$('pao').value * 100 }
-        $('pest').innerHTML = '<b style="color:#ffd23f">Today’s value ≈ AED ' + fmt(e.v) + '</b>' + (g != null ? ' <span style="color:' + (g >= 0 ? '#3ce6d2' : '#ff8fb0') + '">(' + (g >= 0 ? '+' : '') + g.toFixed(1) + '% on OP)</span>' : '') + '<br>Range ' + fmt(e.lo) + '–' + fmt(e.hi) + ' · <b>' + e.conf + ' confidence</b>' +
+        $('pest').innerHTML = '<b style="color:#ffd23f">Today’s value ≈ AED ' + fmt(e.v) + '</b>' + (g != null ? ' <span style="color:' + (g >= 0 ? '#3ce6d2' : '#ff8fb0') + '">(' + (g >= 0 ? '+' : '') + g.toFixed(1) + '% on OP)</span>' : '') + '<br>Range ' + fmt(e.lo) + '–' + fmt(e.hi) + ' · <b>' + e.conf + ' confidence</b>' + (e.proj ? '<br><span style="font-size:12.5px">Matched: <b>' + esc(e.proj) + '</b>' + (e.pinfo ? ' (' + esc(e.pinfo) + ')' : '') + '</span>' : '') + altH(e.alt, e.proj ? 'Not this one?' : 'Is it one of these?') +
           '<span style="display:block;margin-top:6px;font-size:12px;line-height:1.5">' + e.ev.map(function (x) { return '• ' + esc(x.k) + ': AED ' + fmt(x.psf) + '/sq ft · weight ' + x.w + '%' }).join('<br>') +
           e.adj.map(function (x) { return '<br>• ' + x[0] + ': ' + (x[1] > 0 ? '+' : '') + (x[1] * 100).toFixed(0) + '%' }).join('') +
-          '<br>= AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft' + (e.typ ? ' (typical size: type yours for a closer value)' : '') + (e.rent ? '<br>Likely rent about AED ' + fmt(e.rent) + ' a year, a ' + e.yld.toFixed(1) + '% gross yield at this value.' : '') + '<br>Sold prices: Dubai Land Department data to ' + esc(e.thru || '') + '. An estimate to track your net worth, not a formal RICS valuation.</span>';
+          '<br>= AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft' + (e.typ ? ' (typical size: type yours for a closer value)' : '') + (e.rent ? '<br>Likely rent about AED ' + fmt(e.rent) + ' a year, a ' + e.yld.toFixed(1) + '% gross yield at this value.' : '') + '<br>Sold prices: Dubai Land Department registrations to ' + esc(e.thru || '') + (e.link ? ', via <a href="' + e.link + '" target="_blank" rel="noopener" style="color:#3ce6d2">Data Dubai</a>' : '') + '. An estimate to track your net worth, not a formal RICS valuation.</span>'; wire();
       }, { fl: $('pfl').value, vw: $('pvw').value, cd: $('pcd').value, st: $('pst').value, asks: $('pask').value });
     }
     var soon = function () { clearTimeout(tm); tm = setTimeout(check, 500) };
@@ -221,5 +284,5 @@
     bind('psm', 'monthly'); bind('pst', 'target'); bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
     var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go('port') } }
   }
-  window.PORT = { render: render };
+  window.PORT = { render: render, estimate: estimate };
 })();

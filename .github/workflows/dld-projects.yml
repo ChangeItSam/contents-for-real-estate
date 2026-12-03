@@ -9,6 +9,7 @@ on:
       - "tools/fetch_dld_psf.py"
       - "tools/fetch_dld_insights.py"
       - "tools/fetch_golden_visa.py"
+      - "tools/fetch_datadubai_all.py"
       - "checklist/data/developer_grades.json"
       - ".github/workflows/dld-projects.yml"
 permissions:
@@ -26,6 +27,10 @@ jobs:
         continue-on-error: true
       - run: python tools/fetch_dld_insights.py
         continue-on-error: true
+      - name: All DLD projects with sales, by bedroom (Data Dubai)
+        run: python tools/fetch_datadubai_all.py
+        continue-on-error: true
+        timeout-minutes: 20
       - name: Golden Visa finder (DLD sales at AED 2M+, last 12 months)
         run: python tools/fetch_golden_visa.py
         continue-on-error: true
