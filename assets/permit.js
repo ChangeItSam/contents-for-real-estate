@@ -6,6 +6,7 @@
   if (document.getElementById('mpb')) return;
   var css = '#mpb{display:flex;align-items:center;gap:14px;max-width:560px;margin:18px auto;padding:12px 14px;background:#fff;border:1px solid #E6E1D6;border-radius:16px;font-family:inherit;color:#1B2433;text-align:left;box-shadow:0 4px 14px rgba(11,31,58,.06)}' +
     '#mpb img{width:84px;height:84px;flex:none;border-radius:8px;border:1px solid #E6E1D6;background:#fff}' +
+    '@media (min-width:900px){#pfrow{display:flex;align-items:center;justify-content:center;gap:28px;max-width:1100px;margin:16px auto;padding:0 20px}#pfrow #mpb{margin:0;flex:0 1 540px;padding:10px 12px}#pfrow #mpb img{width:66px;height:66px}#pfrow>footer{flex:0 1 440px;padding:0!important;margin:0!important;text-align:left!important}}' +
     '#mpb b{display:block;color:#0B1F3A;font-size:15px}#mpb span{display:block;font-size:13px;color:#5B6678;line-height:1.45;margin-top:2px}' +
     '#mpb a{display:inline-block;margin-top:6px;font-size:13px;font-weight:800;color:#0B1F3A;background:linear-gradient(135deg,#C9A24A,#F6E7BE 55%,#C9A24A);border-radius:20px;padding:5px 12px;text-decoration:none}' +
     /* on dark pages the badge blends into the page: see-through navy glass, gold border, light text */
@@ -19,7 +20,11 @@
   function place() {
     var host = document.getElementById('permit') || document.querySelector('footer') || document.querySelector('.foot');
     if (host && host.id === 'permit') host.appendChild(d);
-    else if (host) host.parentNode.insertBefore(d, host);
+    else if (host) {
+      host.parentNode.insertBefore(d, host);
+      // On a computer, the badge and a short footer sit side by side (one row instead of two)
+      if (host.tagName === 'FOOTER' && (host.textContent || '').length < 400) { var w = document.createElement('div'); w.id = 'pfrow'; host.parentNode.insertBefore(w, d); w.appendChild(d); w.appendChild(host) }
+    }
     else (document.querySelector('.wrap') || document.body).appendChild(d);
     tone();
   }
