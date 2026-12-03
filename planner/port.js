@@ -125,7 +125,7 @@
   function render(D, k) {
     if (!document.getElementById('ptcss')) { var st = document.createElement('style'); st.id = 'ptcss'; st.textContent = CSS; document.head.appendChild(st) }
     var p = init(D), S = p.set, s = sums(p), fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, esc = k.esc, card = k.card, $ = k.$;
-    var put = function (nv) { snap(p, k); k.save(); if (nv) view = nv; k.go('port') };
+    var put = function (nv) { var b0 = sums(p).nw; snap(p, k); k.save(); var a0 = sums(p).nw; if (window.FX && S.target && b0 < S.target && a0 >= S.target) FX.win('You hit your number! 🏁', 'Net worth AED ' + fmt(a0)); if (nv) view = nv; k.go('port') };
     if (!p.snaps.length && (s.a || s.d)) snap(p, k);
     // 1 · net worth at a glance
     var first = p.snaps[0], chg = first && (first.a - first.b) ? ((s.nw - (first.a - first.b)) / Math.abs(first.a - first.b) * 100) : 0;
