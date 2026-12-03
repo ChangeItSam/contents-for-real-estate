@@ -8,7 +8,7 @@
   var FORM = { prop: ['Title (project or building name)', 'e.g. Binghatti Amberhall', 'Bought for / OP (AED)', 'Current value (AED)', 'Expected yearly growth %', ''],
     bank: ['Account (bank or wallet)', 'e.g. Emirates NBD savings', null, 'Balance today (AED)', 'Interest rate % a year', 'Add each account separately: current, savings, fixed deposit, cash at home.'],
     inv: ['Name (stock, fund or portfolio)', 'e.g. S&P 500 ETF', 'Amount invested (AED)', 'Value today (AED)', 'Expected yearly return %', 'Use the value in your broker app today.'],
-    gold: ['What you hold', 'e.g. 100 g gold bars', 'Bought for (AED)', 'Worth today (AED)', 'Expected yearly growth %', 'Worth today = grams × today’s gold rate.'],
+    gold: ['What you hold', 'e.g. Gold bars, wedding jewellery', 'Total price you paid (AED)', 'Worth today (AED, automatic)', 'Expected yearly growth %', 'Type the grams and what you paid: today’s value is worked out from today’s gold price.'],
     crypto: ['Coin or wallet', 'e.g. Bitcoin', 'Amount invested (AED)', 'Value today (AED)', 'Expected yearly growth %', 'Crypto swings a lot: update it often.'],
     ret: ['Scheme or employer', 'e.g. End-of-service gratuity', null, 'Balance today (AED)', 'Yearly growth %', 'Gratuity, pension or provident fund you have built up so far.'],
     car: ['Vehicle', 'e.g. Toyota Land Cruiser 2023', 'Bought for (AED)', 'Worth today (AED)', 'Yearly change % (cars lose value)', 'Check a resale site for today’s price.'],
@@ -26,6 +26,16 @@
   // ---------- tentative valuation from Dubai Land Department sales (site data, refreshed daily) ----------
   var MK = null, MKp = null, DDB = 'https://datadubai.ae', LV = {};
   var J = function (u) { return fetch(u).then(function (r) { return r.json() }).catch(function () { return {} }) };
+  // gold spot price in AED per gram: live when the browser can reach it, else the site's copy refreshed every 3 hours
+  var GP = null, GPq = null;
+  function goldPrice(cb) {
+    if (GP) return cb(GP); if (GPq) return GPq.push(cb); GPq = [cb];
+    var fin = function (g) { GP = g; var q = GPq; GPq = null; q.forEach(function (f) { f(g) }) };
+    var mk = function (usd, at, src) { var g24 = usd / 31.1034768 * 3.6725; return { g: { 24: g24, 22: g24 * 22 / 24, 21: g24 * 21 / 24, 18: g24 * 18 / 24 }, at: at, src: src } };
+    var site = function () { J('/checklist/data/gold_price.json').then(function (j) { fin(j && j.usd_oz ? mk(j.usd_oz, String(j.updated || '').replace('T', ' ').slice(0, 16) + ' UTC', j.source) : null) }) };
+    var done = false, t = setTimeout(function () { if (!done) { done = true; site() } }, 5000);
+    fetch('https://api.gold-api.com/price/XAU').then(function (r) { return r.json() }).then(function (j) { if (done) return; done = true; clearTimeout(t); if (j && j.price > 500) fin(mk(+j.price, 'live', 'gold-api.com')); else site() }).catch(function () { if (!done) { done = true; clearTimeout(t); site() } });
+  }
   var STOP = { by: 1, the: 1, at: 1, of: 1, and: 1, in: 1, a: 1, dubai: 1, apartment: 1, apartments: 1, apt: 1, flat: 1, villa: 1, villas: 1, townhouse: 1, townhouses: 1, bedroom: 1, bedrooms: 1, bed: 1, beds: 1, br: 1, studio: 1, unit: 1, project: 1, phase: 1, residence: 1, residences: 1, l: 1, c: 1, llc: 1 };
   function toks(t) { var o = []; norm(String(t || '').replace(/\b\d+\s*(b\s*\/?\s*r|bed(room)?s?|bhk)\b/gi, ' ')).trim().split(' ').forEach(function (w) { if (w && !STOP[w] && o.indexOf(w) < 0) o.push(w) }); return o }
   function lev1(a, b) { if (Math.abs(a.length - b.length) > 1) return false; var i = 0, j = 0, e = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++ } } return e + (a.length - i) + (b.length - j) <= 1 }
@@ -216,6 +226,12 @@
     var p = init(D), S = p.set, s = sums(p), fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, esc = k.esc, card = k.card, $ = k.$;
     var put = function (nv) { var b0 = sums(p).nw; snap(p, k); k.save(); var a0 = sums(p).nw; if (window.FX && S.target && b0 < S.target && a0 >= S.target) FX.win('You hit your number! 🏁', 'Net worth AED ' + fmt(a0)); if (nv) view = nv; k.go('port') };
     if (!p.snaps.length && (s.a || s.d)) snap(p, k);
+    // gold assets follow today's gold price
+    if (p.assets.some(function (a) { return a.gold })) setTimeout(function () { goldPrice(function (G) {
+      if (!G) return; var ch = false, nr = false;
+      p.assets.forEach(function (a) { if (!a.gold) return; var r = G.g[a.gold.k] || G.g[24], v = Math.round(a.gold.g * r); if (a.gold.rate !== r) { a.gold.rate = r; nr = true } if (v !== a.v) { a.v = v; ch = true } });
+      if (ch) put(); else if (nr) k.go('port');
+    }) }, 0);
     // 1 · net worth at a glance
     var first = p.snaps[0], chg = first && (first.a - first.b) ? ((s.nw - (first.a - first.b)) / Math.abs(first.a - first.b) * 100) : 0;
     card('<div class="h2">📈 My net worth</div><div class="pt-big">AED ' + fmt(s.nw) + '</div>' +
@@ -225,12 +241,13 @@
     // 2 · assets
     var groups = {}; p.assets.forEach(function (a, i) { (groups[a.cat] = groups[a.cat] || []).push(i) });
     var ah = '<div class="h2">✅ What I own</div><p class="sub">No bank login needed. For a property: its title, what you bought it for (OP) and what it’s worth today. Your net worth uses today’s valuation.</p>';
-    Object.keys(CAT).forEach(function (c) { if (!groups[c]) return; var t = groups[c].reduce(function (s2, i) { return s2 + p.assets[i].v }, 0); ah += '<div class="pt-g">' + CAT[c][0] + ' ' + CAT[c][1] + ' · AED ' + fmt(t) + '</div>' + groups[c].map(function (i) { var a = p.assets[i]; var gn = a.op ? (a.v - a.op) / a.op * 100 : null; return '<div class="li"><span class="tx">' + esc(a.n) + '<br><small class="sub">' + (a.est ? '<span style="color:#ffd23f">Est. ' + esc(a.est.at) + '</span> · ' : '') + (a.op ? 'Bought AED ' + fmt(a.op) + ' · <span style="color:' + (gn >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (gn >= 0 ? '+' : '') + gn.toFixed(1) + '%</span> · ' : '') + a.r + '% a year</small></span><input class="in" style="width:110px;margin:0" type="number" data-av="' + i + '" value="' + a.v + '" aria-label="Value of ' + esc(a.n) + '">' + (a.est && a.est.q ? '<button class="x" data-rv="' + i + '" aria-label="Revalue today" title="Revalue today" style="color:#ffd23f">↻</button>' : '') + '<button class="x" data-ax="' + i + '" aria-label="Remove">✕</button></div>' }).join('') });
+    Object.keys(CAT).forEach(function (c) { if (!groups[c]) return; var t = groups[c].reduce(function (s2, i) { return s2 + p.assets[i].v }, 0); ah += '<div class="pt-g">' + CAT[c][0] + ' ' + CAT[c][1] + ' · AED ' + fmt(t) + '</div>' + groups[c].map(function (i) { var a = p.assets[i]; var gn = a.op ? (a.v - a.op) / a.op * 100 : null; return '<div class="li"><span class="tx">' + esc(a.n) + '<br><small class="sub">' + (a.gold ? '<span style="color:#ffd23f">' + fmt(a.gold.g) + ' g · ' + a.gold.k + 'K' + (a.gold.rate ? ' · AED ' + a.gold.rate.toFixed(2) + '/g today' : '') + '</span> · ' : '') + (a.est ? '<span style="color:#ffd23f">Est. ' + esc(a.est.at) + '</span> · ' : '') + (a.op ? 'Bought AED ' + fmt(a.op) + ' · <span style="color:' + (gn >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (gn >= 0 ? '+' : '') + gn.toFixed(1) + '%</span> · ' : '') + a.r + '% a year</small></span><input class="in" style="width:110px;margin:0" type="number" data-av="' + i + '" value="' + a.v + '" aria-label="Value of ' + esc(a.n) + '">' + (a.est && a.est.q ? '<button class="x" data-rv="' + i + '" aria-label="Revalue today" title="Revalue today" style="color:#ffd23f">↻</button>' : '') + '<button class="x" data-ax="' + i + '" aria-label="Remove">✕</button></div>' }).join('') });
     ah += '<div class="pt-g" style="margin-top:14px">+ Add an asset</div><label class="lbl" for="pac">Type</label><select class="sel" id="pac">' + Object.keys(CAT).map(function (c) { return '<option value="' + c + '">' + CAT[c][0] + ' ' + CAT[c][1] + '</option>' }).join('') + '</select><label class="lbl" for="pan">Title (project or building name)</label><input class="in" id="pan" list="pjl" autocomplete="off" placeholder="e.g. Binghatti Amberhall"><datalist id="pjl"></datalist><p class="sub" id="pnew" style="margin:4px 0 0;font-size:12px"></p>' +
       '<div id="pprop"><div class="grid2"><div><label class="lbl" for="pbr">Bedrooms</label><select class="sel" id="pbr"><option value="0">Studio</option><option value="1" selected>1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 bedrooms</option><option value="5">5+ bedrooms</option></select></div><div><label class="lbl" for="psz">Size (sq ft)</label><input class="in" id="psz" type="number" placeholder="Optional"></div></div>' +
       '<div class="grid2"><div><label class="lbl" for="pfl">Floor</label><select class="sel" id="pfl"><option value="mid">Mid floor</option><option value="low">Low floor</option><option value="high">High floor</option></select></div><div><label class="lbl" for="pvw">View</label><select class="sel" id="pvw"><option value="std">Standard</option><option value="good">Good (park, pool, open)</option><option value="prem">Premium (sea, Burj, golf, lagoon)</option></select></div></div>' +
       '<div class="grid2"><div><label class="lbl" for="pcd">Condition</label><select class="sel" id="pcd"><option value="orig">Original</option><option value="up">Upgraded</option><option value="work">Needs work</option></select></div><div><label class="lbl" for="pst">Status</label><select class="sel" id="pst"><option value="ready">Ready</option><option value="off">Off-plan</option></select></div></div>' +
       '<label class="lbl" for="pask">Asking prices you saw for similar units (AED, optional)</label><input class="in" id="pask" placeholder="e.g. 1,150,000, 1,200,000"><p class="sub" style="margin:4px 0 0">Find them: <a id="plk" href="#" target="_blank" rel="noopener" style="color:#3ce6d2">search listings for this building ↗</a></p></div>' +
+      '<div id="pgold" style="display:none"><div class="grid2"><div><label class="lbl" for="pgg">Total grams you own</label><input class="in" id="pgg" type="number" step="0.01" placeholder="e.g. 100"></div><div><label class="lbl" for="pgk">Purity</label><select class="sel" id="pgk"><option value="24">24K (bars, coins)</option><option value="22">22K (jewellery)</option><option value="21">21K</option><option value="18">18K</option></select></div></div></div>' +
       '<div class="grid2" id="pvrow"><div id="paocol"><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current value (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><p class="sub" id="pest" style="margin:6px 0 0"></p>' +
       '<label class="lbl" for="par">Expected yearly growth %</label><input class="in" id="par" type="number" step="0.5"><button class="btn full" id="paa">+ Add asset</button>';
     var ac = card(ah);
@@ -241,7 +258,8 @@
       L('pan').textContent = F[0]; $('pan').placeholder = F[1]; $('pan').setAttribute('list', c === 'prop' ? 'pjl' : ''); $('pnew').style.display = c === 'prop' ? '' : 'none';
       $('paocol').style.display = F[2] ? '' : 'none'; if (F[2]) L('pao').textContent = F[2]; else $('pao').value = '';
       $('pvrow').style.gridTemplateColumns = F[2] ? '' : '1fr'; L('pav').textContent = F[3]; $('pav').placeholder = c === 'prop' ? 'Today' : 'AED'; L('par').textContent = F[4];
-      if (c === 'prop') check(); else { if (est) { $('pav').value = ''; est = null } $('pest').textContent = F[5] }
+      $('pgold').style.display = c === 'gold' ? '' : 'none';
+      if (c === 'prop') check(); else { if (est) { $('pav').value = ''; est = null } $('pest').textContent = F[5]; if (c === 'gold') gcalc() }
     }; $('pac').onchange();
     market(function (M) {
       var dl = $('pjl'); if (dl) dl.innerHTML = M.pj.map(function (x) { return '<option value="' + esc(x.n) + '">' }).join('');
@@ -267,10 +285,23 @@
           '<br>= AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft' + (e.typ ? ' (typical size: type yours for a closer value)' : '') + (e.rent ? '<br>Likely rent about AED ' + fmt(e.rent) + ' a year, a ' + e.yld.toFixed(1) + '% gross yield at this value.' : '') + '<br>Sold prices: Dubai Land Department registrations to ' + esc(e.thru || '') + (e.link ? ', via <a href="' + e.link + '" target="_blank" rel="noopener" style="color:#3ce6d2">Data Dubai</a>' : '') + '. An estimate to track your net worth, not a formal RICS valuation.</span>'; wire();
       }, { fl: $('pfl').value, vw: $('pvw').value, cd: $('pcd').value, st: $('pst').value, asks: $('pask').value });
     }
+    function gcalc() {
+      if ($('pac').value !== 'gold') return; var gr = +$('pgg').value, k = $('pgk').value, paid = +$('pao').value;
+      goldPrice(function (G) {
+        if ($('pac').value !== 'gold') return;
+        if (!G) { $('pest').textContent = 'Couldn’t load today’s gold price. Type today’s value yourself.'; return }
+        var rate = G.g[k], h = '<b style="color:#ffd23f">Today’s ' + k + 'K gold: AED ' + rate.toFixed(2) + ' a gram</b> <span style="font-size:12px;opacity:.7">(spot price, ' + esc(G.at) + ')</span>';
+        if (gr) { var v = Math.round(gr * rate); $('pav').value = v; h += '<br>' + fmt(gr) + ' g × AED ' + rate.toFixed(2) + ' = <b style="color:#ffd23f">AED ' + fmt(v) + ' today</b>';
+          if (paid) { var pg = paid / gr, gn = (v - paid) / paid * 100; h += '<br>You paid AED ' + fmt(paid) + ' = AED ' + pg.toFixed(2) + ' a gram · <b style="color:' + (gn >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (gn >= 0 ? '+' : '−') + 'AED ' + fmt(Math.abs(v - paid)) + ' (' + (gn >= 0 ? '+' : '') + gn.toFixed(1) + '%)</b>' } }
+        else h += '<br>Type the total grams you own.';
+        $('pest').innerHTML = h + '<br><span style="font-size:12px;opacity:.7">Shop buy-back prices are usually a little below spot; jewellery making charges aren’t paid back.</span>';
+      });
+    }
+    $('pgg').oninput = gcalc; $('pgk').onchange = gcalc;
     var soon = function () { clearTimeout(tm); tm = setTimeout(check, 500) };
     ['pfl', 'pvw', 'pcd', 'pst'].forEach(function (id) { $(id).onchange = check }); $('pask').oninput = soon;
-    $('pan').oninput = soon; $('pan').onchange = check; $('pbr').onchange = check; $('psz').oninput = soon; $('pao').oninput = soon;
-    $('paa').onclick = function () { var n = $('pan').value.trim(), v = +$('pav').value || +$('pao').value; if (!n || !v) return; var c = $('pac').value; p.assets.push({ n: n, cat: c, v: v, op: +$('pao').value || 0, est: est && est.v === v ? { psf: est.psf, sz: est.sz, src: est.src, conf: est.conf, at: new Date().toISOString().slice(0, 10), q: { br: +$('pbr').value, sz: +$('psz').value, fl: $('pfl').value, vw: $('pvw').value, cd: $('pcd').value, st: $('pst').value } } : null, r: $('par').value === '' ? DEF[c] : +$('par').value }); put() };
+    $('pan').oninput = soon; $('pan').onchange = check; $('pbr').onchange = check; $('psz').oninput = soon; $('pao').oninput = function () { if ($('pac').value === 'gold') gcalc(); else soon() };
+    $('paa').onclick = function () { var n = $('pan').value.trim(), v = +$('pav').value || +$('pao').value; if (!n || !v) return; var c = $('pac').value; p.assets.push({ n: n, cat: c, v: v, op: +$('pao').value || 0, est: est && est.v === v ? { psf: est.psf, sz: est.sz, src: est.src, conf: est.conf, at: new Date().toISOString().slice(0, 10), q: { br: +$('pbr').value, sz: +$('psz').value, fl: $('pfl').value, vw: $('pvw').value, cd: $('pcd').value, st: $('pst').value } } : null, r: $('par').value === '' ? DEF[c] : +$('par').value, gold: c === 'gold' && +$('pgg').value ? { g: +$('pgg').value, k: $('pgk').value } : undefined }); put() };
     [].forEach.call(ac.querySelectorAll('[data-av]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-av')].v = +e.value || 0; put() } });
     [].forEach.call(ac.querySelectorAll('[data-rv]'), function (e) { e.onclick = function () { var a = p.assets[+e.getAttribute('data-rv')], q = a.est.q; e.textContent = '…'; estimate(a.n, q.br, q.sz, function (r) { if (!r) { e.textContent = '↻'; return } a.v = r.v; a.est = { psf: r.psf, sz: r.sz, src: r.src, conf: r.conf, at: new Date().toISOString().slice(0, 10), q: q }; put() }, q) } });
     [].forEach.call(ac.querySelectorAll('[data-ax]'), function (e) { e.onclick = function () { p.assets.splice(+e.getAttribute('data-ax'), 1); put() } });
