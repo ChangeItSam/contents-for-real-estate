@@ -20,3 +20,13 @@ json.dump({"updated": datetime.datetime.utcnow().isoformat(timespec="minutes") +
            "aed_g": {k: round(g24 * p, 2) for k, p in (("24", 1), ("22", 22 / 24), ("21", 21 / 24), ("18", 18 / 24))}},
           open("checklist/data/gold_price.json", "w"), indent=1)
 print(open("checklist/data/gold_price.json").read())
+
+# currency rates for assets held abroad (e.g. land in Nepal): how many NPR / INR one AED buys
+try:
+    fx = get("https://open.er-api.com/v6/latest/AED")["rates"]
+    if 20 < fx["NPR"] < 80:
+        json.dump({"updated": datetime.datetime.utcnow().isoformat(timespec="minutes") + "Z", "source": "open.er-api.com",
+                   "npr_per_aed": round(fx["NPR"], 4), "inr_per_aed": round(fx["INR"], 4)}, open("checklist/data/fx.json", "w"), indent=1)
+        print(open("checklist/data/fx.json").read())
+except Exception as e:
+    print("fx failed:", e)
