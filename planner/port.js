@@ -31,11 +31,11 @@
         (dd || []).forEach(function (r) {
           var no = r[0] ? String(r[0]) : 'dd-' + r[2], o = by[no];
           if (!o) { o = { no: no, n: r[1], area: r[3], fin: r[4] === 'Finished', dev: r[7] || '', end: r[6] }; by[no] = o; pj.push(o) }
-          o.slug = r[2]; o.reg = r[11] || o.reg || ''; if (!o.area && r[3]) o.area = r[3]; o.st = r[4]; o.pct = r[5]; o.psf12 = r[8]; o.n12 = r[9]; o.dev = o.dev || r[7] || '';
+          o.slug = r[2]; o.reg = r[11] || o.reg || ''; o.dla = r[13] || o.dla || ''; o.pct = r[5]; if (!o.area && r[3]) o.area = r[3]; o.st = r[4]; o.pct = r[5]; o.psf12 = r[8]; o.n12 = r[9]; o.dev = o.dev || r[7] || '';
           if (r[10]) { o.beds = {}; r[10].forEach(function (b) { o.beds[b[0]] = [b[1], b[2], b[3], b[4]] }) }
         });
         pj.forEach(function (x) { x.nn = norm(x.n); x.tk = toks(x.n); x.dk = (norm(x.dev).trim().split(' ')[0] || '') });
-        MK = { cm: j[0].cm || {}, thru: j[0].data_through || j[2].updated, pj: pj, cma: j[2].p || {}, ip: (j[3] && j[3].p) || {}, rent: (j[3] && j[3].r) || {}, yoy: (j[3] && j[3].y) || {} };
+        MK = { areas: j[4].areas || {}, cm: j[0].cm || {}, thru: j[0].data_through || j[2].updated, pj: pj, cma: j[2].p || {}, ip: (j[3] && j[3].p) || {}, rent: (j[3] && j[3].r) || {}, yoy: (j[3] && j[3].y) || {} };
         var q = MKp; MKp = null; q.forEach(function (f) { f(MK) });
       });
     });
@@ -70,6 +70,15 @@
     sc.forEach(function (c) { if (alt.length < 4 && c.x !== best && !seen[c.x.n]) { seen[c.x.n] = 1; alt.push(c.x.n) } });
     return { p: best, alt: alt };
   }
+  // DLD land area typed in the title (e.g. "Al Yelayiss 2"): its communities and every project registered there
+  function findArea(M, title) {
+    var t = norm(title), ut = toks(title), hit = null;
+    Object.keys(M.areas).forEach(function (a) { var n = norm(a), at = toks(a); if (t.indexOf(n) >= 0 || (at.length && ut.length >= at.length && at.every(function (p) { return ut.some(function (w) { return tm(w, p) }) }))) { if (!hit || n.length > norm(hit).length) hit = a } });
+    if (!hit) return null;
+    var coms = M.areas[hit][0] || [];
+    var list = M.pj.filter(function (x) { return x.dla === hit || (x.area && coms.indexOf(x.area) >= 0) }).sort(function (a, b) { return (b.reg || '') < (a.reg || '') ? -1 : 1 });
+    return { area: hit, coms: coms, list: list };
+  }
   function comPsf(M, com) { var rows = (M.cm[com] || []).filter(function (r) { return r[1] && r[3] }).slice(-6), s = 0, n = 0; rows.forEach(function (r) { s += r[1] * r[3]; n += r[3] }); return n ? { psf: s / n, n: n, m: rows.length } : null }
   // Valuer-style estimate: sold comparables (same building, nearby buildings in the same community, community median),
   // indexed to today's market, plus asking prices the member saw (less a typical negotiation gap), then property adjustments.
@@ -87,6 +96,7 @@
       var com = null, best = '';
       if (proj && M.cm[proj.area]) com = proj.area;
       if (!com) Object.keys(M.cm).forEach(function (k) { var n = norm(k); if (n.length > 5 && t.indexOf(n) >= 0 && n.length > best.length) { best = n; com = k } });
+      if (!com) { var fa = findArea(M, t); if (fa) fa.coms.some(function (c) { if (M.cm[c]) { com = c; return true } }) }
       if (!com) Object.keys(ALIAS).sort(function (a, b) { return b.length - a.length }).some(function (a) { if (t.indexOf(' ' + a + ' ') >= 0 && M.cm[ALIAS[a]]) { com = ALIAS[a]; return true } });
       var code = br ? br + ' B/R' : 'Studio', label = br ? br + '-bed' : 'studio';
       var c = proj && M.cma[proj.no], ip = proj && M.ip[proj.no];
@@ -158,7 +168,7 @@
       var rent = rr ? Math.round(rr[0] * Math.pow(sz / (rr[3] || sz), 0.6) / 1000) * 1000 : 0;
       cb({ v: v, lo: Math.round(v * (1 - band) / 1000) * 1000, hi: Math.round(v * (1 + band) / 1000) * 1000, psf: Math.round(psf * (1 + tot)), sz: sz, typ: !size,
         ev: ev.map(function (e) { return { k: e.k, psf: Math.round(e.psf), w: Math.round(e.w / W * 100) } }), adj: adj, conf: conf, rent: rent, yld: rent ? rent / v * 100 : 0,
-        proj: proj && proj.n, pinfo: proj ? [proj.no.indexOf('dd-') ? 'DLD project ' + proj.no : '', proj.st || (proj.fin ? 'Finished' : ''), proj.pct != null && proj.pct !== '' && !proj.fin ? proj.pct + '% built' : '', proj.area ? titled(proj.area) : '', proj.reg ? 'registered ' + proj.reg : ''].filter(Boolean).join(' · ') : '',
+        proj: proj && proj.n, pinfo: proj ? [proj.no.indexOf('dd-') ? 'DLD project ' + proj.no : '', proj.st || (proj.fin ? 'Finished' : ''), proj.pct != null && proj.pct !== '' && !proj.fin ? proj.pct + '% built' : '', proj.area ? titled(proj.area) + (proj.dla && norm(proj.dla) !== norm(proj.area) ? ' (DLD area ' + proj.dla + ')' : '') : proj.dla ? 'DLD area ' + proj.dla : '', proj.reg ? 'registered ' + proj.reg : ''].filter(Boolean).join(' · ') : '',
         has: beds && !bd ? Object.keys(beds).filter(function (k) { return beds[k][1] >= 3 }).map(function (k) { return k === 'Studio' ? 'studio' : k.split(' ')[0] + '-bed' }).join(', ') : '', alt: fp.alt, link: link, com: com && titled(com), thru: (L && L.through) || M.thru, src: (proj ? proj.n : titled(com || dk || '')) + ' · ' + conf + ' confidence' });
     }
   }
@@ -219,7 +229,7 @@
     market(function (M) {
       var dl = $('pjl'); if (dl) dl.innerHTML = M.pj.map(function (x) { return '<option value="' + esc(x.n) + '">' }).join('');
       // newest projects registered with DLD, tap to fill the title
-      var nw = M.pj.filter(function (x) { return x.reg && !x.fin && (Date.now() - new Date(x.reg)) < 1.6e10 }).sort(function (a, b) { return a.reg < b.reg ? 1 : -1 }).slice(0, 8), pe = $('pnew');
+      var nw = M.pj.filter(function (x) { return x.reg && !x.fin && (Date.now() - new Date(x.reg)) < 1.6e10 }).sort(function (a, b) { return a.reg < b.reg ? 1 : -1 }).slice(0, 4), pe = $('pnew');
       if (pe && nw.length) { pe.innerHTML = '🆕 Newly registered with DLD: ' + nw.map(function (x) { return '<a href="#" data-nw="' + esc(x.n) + '" style="color:#3ce6d2;font-weight:700">' + esc(x.n) + '</a> <span style="opacity:.6">' + x.reg.slice(5).split('-').reverse().join('/') + '</span>' }).join(' · ');
         [].forEach.call(pe.querySelectorAll('[data-nw]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); $('pan').value = a.getAttribute('data-nw'); check() } }) }
     });
@@ -231,9 +241,10 @@
         var est0 = est; est = e;
         var altH = function (a, lead) { return a && a.length ? '<span style="display:block;margin-top:6px;font-size:12.5px">' + lead + ' ' + a.map(function (n) { return '<a href="#" data-pj="' + esc(n) + '" style="color:#3ce6d2;font-weight:700">' + esc(n) + '</a>' }).join(' · ') + '</span>' : '' };
         var wire = function () { [].forEach.call($('pest').querySelectorAll('[data-pj]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); $('pan').value = a.getAttribute('data-pj'); check() } }) };
-        if (!e) { if (est0) $('pav').value = ''; $('pest').innerHTML = (!miss.com && !miss.proj ? 'Not found among the DLD-registered projects with sales. Add the area to the title, e.g. “' + esc(ti) + ', JVC”, or type the value yourself.' : 'Not enough registered sales for this one yet. Add the area to the title, or type the value yourself.') + altH(miss.alt, 'Did you mean:'); wire(); return }
+        var areaH = (function () { var M = MK, fa = M && findArea(M, ti); if (!fa || !fa.list.length || (e && e.proj && !fa.list.some(function (x) { return norm(x.n) === norm(ti) }) && norm(ti).indexOf(norm(fa.area)) < 0)) return ''; return '<span style="display:block;margin-top:6px;font-size:12.5px">All ' + fa.list.length + ' projects registered in <b>' + esc(fa.area) + '</b>' + (fa.coms.length ? ' (' + esc(fa.coms.map(titled).join(', ')) + ')' : '') + ', newest first: ' + fa.list.map(function (x) { return '<a href="#" data-pj="' + esc(x.n) + '" style="color:#3ce6d2;font-weight:700">' + esc(x.n) + '</a>' + (x.pct != null && x.pct !== '' && !x.fin ? ' <span style="opacity:.6">' + Math.round(x.pct) + '%</span>' : '') }).join(' · ') + '</span>' })();
+        if (!e) { if (est0) $('pav').value = ''; $('pest').innerHTML = (!miss.com && !miss.proj ? 'Not found among the DLD-registered projects with sales. Add the area to the title, e.g. “' + esc(ti) + ', JVC”, or type the value yourself.' : 'Not enough registered sales for this one yet. Add the area to the title, or type the value yourself.') + altH(miss.alt, 'Did you mean:') + areaH; wire(); return }
         $('pav').value = e.v; if ($('pao').value) { var g = (e.v - +$('pao').value) / +$('pao').value * 100 }
-        $('pest').innerHTML = '<b style="color:#ffd23f">Today’s value ≈ AED ' + fmt(e.v) + '</b>' + (g != null ? ' <span style="color:' + (g >= 0 ? '#3ce6d2' : '#ff8fb0') + '">(' + (g >= 0 ? '+' : '') + g.toFixed(1) + '% on OP)</span>' : '') + '<br>Range ' + fmt(e.lo) + '–' + fmt(e.hi) + ' · <b>' + e.conf + ' confidence</b>' + (e.proj ? '<br><span style="font-size:12.5px">Matched: <b>' + esc(e.proj) + '</b>' + (e.pinfo ? ' (' + esc(e.pinfo) + ')' : '') + '</span>' : '') + (e.has ? '<br><span style="font-size:12.5px;color:#ff8fb0">No ' + esc($('pbr').selectedOptions[0] ? $('pbr').selectedOptions[0].textContent : '') + ' sales registered here yet; sold here: ' + esc(e.has) + '. Check the bedrooms.</span>' : '') + altH(e.alt, e.proj ? 'Not this one?' : 'Is it one of these?') +
+        $('pest').innerHTML = '<b style="color:#ffd23f">Today’s value ≈ AED ' + fmt(e.v) + '</b>' + (g != null ? ' <span style="color:' + (g >= 0 ? '#3ce6d2' : '#ff8fb0') + '">(' + (g >= 0 ? '+' : '') + g.toFixed(1) + '% on OP)</span>' : '') + '<br>Range ' + fmt(e.lo) + '–' + fmt(e.hi) + ' · <b>' + e.conf + ' confidence</b>' + (e.proj ? '<br><span style="font-size:12.5px">Matched: <b>' + esc(e.proj) + '</b>' + (e.pinfo ? ' (' + esc(e.pinfo) + ')' : '') + '</span>' : '') + (e.has ? '<br><span style="font-size:12.5px;color:#ff8fb0">No ' + esc($('pbr').selectedOptions[0] ? $('pbr').selectedOptions[0].textContent : '') + ' sales registered here yet; sold here: ' + esc(e.has) + '. Check the bedrooms.</span>' : '') + altH(e.alt, e.proj ? 'Not this one?' : 'Is it one of these?') + areaH +
           '<span style="display:block;margin-top:6px;font-size:12px;line-height:1.5">' + e.ev.map(function (x) { return '• ' + esc(x.k) + ': AED ' + fmt(x.psf) + '/sq ft · weight ' + x.w + '%' }).join('<br>') +
           e.adj.map(function (x) { return '<br>• ' + x[0] + ': ' + (x[1] > 0 ? '+' : '') + (x[1] * 100).toFixed(0) + '%' }).join('') +
           '<br>= AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft' + (e.typ ? ' (typical size: type yours for a closer value)' : '') + (e.rent ? '<br>Likely rent about AED ' + fmt(e.rent) + ' a year, a ' + e.yld.toFixed(1) + '% gross yield at this value.' : '') + '<br>Sold prices: Dubai Land Department registrations to ' + esc(e.thru || '') + (e.link ? ', via <a href="' + e.link + '" target="_blank" rel="noopener" style="color:#3ce6d2">Data Dubai</a>' : '') + '. An estimate to track your net worth, not a formal RICS valuation.</span>'; wire();

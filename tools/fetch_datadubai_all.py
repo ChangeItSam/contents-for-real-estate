@@ -19,6 +19,15 @@ def get(path, tries=3):
 
 idx = json.loads(get("/projects.json"))
 comm = {p["slug"]: p.get("community") or "" for p in idx.get("projects", [])}
+# DLD land area of each project (the part after the comma in the registered address, e.g. "..., Al Yelayiss 2")
+parea = {p["slug"]: (p.get("street") or "").split(",")[-1].strip() if "," in (p.get("street") or "") else "" for p in idx.get("projects", [])}
+# DLD land areas and the communities inside them (Al Yelayiss 2 = Town Square)
+areas = {}
+try:
+    aj = json.loads(get("/areas.json"))
+    for a in aj.get("areas") or next(v for v in aj.values() if isinstance(v, list)):
+        areas[a["name"]] = [a.get("communities") or [], round(a.get("psf_median") or 0), a.get("n") or 0]
+except Exception: pass
 slugs = list(dict.fromkeys(re.findall(r"/projects/([^/<]+)/</loc>", get("/sitemap.xml"))))
 for s in comm:
     if s not in slugs: slugs.append(s)
@@ -79,7 +88,8 @@ def one(s):
     pct = g.get("completion")
     return [pn, p.get("entity") or s, s, c, g.get("status") or "", "" if pct is None else round(pct),
             (g.get("completion_date") or "")[:10], DEV_TAIL.sub("", g.get("developer") or dev_of.get(s, "")).strip(),
-            round(sm.get("psf_median") or 0), sm.get("n") or 0, beds, (g.get("registration_date") or "")[:10], g.get("total_units") or 0]
+            round(sm.get("psf_median") or 0), sm.get("n") or 0, beds, (g.get("registration_date") or "")[:10], g.get("total_units") or 0,
+            g.get("area_name") or parea.get(s, "")]
 
 rows, fails = [], []
 with cf.ThreadPoolExecutor(10) as ex:
@@ -95,11 +105,17 @@ for r in rows:
     if not r[3] and r[7] in dc:
         top, n = dc[r[7]].most_common(1)[0]
         if n >= 3 and n / sum(dc[r[7]].values()) >= 0.7: r[3] = top
+# area from community for projects with no address on file, when the community sits in exactly one DLD area
+c2a = {}
+for a, v in areas.items():
+    for c in v[0]: c2a.setdefault(c, []).append(a)
+for r in rows:
+    if not r[13] and len(c2a.get(r[3], [])) == 1: r[13] = c2a[r[3]][0]
 rows.sort(key=lambda r: r[1].lower())
 if len(rows) < 300:
     raise SystemExit(f"only {len(rows)} projects, keeping the old file; fails: {fails[:5]}")
 json.dump({"updated": datetime.date.today().isoformat(), "through": idx.get("through"),
            "source": "Data Dubai (datadubai.ae), Dubai Land Department registrations, CC BY 4.0",
-           "f": ["pn", "name", "slug", "community", "status", "pct", "end", "dev", "psf12", "n12", "beds", "reg", "units"], "p": rows},
+           "f": ["pn", "name", "slug", "community", "status", "pct", "end", "dev", "psf12", "n12", "beds", "reg", "units", "area"], "areas": areas, "p": rows},
           open(OUT, "w"), separators=(",", ":"), ensure_ascii=False)
 print(f"{len(rows)} projects, {len(fails)} failed", fails[:5])
