@@ -120,7 +120,7 @@
         if (rc && rc[0] && yl && rc[3] && okT([0, 0, rc[3]])) add('Rent approach: AED ' + fmt(rc[0]) + ' a year (' + rc[1] + ' Ejari contracts) ÷ ' + yl + '% yield', rc[0] / (yl / 100) / rc[3], ready ? 0.25 : 0.08);
         // E · whole community, all sales
         cy = M.yoy[com]; var cp = comPsf(M, com);
-        if (cp && !villa) add(titled(com) + ' all sales, last ' + cp.m + ' months (' + cp.n + ')', cp.psf, 0.08);
+        if (cp && (!villa || !ev.length)) add(titled(com) + ' all sales, last ' + cp.m + ' months (' + cp.n + ')', cp.psf, villa ? 0.05 : 0.08);
       }
       // G · the same developer's other projects at the same stage (for launches with few or no registered sales yet)
       var dk = proj ? proj.dk : '', W0 = ev.reduce(function (a, e) { return a + e.w }, 0);
