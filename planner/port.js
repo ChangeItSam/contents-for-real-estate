@@ -28,7 +28,7 @@
     '.pt-date{font:800 30px Montserrat,system-ui,sans-serif;color:#ffd23f}.pt-row{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)}.pt-row b{color:#fff}' +
     '.pt-rg{width:100%;accent-color:#ffd23f;margin:6px 0}.pt-g{font-size:12px;color:#9FB2CF;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px}' +
     '.pt-leg{display:flex;gap:12px;justify-content:center;font-size:12px;color:#9FB2CF;margin-top:4px}.pt-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}';
-  var view = 'mile', PFOPEN = false, SHOWALL = false;
+  var view = 'mile', PFOPEN = false, SHOWALL = false, MTO = false;
   // ---------- tentative valuation from Dubai Land Department sales (site data, refreshed daily) ----------
   var MK = null, MKp = null, DDB = 'https://datadubai.ae', LV = {};
   var J = function (u) { return fetch(u).then(function (r) { return r.json() }).catch(function () { return {} }) };
@@ -480,6 +480,67 @@
     } });
     [].forEach.call(dc.querySelectorAll('[data-dv]'), function (e) { e.onchange = function () { var x = p.debts[+e.getAttribute('data-dv')]; x.bal = x.base = +e.value || 0; x.at = new Date().toISOString().slice(0, 10); put() } });
     [].forEach.call(dc.querySelectorAll('[data-dx]'), function (e) { e.onclick = function () { p.debts.splice(+e.getAttribute('data-dx'), 1); put() } });
+    // 3a · Moment of Truth: all money in vs all money out, the gap, and where it goes wrong
+    (function () {
+      var cin = function (a) { return a.cin != null ? +a.cin : (a.cat === 'bank' ? Math.round(a.v * (a.r || 0) / 1200) : 0) };
+      var EB = [['housing', '🏠 Housing (rent, service charge)'], ['bills', '🍽️ Food & bills'], ['transport', '🚗 Transport'], ['family', '👨‍👩‍👧 Family, school & sending home'], ['life', '🛍️ Lifestyle & wants']];
+      var xb = S.exb || {}, xs = EB.reduce(function (t, e) { return t + (+xb[e[0]] || 0) }, 0);
+      if (xs) S.expenses = xs;
+      var earned = +S.earned || 0, other = +S.otherin || 0, pas = p.assets.reduce(function (t, a) { return t + cin(a) }, 0), inc = earned + other + pas;
+      var ex = +S.expenses || 0, dpay = p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), acost = p.assets.reduce(function (t, a) { return t + (+a.cout || 0) }, 0), outg = ex + dpay + acost;
+      var save = +S.monthly || 0, gap = inc - outg, free = gap - save, ratio = inc ? outg / inc : 0;
+      var col = !inc ? '#8b9bb4' : ratio > 1 ? '#ff5d7a' : ratio > 0.9 ? '#ff9f43' : ratio > 0.7 ? '#F3DC97' : '#3ce6d2';
+      // gauge: share of income that goes out (0 to 120%)
+      var ang = Math.min(1.2, ratio) / 1.2 * 180, R = 110, cx = 140, cy = 130, pt = function (a) { var r = (180 - a) * Math.PI / 180; return (cx + R * Math.cos(r)).toFixed(1) + ' ' + (cy - R * Math.sin(r)).toFixed(1) };
+      var arc = function (a0, a1, c) { return '<path d="M ' + pt(a0) + ' A ' + R + ' ' + R + ' 0 0 1 ' + pt(a1) + '" stroke="' + c + '" stroke-width="22" fill="none"/>' };
+      var g = '<svg viewBox="0 0 280 160" style="width:100%;max-width:340px;display:block;margin:6px auto 0">' + arc(0, 105, '#2c7a6f') + arc(105, 135, '#7a6a2c') + arc(135, 150, '#7a4a1c') + arc(150, 180, '#7a2c3c') +
+        '<line x1="' + cx + '" y1="' + cy + '" x2="' + pt(ang).split(' ')[0] + '" y2="' + pt(ang).split(' ')[1] + '" stroke="' + col + '" stroke-width="5" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + cy + '" r="9" fill="' + col + '"/>' +
+        '<text x="' + cx + '" y="' + (cy - 34) + '" text-anchor="middle" fill="' + col + '" font-size="30" font-weight="900" font-family="Montserrat,system-ui">' + (inc ? Math.round(ratio * 100) + '%' : '—') + '</text>' +
+        '<text x="' + cx + '" y="' + (cy - 12) + '" text-anchor="middle" fill="#cfd8e6" font-size="11" font-weight="700" font-family="Montserrat,system-ui">OF YOUR INCOME GOES OUT</text>' +
+        '<text x="22" y="152" fill="#3ce6d2" font-size="10" font-weight="700">SAFE</text><text x="232" y="152" fill="#ff5d7a" font-size="10" font-weight="700">DANGER</text></svg>';
+      // where it goes wrong
+      var W2 = [], ok = [];
+      var cash = p.assets.filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + a.v }, 0);
+      if (!inc) W2.push(['📝', 'Add your monthly income below to see your moment of truth.']);
+      else {
+        if (gap < 0) W2.push(['🚨', 'You spend <b>AED ' + fmt(-gap) + ' more than comes in</b> every month. That shortfall is coming from savings or debt.']);
+        if (gap >= 0 && free < 0) W2.push(['⚠️', 'You plan to save AED ' + fmt(save) + ', but only <b>AED ' + fmt(gap) + '</b> is left after your bills. Short by <b>AED ' + fmt(-free) + '</b> a month.']);
+        if (dpay / inc > 0.35) W2.push(['💳', 'Debt payments take <b>' + Math.round(dpay / inc * 100) + '%</b> of your income. Keep them under 30–35%.']);
+        p.debts.filter(function (d) { return (+d.rate || 0) >= 15 }).forEach(function (d) { W2.push(['🔥', '<b>' + esc(d.n) + '</b> charges ' + d.rate + '% a year. Clear it first: nothing you invest beats that.']) });
+        if (ex / inc > 0.6) W2.push(['🏷️', 'Living costs are <b>' + Math.round(ex / inc * 100) + '%</b> of your income. Aim for under 50–60%.']);
+        if (xs && (+xb.life || 0) > inc * 0.3) W2.push(['🛍️', 'Lifestyle & wants: <b>AED ' + fmt(+xb.life) + '</b>, over 30% of your income.']);
+        if (acost) W2.push(['⚠️', 'Things you own cost you <b>AED ' + fmt(acost) + '</b> a month (car, a home you live in…). Rich Dad calls these liabilities.']);
+        if (ex && cash < ex * 3) W2.push(['🛟', 'Your cash covers <b>' + (cash / ex).toFixed(1) + ' months</b> of expenses. Build it to 3–6 months first.']);
+        if (!pas) W2.push(['⏳', 'All your income is earned. If you stop working, it stops. Start one asset that pays you.']);
+        if (earned && save / earned < 0.1) W2.push(['💰', 'You pay yourself first only <b>' + Math.round(save / earned * 100) + '%</b>. Aim for 10–20% before you spend.']);
+        if (gap > 0 && free >= 0) ok.push('✅ You keep <b>AED ' + fmt(gap) + '</b> a month before saving' + (save ? ', and <b>AED ' + fmt(free) + '</b> is still free after you pay yourself first' : '') + '.');
+        if (cash >= ex * 6 && ex) ok.push('✅ Emergency fund: ' + (cash / ex).toFixed(1) + ' months covered.');
+        if (pas && pas >= outg) ok.push('✅ Your passive income covers everything. You’re free.');
+      }
+      var bar = function (lb, v, mx, c) { return '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-top:6px"><span>' + lb + '</span><span>AED ' + fmt(v) + '</span></div><div style="height:9px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:' + (mx ? Math.min(100, v / mx * 100) : 0) + '%;background:' + c + '"></div></div>' };
+      var mx = Math.max(inc, outg);
+      var h = '<div class="h2">⚖️ Moment of Truth</div><p class="sub">Everything that comes in against everything that goes out, every month. No judging, just the truth.</p>' + g +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;margin:8px 0">' +
+        '<div class="stat" style="min-width:0;padding:10px 4px"><b style="font-size:19px;color:#3ce6d2">' + fmt(inc) + '</b><small>In / month</small></div><div class="stat" style="min-width:0;padding:10px 4px"><b style="font-size:19px;color:#ff8fb0">' + fmt(outg) + '</b><small>Out / month</small></div>' +
+        '<div class="stat" style="min-width:0;padding:10px 4px"><b style="font-size:19px;color:' + (gap < 0 ? '#ff5d7a' : '#F3DC97') + '">' + (gap < 0 ? '−' : '+') + fmt(Math.abs(gap)) + '</b><small>' + (gap < 0 ? 'Shortfall' : 'Left over') + '</small></div></div>' +
+        '<div class="lbl" style="margin-top:6px">Coming in</div>' + bar('💼 Earned (salary, commission)', earned, mx, '#3ce6d2') + bar('➕ Other income', other, mx, '#3ce6d2') + bar('🔁 Passive (rent, interest, dividends)', pas, mx, '#3ce6d2') +
+        '<div class="lbl" style="margin-top:10px">Going out</div>' + (xs ? EB.filter(function (e) { return +xb[e[0]] }).map(function (e) { return bar(e[1], +xb[e[0]], mx, '#ff8fb0') }).join('') : bar('🏠 Living expenses', ex, mx, '#ff8fb0')) + bar('💳 Debt payments', dpay, mx, '#ff8fb0') + (acost ? bar('⚠️ What your things cost you', acost, mx, '#ff8fb0') : '') +
+        (save ? bar('💰 Pay yourself first (saving)', save, mx, '#F3DC97') : '') +
+        '<div class="lbl" style="margin-top:14px">Where it’s going wrong</div>' + (W2.length ? W2.map(function (w) { return '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:20px">' + w[0] + '</span><span style="font-size:14px;line-height:1.45">' + w[1] + '</span></div>' }).join('') : '<p class="sub">Nothing major. Keep going 💪</p>') +
+        (ok.length ? '<div style="margin-top:8px;font-size:14px;line-height:1.6">' + ok.join('<br>') + '</div>' : '') +
+        '<details id="mtd" style="margin-top:12px"' + (MTO ? ' open' : '') + '><summary style="cursor:pointer;font-weight:800;color:#F3DC97">✏️ My monthly numbers</summary>' +
+        '<div class="grid2"><div><label class="lbl" for="mte">Earned income</label><input class="in" id="mte" type="number" value="' + (S.earned || '') + '"></div><div><label class="lbl" for="mto">Other income</label><input class="in" id="mto" type="number" value="' + (S.otherin || '') + '" placeholder="Side job, allowance"></div></div>' +
+        '<p class="sub" style="margin:6px 0 0">Spending, by type (or just the total below):</p>' + EB.map(function (e) { return '<label class="lbl" for="mtx_' + e[0] + '">' + e[1] + '</label><input class="in" id="mtx_' + e[0] + '" type="number" data-mtx="' + e[0] + '" value="' + (xb[e[0]] || '') + '">' }).join('') +
+        '<label class="lbl" for="mtt">Or total living expenses</label><input class="in" id="mtt" type="number" value="' + (xs ? '' : (S.expenses || '')) + '"' + (xs ? ' disabled placeholder="= AED ' + fmt(xs) + ' from the types above"' : '') + '>' +
+        '<label class="lbl" for="mts">Pay myself first (saving) a month</label><input class="in" id="mts" type="number" value="' + (S.monthly || '') + '">' +
+        '<p class="sub" style="font-size:11.5px">Debt payments come from “What I owe”; passive income and what things cost you come from the Rich Dad check below.</p></details>';
+      var mc = card(h);
+      $('mtd').ontoggle = function () { MTO = this.open };
+      var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go('port') };
+      $('mte').onchange = function () { setS('earned', this.value) }; $('mto').onchange = function () { setS('otherin', this.value) };
+      $('mts').onchange = function () { setS('monthly', this.value) }; if (!xs) $('mtt').onchange = function () { setS('expenses', this.value) };
+      [].forEach.call(mc.querySelectorAll('[data-mtx]'), function (e) { e.onchange = function () { S.exb = S.exb || {}; S.exb[e.getAttribute('data-mtx')] = Math.max(0, +e.value || 0); var t = 0; for (var q in S.exb) t += +S.exb[q] || 0; S.expenses = t; k.save(); k.go('port') } });
+    })();
     // 3b · Rich Dad Poor Dad check (Robert Kiyosaki): assets put money in your pocket, liabilities take it out
     (function () {
       var cin = function (a) { return a.cin != null ? +a.cin : (a.cat === 'bank' ? Math.round(a.v * (a.r || 0) / 1200) : 0) }, cout = function (a) { return +a.cout || 0 };
