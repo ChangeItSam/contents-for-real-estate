@@ -65,7 +65,7 @@
       if (s >= 0.45) sc.push({ x: x, s: s + Math.min(0.03, (x.n12 || 0) / 3000), strong: (ur === 1 && (m >= 2 || mr >= 0.5)) || (ur >= 0.75 && mr >= 0.6) });
     });
     sc.sort(function (a, b) { return b.s - a.s });
-    if (!best && sc[0] && sc[0].strong && !(sc[1] && sc[1].strong && sc[1].s === sc[0].s && sc[1].x.tk.length < sc[0].x.tk.length)) best = sc[0].x;
+    if (!best) { var st = sc.filter(function (c) { return c.strong }); if (st[0]) best = st[0].x }
     var seen = {}, alt = [];
     sc.forEach(function (c) { if (alt.length < 4 && c.x !== best && !seen[c.x.n]) { seen[c.x.n] = 1; alt.push(c.x.n) } });
     return { p: best, alt: alt };
@@ -96,7 +96,7 @@
       var okT = function (r) { return !villa || !r[2] || r[2] >= (SZ.villa[br] || 1500) * 0.75 };
       var bd = beds && beds[code], row = c && c[1][code];
       var ready = proj ? (proj.fin || proj.st === 'Finished') : o.st !== 'off', rc = com && M.rent[com] && M.rent[com][code];
-      var typ = (bd && bd[1] >= 3 && bd[2]) || (row && row[1] >= 3 && row[2]) || (rc && rc[3]) || SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0, sz = +size || Math.round(typ), ev = [], fresh = 0;
+      var typ = (bd && bd[1] >= 3 && bd[2]) || (row && row[1] >= 3 && row[2]) || (villa && SZ.villa[br]) || (rc && rc[3]) || SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0, sz = +size || Math.round(typ), ev = [], fresh = 0;
       var add = function (k, psf, w) { if (psf > 0 && w > 0) ev.push({ k: k, psf: psf, w: w }) };
       // A · same building, same bedroom type, sold in the last 12 months
       if (bd && bd[1] >= 3) add('Sold in ' + proj.n + ' (' + label + ', ' + bd[1] + ' sales, last 12 months)', bd[0], 0.45 * Math.min(1, bd[1] / 20));
