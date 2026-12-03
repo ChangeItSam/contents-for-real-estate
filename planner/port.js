@@ -68,7 +68,10 @@
     var G = (S.goals || []).filter(function (g) { return +g.amt > 0 }), need = G.reduce(function (t, g) { return t + (+g.amt) }, 0);
     var pend = (S.pending || []).reduce(function (t, x) { return t + (+x.amt || 0) }, 0), have = Math.min(need, cash + pend);
     var now = new Date(), mons = G.map(function (g) { var d = new Date((g.by || '') + '-01'); return isNaN(d) ? 36 : Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth()) });
-    var M = mons.length ? Math.max.apply(null, mons) : 0, gap = Math.max(0, need - have), perMo = M ? Math.ceil(gap / M / 100) * 100 : 0, spare = inc - out;
+    var M = mons.length ? Math.max.apply(null, mons) : 0, gap = Math.max(0, need - have), spare = inc - out;
+    // goals with earlier deadlines need money sooner: take the toughest monthly pace across all deadlines
+    var rate = 0; mons.slice().sort(function (a, b) { return a - b }).forEach(function (mo) { var due = G.reduce(function (t, g, i) { return t + (mons[i] <= mo ? +g.amt : 0) }, 0); rate = Math.max(rate, Math.max(0, due - (cash + pend)) / mo) });
+    var perMo = Math.ceil(rate / 100) * 100;
     return { A: A, D: Dt, nw: A - Dt, pas: pas, cash: cash, inc: inc, out: out, spare: spare, G: G, need: need, pend: pend, have: have, gap: gap, M: M, perMo: perMo, pct: need ? Math.round(have / need * 100) : 0 };
   }
   function meter(D) {
