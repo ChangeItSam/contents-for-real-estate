@@ -349,18 +349,26 @@
       $('pest').innerHTML = h;
     }
     ['pwa'].forEach(function (id) { $(id).oninput = wcalc }); ['pwb', 'pwc', 'pwu'].forEach(function (id) { $(id).onchange = wcalc });
+    var lman = false, lauto = 0;
     function lcalc() {
-      if ($('pac').value !== 'land') return; var cur = $('plc').value, paid = +$('pao').value, now = +$('pav').value || paid, g = $('par').value === '' ? DEF.land : +$('par').value, by = +$('ply').value;
+      if ($('pac').value !== 'land') return; var cur = $('plc').value, paid = +$('pao').value, g = $('par').value === '' ? DEF.land : +$('par').value, by = +$('ply').value, sz = +$('pls').value, u = $('plu').value;
+      var Lb = function (id) { return document.querySelector('label[for="' + id + '"]') }; Lb('pao').textContent = 'Total price you paid (' + cur + ')'; Lb('pav').textContent = 'Worth now (' + cur + ', automatic)';
+      // worth now = what you paid, grown by your yearly % from the middle of the year you bought it (you can overwrite it)
+      var yrs = by && by <= new Date().getFullYear() ? Math.max(0, (Date.now() - new Date(by, 6, 1)) / 3.15576e10) : 0;
+      if (!lman || !+$('pav').value) { lman = false; lauto = paid ? Math.round(paid * Math.pow(1 + g / 100, yrs)) : 0; $('pav').value = lauto || '' }
+      var now = +$('pav').value;
       fxRate(function (R) {
         if ($('pac').value !== 'land') return; var r = cur === 'NPR' ? R.NPR : 1, h = '';
-        if (!now) { $('pest').textContent = FORM.land[5]; return }
-        h = '<b style="color:#ffd23f">Worth now ' + cur + ' ' + fmt(now) + (cur !== 'AED' ? ' ≈ AED ' + fmt(now / r) : '') + '</b>';
-        if (paid && by && by < new Date().getFullYear() && now !== paid) { var yr = new Date().getFullYear() - by, cg = (Math.pow(now / paid, 1 / yr) - 1) * 100; h += '<br>Since ' + by + ' it grew about <b>' + cg.toFixed(1) + '% a year</b> on what you paid.' }
-        h += '<br>At ' + g + '% a year: ' + cur + ' ' + fmt(now * Math.pow(1 + g / 100, 1)) + ' in 1 year, ' + fmt(now * Math.pow(1 + g / 100, 5)) + ' in 5 years.' + (cur !== 'AED' ? '<br><span style="font-size:12px;opacity:.7">1 AED = NPR ' + R.NPR.toFixed(2) + ' (' + esc(String(R.at)) + ')</span>' : '');
+        if (!now) { $('pest').textContent = 'Type the size, the total price you paid and the year: today’s worth appears here and goes into your net worth.'; return }
+        h = '<b style="color:#ffd23f">Worth now ' + cur + ' ' + fmt(now) + (cur !== 'AED' ? ' = AED ' + fmt(now / r) : '') + '</b> <span style="font-size:12px">(added to your net worth in AED)</span>';
+        if (!lman && yrs > 0) h += '<br>' + cur + ' ' + fmt(paid) + ' grown ' + g + '% a year for ' + yrs.toFixed(1) + ' years.';
+        if (lman && paid && yrs > 0.5 && now !== paid) h += '<br>Your figure means it grew about <b>' + ((Math.pow(now / paid, 1 / yrs) - 1) * 100).toFixed(1) + '% a year</b> since ' + by + '.';
+        if (sz) h += '<br>Per ' + u + ': paid ' + cur + ' ' + fmt(paid / sz) + ' · worth now ' + cur + ' ' + fmt(now / sz);
+        h += '<br>At ' + g + '% a year it keeps growing by itself: ' + cur + ' ' + fmt(now * (1 + g / 100)) + ' next year, ' + fmt(now * Math.pow(1 + g / 100, 5)) + ' in 5 years.' + (cur !== 'AED' ? '<br><span style="font-size:12px;opacity:.7">1 AED = NPR ' + R.NPR.toFixed(2) + (R.at === 'approx.' ? ' (approx.)' : '') + '</span>' : '');
         $('pest').innerHTML = h;
       });
     }
-    ['pls', 'ply'].forEach(function (id) { $(id).oninput = lcalc }); $('plc').onchange = lcalc; $('pav').addEventListener('input', lcalc); $('par').addEventListener('input', lcalc);
+    ['pls', 'ply'].forEach(function (id) { $(id).oninput = lcalc }); $('plc').onchange = lcalc; $('pav').addEventListener('input', function () { if ($('pac').value !== 'land') return; lman = +$('pav').value !== lauto; lcalc() }); $('par').addEventListener('input', function () { if ($('pac').value === 'land') lcalc() });
     $('pgg').oninput = gcalc; $('pgk').onchange = gcalc;
     var soon = function () { clearTimeout(tm); tm = setTimeout(check, 500) };
     ['pfl', 'pvw', 'pcd', 'pst'].forEach(function (id) { $(id).onchange = check }); $('pask').oninput = soon;
