@@ -15,31 +15,44 @@
   var view = 'mile';
   // ---------- tentative valuation from Dubai Land Department sales (site data, refreshed daily) ----------
   var MK = null, MKp = null;
+  var J = function (u) { return fetch(u).then(function (r) { return r.json() }).catch(function () { return {} }) };
   function market(cb) {
     if (MK) return cb(MK); if (MKp) return MKp.push(cb); MKp = [cb];
-    Promise.all([fetch('/checklist/data/market_stats.json').then(function (r) { return r.json() }), fetch('/checklist/data/psf.json').then(function (r) { return r.json() })])
-      .then(function (j) { MK = { cm: j[0].cm || {}, thru: j[0].data_through, p: (j[1].p || []) } }).catch(function () { MK = { cm: {}, p: [] } })
-      .then(function () { var q = MKp; MKp = null; q.forEach(function (f) { f(MK) }) });
-  }
-  var ALIAS = { 'jvc': 'Jumeirah Village Circle', 'jvt': 'Jumeirah Village Triangle', 'jlt': 'Jumeirah Lakes Towers', 'jbr': 'Jumeriah Beach Residence - JBR', 'downtown': 'DownTown Dubai', 'marina': 'Dubai Marina', 'dso': 'Silicon Oasis', 'silicon oasis': 'Silicon Oasis', 'creek harbour': 'Dubai Creek Harbour', 'dubai hills': 'Dubai Hills Estate', 'sports city': 'Dubai Sports City', 'studio city': 'Dubai Studio City', 'damac hills 2': 'DAMAC HILLS 2', 'akoya': 'DAMAC HILLS 2', 'palm jumeirah': 'Palm Jumeirah', 'the palm': 'Palm Jumeirah', 'business bay': 'Business Bay', 'town square': 'TOWN SQUARE', 'al furjan': 'Al Furjan', 'furjan': 'Al Furjan', 'arjan': 'Arjan', 'meydan': 'Meydan One Community', 'mbr city': 'Mohammed Bin Rashid AL Maktoum District 11', 'sobha hartland': 'SOBHA HARTLAND', 'discovery gardens': 'Discovery Gardens', 'international city': 'International City Phase 1', 'motor city': 'Motor City', 'dubai south': 'Dubai South Residential District', 'emaar south': 'Dubai South Residential District', 'expo city': 'EXPO CITY', 'city walk': 'City Walk', 'citywalk': 'City Walk', 'la mer': 'LA MER', 'the valley': 'The Valley', 'tilal al ghaf': 'TILAL AL GHAF', 'arabian ranches 3': 'Arabian Ranches 3', 'arabian ranches': 'Arabian Ranches - 1', 'jumeirah park': 'Jumeirah Park', 'jumeirah golf estates': 'Jumeirah Golf Estates', 'remraam': 'Remraam', 'mudon': 'Mudon', 'majan': 'Majan', 'dubailand': 'Dubai Land Residence Complex', 'dlrc': 'Dubai Land Residence Complex', 'dwc': 'Dubai World Central', 'damac lagoons': 'DAMAC Lagoons', 'falcon city': 'Falcon City', 'the greens': 'The Greens', 'barsha heights': 'Barsha Heights', 'tecom': 'Barsha Heights', 'jebel ali': 'Down Town Jabal Ali' };
-  var SZ = { apt: [420, 750, 1150, 1650, 2400, 3500], villa: [0, 0, 1500, 2100, 2900, 4200] };
-  function estimate(title, br, size, cb) {
-    market(function (M) {
-      var t = ' ' + String(title || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ') + ' ', proj = null, com = null;
-      M.p.forEach(function (x) { var n = String(x[1]).toLowerCase(); if (n.length > 5 && t.indexOf(' ' + n.replace(/[^a-z0-9 ]+/g, ' ') + ' ') >= 0 && (!proj || n.length > proj[1].length)) proj = x });
-      var keys = Object.keys(M.cm), best = '';
-      keys.forEach(function (k) { var n = k.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); if (n.length > 3 && t.indexOf(' ' + n + ' ') >= 0 && n.length > best.length) { best = n; com = k } });
-      if (!com) Object.keys(ALIAS).sort(function (a, b) { return b.length - a.length }).some(function (a) { if (t.indexOf(' ' + a + ' ') >= 0 && M.cm[ALIAS[a]]) { com = ALIAS[a]; return true } });
-      var villa = /villa|townhouse|town house|\bth\b/.test(t), sz = +size || (SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0), psf = 0, n = 0, src = '';
-      if (com) { var rows = M.cm[com].filter(function (r) { return r[1] && r[3] }).slice(-6); rows.forEach(function (r) { psf += r[1] * r[3]; n += r[3] }); if (n) { psf = psf / n; src = com.replace(/\b\w+/g, function (w) { return w[0] + w.slice(1).toLowerCase() }) + ' median, last ' + rows.length + ' months, ' + n + ' sales' } }
-      if (proj && proj[6] && proj[7] >= 10) { psf = proj[6]; n = proj[7]; src = proj[1] + ' median, ' + n + ' sales' }
-      if (!psf || !sz) return cb(null, { com: com, proj: proj && proj[1], sz: sz, psf: psf });
-      var v = Math.round(psf * sz / 1000) * 1000;
-      cb({ v: v, lo: Math.round(v * 0.9 / 1000) * 1000, hi: Math.round(v * 1.1 / 1000) * 1000, psf: Math.round(psf), sz: sz, src: src, thru: M.thru });
+    Promise.all([J('/checklist/data/market_stats.json'), J('/checklist/data/projects.json'), J('/checklist/data/cma.json')]).then(function (j) {
+      MK = { cm: j[0].cm || {}, thru: j[0].data_through || j[2].updated, pj: (j[1].p || []).map(function (x) { return { no: x[0], n: x[1], nn: norm(x[1]), area: x[7] } }), cma: j[2].p || {} };
+      var q = MKp; MKp = null; q.forEach(function (f) { f(MK) });
     });
   }
-  function ym(m) { var d = new Date(); d.setMonth(d.getMonth() + m); return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) }
-  function away(m) { var y = Math.floor(m / 12), r = m % 12; return '~' + (y ? y + ' yr' + (y > 1 ? 's' : '') + (r ? ', ' : '') : '') + (r || !y ? r + ' mo' : '') + ' away' }
+  function norm(t) { return ' ' + String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ' }
+  var ALIAS = { 'jvc': 'Jumeirah Village Circle', 'jvt': 'Jumeirah Village Triangle', 'jlt': 'Jumeirah Lakes Towers', 'jbr': 'Jumeriah Beach Residence - JBR', 'downtown': 'DownTown Dubai', 'marina': 'Dubai Marina', 'dso': 'Silicon Oasis', 'silicon oasis': 'Silicon Oasis', 'creek harbour': 'Dubai Creek Harbour', 'dubai hills': 'Dubai Hills Estate', 'sports city': 'Dubai Sports City', 'studio city': 'Dubai Studio City', 'damac hills 2': 'DAMAC HILLS 2', 'akoya': 'DAMAC HILLS 2', 'palm jumeirah': 'Palm Jumeirah', 'the palm': 'Palm Jumeirah', 'business bay': 'Business Bay', 'town square': 'TOWN SQUARE', 'al furjan': 'Al Furjan', 'furjan': 'Al Furjan', 'arjan': 'Arjan', 'meydan': 'Meydan One Community', 'mbr city': 'Mohammed Bin Rashid AL Maktoum District 11', 'sobha hartland': 'SOBHA HARTLAND', 'discovery gardens': 'Discovery Gardens', 'international city': 'International City Phase 1', 'motor city': 'Motor City', 'dubai south': 'Dubai South Residential District', 'emaar south': 'Dubai South Residential District', 'expo city': 'EXPO CITY', 'city walk': 'City Walk', 'citywalk': 'City Walk', 'la mer': 'LA MER', 'the valley': 'The Valley', 'tilal al ghaf': 'TILAL AL GHAF', 'arabian ranches 3': 'Arabian Ranches 3', 'arabian ranches': 'Arabian Ranches - 1', 'jumeirah park': 'Jumeirah Park', 'jumeirah golf estates': 'Jumeirah Golf Estates', 'remraam': 'Remraam', 'mudon': 'Mudon', 'majan': 'Majan', 'dubailand': 'Dubai Land Residence Complex', 'dlrc': 'Dubai Land Residence Complex', 'dwc': 'Dubai World Central', 'damac lagoons': 'DAMAC Lagoons', 'falcon city': 'Falcon City', 'the greens': 'The Greens', 'barsha heights': 'Barsha Heights', 'tecom': 'Barsha Heights', 'jebel ali': 'Down Town Jabal Ali' };
+  var SZ = { apt: [420, 750, 1150, 1650, 2400, 3500], villa: [0, 0, 1500, 2100, 2900, 4200] };
+  var titled = function (k) { return k.replace(/\b\w+/g, function (w) { return w[0] + w.slice(1).toLowerCase() }) };
+  function findProject(M, title) {
+    var t = norm(title), best = null, pre = null;
+    M.pj.forEach(function (x) {
+      if (x.nn.length > 4 && t.indexOf(x.nn) >= 0 && (!best || x.nn.length > best.nn.length)) best = x;
+      else if (t.length > 6 && x.nn.indexOf(t) === 0 && t.length >= x.nn.length * 0.6 && (!pre || x.nn.length < pre.nn.length)) pre = x;
+    });
+    return best || pre;
+  }
+  function comPsf(M, com) { var rows = (M.cm[com] || []).filter(function (r) { return r[1] && r[3] }).slice(-6), s = 0, n = 0; rows.forEach(function (r) { s += r[1] * r[3]; n += r[3] }); return n ? { psf: s / n, n: n, m: rows.length } : null }
+  function estimate(title, br, size, cb) {
+    market(function (M) {
+      var t = norm(title), proj = findProject(M, title), com = null, best = '';
+      if (proj && t.indexOf(proj.nn) < 0 && (ALIAS[t.trim()] || Object.keys(M.cm).some(function (k) { return norm(k) === t }))) proj = null;
+      if (proj && M.cm[proj.area]) com = proj.area;
+      if (!com) Object.keys(M.cm).forEach(function (k) { var n = norm(k); if (n.length > 5 && t.indexOf(n) >= 0 && n.length > best.length) { best = n; com = k } });
+      if (!com) Object.keys(ALIAS).sort(function (a, b) { return b.length - a.length }).some(function (a) { if (t.indexOf(' ' + a + ' ') >= 0 && M.cm[ALIAS[a]]) { com = ALIAS[a]; return true } });
+      var c = proj && M.cma[proj.no], villa = (c && c[0] !== 'apt') || /villa|townhouse|town house|\bth\b/.test(t), code = br ? br + ' B/R' : 'Studio', row = c && c[1][code];
+      var psf = 0, src = '', tsz = 0;
+      if (row && row[1] >= 3) { psf = row[0]; tsz = row[2]; src = proj.n + ', ' + (br ? br + '-bedroom' : 'studio') + ' median, ' + row[1] + ' sales' }
+      else if (com) { var cp = comPsf(M, com); if (cp) { psf = cp.psf; src = (proj ? proj.n + ' · ' : '') + titled(com) + ' community median, last ' + cp.m + ' months, ' + cp.n + ' sales' } }
+      var sz = +size || tsz || SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0;
+      if (!psf || !sz) return cb(null, { com: com, proj: proj && proj.n });
+      var v = Math.round(psf * sz / 1000) * 1000;
+      cb({ v: v, lo: Math.round(v * 0.9 / 1000) * 1000, hi: Math.round(v * 1.1 / 1000) * 1000, psf: Math.round(psf), sz: sz, typ: !size, src: src, proj: proj && proj.n, thru: M.thru });
+    });
+  }
   function line(series, colors, mark) {
     var all = [].concat.apply([], series), W = 600, H = 150, mx = Math.max.apply(null, all.concat([1])), mn = Math.min.apply(null, all.concat([0])), n = Math.max.apply(null, series.map(function (s) { return s.length })) - 1 || 1;
     var P = function (i, v) { return (i / n * (W - 10) + 5).toFixed(1) + ',' + (H - 8 - (v - mn) / (mx - mn || 1) * (H - 20)).toFixed(1) };
@@ -84,21 +97,26 @@
     var groups = {}; p.assets.forEach(function (a, i) { (groups[a.cat] = groups[a.cat] || []).push(i) });
     var ah = '<div class="h2">✅ What I own</div><p class="sub">No bank login needed. For a property: its title, what you bought it for (OP) and what it’s worth today. Your net worth uses today’s valuation.</p>';
     Object.keys(CAT).forEach(function (c) { if (!groups[c]) return; var t = groups[c].reduce(function (s2, i) { return s2 + p.assets[i].v }, 0); ah += '<div class="pt-g">' + CAT[c][0] + ' ' + CAT[c][1] + ' · AED ' + fmt(t) + '</div>' + groups[c].map(function (i) { var a = p.assets[i]; var gn = a.op ? (a.v - a.op) / a.op * 100 : null; return '<div class="li"><span class="tx">' + esc(a.n) + '<br><small class="sub">' + (a.est ? '<span style="color:#ffd23f">Est. ' + esc(a.est.at) + '</span> · ' : '') + (a.op ? 'Bought AED ' + fmt(a.op) + ' · <span style="color:' + (gn >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (gn >= 0 ? '+' : '') + gn.toFixed(1) + '%</span> · ' : '') + a.r + '% a year</small></span><input class="in" style="width:110px;margin:0" type="number" data-av="' + i + '" value="' + a.v + '" aria-label="Value of ' + esc(a.n) + '"><button class="x" data-ax="' + i + '" aria-label="Remove">✕</button></div>' }).join('') });
-    ah += '<div class="pt-g" style="margin-top:14px">+ Add an asset</div><label class="lbl" for="pan">Title</label><div class="grid2"><input class="in" id="pan" placeholder="e.g. 1-bedroom in JVC"><select class="sel" id="pac">' + Object.keys(CAT).map(function (c) { return '<option value="' + c + '">' + CAT[c][0] + ' ' + CAT[c][1] + '</option>' }).join('') + '</select></div><div class="grid2"><div><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current valuation (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><div id="pprop"><div class="grid2"><div><label class="lbl" for="pbr">Bedrooms</label><select class="sel" id="pbr"><option value="0">Studio</option><option value="1" selected>1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 bedrooms</option><option value="5">5+ bedrooms</option></select></div><div><label class="lbl" for="psz">Size sq ft (optional)</label><input class="in" id="psz" type="number" placeholder="Typical size"></div></div><button class="btn ghost full" id="pchk" type="button">🔎 Check today’s value</button><p class="sub" id="pest" style="margin:6px 0 0"></p></div><label class="lbl" for="par">Expected yearly growth %</label><input class="in" id="par" type="number" step="0.5"><button class="btn full" id="paa">+ Add asset</button>';
+    ah += '<div class="pt-g" style="margin-top:14px">+ Add an asset</div><label class="lbl" for="pac">Type</label><select class="sel" id="pac">' + Object.keys(CAT).map(function (c) { return '<option value="' + c + '">' + CAT[c][0] + ' ' + CAT[c][1] + '</option>' }).join('') + '</select><label class="lbl" for="pan">Title (project or building name)</label><input class="in" id="pan" list="pjl" autocomplete="off" placeholder="e.g. Binghatti Amberhall"><datalist id="pjl"></datalist>' +
+      '<div id="pprop"><div class="grid2"><div><label class="lbl" for="pbr">Bedrooms</label><select class="sel" id="pbr"><option value="0">Studio</option><option value="1" selected>1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 bedrooms</option><option value="5">5+ bedrooms</option></select></div><div><label class="lbl" for="psz">Size (sq ft)</label><input class="in" id="psz" type="number" placeholder="Optional"></div></div></div>' +
+      '<div class="grid2"><div><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current value (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><p class="sub" id="pest" style="margin:6px 0 0"></p>' +
+      '<label class="lbl" for="par">Expected yearly growth %</label><input class="in" id="par" type="number" step="0.5"><button class="btn full" id="paa">+ Add asset</button>';
     var ac = card(ah);
-    var est = null;
-    $('pac').onchange = function () { $('par').placeholder = 'e.g. ' + DEF[this.value]; $('pprop').style.display = this.value === 'prop' ? '' : 'none' }; $('pac').onchange();
-    var check = function () {
-      if ($('pac').value !== 'prop' || !$('pan').value.trim()) { if ($('pac').value === 'prop') $('pest').textContent = 'Type the title first, e.g. “1-bedroom in Town Square”.'; return }
+    var est = null, tm = 0;
+    $('pac').onchange = function () { $('par').placeholder = 'e.g. ' + DEF[this.value]; $('pprop').style.display = this.value === 'prop' ? '' : 'none'; if (this.value === 'prop') check() }; $('pac').onchange();
+    market(function (M) { var dl = $('pjl'); if (dl) dl.innerHTML = M.pj.map(function (x) { return '<option value="' + esc(x.n) + '">' }).join('') });
+    function check() {
+      if ($('pac').value !== 'prop') return; var ti = $('pan').value.trim(); if (!ti) { $('pest').textContent = 'Type the project name, pick bedrooms: today’s value appears here.'; return }
       $('pest').textContent = 'Checking Dubai Land Department sales…';
-      estimate($('pan').value, +$('pbr').value, +$('psz').value, function (e, miss) {
-        est = e;
-        if (!e) { $('pest').innerHTML = miss && !miss.com && !miss.proj ? 'I couldn’t match the area. Add the community to the title, e.g. “1-bedroom, Town Square”, or type the valuation yourself.' : 'No recent sales data for this one. Type the valuation yourself.'; return }
-        $('pav').value = e.v;
-        $('pest').innerHTML = '<b style="color:#ffd23f">Tentative value AED ' + fmt(e.v) + '</b> (range ' + fmt(e.lo) + '–' + fmt(e.hi) + ')<br>' + esc(e.src) + ': AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft. Dubai Land Department data to ' + esc(e.thru || '') + '. An estimate, not a formal valuation.';
+      estimate(ti, +$('pbr').value, +$('psz').value, function (e, miss) {
+        var est0 = est; est = e;
+        if (!e) { if (est0) $('pav').value = ''; $('pest').innerHTML = !miss.com && !miss.proj ? 'Project not found. Add the area to the title, e.g. “' + esc(ti) + ', JVC”, or type the value yourself.' : 'No recent sales data for this one. Type the value yourself.'; return }
+        $('pav').value = e.v; if ($('pao').value) { var g = (e.v - +$('pao').value) / +$('pao').value * 100 }
+        $('pest').innerHTML = '<b style="color:#ffd23f">Today’s value ≈ AED ' + fmt(e.v) + '</b>' + (g != null ? ' <span style="color:' + (g >= 0 ? '#3ce6d2' : '#ff8fb0') + '">(' + (g >= 0 ? '+' : '') + g.toFixed(1) + '% on OP)</span>' : '') + '<br>Range ' + fmt(e.lo) + '–' + fmt(e.hi) + ' · ' + esc(e.src) + ': AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft' + (e.typ ? ' (typical size, type yours for a closer value)' : '') + '. Dubai Land Department data to ' + esc(e.thru || '') + '. An estimate, not a formal valuation.';
       });
-    };
-    $('pchk').onclick = check; $('pan').onchange = function () { if (!$('pav').value) check() }; $('pbr').onchange = $('psz').onchange = function () { if ($('pan').value.trim()) check() };
+    }
+    var soon = function () { clearTimeout(tm); tm = setTimeout(check, 500) };
+    $('pan').oninput = soon; $('pan').onchange = check; $('pbr').onchange = check; $('psz').oninput = soon; $('pao').oninput = soon;
     $('paa').onclick = function () { var n = $('pan').value.trim(), v = +$('pav').value || +$('pao').value; if (!n || !v) return; var c = $('pac').value; p.assets.push({ n: n, cat: c, v: v, op: +$('pao').value || 0, est: est && est.v === v ? { psf: est.psf, sz: est.sz, src: est.src, at: new Date().toISOString().slice(0, 10) } : null, r: $('par').value === '' ? DEF[c] : +$('par').value }); put() };
     [].forEach.call(ac.querySelectorAll('[data-av]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-av')].v = +e.value || 0; put() } });
     [].forEach.call(ac.querySelectorAll('[data-ax]'), function (e) { e.onclick = function () { p.assets.splice(+e.getAttribute('data-ax'), 1); put() } });
