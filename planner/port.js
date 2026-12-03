@@ -4,6 +4,16 @@
 (function () {
   var CAT = { prop: ['🏠', 'Real estate', 0], bank: ['🏦', 'Bank & cash', 1], inv: ['📈', 'Investments', 0], gold: ['🪙', 'Gold', 0], crypto: ['🪙', 'Crypto', 0], ret: ['🧓', 'Pension / gratuity', 0], car: ['🚗', 'Vehicle', 0], biz: ['💼', 'Business', 0], other: ['📦', 'Other', 0] };
   var DEF = { bank: 2, inv: 7, prop: 6, gold: 5, crypto: 10, ret: 5, car: -12, biz: 8, other: 0 };
+  // add-asset form wording per type: [title label, title example, bought-for label (null = hide), value label, growth label, tip]
+  var FORM = { prop: ['Title (project or building name)', 'e.g. Binghatti Amberhall', 'Bought for / OP (AED)', 'Current value (AED)', 'Expected yearly growth %', ''],
+    bank: ['Account (bank or wallet)', 'e.g. Emirates NBD savings', null, 'Balance today (AED)', 'Interest rate % a year', 'Add each account separately: current, savings, fixed deposit, cash at home.'],
+    inv: ['Name (stock, fund or portfolio)', 'e.g. S&P 500 ETF', 'Amount invested (AED)', 'Value today (AED)', 'Expected yearly return %', 'Use the value in your broker app today.'],
+    gold: ['What you hold', 'e.g. 100 g gold bars', 'Bought for (AED)', 'Worth today (AED)', 'Expected yearly growth %', 'Worth today = grams × today’s gold rate.'],
+    crypto: ['Coin or wallet', 'e.g. Bitcoin', 'Amount invested (AED)', 'Value today (AED)', 'Expected yearly growth %', 'Crypto swings a lot: update it often.'],
+    ret: ['Scheme or employer', 'e.g. End-of-service gratuity', null, 'Balance today (AED)', 'Yearly growth %', 'Gratuity, pension or provident fund you have built up so far.'],
+    car: ['Vehicle', 'e.g. Toyota Land Cruiser 2023', 'Bought for (AED)', 'Worth today (AED)', 'Yearly change % (cars lose value)', 'Check a resale site for today’s price.'],
+    biz: ['Business name', 'e.g. My trading company', 'Amount invested (AED)', 'Your share is worth (AED)', 'Expected yearly growth %', ''],
+    other: ['Name', 'e.g. Watch collection', 'Bought for (AED)', 'Worth today (AED)', 'Expected yearly growth %', ''] };
   var DC = { card: 'Credit card', loan: 'Personal loan', car: 'Car loan', mort: 'Mortgage', other: 'Other' };
   var CSS = '.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat b{font-size:15px}' +
     '.pt-big{font:800 34px Montserrat,system-ui,sans-serif;color:#fff;text-align:center;margin:6px 0 2px}.pt-chg{text-align:center;font-size:13px}' +
@@ -221,11 +231,18 @@
       '<div class="grid2"><div><label class="lbl" for="pfl">Floor</label><select class="sel" id="pfl"><option value="mid">Mid floor</option><option value="low">Low floor</option><option value="high">High floor</option></select></div><div><label class="lbl" for="pvw">View</label><select class="sel" id="pvw"><option value="std">Standard</option><option value="good">Good (park, pool, open)</option><option value="prem">Premium (sea, Burj, golf, lagoon)</option></select></div></div>' +
       '<div class="grid2"><div><label class="lbl" for="pcd">Condition</label><select class="sel" id="pcd"><option value="orig">Original</option><option value="up">Upgraded</option><option value="work">Needs work</option></select></div><div><label class="lbl" for="pst">Status</label><select class="sel" id="pst"><option value="ready">Ready</option><option value="off">Off-plan</option></select></div></div>' +
       '<label class="lbl" for="pask">Asking prices you saw for similar units (AED, optional)</label><input class="in" id="pask" placeholder="e.g. 1,150,000, 1,200,000"><p class="sub" style="margin:4px 0 0">Find them: <a id="plk" href="#" target="_blank" rel="noopener" style="color:#3ce6d2">search listings for this building ↗</a></p></div>' +
-      '<div class="grid2"><div><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current value (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><p class="sub" id="pest" style="margin:6px 0 0"></p>' +
+      '<div class="grid2" id="pvrow"><div id="paocol"><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current value (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><p class="sub" id="pest" style="margin:6px 0 0"></p>' +
       '<label class="lbl" for="par">Expected yearly growth %</label><input class="in" id="par" type="number" step="0.5"><button class="btn full" id="paa">+ Add asset</button>';
     var ac = card(ah);
     var est = null, tm = 0;
-    $('pac').onchange = function () { $('par').placeholder = 'e.g. ' + DEF[this.value]; $('pprop').style.display = this.value === 'prop' ? '' : 'none'; if (this.value === 'prop') check() }; $('pac').onchange();
+    $('pac').onchange = function () {
+      var c = this.value, F = FORM[c] || FORM.other, L = function (id) { return document.querySelector('label[for="' + id + '"]') };
+      $('par').placeholder = 'e.g. ' + DEF[c]; $('pprop').style.display = c === 'prop' ? '' : 'none';
+      L('pan').textContent = F[0]; $('pan').placeholder = F[1]; $('pan').setAttribute('list', c === 'prop' ? 'pjl' : ''); $('pnew').style.display = c === 'prop' ? '' : 'none';
+      $('paocol').style.display = F[2] ? '' : 'none'; if (F[2]) L('pao').textContent = F[2]; else $('pao').value = '';
+      $('pvrow').style.gridTemplateColumns = F[2] ? '' : '1fr'; L('pav').textContent = F[3]; $('pav').placeholder = c === 'prop' ? 'Today' : 'AED'; L('par').textContent = F[4];
+      if (c === 'prop') check(); else { if (est) { $('pav').value = ''; est = null } $('pest').textContent = F[5] }
+    }; $('pac').onchange();
     market(function (M) {
       var dl = $('pjl'); if (dl) dl.innerHTML = M.pj.map(function (x) { return '<option value="' + esc(x.n) + '">' }).join('');
       // newest projects registered with DLD, tap to fill the title
