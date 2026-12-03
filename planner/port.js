@@ -86,7 +86,7 @@
     Object.keys(M.areas).forEach(function (a) { var n = norm(a), at = toks(a); if (t.indexOf(n) >= 0 || (at.length && ut.length >= at.length && at.every(function (p) { return ut.some(function (w) { return tm(w, p) }) }))) { if (!hit || n.length > norm(hit).length) hit = a } });
     if (!hit) return null;
     var coms = M.areas[hit][0] || [];
-    var list = M.pj.filter(function (x) { return x.dla === hit || (x.area && coms.indexOf(x.area) >= 0) }).sort(function (a, b) { return (b.reg || '') < (a.reg || '') ? -1 : 1 });
+    var list = M.pj.filter(function (x) { return x.dla === hit || (x.area && coms.indexOf(x.area) >= 0) }).sort(function (a, b) { var k = function (x) { return x.reg || (x.st === 'Pending' ? '9999' : '') }; return k(b) < k(a) ? -1 : 1 });
     return { area: hit, coms: coms, list: list };
   }
   function comPsf(M, com) { var rows = (M.cm[com] || []).filter(function (r) { return r[1] && r[3] }).slice(-6), s = 0, n = 0; rows.forEach(function (r) { s += r[1] * r[3]; n += r[3] }); return n ? { psf: s / n, n: n, m: rows.length } : null }
