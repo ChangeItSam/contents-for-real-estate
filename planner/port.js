@@ -19,7 +19,7 @@
   function market(cb) {
     if (MK) return cb(MK); if (MKp) return MKp.push(cb); MKp = [cb];
     Promise.all([J('/checklist/data/market_stats.json'), J('/checklist/data/projects.json'), J('/checklist/data/cma.json')]).then(function (j) {
-      MK = { cm: j[0].cm || {}, thru: j[0].data_through || j[2].updated, pj: (j[1].p || []).map(function (x) { return { no: x[0], n: x[1], nn: norm(x[1]), area: x[7] } }), cma: j[2].p || {} };
+      MK = { cm: j[0].cm || {}, thru: j[0].data_through || j[2].updated, pj: (j[1].p || []).map(function (x) { return { no: x[0], n: x[1], nn: norm(x[1]), area: x[7], fin: x[3] === 'Finished' } }), cma: j[2].p || {} };
       var q = MKp; MKp = null; q.forEach(function (f) { f(MK) });
     });
   }
@@ -36,7 +36,11 @@
     return best || pre;
   }
   function comPsf(M, com) { var rows = (M.cm[com] || []).filter(function (r) { return r[1] && r[3] }).slice(-6), s = 0, n = 0; rows.forEach(function (r) { s += r[1] * r[3]; n += r[3] }); return n ? { psf: s / n, n: n, m: rows.length } : null }
-  function estimate(title, br, size, cb) {
+  // Valuer-style estimate: sold comparables (same building, nearby buildings in the same community, community median),
+  // indexed to today's market, plus asking prices the member saw (less a typical negotiation gap), then property adjustments.
+  var ADJ = { fl: { low: [-0.02, 'Low floor'], mid: [0, 'Mid floor'], high: [0.04, 'High floor'] }, vw: { std: [0, 'Standard view'], good: [0.04, 'Good view'], prem: [0.1, 'Premium view'] }, cd: { orig: [0, 'Original condition'], up: [0.05, 'Upgraded'], work: [-0.07, 'Needs work'] }, st: { ready: [0, 'Ready'], off: [0, 'Off-plan'] } };
+  function estimate(title, br, size, cb, o) {
+    o = o || {};
     market(function (M) {
       var t = norm(title), proj = findProject(M, title), com = null, best = '';
       if (proj && t.indexOf(proj.nn) < 0 && (ALIAS[t.trim()] || Object.keys(M.cm).some(function (k) { return norm(k) === t }))) proj = null;
@@ -44,13 +48,33 @@
       if (!com) Object.keys(M.cm).forEach(function (k) { var n = norm(k); if (n.length > 5 && t.indexOf(n) >= 0 && n.length > best.length) { best = n; com = k } });
       if (!com) Object.keys(ALIAS).sort(function (a, b) { return b.length - a.length }).some(function (a) { if (t.indexOf(' ' + a + ' ') >= 0 && M.cm[ALIAS[a]]) { com = ALIAS[a]; return true } });
       var c = proj && M.cma[proj.no], villa = (c && c[0] !== 'apt') || /villa|townhouse|town house|\bth\b/.test(t), code = br ? br + ' B/R' : 'Studio', row = c && c[1][code];
-      var psf = 0, src = '', tsz = 0;
-      if (row && row[1] >= 3) { psf = row[0]; tsz = row[2]; src = proj.n + ', ' + (br ? br + '-bedroom' : 'studio') + ' median, ' + row[1] + ' sales' }
-      else if (com) { var cp = comPsf(M, com); if (cp) { psf = cp.psf; src = (proj ? proj.n + ' · ' : '') + titled(com) + ' community median, last ' + cp.m + ' months, ' + cp.n + ' sales' } }
-      var sz = +size || tsz || SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0;
-      if (!psf || !sz) return cb(null, { com: com, proj: proj && proj.n });
-      var v = Math.round(psf * sz / 1000) * 1000;
-      cb({ v: v, lo: Math.round(v * 0.9 / 1000) * 1000, hi: Math.round(v * 1.1 / 1000) * 1000, psf: Math.round(psf), sz: sz, typ: !size, src: src, proj: proj && proj.n, thru: M.thru });
+      var ev = [], tsz = row ? row[2] : 0, label = br ? br + '-bed' : 'studio';
+      // 1 · same building, sold
+      if (row && row[1] >= 3) ev.push({ k: 'Sold in ' + proj.n + ' (' + label + ', ' + row[1] + ' sales)', psf: row[0], w: Math.min(1, row[1] / 20) * 0.5 });
+      // 2 · nearby buildings, sold: same community, same bedroom type
+      if (com) {
+        var ps = 0, pn = 0, pb = 0, sz2 = 0, ready = proj ? proj.fin : o.st !== 'off', same = function (x) { return x.fin === ready };
+        if (!M.pj.some(function (x) { var r = x.area === com && same(x) && M.cma[x.no] && M.cma[x.no][1][code]; return r && r[1] >= 3 })) same = function () { return true };
+        M.pj.forEach(function (x) { if (x.area !== com || (proj && x.no === proj.no) || !same(x)) return; var r = M.cma[x.no] && M.cma[x.no][1][code]; if (r && r[1] >= 3) { ps += r[0] * r[1]; pn += r[1]; pb++; sz2 += r[2] * r[1] } });
+        if (pn) { ev.push({ k: 'Sold in ' + pb + ' nearby ' + (ready ? 'ready' : 'off-plan') + ' building' + (pb > 1 ? 's' : '') + ' in ' + titled(com) + ' (' + label + ', ' + pn + ' sales)', psf: ps / pn, w: Math.min(1, pn / 40) * 0.3 }); if (!tsz) tsz = sz2 / pn }
+        var cp = comPsf(M, com); if (cp) ev.push({ k: titled(com) + ' all sales, last ' + cp.m + ' months (' + cp.n + ')', psf: cp.psf, w: 0.15 });
+      }
+      // 3 · asking prices seen (member types them), less a typical 5% gap between asking and sold
+      var sz = +size || Math.round(tsz) || SZ[villa ? 'villa' : 'apt'][br] || SZ.apt[br] || 0;
+      var asks = String(o.asks || '').replace(/,/g, '').match(/\d{5,}/g) || [];
+      if (asks.length && sz) { var am = asks.map(Number).sort(function (a, b) { return a - b })[Math.floor(asks.length / 2)]; ev.push({ k: asks.length + ' asking price' + (asks.length > 1 ? 's' : '') + ' (median AED ' + Math.round(am).toLocaleString('en-US') + ', less 5% to sale)', psf: am * 0.95 / sz, w: 0.25 }) }
+      var W = ev.reduce(function (a, e) { return a + e.w }, 0);
+      if (!W || !sz) return cb(null, { com: com, proj: proj && proj.n });
+      var psf = ev.reduce(function (a, e) { return a + e.psf * e.w }, 0) / W;
+      // 4 · market conditions: last 3 months vs the 12 months before, in this community (sold comparables are older than today)
+      var mk = 0, rows = com ? (M.cm[com] || []).filter(function (r) { return r[1] && r[3] }) : [];
+      if (rows.length >= 9) { var avg = function (a) { var s = 0, n = 0; a.forEach(function (r) { s += r[1] * r[3]; n += r[3] }); return n ? s / n : 0 }; var r3 = avg(rows.slice(-3)), r12 = avg(rows.slice(-15, -3)); if (r3 && r12) mk = Math.max(-0.1, Math.min(0.1, (r3 / r12 - 1) / 2)) }
+      // 5 · property adjustments a valuer makes
+      var adj = [], tot = mk;
+      [['fl', o.fl], ['vw', o.vw], ['cd', o.cd]].forEach(function (x) { var a = ADJ[x[0]][x[1]]; if (a && a[0]) { adj.push([a[1], a[0]]); tot += a[0] } });
+      var base = psf * sz, v = Math.round(base * (1 + tot) / 1000) * 1000;
+      var conf = ev[0] && /^Sold in /.test(ev[0].k) && ev[0].w >= 0.4 ? 'High' : W >= 0.4 ? 'Medium' : 'Low', band = conf === 'High' ? 0.06 : conf === 'Medium' ? 0.1 : 0.15;
+      cb({ v: v, lo: Math.round(v * (1 - band) / 1000) * 1000, hi: Math.round(v * (1 + band) / 1000) * 1000, psf: Math.round(psf * (1 + tot)), sz: sz, typ: !size, ev: ev.map(function (e) { return { k: e.k, psf: Math.round(e.psf), w: Math.round(e.w / W * 100) } }), mk: mk, adj: adj, conf: conf, proj: proj && proj.n, com: com && titled(com), thru: M.thru, src: (proj ? proj.n : titled(com || '')) + ' · ' + conf + ' confidence' });
     });
   }
   function line(series, colors, mark) {
@@ -98,7 +122,10 @@
     var ah = '<div class="h2">✅ What I own</div><p class="sub">No bank login needed. For a property: its title, what you bought it for (OP) and what it’s worth today. Your net worth uses today’s valuation.</p>';
     Object.keys(CAT).forEach(function (c) { if (!groups[c]) return; var t = groups[c].reduce(function (s2, i) { return s2 + p.assets[i].v }, 0); ah += '<div class="pt-g">' + CAT[c][0] + ' ' + CAT[c][1] + ' · AED ' + fmt(t) + '</div>' + groups[c].map(function (i) { var a = p.assets[i]; var gn = a.op ? (a.v - a.op) / a.op * 100 : null; return '<div class="li"><span class="tx">' + esc(a.n) + '<br><small class="sub">' + (a.est ? '<span style="color:#ffd23f">Est. ' + esc(a.est.at) + '</span> · ' : '') + (a.op ? 'Bought AED ' + fmt(a.op) + ' · <span style="color:' + (gn >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (gn >= 0 ? '+' : '') + gn.toFixed(1) + '%</span> · ' : '') + a.r + '% a year</small></span><input class="in" style="width:110px;margin:0" type="number" data-av="' + i + '" value="' + a.v + '" aria-label="Value of ' + esc(a.n) + '"><button class="x" data-ax="' + i + '" aria-label="Remove">✕</button></div>' }).join('') });
     ah += '<div class="pt-g" style="margin-top:14px">+ Add an asset</div><label class="lbl" for="pac">Type</label><select class="sel" id="pac">' + Object.keys(CAT).map(function (c) { return '<option value="' + c + '">' + CAT[c][0] + ' ' + CAT[c][1] + '</option>' }).join('') + '</select><label class="lbl" for="pan">Title (project or building name)</label><input class="in" id="pan" list="pjl" autocomplete="off" placeholder="e.g. Binghatti Amberhall"><datalist id="pjl"></datalist>' +
-      '<div id="pprop"><div class="grid2"><div><label class="lbl" for="pbr">Bedrooms</label><select class="sel" id="pbr"><option value="0">Studio</option><option value="1" selected>1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 bedrooms</option><option value="5">5+ bedrooms</option></select></div><div><label class="lbl" for="psz">Size (sq ft)</label><input class="in" id="psz" type="number" placeholder="Optional"></div></div></div>' +
+      '<div id="pprop"><div class="grid2"><div><label class="lbl" for="pbr">Bedrooms</label><select class="sel" id="pbr"><option value="0">Studio</option><option value="1" selected>1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4 bedrooms</option><option value="5">5+ bedrooms</option></select></div><div><label class="lbl" for="psz">Size (sq ft)</label><input class="in" id="psz" type="number" placeholder="Optional"></div></div>' +
+      '<div class="grid2"><div><label class="lbl" for="pfl">Floor</label><select class="sel" id="pfl"><option value="mid">Mid floor</option><option value="low">Low floor</option><option value="high">High floor</option></select></div><div><label class="lbl" for="pvw">View</label><select class="sel" id="pvw"><option value="std">Standard</option><option value="good">Good (park, pool, open)</option><option value="prem">Premium (sea, Burj, golf, lagoon)</option></select></div></div>' +
+      '<div class="grid2"><div><label class="lbl" for="pcd">Condition</label><select class="sel" id="pcd"><option value="orig">Original</option><option value="up">Upgraded</option><option value="work">Needs work</option></select></div><div><label class="lbl" for="pst">Status</label><select class="sel" id="pst"><option value="ready">Ready</option><option value="off">Off-plan</option></select></div></div>' +
+      '<label class="lbl" for="pask">Asking prices you saw for similar units (AED, optional)</label><input class="in" id="pask" placeholder="e.g. 1,150,000, 1,200,000"><p class="sub" style="margin:4px 0 0">Find them: <a id="plk" href="#" target="_blank" rel="noopener" style="color:#3ce6d2">search listings for this building ↗</a></p></div>' +
       '<div class="grid2"><div><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current value (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><p class="sub" id="pest" style="margin:6px 0 0"></p>' +
       '<label class="lbl" for="par">Expected yearly growth %</label><input class="in" id="par" type="number" step="0.5"><button class="btn full" id="paa">+ Add asset</button>';
     var ac = card(ah);
@@ -109,13 +136,18 @@
       if ($('pac').value !== 'prop') return; var ti = $('pan').value.trim(); if (!ti) { $('pest').textContent = 'Type the project name, pick bedrooms: today’s value appears here.'; return }
       $('pest').textContent = 'Checking Dubai Land Department sales…';
       estimate(ti, +$('pbr').value, +$('psz').value, function (e, miss) {
+        $('plk').href = 'https://www.google.com/search?q=' + encodeURIComponent(ti + ' ' + ($('pbr').value === '0' ? 'studio' : $('pbr').value + ' bedroom') + ' for sale site:bayut.com OR site:propertyfinder.ae');
         var est0 = est; est = e;
         if (!e) { if (est0) $('pav').value = ''; $('pest').innerHTML = !miss.com && !miss.proj ? 'Project not found. Add the area to the title, e.g. “' + esc(ti) + ', JVC”, or type the value yourself.' : 'No recent sales data for this one. Type the value yourself.'; return }
         $('pav').value = e.v; if ($('pao').value) { var g = (e.v - +$('pao').value) / +$('pao').value * 100 }
-        $('pest').innerHTML = '<b style="color:#ffd23f">Today’s value ≈ AED ' + fmt(e.v) + '</b>' + (g != null ? ' <span style="color:' + (g >= 0 ? '#3ce6d2' : '#ff8fb0') + '">(' + (g >= 0 ? '+' : '') + g.toFixed(1) + '% on OP)</span>' : '') + '<br>Range ' + fmt(e.lo) + '–' + fmt(e.hi) + ' · ' + esc(e.src) + ': AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft' + (e.typ ? ' (typical size, type yours for a closer value)' : '') + '. Dubai Land Department data to ' + esc(e.thru || '') + '. An estimate, not a formal valuation.';
-      });
+        $('pest').innerHTML = '<b style="color:#ffd23f">Today’s value ≈ AED ' + fmt(e.v) + '</b>' + (g != null ? ' <span style="color:' + (g >= 0 ? '#3ce6d2' : '#ff8fb0') + '">(' + (g >= 0 ? '+' : '') + g.toFixed(1) + '% on OP)</span>' : '') + '<br>Range ' + fmt(e.lo) + '–' + fmt(e.hi) + ' · <b>' + e.conf + ' confidence</b>' +
+          '<span style="display:block;margin-top:6px;font-size:12px;line-height:1.5">' + e.ev.map(function (x) { return '• ' + esc(x.k) + ': AED ' + fmt(x.psf) + '/sq ft · weight ' + x.w + '%' }).join('<br>') +
+          (e.mk ? '<br>• Market now vs last year in this area: ' + (e.mk > 0 ? '+' : '') + (e.mk * 100).toFixed(1) + '%' : '') + e.adj.map(function (x) { return '<br>• ' + x[0] + ': ' + (x[1] > 0 ? '+' : '') + (x[1] * 100).toFixed(0) + '%' }).join('') +
+          '<br>= AED ' + fmt(e.psf) + '/sq ft × ' + fmt(e.sz) + ' sq ft' + (e.typ ? ' (typical size: type yours for a closer value)' : '') + '<br>Sold prices: Dubai Land Department data to ' + esc(e.thru || '') + '. An estimate to track your net worth, not a formal RICS valuation.</span>';
+      }, { fl: $('pfl').value, vw: $('pvw').value, cd: $('pcd').value, st: $('pst').value, asks: $('pask').value });
     }
     var soon = function () { clearTimeout(tm); tm = setTimeout(check, 500) };
+    ['pfl', 'pvw', 'pcd', 'pst'].forEach(function (id) { $(id).onchange = check }); $('pask').oninput = soon;
     $('pan').oninput = soon; $('pan').onchange = check; $('pbr').onchange = check; $('psz').oninput = soon; $('pao').oninput = soon;
     $('paa').onclick = function () { var n = $('pan').value.trim(), v = +$('pav').value || +$('pao').value; if (!n || !v) return; var c = $('pac').value; p.assets.push({ n: n, cat: c, v: v, op: +$('pao').value || 0, est: est && est.v === v ? { psf: est.psf, sz: est.sz, src: est.src, at: new Date().toISOString().slice(0, 10) } : null, r: $('par').value === '' ? DEF[c] : +$('par').value }); put() };
     [].forEach.call(ac.querySelectorAll('[data-av]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-av')].v = +e.value || 0; put() } });
