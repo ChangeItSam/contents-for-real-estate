@@ -26,7 +26,8 @@ try:
     fx = get("https://open.er-api.com/v6/latest/AED")["rates"]
     if 20 < fx["NPR"] < 80:
         json.dump({"updated": datetime.datetime.utcnow().isoformat(timespec="minutes") + "Z", "source": "open.er-api.com",
-                   "npr_per_aed": round(fx["NPR"], 4), "inr_per_aed": round(fx["INR"], 4)}, open("checklist/data/fx.json", "w"), indent=1)
+                   "npr_per_aed": round(fx["NPR"], 4), "inr_per_aed": round(fx["INR"], 4),
+                   "per_aed": {c: round(fx[c], 6) for c in ("USD", "EUR", "GBP", "INR", "NPR", "SAR", "CNY", "SGD") if c in fx}}, open("checklist/data/fx.json", "w"), indent=1)
         print(open("checklist/data/fx.json").read())
 except Exception as e:
     print("fx failed:", e)
