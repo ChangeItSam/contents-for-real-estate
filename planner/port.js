@@ -59,6 +59,34 @@
     for (var i = 0; i < Math.max(0, m) && b > 0; i++) b = b * (1 + (d.rate || 0) / 1200) - (d.pay || 0);
     return Math.max(0, Math.round(b));
   }
+  // the numbers behind the Home money meter and the goals section
+  function money(p) {
+    var S = p.set, cin = function (a) { return a.cin != null ? +a.cin : (a.cat === 'bank' ? Math.round(a.v * (a.r || 0) / 1200) : 0) };
+    var A = p.assets.reduce(function (t, a) { return t + (+a.v || 0) }, 0), Dt = p.debts.reduce(function (t, d) { return t + (debtNow(d) || 0) }, 0);
+    var pas = p.assets.reduce(function (t, a) { return t + cin(a) }, 0), cash = p.assets.filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
+    var inc = (+S.earned || 0) + (+S.otherin || 0) + pas, out = (+S.expenses || 0) + p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0) + p.assets.reduce(function (t, a) { return t + (+a.cout || 0) }, 0);
+    var G = (S.goals || []).filter(function (g) { return +g.amt > 0 }), need = G.reduce(function (t, g) { return t + (+g.amt) }, 0);
+    var pend = (S.pending || []).reduce(function (t, x) { return t + (+x.amt || 0) }, 0), have = Math.min(need, cash + pend);
+    var now = new Date(), mons = G.map(function (g) { var d = new Date((g.by || '') + '-01'); return isNaN(d) ? 36 : Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth()) });
+    var M = mons.length ? Math.max.apply(null, mons) : 0, gap = Math.max(0, need - have), perMo = M ? Math.ceil(gap / M / 100) * 100 : 0, spare = inc - out;
+    return { A: A, D: Dt, nw: A - Dt, pas: pas, cash: cash, inc: inc, out: out, spare: spare, G: G, need: need, pend: pend, have: have, gap: gap, M: M, perMo: perMo, pct: need ? Math.round(have / need * 100) : 0 };
+  }
+  function meter(D) {
+    var p = init(D);
+    var m = money(p), f = function (n) { return Math.round(n || 0).toLocaleString('en-US') };
+    var R = 54, C = 2 * Math.PI * R, pc = Math.min(100, m.pct), ok = m.perMo <= Math.max(0, m.spare);
+    var ring = '<svg viewBox="0 0 140 140" style="width:118px;height:118px;flex:none"><circle cx="70" cy="70" r="' + R + '" stroke="rgba(255,255,255,.1)" stroke-width="14" fill="none"/><circle cx="70" cy="70" r="' + R + '" stroke="url(#mg)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="' + (C * pc / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 70 70)"/><defs><linearGradient id="mg"><stop offset="0" stop-color="#F3DC97"/><stop offset="1" stop-color="#3ce6d2"/></linearGradient></defs>' +
+      '<text x="70" y="70" text-anchor="middle" fill="#fff" font-size="26" font-weight="900" font-family="Montserrat,system-ui">' + (m.need ? pc + '%' : '—') + '</text><text x="70" y="90" text-anchor="middle" fill="#F3DC97" font-size="10" font-weight="800" font-family="Montserrat,system-ui">' + (m.need ? 'OF MY GOALS' : 'ADD A GOAL') + '</text></svg>';
+    var st = function (v, l, c) { return '<div style="flex:1;min-width:0;text-align:center;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.05)"><b style="display:block;font-size:16px;color:' + c + '">' + v + '</b><small style="font-size:11px;color:#cfd8e6">' + l + '</small></div>' };
+    return '<div class="h2">💹 My money meter</div>' +
+      '<div style="display:flex;gap:14px;align-items:center;margin-top:6px">' + ring + '<div style="flex:1;min-width:0;font-size:13.5px;line-height:1.5">' +
+      (m.need ? '<div>Goals: <b>AED ' + f(m.need) + '</b>' + (m.M ? ' in ' + (m.M >= 12 ? (m.M / 12).toFixed(1).replace('.0', '') + ' yrs' : m.M + ' mo') : '') + '</div><div>Ready: <b style="color:#3ce6d2">AED ' + f(m.have) + '</b>' + (m.pend ? ' <small class="sub">(incl. AED ' + f(m.pend) + ' coming)</small>' : '') + '</div><div>Still needed: <b style="color:#ff8fb0">AED ' + f(m.gap) + '</b></div>' +
+        (m.gap ? '<div style="margin-top:4px;font-weight:800;color:' + (ok ? '#3ce6d2' : '#ff9f43') + '">' + (ok ? '✅ Save AED ' + f(m.perMo) + '/mo and you’re on track' : '⚠️ Need AED ' + f(m.perMo) + '/mo · you have AED ' + f(Math.max(0, m.spare)) + ' spare') + '</div>' : '<div style="margin-top:4px;font-weight:800;color:#3ce6d2">🎉 Fully covered</div>')
+        : '<div class="sub">Add your money goals in Portfolio (e.g. a property deposit) to see how far you are.</div>') +
+      '</div></div><div style="display:flex;gap:6px;margin-top:10px">' + st('AED ' + f(m.nw), 'I’m worth', '#fff') + st('AED ' + f(m.D), 'I owe', '#ff8fb0') + st('AED ' + f(m.pas) + '/mo', 'Passive', '#3ce6d2') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px">' + st('AED ' + f(m.inc), 'In / month', '#3ce6d2') + st('AED ' + f(m.out), 'Out / month', '#ff8fb0') + st((m.spare < 0 ? '−' : '+') + 'AED ' + f(Math.abs(m.spare)), m.spare < 0 ? 'Shortfall' : 'Spare / month', m.spare < 0 ? '#ff5d7a' : '#F3DC97') + '</div>' +
+      '<button class="btn sm full" data-goport style="margin-top:10px">📈 Open my Portfolio</button>';
+  }
   function alertMsg(m) { try { var d = document.createElement('div'); d.textContent = m; d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0b1f3a;color:#ffd23f;border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;z-index:99999;font-weight:700'; document.body.appendChild(d); setTimeout(function () { d.remove() }, 3000) } catch (e) {} }
   function landNow(L) { var yrs = Math.max(0, (Date.now() - new Date(L.at)) / 3.15576e10); return L.base * Math.pow(1 + (L.g || 0) / 100, Math.floor(yrs * 365) / 365) }
   // crypto prices in AED: CoinGecko live (open to browsers), else the site's copy refreshed every 3 hours
@@ -480,6 +508,25 @@
     } });
     [].forEach.call(dc.querySelectorAll('[data-dv]'), function (e) { e.onchange = function () { var x = p.debts[+e.getAttribute('data-dv')]; x.bal = x.base = +e.value || 0; x.at = new Date().toISOString().slice(0, 10); put() } });
     [].forEach.call(dc.querySelectorAll('[data-dx]'), function (e) { e.onclick = function () { p.debts.splice(+e.getAttribute('data-dx'), 1); put() } });
+    // 2b · money goals (e.g. a property deposit by a date) and money already on its way (pending commission, bonus)
+    (function () {
+      S.goals = S.goals || []; S.pending = S.pending || [];
+      var m = money(p), ym = function (d) { var x = new Date(d + '-01'); return isNaN(x) ? d : x.toLocaleString('en-US', { month: 'short', year: 'numeric' }) };
+      var gl = S.goals.map(function (g, i) { return '<div class="li"><span class="tx">' + esc(g.n) + '<br><small class="sub">by ' + esc(ym(g.by)) + '</small></span><b style="white-space:nowrap">AED ' + fmt(g.amt) + '</b><button class="x" data-gx="' + i + '" aria-label="Remove">✕</button></div>' }).join('');
+      var pl = S.pending.map(function (x, i) { return '<div class="li"><span class="tx">' + esc(x.n) + '<br><small class="sub">expected</small></span><b style="white-space:nowrap;color:#3ce6d2">AED ' + fmt(x.amt) + '</b><button class="x" data-px="' + i + '" aria-label="Remove">✕</button>' + '<button class="x" data-pr="' + i + '" title="Received: move to Bank & cash" style="color:#3ce6d2">✓</button></div>' }).join('');
+      var d3 = new Date(); d3.setFullYear(d3.getFullYear() + 3); var def = d3.toISOString().slice(0, 7);
+      var h = '<div class="h2">🎯 My money goals</div><p class="sub">What you need, by when. Cash in the bank and money already on its way count toward it.</p>' + gl +
+        '<div class="grid2" style="margin-top:8px"><input class="in" id="gn" placeholder="e.g. Deposit for 3rd property"><input class="in" id="ga" type="number" placeholder="Amount (AED)"></div><div class="grid2"><div><label class="lbl" for="gb">By</label><input class="in" id="gb" type="month" value="' + def + '"></div><div style="display:flex;align-items:flex-end"><button class="btn full" id="gad">+ Add goal</button></div></div>' +
+        '<div class="lbl" style="margin-top:14px">💸 Money coming in (pending commission, bonus, sale)</div>' + pl +
+        '<div class="grid2"><input class="in" id="pn" placeholder="e.g. Pending commission"><input class="in" id="pa" type="number" placeholder="Amount (AED)"></div><button class="btn ghost full" id="pad">+ Add money coming in</button>' +
+        (m.need ? '<div style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(60,230,210,.07);border:1px solid rgba(60,230,210,.3);font-size:14px;line-height:1.55">Goals <b>AED ' + fmt(m.need) + '</b> · ready <b>AED ' + fmt(m.have) + '</b> (cash ' + fmt(m.cash) + (m.pend ? ' + coming ' + fmt(m.pend) : '') + ') · still needed <b>AED ' + fmt(m.gap) + '</b>' + (m.gap ? '<br>Over ' + m.M + ' months that’s <b>AED ' + fmt(m.perMo) + ' a month</b>. ' + (m.spare >= m.perMo ? '✅ Your spare AED ' + fmt(m.spare) + ' a month covers it.' : '⚠️ You have AED ' + fmt(Math.max(0, m.spare)) + ' spare a month: short by AED ' + fmt(m.perMo - Math.max(0, m.spare)) + '. Fill in Moment of Truth below to check.') : '') + '</div>' : '');
+      var gcard = card(h);
+      $('gad').onclick = function () { var n = $('gn').value.trim(), a = +$('ga').value; if (!n || !a) return; S.goals.push({ n: n, amt: a, by: $('gb').value || def }); k.save(); k.go('port') };
+      $('pad').onclick = function () { var n = $('pn').value.trim(), a = +$('pa').value; if (!n || !a) return; S.pending.push({ n: n, amt: a }); k.save(); k.go('port') };
+      [].forEach.call(gcard.querySelectorAll('[data-gx]'), function (e) { e.onclick = function () { S.goals.splice(+e.getAttribute('data-gx'), 1); k.save(); k.go('port') } });
+      [].forEach.call(gcard.querySelectorAll('[data-px]'), function (e) { e.onclick = function () { S.pending.splice(+e.getAttribute('data-px'), 1); k.save(); k.go('port') } });
+      [].forEach.call(gcard.querySelectorAll('[data-pr]'), function (e) { e.onclick = function () { var x = S.pending.splice(+e.getAttribute('data-pr'), 1)[0]; p.assets.push({ n: x.n + ' (received)', cat: 'bank', v: x.amt, r: DEF.bank }); put() } });
+    })();
     // 3a · Moment of Truth: all money in vs all money out, the gap, and where it goes wrong
     (function () {
       var cin = function (a) { return a.cin != null ? +a.cin : (a.cat === 'bank' ? Math.round(a.v * (a.r || 0) / 1200) : 0) };
@@ -523,13 +570,13 @@
         '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;margin:8px 0">' +
         '<div class="stat" style="min-width:0;padding:10px 4px"><b style="font-size:19px;color:#3ce6d2">' + fmt(inc) + '</b><small>In / month</small></div><div class="stat" style="min-width:0;padding:10px 4px"><b style="font-size:19px;color:#ff8fb0">' + fmt(outg) + '</b><small>Out / month</small></div>' +
         '<div class="stat" style="min-width:0;padding:10px 4px"><b style="font-size:19px;color:' + (gap < 0 ? '#ff5d7a' : '#F3DC97') + '">' + (gap < 0 ? '−' : '+') + fmt(Math.abs(gap)) + '</b><small>' + (gap < 0 ? 'Shortfall' : 'Left over') + '</small></div></div>' +
-        '<div class="lbl" style="margin-top:6px">Coming in</div>' + bar('💼 Earned (salary, commission)', earned, mx, '#3ce6d2') + bar('➕ Other income', other, mx, '#3ce6d2') + bar('🔁 Passive (rent, interest, dividends)', pas, mx, '#3ce6d2') +
+        '<div class="lbl" style="margin-top:6px">Coming in</div>' + bar('💼 Earned (salary, commission)', earned, mx, '#3ce6d2') + bar('➕ Salary & other income', other, mx, '#3ce6d2') + bar('🔁 Passive (rent, interest, dividends)', pas, mx, '#3ce6d2') +
         '<div class="lbl" style="margin-top:10px">Going out</div>' + (xs ? EB.filter(function (e) { return +xb[e[0]] }).map(function (e) { return bar(e[1], +xb[e[0]], mx, '#ff8fb0') }).join('') : bar('🏠 Living expenses', ex, mx, '#ff8fb0')) + bar('💳 Debt payments', dpay, mx, '#ff8fb0') + (acost ? bar('⚠️ What your things cost you', acost, mx, '#ff8fb0') : '') +
         (save ? bar('💰 Pay yourself first (saving)', save, mx, '#F3DC97') : '') +
         '<div class="lbl" style="margin-top:14px">Where it’s going wrong</div>' + (W2.length ? W2.map(function (w) { return '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:20px">' + w[0] + '</span><span style="font-size:14px;line-height:1.45">' + w[1] + '</span></div>' }).join('') : '<p class="sub">Nothing major. Keep going 💪</p>') +
         (ok.length ? '<div style="margin-top:8px;font-size:14px;line-height:1.6">' + ok.join('<br>') + '</div>' : '') +
         '<details id="mtd" style="margin-top:12px"' + (MTO ? ' open' : '') + '><summary style="cursor:pointer;font-weight:800;color:#F3DC97">✏️ My monthly numbers</summary>' +
-        '<div class="grid2"><div><label class="lbl" for="mte">Earned income</label><input class="in" id="mte" type="number" value="' + (S.earned || '') + '"></div><div><label class="lbl" for="mto">Other income</label><input class="in" id="mto" type="number" value="' + (S.otherin || '') + '" placeholder="Side job, allowance"></div></div>' +
+        '<div class="grid2"><div><label class="lbl" for="mte">Earned income (commission, business)</label><input class="in" id="mte" type="number" value="' + (S.earned || '') + '"></div><div><label class="lbl" for="mto">Salary & other income</label><input class="in" id="mto" type="number" value="' + (S.otherin || '') + '" placeholder="Salary, side job"></div></div>' +
         '<p class="sub" style="margin:6px 0 0">Spending, by type (or just the total below):</p>' + EB.map(function (e) { return '<label class="lbl" for="mtx_' + e[0] + '">' + e[1] + '</label><input class="in" id="mtx_' + e[0] + '" type="number" data-mtx="' + e[0] + '" value="' + (xb[e[0]] || '') + '">' }).join('') +
         '<label class="lbl" for="mtt">Or total living expenses</label><input class="in" id="mtt" type="number" value="' + (xs ? '' : (S.expenses || '')) + '"' + (xs ? ' disabled placeholder="= AED ' + fmt(xs) + ' from the types above"' : '') + '>' +
         '<label class="lbl" for="mts">Pay myself first (saving) a month</label><input class="in" id="mts" type="number" value="' + (S.monthly || '') + '">' +
@@ -623,5 +670,5 @@
     bind('psm', 'monthly'); bind('pst', 'target'); bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
     var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go('port') } }
   }
-  window.PORT = { render: render, estimate: estimate };
+  window.PORT = { render: render, estimate: estimate, meter: meter };
 })();

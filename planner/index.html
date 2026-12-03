@@ -297,7 +297,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT)return PORT.render(D,k);
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=28';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=29';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -311,6 +311,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="row" style="margin-top:14px"><div class="ring2" style="background:conic-gradient(#ffd23f '+(c*36)+'deg,rgba(255,255,255,.08) 0)"><div class="ring2" style="width:88px;height:88px;background:#0b1222;font-size:20px">'+c+'/10</div></div>'+
       '<div><div style="font-size:26px">'+lv.ic+'</div><b style="color:#fff;font-size:18px">'+esc(lv.n)+'</b><div class="sub">Stage '+p.stage+' of 5 · '+SN[p.stage-1]+'</div><button class="btn sm" style="margin-top:8px" id="hp">Continue my steps →</button></div></div>');
     $('hp').onclick=function(){go('path')};
+    var mc=card('<p class="sub">Loading my money meter…</p>');mc.id='hmeter';
+    var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')}};
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=29';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
