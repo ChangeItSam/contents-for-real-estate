@@ -184,6 +184,8 @@
       };
       if (window.PORT && PORT.money) go(); else { var sc = document.createElement('script'); sc.src = '/planner/port.js?v=' + (window.PORTV || 36); sc.onload = go; document.head.appendChild(sc) }
     };
+    // reel scripts, teleprompter and camera recording, kept at the bottom of Goals
+    if (window.REELS) REELS.render(D, k);
   }
 
   // ---------- Home card + ticker text ----------
