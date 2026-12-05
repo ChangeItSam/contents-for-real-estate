@@ -23,7 +23,7 @@
     if (p.perDeal == null) p.perDeal = 25000;
     if (!p.r) p.r = { raw: 800, q: 40, m: 4 };
     if (!p.days) p.days = 6;
-    p.log = p.log || {}; p.done = p.done || {}; p.extra = p.extra || { d: [], w: [], m: [], y: [] }; p.off = p.off || {};
+    p.log = p.log || {}; p.done = p.done || {}; p.extra = p.extra || { d: [], w: [], m: [], y: [] }; p.off = p.off || {}; p.deals = p.deals || [];
     return p;
   }
 
@@ -41,13 +41,27 @@
 
   // sum of the logged numbers in a period
   function sum(p, per, d) {
-    d = d || new Date(); var k = keys(d)[per].slice(2), t = { raw: 0, q: 0, meet: 0, deals: 0 };
+    d = d || new Date(); var k = keys(d)[per].slice(2), t = { raw: 0, q: 0, meet: 0, deals: 0, eoi: 0 };
     Object.keys(p.log).forEach(function (day) {
       var x = new Date(day + 'T12:00:00'), kk = keys(x)[per].slice(2); if (kk !== k) return; var L = p.log[day];
-      t.raw += +L.raw || 0; t.q += +L.q || 0; t.meet += +L.meet || 0; t.deals += +L.deals || 0;
+      t.raw += +L.raw || 0; t.q += +L.q || 0; t.meet += +L.meet || 0; t.deals += +L.deals || 0; t.eoi += +L.eoi || 0;
     });
     return t;
   }
+
+
+  // ---------- EOIs and deals (Sam, 5 Dec 2026): each one recorded with its details, so totals add up everywhere ----------
+  var BEDS = ['Studio', '1 bed', '2 bed', '3 bed', '4 bed', '5+ bed', 'Townhouse', 'Villa', 'Plot', 'Office/retail'];
+  function yr(d) { return String(d || '').slice(0, 4) }
+  function dealStats(p, year) {
+    year = year || String(new Date().getFullYear());
+    var ds = p.deals.filter(function (x) { return x.t === 'deal' && yr(x.date) === year }), es = p.deals.filter(function (x) { return x.t === 'eoi' && yr(x.date) === year });
+    return { n: ds.length, vol: ds.reduce(function (a, x) { return a + (+x.amt || 0) }, 0), comm: ds.reduce(function (a, x) { return a + (+x.comm || 0) }, 0),
+      eoi: es.length, open: es.filter(function (x) { return !x.st }).length, won: es.filter(function (x) { return x.st === 'won' }).length, lost: es.filter(function (x) { return x.st === 'lost' }).length };
+  }
+  function ageDays(d) { return Math.floor((Date.now() - new Date(d + 'T12:00:00').getTime()) / 864e5) }
+  function followUps(p) { var t = dkey(); return p.deals.filter(function (x) { return x.t === 'eoi' && !x.st && ageDays(x.date) >= 3 && (!x.snz || x.snz <= t) }) }
+  function commYear(p, sy) { var st = dealStats(p); return st.comm + Math.max(0, (sy.deals || 0) - st.n) * p.perDeal }
 
   // ---------- the task lists ----------
   // a task is [id, text, kpiKey?]; kpi tasks are "done" when the logged number reaches the target
@@ -122,6 +136,8 @@
   function pend(D) {
     if (!D) return null; var p = init(D), n = nums(p), K = keys(), T = tasks(D, p), sm = { d: sum(p, 'd'), w: sum(p, 'w'), m: sum(p, 'm'), y: sum(p, 'y') }, o = {};
     Object.keys(T).forEach(function (per) { var open = T[per].filter(function (t) { return !isDone(p, per, t, n, K, sm) }); o[per] = { n: open.length, of: T[per].length, list: open.map(function (t) { return t[1] }) } });
+    var fu = followUps(p).map(function (x) { return 'Follow up: EOI ' + esc(x.proj || x.dev || '') + ' (' + x.date + '). Did it become a deal?' });
+    if (fu.length) { o.d.list = fu.concat(o.d.list); o.d.n += fu.length; o.d.of += fu.length }
     return o;
   }
 
@@ -130,7 +146,7 @@
     var p = init(D), n = nums(p), K = keys(), T = tasks(D, p), sm = { d: sum(p, 'd'), w: sum(p, 'w'), m: sum(p, 'm'), y: sum(p, 'y') }, today = dkey(), L = p.log[today] = p.log[today] || {};
     var pd = pend(D), PR = PRO[p.pro];
     var meter = function (per) { var x = pd[per], pc = x.of ? Math.round((x.of - x.n) / x.of * 100) : 0; return '<button class="gm" data-gs="' + per + '"><b>' + PER[per][2] + ' ' + PER[per][0] + '</b><span class="gmb"><i style="width:' + pc + '%"></i></span><small>' + (x.n ? x.n + ' pending' : '✅ all done') + ' · ' + (x.of - x.n) + '/' + x.of + '</small></button>' };
-    var cy = sm.y.deals * p.perDeal, cpc = Math.min(100, Math.round(cy / p.target * 100));
+    var cy = commYear(p, sm.y), cpc = Math.min(100, Math.round(cy / p.target * 100));
     if (window.PLFLOW) { var fc = k.card('<div class="h2">🗺️ My goal flowchart</div><p class="sub">Map the steps from where you are to your goal, box by box, and see the whole path at once.</p><button class="btn full" id="gpfl">Open my goal flowchart ›</button>'); fc.querySelector('#gpfl').onclick = function () { window.PLFLOW() }; }
     k.card('<div class="h2">🎯 Goal Meter</div><p class="sub">' + (p.pro === 'realestate' ? 'Your year: AED ' + fmt(p.target) + ' commission = <b>' + n.N + ' deals</b>. Your funnel: ' + p.r.raw + ' raw leads → ' + p.r.q + ' qualified → ' + p.r.m + ' meetings → 1 deal.' : 'Your year target: AED ' + fmt(p.target) + '.') + '</p>' +
       '<div style="margin:10px 0 4px;font-weight:800">' + (p.pro === 'realestate' ? 'Commission this year' : 'Earned this year') + ': AED ' + fmt(cy) + ' of ' + fmt(p.target) + ' (' + cpc + '%)</div><div class="gmb gmbig"><i style="width:' + cpc + '%"></i></div>' +
@@ -138,8 +154,23 @@
     // today's numbers
     if (p.pro !== 'employee') {
       var ctr = function (key, lab, goal, wk) { return '<div class="gc"><span>' + lab + '<small>today ' + (L[key] || 0) + (goal ? ' / ' + goal : '') + ' · week ' + sm.w[key] + (wk ? ' / ' + wk : '') + '</small></span><button class="btn ghost sm" data-gc="' + key + '" data-v="-1">−</button><input class="in" data-gi="' + key + '" type="number" inputmode="numeric" value="' + (L[key] || 0) + '"><button class="btn sm" data-gc="' + key + '" data-v="1">+</button></div>' };
-      k.card('<div class="h2">✏️ Log today\'s numbers</div><p class="sub">Tap + as you go. Weekly, monthly and yearly totals add up from here.</p>' +
-        ctr('raw', p.pro === 'realestate' ? 'Raw leads' : 'Leads', n.d.raw, n.w.raw) + ctr('q', p.pro === 'realestate' ? 'Qualified leads' : 'Conversations', n.d.q, n.w.q) + ctr('meet', p.pro === 'realestate' ? 'Meetings booked' : 'Proposals', 0, n.w.meet) + ctr('deals', p.pro === 'realestate' ? 'Deals closed' : 'Clients won', 0, 0));
+      var st = dealStats(p), fus = followUps(p);
+      if (fus.length) {
+        var fc2 = k.card('<div class="h2">⏳ Did these EOIs become deals?</div><p class="sub">Tell me what happened so your totals stay right.</p>' + fus.map(function (x) { return '<div class="li" style="flex-wrap:wrap"><span class="tx"><b>' + esc(x.proj || 'EOI') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">EOI submitted ' + x.date + ' (' + ageDays(x.date) + ' days ago)' + (x.amt ? ' · AED ' + fmt(x.amt) : '') + '</small></span><div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-fw="' + x.id + '">✅ Became a deal</button><button class="btn ghost sm" data-fl="' + x.id + '">❌ Didn\'t go ahead</button><button class="btn ghost sm" data-fs="' + x.id + '">⏰ Ask in 7 days</button></div></div>' }).join(''));
+        fc2.className += ' full';
+      }
+      k.card('<div class="h2">✏️ Log today\'s numbers</div><p class="sub">Tap + as you go. Before bed, submit your end-of-day report: your weekly, monthly and yearly totals add up from here.</p>' +
+        ctr('raw', 'Leads received', n.d.raw, n.w.raw) + ctr('q', 'Conversations had', n.d.q, n.w.q) + ctr('meet', 'Meetings / proposals', 0, n.w.meet) +
+        '<div class="gc"><span>Clients won<small>today ' + (L.deals || 0) + ' deal' + ((L.deals || 0) === 1 ? '' : 's') + (L.eoi ? ' · ' + L.eoi + ' EOI' : '') + ' · year ' + sm.y.deals + ' deal' + (sm.y.deals === 1 ? '' : 's') + ' · ' + st.open + ' EOI open</small></span></div>' +
+        '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" data-gn="eoi">📝 EOI submitted</button><button class="btn sm" style="flex:1" data-gn="deal">🤝 Deal closed</button></div>' +
+        '<div id="gnf"></div>' +
+        '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><div class="msg s" id="gsm"></div>');
+      var dc = k.card('<div class="h2">🏆 My EOIs & deals · ' + new Date().getFullYear() + '</div>' +
+        '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
+        '<div class="tile"><small class="sub">Sales value</small><div style="font-size:18px;font-weight:800">AED ' + fmt(st.vol) + '</div></div><div class="tile"><small class="sub">EOIs</small><div style="font-size:18px;font-weight:800">' + st.eoi + ' <small class="sub">(' + st.won + ' won · ' + st.open + ' open · ' + st.lost + ' lost)</small></div></div></div>' +
+        (p.deals.length ? p.deals.slice().sort(function (a, b) { return b.date.localeCompare(a.date) }).slice(0, 12).map(function (x) {
+          return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) : '') + '</small></span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
+      dc.id = 'gp-deals';
     }
     // the four lists
     ['d', 'w', 'm', 'y'].forEach(function (per) {
@@ -168,6 +199,44 @@
     [].forEach.call(document.querySelectorAll('[data-gt]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-gt').split('|'), dn = p.done[K[a[0]]] = p.done[K[a[0]]] || {}; if (dn[a[1]]) delete dn[a[1]]; else dn[a[1]] = 1; if (window.FX && dn[a[1]] && FX.tick) FX.tick(); save() } });
     [].forEach.call(document.querySelectorAll('[data-gx]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-gx').split('|'); if (a[2] !== '') p.extra[a[0]].splice(+a[2], 1); else p.off[a[1]] = 1; save() } });
     [].forEach.call(document.querySelectorAll('[data-ga]'), function (b) { var per = b.getAttribute('data-ga'), inp = document.getElementById('ga_' + per); var add = function () { var v = inp.value.trim(); if (!v) return; (p.extra[per] = p.extra[per] || []).push(v); save() }; b.onclick = add; inp.onkeydown = function (e) { if (e.key === 'Enter') add() } });
+
+    var form = function (type, from) {
+      var f = from || {}, box = document.getElementById('gnf'); if (!box) return;
+      box.innerHTML = '<div style="border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:12px;margin-top:10px"><b>' + (type === 'deal' ? '🤝 Deal closed' : '📝 EOI submitted') + '</b>' +
+        '<div class="grid2"><div><label class="lbl">Date</label><input class="in" id="gfd" type="date" value="' + (type === 'deal' && from ? dkey() : (f.date || dkey())) + '"></div><div><label class="lbl">Bedrooms / type</label><select class="sel" id="gfb"><option value="">Choose</option>' + BEDS.map(function (b) { return '<option' + (f.beds === b ? ' selected' : '') + '>' + b + '</option>' }).join('') + '</select></div></div>' +
+        '<div class="grid2"><div><label class="lbl">Developer</label><input class="in" id="gfv" value="' + esc(f.dev || '') + '" placeholder="e.g. Emaar"></div><div><label class="lbl">Project</label><input class="in" id="gfp" value="' + esc(f.proj || '') + '" placeholder="e.g. Golf Trails"></div></div>' +
+        '<div class="grid2"><div><label class="lbl">' + (type === 'deal' ? 'Property price (AED)' : 'EOI amount (AED)') + '</label><input class="in" id="gfa" type="number" inputmode="numeric" value="' + (type === 'deal' ? (f.price || '') : (f.amt || '')) + '"></div>' +
+        (type === 'deal' ? '<div><label class="lbl">My commission (AED)</label><input class="in" id="gfc" type="number" inputmode="numeric" value="' + (f.comm || '') + '"></div>' : '<div><label class="lbl">Unit price, if known (AED)</label><input class="in" id="gfu" type="number" inputmode="numeric" value="' + (f.price || '') + '"></div>') + '</div>' +
+        '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="gfs" style="flex:1">Save</button><button class="btn ghost" id="gfx">Cancel</button></div></div>';
+      document.getElementById('gfx').onclick = function () { box.innerHTML = '' };
+      document.getElementById('gfs').onclick = function () {
+        var v = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : '' }, d = v('gfd') || dkey();
+        var rec = { id: 'x' + Date.now().toString(36), t: type, date: d, dev: v('gfv'), proj: v('gfp'), beds: v('gfb'), amt: Math.max(0, +v('gfa') || 0) };
+        if (type === 'deal') { rec.comm = Math.max(0, +v('gfc') || 0); if (from && from.id) { rec.eoi = from.id; from.st = 'won'; from.won = d } }
+        else rec.price = Math.max(0, +v('gfu') || 0);
+        if (!rec.proj && !rec.dev) { alert('Add the developer or project, please.'); return }
+        p.deals.push(rec); var DL = p.log[d] = p.log[d] || {}; DL[type === 'deal' ? 'deals' : 'eoi'] = (DL[type === 'deal' ? 'deals' : 'eoi'] || 0) + 1;
+        if (window.FX && FX.tick) FX.tick(); save();
+      };
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    [].forEach.call(document.querySelectorAll('[data-gn]'), function (b) { b.onclick = function () { form(b.getAttribute('data-gn')) } });
+    var byId = function (id) { return p.deals.filter(function (x) { return x.id === id })[0] };
+    [].forEach.call(document.querySelectorAll('[data-fw]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fw')); form('deal', x) } });
+    [].forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fl')); if (x) { x.st = 'lost'; save() } } });
+    [].forEach.call(document.querySelectorAll('[data-fs]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fs')), d = new Date(); d.setDate(d.getDate() + 7); if (x) { x.snz = dkey(d); save() } } });
+    [].forEach.call(document.querySelectorAll('[data-gd]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-gd')); if (!x || !confirm('Remove this ' + (x.t === 'deal' ? 'deal' : 'EOI') + '?')) return;
+      var DL = p.log[x.date]; if (DL) { var kk = x.t === 'deal' ? 'deals' : 'eoi'; DL[kk] = Math.max(0, (DL[kk] || 0) - 1) }
+      if (x.eoi) { var e = byId(x.eoi); if (e) { delete e.st; delete e.won } }
+      p.deals = p.deals.filter(function (y) { return y !== x }); save() } });
+    var sb = document.getElementById('gsub');
+    if (sb) sb.onclick = function () {
+      [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { L[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)) });
+      p.sub = p.sub || {}; p.sub[today] = new Date().toISOString(); k.save();
+      var w = sum(p, 'w'), m = sum(p, 'm'), y = sum(p, 'y'), line = function (x) { return x.raw + ' leads · ' + x.q + ' conversations · ' + x.meet + ' meetings · ' + x.deals + ' deal' + (x.deals === 1 ? '' : 's') + (x.eoi ? ' · ' + x.eoi + ' EOI' : '') };
+      document.getElementById('gsm').innerHTML = 'Report saved ✓ Added to your totals. Good night 🌙<br><b>Week:</b> ' + line(w) + '<br><b>Month:</b> ' + line(m) + '<br><b>Year:</b> ' + line(y) + ' · AED ' + fmt(commYear(p, y)) + ' commission';
+      if (window.FX && FX.tick) FX.tick();
+    };
     var $ = function (id) { return document.getElementById(id) };
     $('gpp').onchange = function () { p.pro = $('gpp').value; save() };
     $('gpok').onclick = function () {
@@ -191,8 +260,8 @@
 
   // ---------- Home card + ticker text ----------
   function home(D) {
-    var o = pend(D); if (!o) return '';
-    return '<div class="h2">🎯 Goal Meter</div>' + ['d', 'w', 'm', 'y'].map(function (per) { var x = o[per];
+    var o = pend(D); if (!o) return ''; var pp = init(D), st = dealStats(pp);
+    return '<div class="h2">🎯 Goal Meter</div>' + (pp.pro !== 'employee' && (st.n || st.eoi) ? '<p class="sub" style="margin:4px 0 8px">🏆 This year: <b>' + st.n + ' deal' + (st.n === 1 ? '' : 's') + '</b> · AED ' + fmt(commYear(pp, sum(pp, 'y'))) + ' commission · ' + st.open + ' EOI open</p>' : '') + ['d', 'w', 'm', 'y'].map(function (per) { var x = o[per];
       return '<button class="ov" data-gh="' + per + '"><i>' + PER[per][2] + '</i><span>' + PER[per][0] + (x.n ? ' · <b style="color:#ff9f43">' + x.n + ' pending</b>' : ' · <b style="color:#3ce6d2">all done</b>') + '<small>' + (x.n ? x.list.slice(0, 2).map(function (s) { return '• ' + s.replace(/<[^>]+>/g, '') }).join('<br>') : 'Great work') + '</small></span><em>›</em></button>' }).join('');
   }
   function ticker(D) {
@@ -200,5 +269,5 @@
     return ['d', 'w', 'm', 'y'].map(function (per) { var x = o[per]; return PER[per][2] + ' ' + PER[per][1] + ': ' + (x.n ? x.n + ' pending' + (x.list[0] ? ' (' + x.list[0].replace(/<[^>]+>/g, '') + ')' : '') : 'all done ✅') }).join('   •   ');
   }
 
-  window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init };
+  window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } } };
 })();

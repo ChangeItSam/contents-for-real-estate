@@ -198,7 +198,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
-<script src="/planner/plan.js?v=5"></script>
+<script src="/planner/plan.js?v=6"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -639,6 +639,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var T=function(e){return (e.time?e.time+' · ':'')+e.title}, L=[], h, tag;
     if(s.i<=0){ tag='Morning briefing'; h='Good morning '+first+' ☀️ Here\'s your plan for today.';
       if(D.goal&&D.goal.text) L.push(['🎯','Goal: '+D.goal.text+(D.goal.year?' by '+D.goal.year:'')]);
+      if(window.PLAN&&D.plan){var yd=(D.plan.log||{})[today(-1)],dl=PLAN.deals(D);if(yd)L.push(['📊','Yesterday: '+(yd.raw||0)+' leads, '+(yd.q||0)+' conversations, '+(yd.meet||0)+' meetings'+(yd.eoi?', '+yd.eoi+' EOI':'')+(yd.deals?', '+yd.deals+' deal'+(yd.deals>1?'s':''):'')]);if(dl.st.n||dl.st.eoi)L.push(['🏆','This year: '+dl.st.n+' deal'+(dl.st.n===1?'':'s')+', AED '+Math.round(dl.comm).toLocaleString('en-US')+' commission, '+dl.st.open+' EOI open'])}
       L.push(['📅',open.length?'Today: '+open.slice(0,4).map(T).join(' · '):'Nothing on your calendar today. Add your next step.']);
       if(gp&&gp.d.n) L.push(['🏁',gp.d.n+' goal task'+(gp.d.n>1?'s':'')+' today']);
       if(step) L.push(['🧭',step]); if(rn) L.push(['☀️','Routine: '+rn+' small things to tick off']);
@@ -651,6 +652,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       L.push(['✅',done+' of '+all.length+' tasks done']);
       if(open.length) L.push(['⏳','Finish or move: '+open.slice(0,3).map(T).join(' · ')]);
       if(rn&&rl<rn) L.push(['☀️','Routine: '+(rn-rl)+' left today']);
+      if(!(D.plan&&D.plan.sub&&D.plan.sub[td])) L.push(['📝','Before bed: submit your end-of-day report (leads, conversations, meetings, EOIs, deals)']);
       if(!jd) L.push(['✍️','2 minutes in your journal: win, gratitude, lesson']);
       L.push(['🌅',nx?'Tomorrow first: '+T(nx):'Tomorrow is empty. Put one step on it now.']);
     }
@@ -692,6 +694,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var nm=['Morning briefing','Midday check-in','Evening wrap-up'];
     t.slice().sort().forEach(function(x,i){var n=t.length<3&&i?nm[2]:nm[Math.min(i,2)];
       out+='BEGIN:VEVENT\r\nUID:wpp-brief-'+i+'-'+x.replace(':','')+'@samsuryarealty.com\r\nDTSTAMP:'+d+'T000000Z\r\nDTSTART;TZID=Asia/Dubai:'+d+'T'+x.replace(':','')+'00\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:🧭 Planner · '+n+'\r\nDESCRIPTION:Open your Wealth Path Planner for your '+n.toLowerCase()+': '+location.origin+'/planner/?brief=1\r\nURL:'+location.origin+'/planner/?brief=1\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:🧭 Planner · '+n+'\r\nEND:VALARM\r\nEND:VEVENT\r\n'});
+    out+='BEGIN:VEVENT\r\nUID:wpp-eod@samsuryarealty.com\r\nDTSTAMP:'+d+'T000000Z\r\nDTSTART;TZID=Asia/Dubai:'+d+'T223000\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:📝 Planner · End-of-day report\r\nDESCRIPTION:Submit today\'s numbers before bed: '+location.origin+'/planner/?eod=1\r\nURL:'+location.origin+'/planner/?eod=1\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:📝 Planner · End-of-day report\r\nEND:VALARM\r\nEND:VEVENT\r\n';
     return out+'END:VCALENDAR\r\n';
   }
   function briefSettings(){
@@ -700,7 +703,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" id="bon"'+(B.on?' checked':'')+'> Show my briefings</label>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap">'+[0,1,2].map(function(i){return '<label style="flex:1 1 100%"><span class="lbl">'+['Morning','Midday','Evening'][i]+'</span><input class="in" type="time" id="bt'+i+'" value="'+(B.times[i]||'')+'"></label>'}).join('')+'</div>'+
       '<button class="btn full" id="bcal" style="margin-top:12px">📅 Add the reminders to my phone calendar</button>'+
-      '<p class="sub" style="font-size:12px;margin-top:6px">Your phone then pops up a reminder at each time, every day. Tap it to open your briefing. Change the times? Add them again and delete the old ones.</p><div class="msg s" id="bm"></div>');
+      '<p class="sub" style="font-size:12px;margin-top:6px">Your phone then pops up a reminder at each time, every day, plus a 10:30 pm reminder for your end-of-day report. Tap it to open your briefing. Change the times? Add them again and delete the old ones.</p><div class="msg s" id="bm"></div>');
     $('bon').onchange=function(){B.on=this.checked;save();$('bm').textContent='Saved ✓'};
     [0,1,2].forEach(function(i){$('bt'+i).onchange=function(){var v=[0,1,2].map(function(k){return $('bt'+k).value}).filter(Boolean);if(v.length){B.times=v;save();$('bm').textContent='Saved ✓'}}});
     $('bcal').onclick=function(){
@@ -807,7 +810,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
   var q=new URLSearchParams(location.search);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
-  else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':'home');if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
+  else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':q.get('eod')?'plan':'home');if(q.get('eod'))setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},900);if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
     post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;S.admin=j.s.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');

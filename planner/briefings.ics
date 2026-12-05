@@ -56,4 +56,19 @@ ACTION:DISPLAY
 DESCRIPTION:🧭 Planner · Evening wrap-up
 END:VALARM
 END:VEVENT
+BEGIN:VEVENT
+UID:wpp-eod@samsuryarealty.com
+DTSTAMP:20261205T000000Z
+DTSTART;TZID=Asia/Dubai:20261205T223000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:📝 Planner · End-of-day report
+DESCRIPTION:Submit today's numbers before bed: https://samsuryarealty.com/planner/?eod=1
+URL:https://samsuryarealty.com/planner/?eod=1
+BEGIN:VALARM
+TRIGGER:PT0M
+ACTION:DISPLAY
+DESCRIPTION:📝 Planner · End-of-day report
+END:VALARM
+END:VEVENT
 END:VCALENDAR
