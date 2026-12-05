@@ -33,7 +33,27 @@
     '.ww .you{position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);font:800 11px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.12em;color:#F3DC97;white-space:nowrap}' +
     '.ww .core{cursor:pointer}.ww .core img{width:74%;height:74%;border-radius:50%;object-fit:cover;border:2px solid #F3DC97;box-shadow:0 0 18px rgba(243,220,151,.6)}.ww .core em{position:absolute;bottom:-2px;right:-2px;font-style:normal;font-size:13px;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#F3DC97}.ww.mini .core img{width:72%;height:72%}' +
     '.ww.mini{width:230px;height:230px;margin:14px auto 46px}.ww.mini .core{inset:76px}.ww.mini .core span{font-size:30px}';
-  css += '@media (min-width:1000px){'+'.wrap{max-width:1240px!important;display:grid!important;grid-template-columns:minmax(380px,450px) minmax(0,1fr);column-gap:36px;align-items:start;padding:0 28px!important}'+'.wrap>*{grid-column:2;min-width:0;align-self:start}.wrap>.top{grid-column:1/-1}'+'.wrap>.hero{grid-column:1;grid-row:2/span 40;position:sticky;top:24px;padding-top:30px!important;border-radius:28px}'+'.wrap>.card,.wrap .stg,.wrap>section{margin-left:0!important;margin-right:0!important}'+'.hero h1{font-size:34px!important;line-height:1.15}.hero .ww{transform:scale(1.12);margin-top:26px;margin-bottom:56px}'+'.card{padding:26px 28px!important}.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts .opt{margin:0!important}'+'body.in #app{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}body.in #app>*{min-width:0;margin-left:0!important;margin-right:0!important}body.in #app>.row,body.in #app>.full{grid-column:1/-1}'+'body.in{padding-bottom:0!important;padding-top:58px}body.in .tabs{top:0;bottom:auto;justify-content:center;gap:4px;border-top:0;border-bottom:1px solid rgba(243,220,151,.3);padding:6px 10px}'+'body.in .tabs button{flex:0 0 auto;flex-direction:row;gap:8px;font-size:14px;padding:8px 16px;border-radius:12px}body.in .tabs button.on{background:rgba(255,214,0,.14)}body.in .tabs button span{font-size:18px}'+'body.in .hero .ww{transform:scale(.95);margin:48px auto 54px}.hero .ww{margin-top:40px}'+'}';
+  css += '@media (min-width:1000px){'+'.wrap{max-width:1240px!important;display:grid!important;grid-template-columns:minmax(380px,450px) minmax(0,1fr);column-gap:36px;align-items:start;padding:0 28px!important}'+'.wrap>*{grid-column:2;min-width:0;align-self:start}.wrap>.top{grid-column:1/-1}'+'.wrap>.hero{grid-column:1;grid-row:2/span 40;position:sticky;top:24px;padding-top:30px!important;border-radius:28px}'+'.wrap>.card,.wrap .stg,.wrap>section{margin-left:0!important;margin-right:0!important}'+'.hero h1{font-size:34px!important;line-height:1.15}.hero .ww{transform:scale(1.12);margin-top:26px;margin-bottom:56px}'+'.card{padding:26px 28px!important}.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts .opt{margin:0!important}'+'body.in #app{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start;grid-auto-rows:4px}body.in #app>*{min-width:0;margin-left:0!important;margin-right:0!important}body.in #app>.row,body.in #app>.full{grid-column:1/-1}'+'body.in{padding-bottom:0!important;padding-top:58px}body.in .tabs{top:0;bottom:auto;justify-content:center;gap:4px;border-top:0;border-bottom:1px solid rgba(243,220,151,.3);padding:6px 10px}'+'body.in .tabs button{flex:0 0 auto;flex-direction:row;gap:8px;font-size:14px;padding:8px 16px;border-radius:12px}body.in .tabs button.on{background:rgba(255,214,0,.14)}body.in .tabs button span{font-size:18px}'+'body.in .hero .ww{transform:scale(.95);margin:48px auto 54px}.hero .ww{margin-top:40px}'+'}';
+  // two-column desktop layout without holes: each card takes exactly the height it needs (masonry), so the next card moves up under it
+  (function () {
+    var wide = window.matchMedia('(min-width:1000px)'), q = 0, ro = window.ResizeObserver ? new ResizeObserver(function () { go() }) : null, seen = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+    function lay() {
+      q = 0; var a = document.getElementById('app'); if (!a) return;
+      var on = wide.matches && document.body.classList.contains('in');
+      [].forEach.call(a.children, function (el) {
+        if (ro && seen && !seen.has(el)) { seen.add(el); ro.observe(el) }
+        if (!on) { el.style.gridRowEnd = ''; return }
+        var cs = getComputedStyle(el); if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') return;
+        var h = el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+        el.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil(h / 4));
+      });
+    }
+    function go() { if (!q) q = requestAnimationFrame(lay) }
+    function start() { var a = document.getElementById('app'); if (!a) return setTimeout(start, 300); new MutationObserver(go).observe(a, { childList: true }); go() }
+    if (wide.addEventListener) wide.addEventListener('change', go); window.addEventListener('resize', go);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    window.WWLAY = go;
+  })();
   var st = document.createElement('style'); st.id = 'wwskin'; st.textContent = css; document.head.appendChild(st);
 
   function bg() {
