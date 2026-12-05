@@ -215,7 +215,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
-<script src="/planner/plan.js?v=9"></script>
+<script src="/planner/plan.js?v=10"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -569,6 +569,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   // ---------- money ----------
   function money(){
+    if(window.PLAN&&PLAN.commCard&&D.plan&&D.plan.pro!=='employee')PLAN.commCard(D,{card:card,save:save,go:go});
     var M=D.money, tot=savedTotal(), inc=M.inc.reduce(function(a,b){return a+(+b.v||0)},0), exp=M.exp.reduce(function(a,b){return a+(+b.v||0)},0);
     var as=M.assets.reduce(function(a,b){return a+(+b.v||0)},0), db=M.debts.reduce(function(a,b){return a+(+b.v||0)},0);
     var c=card('<div class="h2">💰 My savings goal</div><div class="grid2"><div class="stat"><b>'+fmt(tot)+'</b><small>Saved so far</small></div><div class="stat"><b>'+(M.target?Math.min(100,Math.round(tot/M.target*100))+'%':'–')+'</b><small>of '+(M.target?fmt(M.target):'your target')+'</small></div></div>'+
@@ -711,7 +712,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var T=function(e){return (e.time?e.time+' · ':'')+e.title}, L=[], h, tag;
     if(s.i<=0){ tag='Morning briefing'; h='Good morning '+first+' ☀️ Here\'s your plan for today.';
       if(D.goal&&D.goal.text) L.push(['🎯','Goal: '+D.goal.text+(D.goal.year?' by '+D.goal.year:'')]);
-      if(window.PLAN&&D.plan){var yd=(D.plan.log||{})[today(-1)],dl=PLAN.deals(D);if(yd)L.push(['📊','Yesterday: '+(yd.raw||0)+' leads, '+(yd.q||0)+' conversations, '+(yd.meet||0)+' meetings'+(yd.eoi?', '+yd.eoi+' EOI':'')+(yd.deals?', '+yd.deals+' deal'+(yd.deals>1?'s':''):'')+(D.plan.cm||[]).filter(function(c){return yd[c.id]}).map(function(c){return ', '+yd[c.id]+' '+c.n.toLowerCase()}).join('')]);if(dl.st.n||dl.st.eoi)L.push(['🏆','This year: '+dl.st.n+' deal'+(dl.st.n===1?'':'s')+', AED '+Math.round(dl.comm).toLocaleString('en-US')+' commission, '+dl.st.open+' EOI open'])}
+      if(window.PLAN&&D.plan){var yd=(D.plan.log||{})[today(-1)],dl=PLAN.deals(D);if(PLAN.comm){var cq=PLAN.comm(D);cq.ask.slice(0,3).forEach(function(x){L.push(['💼','Commission check: '+(x.proj||x.dev||'deal')+', '+fmt(x.comm||0)+'. Has it come in?'])});if(cq.s.next)L.push(['💼','Commission expected next month: '+fmt(cq.s.next)])}if(yd)L.push(['📊','Yesterday: '+(yd.raw||0)+' leads, '+(yd.q||0)+' conversations, '+(yd.meet||0)+' meetings'+(yd.eoi?', '+yd.eoi+' EOI':'')+(yd.deals?', '+yd.deals+' deal'+(yd.deals>1?'s':''):'')+(D.plan.cm||[]).filter(function(c){return yd[c.id]}).map(function(c){return ', '+yd[c.id]+' '+c.n.toLowerCase()}).join('')]);if(dl.st.n||dl.st.eoi)L.push(['🏆','This year: '+dl.st.n+' deal'+(dl.st.n===1?'':'s')+', AED '+Math.round(dl.comm).toLocaleString('en-US')+' commission, '+dl.st.open+' EOI open'])}
       L.push(['📅',open.length?'Today: '+open.slice(0,4).map(T).join(' · '):'Nothing on your calendar today. Add your next step.']);
       if(gp&&gp.d.n) L.push(['🏁',gp.d.n+' goal task'+(gp.d.n>1?'s':'')+' today']);
       if(step) L.push(['🧭',step]); if(rn) L.push(['☀️','Routine: '+rn+' small things to tick off']);
@@ -792,6 +793,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var p=P(), left=10-(p.ans['s'+p.stage]||[]).filter(okA).length;
     if(!p.complete&&left) a.push(['🧭',left+' step'+(left>1?'s':'')+' left in Stage '+p.stage+' · '+SN[p.stage-1]]);
     var rl=(D.routine.log[td]||[]).length, rn=D.routine.items.length; if(rn&&rl<rn) a.push(['☀️','Daily routine: '+rl+' of '+rn+' done today']);
+    if(window.PLAN&&PLAN.comm&&D.plan){PLAN.comm(D).ask.forEach(function(x){a.push(['💼','Commission check: '+(x.proj||x.dev||'deal')+' · '+fmt(x.comm||0)+' (deal '+x.date+'). Received yet? Tap Money → Commission meter.'])})}
     if(!D.money.saved.some(function(x){return x.m===td.slice(0,7)})) a.push(['💰','Log what you saved this month']);
     var j=D.journal.filter(function(x){return x.date===td})[0]; if(!j||!(j.win||j.grat||j.lesson)) a.push(['✍️','Write today\'s journal (2 minutes)']);
     return a;

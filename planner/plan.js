@@ -64,6 +64,65 @@
     return { n: ds.length, vol: ds.reduce(function (a, x) { return a + (+x.amt || 0) }, 0), comm: ds.reduce(function (a, x) { return a + (+x.comm || 0) }, 0),
       eoi: es.length, open: es.filter(function (x) { return !x.st }).length, won: es.filter(function (x) { return x.st === 'won' }).length, lost: es.filter(function (x) { return x.st === 'lost' }).length };
   }
+
+  // ---------- commission: due when a deal closes, usually paid in 1–6 months (about 3) ----------
+  function addMo(d, n) { var x = new Date(d + 'T12:00:00'), day = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return dkey(x) }
+  function addDy(d, n) { var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return dkey(x) }
+  function commDue(x) { return x.due || addMo(x.date, 3) }
+  // reminders: monthly for the first 3 months after the deal, then every 15 days until it is received
+  function nextRem(x, from) { for (var k = 1; k <= 3; k++) { var m = addMo(x.date, k); if (m > from) return m } return addDy(from, 15) }
+  function commOpen(p) { return p.deals.filter(function (x) { return x.t === 'deal' && !x.rcv }) }
+  function commAsk(p) { var td = dkey(); return commOpen(p).filter(function (x) { return (x.nr || addMo(x.date, 1)) <= td }) }
+  function rcvComm(D, x, amt, when) {
+    amt = Math.max(0, +amt || +x.comm || 0); when = when || dkey();
+    D.port = D.port || { assets: [], debts: [], snaps: [], set: {} }; var PS = D.port.set = D.port.set || {}; PS.pending = (PS.pending || []).filter(function (q) { return q.deal !== x.id });
+    var A = D.port.assets = D.port.assets || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0];
+    if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + amt; x.rcv = when; x.rcvAmt = amt;
+    if (window.FX) FX.win('Commission received! 💰', 'AED ' + fmt(amt) + ' · ' + (x.proj || x.dev || 'deal'));
+  }
+  function commStats(p) {
+    var td = dkey(), ym = td.slice(0, 7), nm = addMo(ym + '-01', 1).slice(0, 7), yr0 = td.slice(0, 4), ds = p.deals.filter(function (x) { return x.t === 'deal' });
+    var got = function (f) { return ds.filter(function (x) { return x.rcv && f(x.rcv) }).reduce(function (a, x) { return a + (+x.rcvAmt || +x.comm || 0) }, 0) };
+    var due = function (f) { return ds.filter(function (x) { return !x.rcv && f(commDue(x)) }).reduce(function (a, x) { return a + (+x.comm || 0) }, 0) };
+    var mt = +p.commT || Math.round((+p.target || 0) / 12);
+    return { mt: mt, yt: +p.target || mt * 12, month: got(function (d) { return d.slice(0, 7) === ym }), year: got(function (d) { return d.slice(0, 4) === yr0 }),
+      thisDue: due(function (d) { return d.slice(0, 7) <= ym }), next: due(function (d) { return d.slice(0, 7) === nm }), pend: due(function () { return true }),
+      late: ds.filter(function (x) { return !x.rcv && commDue(x) < td }).length, ym: ym, nm: nm };
+  }
+  var MON = function (k) { return new Date(k + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) };
+  // the Commission meter card on Money
+  function commCard(D, k) {
+    var p = init(D), cs = commStats(p), td = dkey(), ds = p.deals.filter(function (x) { return x.t === 'deal' }).sort(function (a, b) { return (a.rcv ? 1 : 0) - (b.rcv ? 1 : 0) || commDue(a).localeCompare(commDue(b)) });
+    var pc = cs.mt ? Math.min(100, Math.round(cs.month / cs.mt * 100)) : 0, py = cs.yt ? Math.min(100, Math.round(cs.year / cs.yt * 100)) : 0;
+    var tile = function (lab, v, col) { return '<div class="tile"><small class="sub">' + lab + '</small><div style="font-size:19px;font-weight:900' + (col ? ';color:' + col : '') + '">AED ' + fmt(v) + '</div></div>' };
+    var ask = commAsk(p).map(function (x) { return x.id });
+    var c = k.card('<div class="h2">💼 Commission meter</div><p class="sub">Commission is due when a deal closes and usually lands in 1 to 6 months. I\'ll check with you monthly, then every 15 days after 3 months, until it\'s in.</p>' +
+      '<div style="display:flex;justify-content:space-between;font-weight:800;margin-top:6px"><span>' + MON(cs.ym) + ': AED ' + fmt(cs.month) + '</span><span class="sub">target AED ' + fmt(cs.mt) + '</span></div>' +
+      '<div class="pbar"><i style="width:' + pc + '%"></i></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:8px"><span>' + yr(td) + ' received: AED ' + fmt(cs.year) + '</span><span class="sub">' + py + '% of AED ' + fmt(cs.yt) + '</span></div><div class="pbar" style="height:6px"><i style="width:' + py + '%"></i></div>' +
+      '<div class="grid2" style="margin-top:10px">' + tile('Received in ' + MON(cs.ym), cs.month, '#3ce6a0') + tile('Expected ' + MON(cs.ym) + (cs.late ? ' (incl. late)' : ''), cs.thisDue, '#ffd23f') + tile('Expected ' + MON(cs.nm), cs.next) + tile('Total still to come', cs.pend) + '</div>' +
+      '<div class="row" style="gap:6px;margin-top:8px;align-items:center"><span class="sub" style="font-size:12.5px">My monthly commission target</span><input class="in" id="cmt" type="number" inputmode="numeric" style="flex:1;min-width:0" value="' + (cs.mt || '') + '"></div>' +
+      '<div class="h2" style="font-size:15px;margin-top:14px">My deals & commission</div>' +
+      (ds.length ? ds.map(function (x) {
+        var due = commDue(x), late = !x.rcv && due < td, hot = ask.indexOf(x.id) >= 0;
+        return '<div class="li" style="flex-wrap:wrap' + (hot ? ';background:rgba(255,210,63,.08);border-radius:10px' : '') + '"><span style="font-size:20px">' + (x.rcv ? '✅' : late ? '⏰' : '⏳') + '</span><span class="tx"><b>' + esc(x.proj || x.dev || 'Deal') + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') +
+          '<br><small class="sub">Deal ' + x.date + ' · commission <b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b> · ' + (x.rcv ? 'received ' + x.rcv + (x.rcvAmt && x.rcvAmt !== +x.comm ? ' (AED ' + fmt(x.rcvAmt) + ')' : '') : (late ? '<b style="color:#ff8fa3">late, expected ' + due + '</b>' : 'expected ' + due)) + '</small></span>' +
+          (x.rcv ? '<button class="x" data-cun="' + x.id + '" title="Undo received" aria-label="Undo received">↺</button>' :
+          '<div class="row" style="gap:6px;width:100%;margin-top:6px;flex-wrap:wrap"><input class="in" type="number" inputmode="numeric" data-cam="' + x.id + '" placeholder="Commission AED" value="' + (x.comm || '') + '" style="flex:1;min-width:110px"><input class="in" type="date" data-cdu="' + x.id + '" value="' + due + '" style="flex:1;min-width:130px" title="When I expect it"></div>' +
+          '<div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-crv="' + x.id + '">💰 Received</button>' + (hot ? '<button class="btn ghost sm" data-cwt="' + x.id + '">⏳ Not yet, remind me</button>' : '') + '</div>') + '</div>' }).join('') :
+        '<p class="sub">No deals yet. Record each closed deal (this year\'s too) and its commission here.</p>') +
+      '<button class="btn ghost full" id="cadd">🤝 Record a closed deal</button>');
+    c.id = 'commeter';
+    var sv = function () { k.save(); k.go('money') }, by = function (id) { return p.deals.filter(function (x) { return x.id === id })[0] }, q = function (sel, f) { [].forEach.call(c.querySelectorAll(sel), f) };
+    document.getElementById('cmt').onchange = function () { p.commT = Math.max(0, Math.round(+this.value || 0)); sv() };
+    q('[data-cam]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-cam')); if (!x) return; x.comm = Math.max(0, Math.round(+e.value || 0)); var PS = D.port && D.port.set; if (PS) { PS.pending = (PS.pending || []).filter(function (z) { return z.deal !== x.id }); if (x.comm) PS.pending.push({ n: 'Commission: ' + (x.proj || x.dev), amt: x.comm, deal: x.id }) } sv() } });
+    q('[data-cdu]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-cdu')); if (x && e.value) { x.due = e.value; sv() } } });
+    q('[data-crv]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-crv')); if (!x) return; var a = prompt('How much commission came in (AED)?', x.comm || ''); if (a === null) return; var w = prompt('Date received (YYYY-MM-DD)', dkey()); if (w === null) return; rcvComm(D, x, a, /^\d{4}-\d\d-\d\d$/.test(w) ? w : dkey()); sv() } });
+    q('[data-cwt]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cwt')); if (x) { x.nr = nextRem(x, dkey()); sv() } } });
+    q('[data-cun]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cun')); if (!x || !confirm('Mark this commission as not received yet?')) return; var A = (D.port && D.port.assets) || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0]; if (acc) acc.v = Math.max(0, (+acc.v || 0) - (+x.rcvAmt || +x.comm || 0)); delete x.rcv; delete x.rcvAmt; if (x.comm && D.port && D.port.set) { D.port.set.pending = D.port.set.pending || []; D.port.set.pending.push({ n: 'Commission: ' + (x.proj || x.dev), amt: x.comm, deal: x.id }) } sv() } });
+    document.getElementById('cadd').onclick = function () { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) b.click() }, 300) };
+    return c;
+  }
   function ageDays(d) { return Math.floor((Date.now() - new Date(d + 'T12:00:00').getTime()) / 864e5) }
   function followUps(p) { var t = dkey(); return p.deals.filter(function (x) { return x.t === 'eoi' && !x.st && ageDays(x.date) >= 3 && (!x.snz || x.snz <= t) }) }
   function commYear(p, sy) { var st = dealStats(p); return st.comm + Math.max(0, (sy.deals || 0) - st.n) * p.perDeal }
@@ -181,13 +240,13 @@
           return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) + (x.rcv ? ' · ✅ received' : '') : '') + '</small>' + (x.t === 'deal' && x.comm && !x.rcv ? '<br><button class="btn sm" style="margin-top:6px" data-grv="' + x.id + '">💰 Commission received</button>' : '') + '</span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
       dc.id = 'gp-deals';
       // my results: every number side by side, so later I can see what activity leads to a deal
-      var yr = String(new Date().getFullYear()), dsub = Object.keys(p.sub || {}).filter(function (d) { return d.indexOf(yr) === 0 }).length || 0;
+      var yr1 = String(new Date().getFullYear()), dsub = Object.keys(p.sub || {}).filter(function (d) { return d.indexOf(yr1) === 0 }).length || 0;
       var rows = [['raw', 'Leads received'], ['q', 'Conversations'], ['meet', 'Meetings / proposals'], ['eoi', 'EOIs'], ['deals', 'Deals']].concat(myNums(p).map(function (c) { return [c.id, esc(c.n)] }));
       var cell = function (v) { return '<td style="text-align:right;padding:6px 4px">' + v + '</td>' };
       var rc = k.card('<div class="h2">📊 My results</div><p class="sub">What your submitted reports add up to. Per deal = how much of each it took this year to close one deal, so you can see what really works.</p>' +
         '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:#9fb0c8;font-size:11.5px"><td></td>' + ['Today', 'Week', 'Month', 'Year', 'Per day', 'Per deal'].map(function (h) { return '<td style="text-align:right;padding:4px">' + h + '</td>' }).join('') + '</tr>' +
         rows.map(function (r) { var yv = sm.y[r[0]] || 0; return '<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:6px 4px;font-weight:700">' + r[1] + '</td>' + cell(+L[r[0]] || 0) + cell(sm.w[r[0]] || 0) + cell(sm.m[r[0]] || 0) + cell('<b>' + yv + '</b>') + cell(dsub ? Math.round(yv / dsub * 10) / 10 : '–') + cell(r[0] !== 'deals' && sm.y.deals ? Math.round(yv / sm.y.deals * 10) / 10 : '–') + '</tr>' }).join('') +
-        '</table></div><p class="sub" style="font-size:12px;margin-top:6px">' + dsub + ' report' + (dsub === 1 ? '' : 's') + ' submitted in ' + yr + '. Add your own numbers (calls, messages, viewings…) in Log today\'s numbers.</p>');
+        '</table></div><p class="sub" style="font-size:12px;margin-top:6px">' + dsub + ' report' + (dsub === 1 ? '' : 's') + ' submitted in ' + yr1 + '. Add your own numbers (calls, messages, viewings…) in Log today\'s numbers.</p>');
       rc.id = 'gp-res';
     }
     // the four lists
@@ -224,18 +283,19 @@
         '<div class="grid2"><div><label class="lbl">Date</label><input class="in" id="gfd" type="date" value="' + (type === 'deal' && from ? dkey() : (f.date || dkey())) + '"></div><div><label class="lbl">Bedrooms / type</label><select class="sel" id="gfb"><option value="">Choose</option>' + BEDS.map(function (b) { return '<option' + (f.beds === b ? ' selected' : '') + '>' + b + '</option>' }).join('') + '</select></div></div>' +
         '<div class="grid2"><div><label class="lbl">Developer</label><input class="in" id="gfv" value="' + esc(f.dev || '') + '" placeholder="e.g. Emaar"></div><div><label class="lbl">Project</label><input class="in" id="gfp" value="' + esc(f.proj || '') + '" placeholder="e.g. Golf Trails"></div></div>' +
         '<div class="grid2"><div><label class="lbl">' + (type === 'deal' ? 'Property price (AED)' : 'EOI amount (AED)') + '</label><input class="in" id="gfa" type="number" inputmode="numeric" value="' + (type === 'deal' ? (f.price || '') : (f.amt || '')) + '"></div>' +
-        (type === 'deal' ? '<div><label class="lbl">My commission (AED)</label><input class="in" id="gfc" type="number" inputmode="numeric" value="' + (f.comm || '') + '"></div>' : '<div><label class="lbl">Unit price, if known (AED)</label><input class="in" id="gfu" type="number" inputmode="numeric" value="' + (f.price || '') + '"></div>') + '</div>' +
+        (type === 'deal' ? '<div><label class="lbl">My commission (AED)</label><input class="in" id="gfc" type="number" inputmode="numeric" value="' + (f.comm || '') + '"></div></div><div class="grid2"><div><label class="lbl">Commission expected by</label><input class="in" id="gfe" type="date" placeholder="about 3 months"></div><div><label class="lbl">Already received?</label><select class="sel" id="gfr"><option value="">Not yet</option><option value="1">Yes, received</option></select></div>' : '<div><label class="lbl">Unit price, if known (AED)</label><input class="in" id="gfu" type="number" inputmode="numeric" value="' + (f.price || '') + '"></div>') + '</div>' +
         '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="gfs" style="flex:1">Save</button><button class="btn ghost" id="gfx">Cancel</button></div></div>';
       document.getElementById('gfx').onclick = function () { box.innerHTML = '' };
       document.getElementById('gfs').onclick = function () {
         var v = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : '' }, d = v('gfd') || dkey();
         var rec = { id: 'x' + Date.now().toString(36), t: type, date: d, dev: v('gfv'), proj: v('gfp'), beds: v('gfb'), amt: Math.max(0, +v('gfa') || 0) };
-        if (type === 'deal') { rec.comm = Math.max(0, +v('gfc') || 0); if (from && from.id) { rec.eoi = from.id; from.st = 'won'; from.won = d } }
+        if (type === 'deal') { rec.comm = Math.max(0, +v('gfc') || 0); if (v('gfe')) rec.due = v('gfe'); if (from && from.id) { rec.eoi = from.id; from.st = 'won'; from.won = d } }
         else rec.price = Math.max(0, +v('gfu') || 0);
         if (!rec.proj && !rec.dev) { alert('Add the developer or project, please.'); return }
         p.deals.push(rec); var DL = p.log[d] = p.log[d] || {}; DL[type === 'deal' ? 'deals' : 'eoi'] = (DL[type === 'deal' ? 'deals' : 'eoi'] || 0) + 1;
         // commission joins Money as money on its way, then the net worth when received
         if (type === 'deal' && rec.comm) { D.port = D.port || { assets: [], debts: [], snaps: [], set: { monthly: (D.goal && D.goal.mo) || 0, target: 0, expenses: 10000, age: 0, extra: 0, price: 1000000, dep: 20 } }; var PS = D.port.set; PS.pending = PS.pending || []; PS.pending.push({ n: 'Commission: ' + (rec.proj || rec.dev), amt: rec.comm, deal: rec.id }) }
+        if (type === 'deal' && v('gfr')) rcvComm(D, rec, rec.comm, d);
         if (window.CELE) CELE.add(D, { t: type, proj: rec.proj, dev: rec.dev, beds: rec.beds, comm: rec.comm || 0, amt: rec.amt });
         if (window.FX && FX.tick) FX.tick(); save();
       };
@@ -246,12 +306,7 @@
     [].forEach.call(document.querySelectorAll('[data-fw]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fw')); form('deal', x) } });
     [].forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fl')); if (x) { x.st = 'lost'; save() } } });
     [].forEach.call(document.querySelectorAll('[data-fs]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fs')), d = new Date(); d.setDate(d.getDate() + 7); if (x) { x.snz = dkey(d); save() } } });
-    [].forEach.call(document.querySelectorAll('[data-grv]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-grv')); if (!x) return;
-      // move it from "money on its way" into cash you own: it now counts in your net worth and every goal
-      D.port = D.port || { assets: [], debts: [], snaps: [], set: {} }; var PS = D.port.set = D.port.set || {}; PS.pending = (PS.pending || []).filter(function (q) { return q.deal !== x.id });
-      var A = D.port.assets = D.port.assets || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0];
-      if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + (+x.comm || 0); x.rcv = dkey();
-      if (window.FX) FX.win('Commission received! 💰', 'AED ' + fmt(x.comm) + ' added to what you own'); save() } });
+    [].forEach.call(document.querySelectorAll('[data-grv]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-grv')); if (!x) return; var a = prompt('How much commission came in (AED)?', x.comm || ''); if (a === null) return; rcvComm(D, x, a); save() } });
     [].forEach.call(document.querySelectorAll('[data-gd]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-gd')); if (!x || !confirm('Remove this ' + (x.t === 'deal' ? 'deal' : 'EOI') + '?')) return;
       var DL = p.log[x.date]; if (DL) { var kk = x.t === 'deal' ? 'deals' : 'eoi'; DL[kk] = Math.max(0, (DL[kk] || 0) - 1) }
       if (x.eoi) { var e = byId(x.eoi); if (e) { delete e.st; delete e.won } }
@@ -303,5 +358,6 @@
     return ['d', 'w', 'm', 'y'].map(function (per) { var x = o[per]; return PER[per][2] + ' ' + PER[per][1] + ': ' + (x.n ? x.n + ' pending' + (x.list[0] ? ' (' + x.list[0].replace(/<[^>]+>/g, '') + ')' : '') : 'all done ✅') }).join('   •   ');
   }
 
-  window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } } };
+  window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
+    commCard: commCard, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
 })();
