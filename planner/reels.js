@@ -285,7 +285,7 @@
     var $ = function (q) { return o.querySelector(q) }, $$ = function (q) { return o.querySelectorAll(q) };
     var w = $('.tpw'), t = $('.tpt'), v = $('video.tpv'), gcv = $('.tpg'), sp = [], toks = [];
     var y = 0, cur = 0, curF = 0, run = 0, last = 0, raf = 0, stream = null, rec = null, chunks = [], t0 = 0, talk0 = -1, talk1 = 0;
-    var actx = null, an = null, buf = null, floor = 0.01, talking = 0, lastVoice = 0, sr = null, srOn = 0, shown = -1, ears = 0;
+    var actx = null, an = null, buf = null, floor = 0.01, talking = 0, lastVoice = 0, sr = null, srOn = 0, shown = -1, ears = 0, sid = 0, manual = 0;
     var tip = function (m) { var e = $('.tptip'); e.textContent = m; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(function () { e.hidden = true }, 6000) };
     var spd = function () { $('.tps').textContent = set.mode === 'auto' ? set.speed : set.wps.toFixed(1) };
     // ---- script text (full script or one hook)
@@ -314,27 +314,46 @@
       $('.tpvu i').style.width = Math.min(100, rms * 900) + '%'; $('.tpvu').className = 'tpvu' + (talking ? ' on' : '');
       return talking;
     };
-    // ---- speech recognition: jump to the words he is saying
-    var heard = function (txt) {
-      if (!run) return;
-      var ws = txt.split(/\s+/).map(norm).filter(Boolean); if (!ws.length) return;
-      for (var k = Math.min(4, ws.length); k >= 1; k--) {
-        var tail = ws.slice(-k), best = -1;
-        for (var j = Math.max(k - 1, cur - 4); j < Math.min(toks.length, cur + (k >= 2 ? 40 : 6)); j++) {
-          var ok = true; for (var q = 0; q < k; q++) { var a = toks[j - k + 1 + q] || '', b = tail[q]; if (!(a === b || (a.length > 3 && b.length > 3 && a.slice(0, 4) === b.slice(0, 4)))) { ok = false; break } }
-          if (ok) { best = j; break }
-        }
-        if (best >= 0 && (k >= 2 || best >= cur - 1)) { cur = Math.max(cur, best + 1); curF = cur; return }
-      }
+    // ---- speech recognition: follow the words he says, from where he left off
+    // Each phrase is matched word by word from the point where it started (rechecked every time the phone corrects what it heard).
+    // It only steps a few words ahead at a time; it jumps further (max ~2 lines) only when 3 words in a row match exactly there.
+    var STOP = { the: 1, a: 1, an: 1, and: 1, to: 1, of: 1, in: 1, is: 1, it: 1, i: 1, you: 1, on: 1, at: 1, for: 1, so: 1, this: 1, that: 1, my: 1, we: 1, are: 1, be: 1, or: 1, with: 1 };
+    var NUMW = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', first: '1st', second: '2nd', third: '3rd' };
+    var same = function (a, b) {
+      if (!a || !b) return false; if (a === b || NUMW[a] === b || NUMW[b] === a) return true;
+      if (a.length >= 5 && b.length >= 5 && a.slice(0, 4) === b.slice(0, 4) && Math.abs(a.length - b.length) <= 2) return true;   // plural / -ing / -ed
+      return (a.length >= 3 && b.length >= 3) && ((a + 's') === b || (b + 's') === a);
     };
+    var align = function (from, ws) {
+      var c = from, miss = 0;
+      for (var i = 0; i < ws.length; i++) {
+        var w0 = ws[i], hit = -1, look = STOP[w0] ? 1 : 3;   // small words may only match the very next word
+        for (var j = c; j < Math.min(toks.length, c + look + 1); j++) if (same(toks[j], w0)) { hit = j; break }
+        if (hit >= 0) { c = hit + 1; miss = 0; continue }
+        miss++;
+        if (miss >= 2 && i >= 2) {   // lost: did he skip ahead? only if the last 3 words match exactly, within about 2 lines
+          var t3 = ws.slice(i - 2, i + 1); if (t3.some(function (x) { return STOP[x] }) && t3.every(function (x) { return STOP[x] })) continue;
+          for (var k = c; k < Math.min(toks.length - 2, c + 24); k++) if (toks[k] === t3[0] && toks[k + 1] === t3[1] && toks[k + 2] === t3[2]) { c = k + 3; miss = 0; break }
+        }
+      }
+      return c;
+    };
+    var base = 0, uIdx = -1;
+    var heard = function (ws, idx) {
+      if (!run || manual) return;
+      if (idx !== uIdx) { uIdx = idx; base = cur }   // a new phrase starts where he is now
+      var c = align(base, ws); if (c > cur || c >= base) cur = Math.max(base, c); curF = cur;
+    };
+    var setAt = function (i, keepY) { cur = Math.max(0, Math.min(sp.length, i)); curF = cur; base = cur; uIdx = -2; shown = -1; mark();
+      var el = sp[Math.max(0, cur - 1)]; if (el && !keepY) { y = Math.max(0, el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2); t.style.transform = 'translateY(' + (-y) + 'px)' } };
     var startSR = function () {
       var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
       try { sr = new R() } catch (e) { sr = null; return }
       sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
-      sr.onresult = function (e) { var x = ''; for (var i = e.resultIndex; i < e.results.length; i++) x += ' ' + e.results[i][0].transcript; heard(x) };
-      sr.onend = function () { if (srOn) try { sr.start() } catch (e) {} };
+      sr.onresult = function (e) { for (var i = e.resultIndex; i < e.results.length; i++) heard(String(e.results[i][0].transcript).split(/\s+/).map(norm).filter(Boolean), sid + ':' + i) };
+      sr.onend = function () { if (srOn) { sid++; try { sr.start() } catch (e) {} } };
       sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { srOn = 0; set.mode = 'voice'; $('[data-a="mode"]').textContent = MODES.voice; spd(); tip('Word tracking is not allowed on this phone (turn on Dictation in Settings › General › Keyboard). Using “Moves when I talk” instead.') } };
-      srOn = 1; try { sr.start() } catch (e) { srOn = 0 }
+      sid++; uIdx = -1; srOn = 1; try { sr.start() } catch (e) { srOn = 0 }
     };
     var stopSR = function () { srOn = 0; if (sr) try { sr.stop() } catch (e) {} sr = null };
     var listen = function () {
@@ -351,9 +370,9 @@
         if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1, sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
-        y += (ty - y) * Math.min(1, dt * 5);
+        if (!dg) y += (ty - y) * Math.min(1, dt * 5);
       }
-      if (y < 0) y = 0; t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
+      if (y < 0) y = 0; if (!dg) t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
       if (rec) $('.tprec span').textContent = Math.floor((Date.now() - t0) / 60000) + ':' + pad(Math.floor((Date.now() - t0) / 1000) % 60);
       raf = requestAnimationFrame(loop);
     };
@@ -607,7 +626,19 @@
       else if (a === 's-' || a === 's+') { var up = a === 's+'; if (set.mode === 'auto') set.speed = Math.max(10, Math.min(160, set.speed + (up ? 5 : -5))); else set.wps = Math.max(1, Math.min(5, Math.round((set.wps + (up ? 0.2 : -0.2)) * 10) / 10)); spd() }
       else if (a === 'f-' || a === 'f+') { set.size = Math.max(20, Math.min(64, set.size + (a === 'f+' ? 3 : -3))); t.style.fontSize = set.size + 'px' }
     });
-    w.onclick = function () { if (run) pause(); else { listen(); countdown(play) } };
+    // drag the text up/down to bring it back to where you left off, or tap a word to start from it
+    var dg = null, moved = 0;
+    var atLine = function () { var ly = y + w.clientHeight * 0.30, bi = 0, bd = 1e9; for (var i = 0; i < sp.length; i++) { var d = Math.abs(sp[i].offsetTop + sp[i].offsetHeight / 2 - ly); if (d < bd) { bd = d; bi = i } } return bi };
+    w.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button) return; dg = { y0: e.clientY, s: y }; moved = 0 });
+    w.addEventListener('pointermove', function (e) { if (!dg) return; var dy = e.clientY - dg.y0; if (Math.abs(dy) > 8) { moved = 1; manual = 1; y = Math.max(0, dg.s - dy); t.style.transform = 'translateY(' + (-y) + 'px)' } });
+    var up = function () { if (!dg) return; dg = null; if (moved) { setAt(atLine() + 1, 1); manual = 0; tip('Continuing from here ✓') } };
+    w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
+    w.onclick = function (e) {
+      if (moved) { moved = 0; return }
+      var sw = e.target.closest && e.target.closest('span[data-i]');
+      if (sw) { setAt(+sw.getAttribute('data-i')); manual = 0; tip('Starting from “' + sw.textContent + '” ✓'); return }
+      if (run) pause(); else { listen(); countdown(play) }
+    };
     // pinch with two fingers to zoom
     var pd = 0, pz = 1, dist = function (e) { var a = e.touches[0], b = e.touches[1]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
     o.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { pd = dist(e); pz = zoom } }, { passive: true });
@@ -644,7 +675,7 @@
     '.rso{position:fixed;inset:0;z-index:420;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:14px}' +
     '.tp{position:fixed;inset:0;z-index:410;background:#000;color:#fff;overflow:hidden;touch-action:none}' +
     '.tpv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transform:scaleX(-1)}' +
-    '.tpw{position:absolute;left:0;right:0;top:0;height:100%;overflow:hidden;padding:0 7vw}' +
+    '.tpw{touch-action:none;cursor:grab;position:absolute;left:0;right:0;top:0;height:100%;overflow:hidden;padding:0 7vw}' +
     '.tp:not(.tpc) .tpw{-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 76%,transparent 88%);mask-image:linear-gradient(transparent,#000 10%,#000 76%,transparent 88%)}' +
     '.tpc .tpw{height:44%;background:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,.55) 80%,rgba(0,0,0,0));-webkit-mask-image:linear-gradient(#000 82%,transparent)}' +
     '.tpt{padding-top:30vh;font:800 44px/1.3 Montserrat,system-ui,sans-serif;text-align:center;will-change:transform}.tpc .tpt{padding-top:12vh}' +
