@@ -40,6 +40,7 @@
     k.card('<div class="h2">🎬 Create reel</div><p class="sub">Read your script on the teleprompter and record with your camera.</p>' +
       '<div style="margin:12px 0 4px;font-weight:800">Reels this week: ' + wk + ' of ' + r.goal + '</div><div class="gmb gmbig"><i style="width:' + pc + '%"></i></div>' +
       '<div style="display:grid;gap:8px;margin-top:12px">' + (nx != null ? '<button class="btn full" data-rr="' + nx + '">🎥 Record next: ' + esc(r.list[nx].title || 'Untitled') + '</button>' : '<button class="btn full" id="rsf">🎥 Record without a script</button>') +
+      '<button class="btn ghost full" id="rsa">📝 Add a script &amp; record now</button>' +
       '<button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + ' reels</button></div>');
     // 3 · work in progress
     k.card('<div class="h2">🛠️ Work in progress <span class="sub" style="font-size:14px">' + todo.length + '</span></div><p class="sub">Scripts waiting to be recorded.</p>' +
@@ -55,6 +56,7 @@
     document.getElementById('rsi').onclick = function () { gate(function () { ideaBox(function (sc) { r.list.unshift(sc); save() }) }) };
     document.getElementById('rsn').onclick = function () { editor({ id: uid(), title: '', text: '', st: 'draft' }, function (s) { r.list.unshift(s); save() }) };
     var rf = document.getElementById('rsf'); if (rf) rf.onclick = function () { var sc = { id: uid(), title: 'Free take ' + new Date().toISOString().slice(5, 10), text: 'Talk freely. No script for this one.', st: 'draft' }; r.list.unshift(sc); k.save(); gate(function () { prompter(r, sc, true, save) }) };
+    document.getElementById('rsa').onclick = function () { editor({ id: uid(), title: '', text: '', st: 'draft' }, function (sc) { r.list.unshift(sc); k.save(); gate(function () { prompter(r, sc, true, save) }) }) };
     document.getElementById('rsg').onclick = function () { window.ASK('Weekly reel goal', [{ l: 'Reels to record each week', v: r.goal, t: 'number' }], function (v) { r.goal = Math.max(1, Math.round(+v[0] || 7)); save() }) };
   }
   function confirmBox(m) { return window.confirm(m) }
