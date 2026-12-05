@@ -277,7 +277,7 @@
       '<div class="tppan" data-p="more" hidden><b>⏱ Countdown</b><span><button data-cd="3">3 s</button><button data-cd="5">5 s</button><button data-cd="10">10 s</button><button data-beep>🔔 Beep</button></span>' +
         '<b>📐 Guides</b><span><button data-grid>Instagram safe zones + grid</button></span><b>✂️ Auto-trim</b><span><button data-trim>Cut the silence at the start and end</button></span></div>' +
       '<div class="tptip" hidden></div><div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div>' +
-      '<div class="tpb"><div class="tpz"><button data-z="0.5">.5×</button><button data-z="1">1×</button><button data-z="2">2×</button><span class="tpzv">1×</span><button data-z="flip" aria-label="Switch camera">🔄</button><button data-pp="fx" aria-label="Beauty and make-up">✨</button><button data-pp="bg" aria-label="Background">🖼️</button><button data-a="ring" aria-label="Ring light">💡</button><button data-pp="more" aria-label="More settings">⚙️</button></div>' +
+      '<div class="tpb"><div class="tpz"><button data-z="0.5">.5×</button><button data-z="1">1×</button><button data-z="2">2×</button><span class="tpzv">1×</span><button data-z="frame" class="tpfr" hidden aria-label="Frame">▯ 9:16</button><button data-z="flip" aria-label="Switch camera">🔄</button><button data-pp="fx" aria-label="Beauty and make-up">✨</button><button data-pp="bg" aria-label="Background">🖼️</button><button data-a="ring" aria-label="Ring light">💡</button><button data-pp="more" aria-label="More settings">⚙️</button></div>' +
       '<button data-a="x" aria-label="Close">✕</button><button data-a="r" aria-label="Back to start">⏮</button><button data-a="go">▶ Practice</button><button data-a="rec" class="big">● Record</button>' +
       '<button data-a="mode" class="wide">' + MODES[set.mode] + '</button><button data-a="s-" aria-label="Slower">🐢</button><span class="tps"></span><button data-a="s+" aria-label="Faster">🐇</button>' +
       '<button data-a="f-" aria-label="Smaller text">A−</button><button data-a="f+" aria-label="Bigger text">A+</button></div>';
@@ -379,9 +379,14 @@
         'r+=br*(.6+.4*skin(c));r=mix(r,r*vec3(1.045,1.0,.95),wm);r=mix(r,1.-(1.-r)*(1.-r*.35),gw);' +
         'if(mk>0.){vec3 q=(texture2D(mt,u).rgb+texture2D(mt,u+px*3.).rgb+texture2D(mt,u-px*3.).rgb)/3.;float l=dot(r,vec3(.299,.587,.114));' +
         'r=mix(r,mix(r,vec3(.78,.26,.33),.5)*(.75+.5*l),q.r*lp);r=mix(r,r*vec3(1.07,.95,.96)+vec3(.025,0.,.005),q.g*bl);r+=q.b*ey*.09;}' +
-        'if(bm>0.){float a=texture2D(st,u).r;a=smoothstep(.3,.7,a);vec3 b;' +
+        // background: the cut-out edge follows the real outline of hair/shoulders (colour-guided), with soft light wrap and a slightly defocused backdrop
+        'if(bm>0.){float a0=texture2D(st,u).r,ws=0.,as=0.,ab=0.;for(int i=-2;i<=2;i++){for(int j=-2;j<=2;j++){vec2 o=vec2(float(i),float(j))*px*4.;float m=texture2D(st,u+o).r;vec3 q=texture2D(t,u+o).rgb;float d=distance(q,c);float k=exp(-d*d*12.)*exp(-float(i*i+j*j)/6.);as+=m*k;ws+=k;ab+=m;}}' +
+        'float a=smoothstep(.3,.82,mix(as/ws,a0,.35));ab/=25.;vec3 b;' +
         'if(bm<1.5){b=vec3(0.);for(int i=0;i<12;i++){float an=float(i)*.5236;b+=texture2D(t,u+vec2(cos(an),sin(an))*px*22.).rgb;b+=texture2D(t,u+vec2(cos(an),sin(an))*px*11.).rgb;}b/=24.;}' +
-        'else{b=texture2D(bt,(uv-.5)*bs+.5).rgb;}r=mix(b,r,a);}' +
+        'else{vec2 q=(uv-.5)*bs+.5;b=texture2D(bt,q).rgb*.4;for(int i=0;i<6;i++){float an=float(i)*1.0472;b+=texture2D(bt,q+vec2(cos(an),sin(an))*.0035).rgb*.1;}r*=mix(vec3(1.),.9+.2*b,.3);}' +
+        'float wr=clamp((1.-ab)*1.8,0.,1.)*a;r=mix(r,r*.62+b*.38,wr*.55);r=mix(b,r,a);}' +
+        // zoomed out below 1x on a vertical frame: fill around the picture with the backdrop (or a soft blur of the camera)
+        'float ins=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);if(ins<.5){vec3 f;if(bm>1.5){f=texture2D(bt,(uv-.5)*bs+.5).rgb;}else{vec2 g=(uv-.5)*vec2(cx,cx*1.6)+.5;f=vec3(0.);for(int i=0;i<12;i++){float an=float(i)*.5236;f+=texture2D(t,g+vec2(cos(an),sin(an))*.03).rgb;}f*=.045;}r=f;}' +
         'gl_FragColor=vec4(clamp(r,0.,1.),1.);}';
       var sh = function (ty, src) { var x = gl.createShader(ty); gl.shaderSource(x, src); gl.compileShader(x); return x };
       var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
@@ -402,13 +407,14 @@
     };
     var upTex = function (k, i, src) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, T[k]); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src) } catch (e) {} };
     var bgMode = function () { var b = s.bg || 'none'; return b === 'none' ? 0 : b === 'blur' ? 1 : (bgImg ? 2 : 0) };
-    var land = function () { return v.videoWidth > v.videoHeight };   // computer webcam: record a vertical 9:16 reel from the middle
-    var needPipe = function () { return land() || set.fx !== 'off' || set.who !== 'off' || (s.bg && s.bg !== 'none') || (!hw && zoom > 1.01) };
+    var land = function () { return v.videoWidth > v.videoHeight };   // computer webcam
+    var vert = function () { return land() && set.frame === 'v' };   // 9:16 reel cut from the webcam; 'h' = full webcam view, not zoomed
+    var needPipe = function () { return vert() || set.fx !== 'off' || set.who !== 'off' || (s.bg && s.bg !== 'none') || (!hw && Math.abs(zoom - 1) > 0.01) };
     var segRun = function (ts) {
       if (!MP.seg) return; var vw = v.videoWidth, vh = v.videoHeight; segC.width = 256; segC.height = Math.round(256 * vh / vw); segX.drawImage(v, 0, 0, segC.width, segC.height);
       try { MP.seg.segmentForVideo(segC, ts, function (res) { var m = res.confidenceMasks && res.confidenceMasks[0]; if (!m) return; var f = m.getAsFloat32Array(), W = m.width, H = m.height;
         if (!maskBuf || maskBuf.length !== W * H * 4) maskBuf = new Uint8Array(W * H * 4);
-        for (var i = 0, j = 0; i < f.length; i++, j += 4) { var q = f[i] * 255; maskBuf[j] = q; maskBuf[j + 1] = q; maskBuf[j + 2] = q; maskBuf[j + 3] = 255 }
+        var fresh = !segOk || maskBuf.wN !== W; maskBuf.wN = W; for (var i = 0, j = 0; i < f.length; i++, j += 4) { var q = fresh ? f[i] * 255 : maskBuf[j] * 0.35 + f[i] * 255 * 0.65; maskBuf[j] = q; maskBuf[j + 1] = q; maskBuf[j + 2] = q; maskBuf[j + 3] = 255 }
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.st); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, maskBuf); segOk = 1;
         if (m.close) m.close() }) } catch (e) {}
     };
@@ -430,7 +436,7 @@
       if (!piped) return;
       var vw = v.videoWidth, vh = v.videoHeight;
       if (vw && vh && v.readyState >= 2) {
-        var cw = vw > vh ? Math.round(vh * 9 / 16 / 2) * 2 : vw;
+        var cw = vert() ? Math.round(vh * 9 / 16 / 2) * 2 : vw;
         if (gcv.width !== cw || gcv.height !== vh) { gcv.width = cw; gcv.height = vh; gl.viewport(0, 0, cw, vh) }
         upTex('t', 0, v); var ts = performance.now(); frameN++;
         var bm = bgMode(); if (bm && MP.seg && frameN % 2 === 0) segRun(ts);
@@ -461,12 +467,13 @@
       else { var e = BG.filter(function (x) { return x[0] === b })[0]; if (e && e[2]) use('/planner/bg/' + e[2] + '.jpg'); else pipe() }
       bgList();
     };
+    var frameBtn = function () { var b = $('[data-z="frame"]'); if (!b) return; b.hidden = !land(); b.textContent = set.frame === 'v' ? '▭ Full view' : '▯ 9:16' };
     var applyZoom = function (z) {
       var tr = stream && stream.getVideoTracks()[0];
       if (hw) { zoom = Math.max(hw.min, Math.min(hw.max, z)); try { tr.applyConstraints({ advanced: [{ zoom: zoom }] }) } catch (e) {} }
-      else { if (z < 1 && zoom <= 1) tip('This camera can\'t go wider than 1× here. Try 🔄 to switch to the back camera.'); zoom = Math.max(1, Math.min(5, z)) }
+      else { var mn = vert() ? 0.5 : 1; if (z < mn && zoom <= mn) tip(land() ? (vert() ? 'Widest is .5× on the 9:16 frame.' : 'This is the full camera view. Tap ▯ 9:16 for a vertical reel.') : 'This camera can\'t go wider than 1× here. Try 🔄 to switch to the back camera.'); zoom = Math.max(mn, Math.min(5, z)) }
       set.zoom = zoom; $('.tpzv').textContent = (Math.round(zoom * 10) / 10) + '×';
-      [].forEach.call($$('[data-z]'), function (b) { var z2 = +b.getAttribute('data-z'); b.className = z2 && Math.abs(z2 - zoom) < 0.05 ? 'on' : '' }); pipe();
+      [].forEach.call($$('[data-z]'), function (b) { if (isNaN(+b.getAttribute('data-z'))) return; var z2 = +b.getAttribute('data-z'); b.className = z2 && Math.abs(z2 - zoom) < 0.05 ? 'on' : '' }); pipe();
     };
     var recStream = function () { if (!piped) return stream; dstream = gcv.captureStream ? gcv.captureStream(30) : null; if (!dstream) return stream; return new MediaStream(dstream.getVideoTracks().concat(stream.getAudioTracks())) };
     var dstop = function () { if (dstream) dstream.getTracks().forEach(function (x) { x.stop() }); dstream = null };
@@ -507,7 +514,7 @@
     $('.tpfxs').oninput = function (e) { set.fxs = +e.target.value };
     // Instagram safe zones over the picture as it will be recorded
     var gridPos = function () {
-      var g = $('.tpgrid'), W = o.clientWidth, H = o.clientHeight, vh = v.videoHeight || 16, vw = v.videoWidth > v.videoHeight ? vh * 9 / 16 : (v.videoWidth || 9), s2 = Math.min(W / vw, H / vh), gw = vw * s2, gh = vh * s2;
+      var g = $('.tpgrid'), W = o.clientWidth, H = o.clientHeight, vh = v.videoHeight || 16, vw = vert() ? vh * 9 / 16 : (v.videoWidth || 9), s2 = Math.min(W / vw, H / vh), gw = vw * s2, gh = vh * s2;
       g.style.cssText = 'left:' + (W - gw) / 2 + 'px;top:' + (H - gh) / 2 + 'px;width:' + gw + 'px;height:' + gh + 'px';
       g.innerHTML = '<i class="l1"></i><i class="l2"></i><i class="h1"></i><i class="h2"></i><em class="ztop">profile & audio</em><em class="zright">❤️ 💬 ✈️</em><em class="zbot">name & caption</em>';
     };
@@ -588,7 +595,7 @@
     var close = function () { pause(); dstop(); piped = 0; cancelAnimationFrame(draf); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop() } if (stream) stream.getTracks().forEach(function (x) { x.stop() }); if (actx) try { actx.close() } catch (e) {} o.remove(); document.body.style.overflow = ''; save() };
     $('.tpb').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a'), z = b.getAttribute('data-z');
-      if (z) { if (z === 'flip') { if (rec) return tip('Stop recording before switching camera.'); facing = facing === 'user' ? 'environment' : 'user'; openCam() } else applyZoom(+z); return }
+      if (z) { if (z === 'frame') { if (rec) return tip('Stop recording before changing the frame.'); set.frame = set.frame === 'v' ? 'h' : 'v'; frameBtn(); applyZoom(set.frame === 'v' ? 0.7 : 1); if (set.grid) setTimeout(gridPos, 100); return } if (z === 'flip') { if (rec) return tip('Stop recording before switching camera.'); facing = facing === 'user' ? 'environment' : 'user'; openCam() } else applyZoom(+z); return }
       if (!a) return;
       if (a === 'go' || a === 'rec') listen();
       if (a === 'ring') { set.ring = set.ring ? 0 : 1; labels() }
@@ -611,6 +618,7 @@
     // ---- camera and microphone
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('.tpcam').textContent = '📷 This browser cannot open the camera. Open the planner in Safari or Chrome.'; return }
     v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    var DESK = !('ontouchstart' in window) && !(navigator.maxTouchPoints > 0);
     var AU = { echoCancellation: true, noiseSuppression: false, autoGainControl: true };
     var got = function (st) {
       if (stream) stream.getTracks().forEach(function (x) { x.stop() });
@@ -618,13 +626,13 @@
       if (actx) { try { actx.close() } catch (e) {} actx = null; an = null; if (run) listen() }
       var tr = st.getVideoTracks()[0], cp = tr && tr.getCapabilities ? tr.getCapabilities() : {};
       hw = cp && cp.zoom && cp.zoom.max > cp.zoom.min ? { min: cp.zoom.min, max: Math.min(cp.zoom.max, 10) } : null;
-      zoom = 1; applyZoom(set.zoom || 1); loadBg();
-      v.onloadedmetadata = function () { if (set.grid) gridPos(); pipe() };
+      var zw = set.zoom || 1; zoom = 1; applyZoom(zw); loadBg();
+      v.onloadedmetadata = function () { frameBtn(); applyZoom(zw); if (set.grid) gridPos(); pipe() };
       var p = v.play(); if (p && p.catch) p.catch(function () {});
       setTimeout(function () { if (v.paused && !$('.tpstart')) { var b = document.createElement('button'); b.className = 'tpstart'; b.textContent = '📷 Tap to start the camera'; b.onclick = function () { v.play(); b.remove() }; o.appendChild(b) } }, 1200);
     };
     var openCam = function () {
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: AU }).then(got)
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: DESK ? 1920 : 1280 }, height: { ideal: DESK ? 1080 : 720 } }, audio: AU }).then(got)
         .catch(function () { return navigator.mediaDevices.getUserMedia({ video: facing === 'user' ? true : { facingMode: facing }, audio: true }).then(got) })
         .catch(function () { var c = $('.tpcam'); if (c) c.innerHTML = '📷 Camera or microphone is blocked.<br><small>iPhone: Settings › Safari › Camera and Microphone › Allow, then reopen the planner.</small>' });
     };
