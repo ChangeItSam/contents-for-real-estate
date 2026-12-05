@@ -61,7 +61,7 @@
   // ---------- teleprompter on the front camera: follows your voice, records the take ----------
   var norm = function (w) { return String(w).toLowerCase().replace(/[^a-z0-9]/g, '') };
   function prompter(r, s, cam, save) {
-    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
+    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
     var o = document.createElement('div'); o.className = 'tp tpc';
     var n = 0, toks = [];
     var html = (s.text || '').split('\n').map(function (l) {
@@ -71,7 +71,7 @@
     var MODES = { words: '🗣 Follows words', voice: '🎙 Moves when I talk', auto: '⏱ Fixed speed' };
     o.innerHTML = '<video class="tpv" playsinline muted autoplay></video><div class="tpcam">📷 Opening camera…</div>' +
       '<div class="tpw"><div class="tpt" style="font-size:' + set.size + 'px">' + html + '<p class="gap"></p><p class="end">— END —</p></div><div class="tpm"></div></div>' +
-      '<div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div>' +
+      '<div class="tptip" hidden></div><div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div>' +
       '<div class="tpb"><button data-a="x" aria-label="Close">✕</button><button data-a="r" aria-label="Back to start">⏮</button><button data-a="go" aria-label="Practice">▶ Practice</button><button data-a="rec" class="big">● Record</button>' +
       '<button data-a="mode" class="wide">' + MODES[set.mode] + '</button><button data-a="s-" aria-label="Slower">🐢</button><span class="tps"></span><button data-a="s+" aria-label="Faster">🐇</button>' +
       '<button data-a="f-" aria-label="Smaller text">A−</button><button data-a="f+" aria-label="Bigger text">A+</button></div>';
@@ -85,18 +85,19 @@
     var lineY = function () { return w.clientHeight * 0.30 };
     var mark = function () {
       if (cur === shown) return; shown = cur;
-      for (var i = 0; i < sp.length; i++) sp[i].className = i < cur ? 'rd' : (i === cur ? 'now' : '');
+      for (var i = 0; i < sp.length; i++) sp[i].className = i < cur - 1 ? 'rd' : (i === cur - 1 ? 'now' : '');
     };
     // --- microphone level: is he talking right now?
     var level = function () {
       if (!an) return 0; an.getFloatTimeDomainData(buf); var s2 = 0; for (var i = 0; i < buf.length; i++) s2 += buf[i] * buf[i];
       var rms = Math.sqrt(s2 / buf.length); floor = rms < floor ? floor * 0.9 + rms * 0.1 : floor * 0.999 + rms * 0.001;
-      var on = rms > Math.max(floor * 3, 0.012); if (on) lastVoice = performance.now(); talking = performance.now() - lastVoice < 380;
+      var on = rms > Math.max(floor * 2.2, 0.005); if (on) lastVoice = performance.now(); talking = performance.now() - lastVoice < 380;
       o.querySelector('.tpvu i').style.width = Math.min(100, rms * 900) + '%'; o.querySelector('.tpvu').className = 'tpvu' + (talking ? ' on' : '');
       return talking;
     };
     // --- speech recognition: jump to the words he is saying
     var heard = function (txt) {
+      if (!run) return;
       var ws = txt.split(/\s+/).map(norm).filter(Boolean); if (!ws.length) return;
       for (var k = Math.min(4, ws.length); k >= 1; k--) {
         var tail = ws.slice(-k), best = -1;
@@ -108,13 +109,13 @@
       }
     };
     var startSR = function () {
-      var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || set.mode !== 'words') return;
+      var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
       try { sr = new R() } catch (e) { sr = null; return }
       sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
       sr.onresult = function (e) { var x = ''; for (var i = e.resultIndex; i < e.results.length; i++) x += ' ' + e.results[i][0].transcript; heard(x) };
       sr.onend = function () { if (srOn && run) try { sr.start() } catch (e) {} };
-      sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { srOn = 0; set.mode = 'voice'; $b('mode').textContent = MODES.voice; spd() } };
-      srOn = 1; try { sr.start() } catch (e) {}
+      sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { srOn = 0; set.mode = 'voice'; $b('mode').textContent = MODES.voice; spd(); tip('Word tracking is not allowed on this phone (turn on Dictation in Settings › General › Keyboard). Using “Moves when I talk” instead.') } };
+      srOn = 1; try { sr.start() } catch (e) { srOn = 0 }
     };
     var stopSR = function () { srOn = 0; if (sr) try { sr.stop() } catch (e) {} sr = null };
     var loop = function (ts) {
@@ -123,20 +124,26 @@
       if (set.mode === 'auto') { y += set.speed * dt }
       else {
         // words mode: recognition sets the position; between results (or with no recognition) keep pace with his voice
-        var srFresh = set.mode === 'words' && performance.now() - lastSR < 1800;
-        if (tk && !srFresh) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) }
+        if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         if (curF < cur) curF = cur;
         cur = Math.min(cur, sp.length);
-        var el = sp[Math.min(cur, sp.length - 1)], ty = el ? el.offsetTop - lineY() + el.offsetHeight / 2 : y;
+        var el = sp[Math.max(0, Math.min(cur - 1, sp.length - 1))], ty = el ? el.offsetTop - lineY() + el.offsetHeight / 2 : y;
         y += (ty - y) * Math.min(1, dt * 5);
       }
       if (y < 0) y = 0; t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
       if (rec) o.querySelector('.tprec span').textContent = Math.floor((Date.now() - t0) / 60000) + ':' + pad(Math.floor((Date.now() - t0) / 1000) % 60);
       raf = requestAnimationFrame(loop);
     };
+    var ears = 0;
+    var listen = function () {
+      if (!stream) return;
+      try { if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); var src = actx.createMediaStreamSource(stream); an = actx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); src.connect(an) } if (actx.resume) actx.resume() } catch (e) { an = null }
+      if (!ears) { ears = 1; startSR() }
+    };
+    var tip = function (m) { var e = o.querySelector('.tptip'); e.textContent = m; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(function () { e.hidden = true }, 6000) };
     var countdown = function (cb) { var k = 3, el = o.querySelector('.tpn'); el.hidden = false; el.textContent = k; var iv = setInterval(function () { k--; if (k <= 0) { clearInterval(iv); el.hidden = true; cb() } else el.textContent = k }, 800) };
-    var play = function () { run = 1; last = 0; if (actx && actx.resume) actx.resume(); startSR(); raf = requestAnimationFrame(loop); $b('go').textContent = '⏸ Pause' };
-    var pause = function () { run = 0; cancelAnimationFrame(raf); stopSR(); $b('go').textContent = '▶ Practice' };
+    var play = function () { run = 1; last = 0; raf = requestAnimationFrame(loop); $b('go').textContent = '⏸ Pause' };
+    var pause = function () { run = 0; cancelAnimationFrame(raf); stopSR(); ears = 0; $b('go').textContent = '▶ Practice' };
     var startRec = function () {
       if (!stream) { alert('The camera is not on yet. Allow camera and microphone, then try again.'); return }
       chunks = []; var types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], mt = '';
@@ -165,45 +172,48 @@
     var close = function () { pause(); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop() } if (stream) stream.getTracks().forEach(function (x) { x.stop() }); if (actx) try { actx.close() } catch (e) {} o.remove(); document.body.style.overflow = ''; save() };
     o.querySelector('.tpb').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a');
-      if (actx && actx.resume) actx.resume();
+      if (a === 'go' || a === 'rec') listen();
       if (a === 'x') close();
       else if (a === 'r') { y = 0; cur = 0; curF = 0; shown = -1; t.style.transform = ''; mark() }
       else if (a === 'go') { if (run) pause(); else countdown(play) }
       else if (a === 'rec') { if (rec) stopRec(); else countdown(startRec) }
-      else if (a === 'mode') { var ks = Object.keys(MODES), nx = ks[(ks.indexOf(set.mode) + 1) % ks.length]; if (nx === 'words' && !(window.SpeechRecognition || window.webkitSpeechRecognition)) nx = 'auto'; set.mode = nx; b.textContent = MODES[nx]; spd(); if (run) { stopSR(); startSR() } }
+      else if (a === 'mode') { var ks = Object.keys(MODES), nx = ks[(ks.indexOf(set.mode) + 1) % ks.length]; if (nx === 'words' && !(window.SpeechRecognition || window.webkitSpeechRecognition)) nx = 'auto'; set.mode = nx; b.textContent = MODES[nx]; spd(); if (run) { stopSR(); ears = 0; listen() } }
       else if (a === 's-' || a === 's+') { var up = a === 's+'; if (set.mode === 'auto') set.speed = Math.max(10, Math.min(160, set.speed + (up ? 5 : -5))); else set.wps = Math.max(1, Math.min(5, Math.round((set.wps + (up ? 0.2 : -0.2)) * 10) / 10)); spd() }
       else if (a === 'f-' || a === 'f+') { set.size = Math.max(20, Math.min(64, set.size + (a === 'f+' ? 3 : -3))); t.style.fontSize = set.size + 'px' }
     };
-    w.onclick = function () { if (run) pause(); else countdown(play) };
+    w.onclick = function () { if (run) pause(); else { listen(); countdown(play) } };
     mark();
     // --- camera and microphone, on as soon as the screen opens
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { o.querySelector('.tpcam').textContent = '📷 This browser cannot open the camera. Open the planner in Safari or Chrome.'; return }
     v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-      .then(function (st) {
-        stream = st; v.srcObject = st; var p = v.play(); if (p && p.catch) p.catch(function () {});
-        o.querySelector('.tpcam').remove();
-        try { var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); var src = actx.createMediaStreamSource(st); an = actx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); src.connect(an) } catch (e) { an = null }
-      })
-      .catch(function () { o.querySelector('.tpcam').innerHTML = '📷 Camera or microphone is blocked.<br><small>iPhone: Settings › Safari › Camera and Microphone › Allow, then reopen.</small>' });
+    var AU = { echoCancellation: true, noiseSuppression: false, autoGainControl: true };
+    var got = function (st) {
+      stream = st; v.srcObject = st; var c = o.querySelector('.tpcam'); if (c) c.remove();
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      setTimeout(function () { if (v.paused) { var b = document.createElement('button'); b.className = 'tpstart'; b.textContent = '📷 Tap to start the camera'; b.onclick = function () { v.play(); b.remove() }; o.appendChild(b) } }, 1200);
+    };
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: AU }).then(got)
+      .catch(function () { return navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(got) })
+      .catch(function () { var c = o.querySelector('.tpcam'); if (c) c.innerHTML = '📷 Camera or microphone is blocked.<br><small>iPhone: Settings › Safari › Camera and Microphone › Allow, then reopen the planner.</small>' });
   }
 
   // ---------- styles ----------
   var css = '.rs .tx{min-width:0}.rsb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.rsb .btn{padding:7px 10px;font-size:13px}' +
     '.rso{position:fixed;inset:0;z-index:420;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:14px}' +
     '.tp{position:fixed;inset:0;z-index:410;background:#000;color:#fff;overflow:hidden;touch-action:none}' +
-    '.tpv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}' +
+    '.tpv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transform:scaleX(-1)}' +
     '.tpw{position:absolute;left:0;right:0;top:0;height:100%;overflow:hidden;padding:0 7vw}' +
     '.tp:not(.tpc) .tpw{-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 76%,transparent 88%);mask-image:linear-gradient(transparent,#000 10%,#000 76%,transparent 88%)}' +
     '.tpc .tpw{height:44%;background:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,.55) 80%,rgba(0,0,0,0));-webkit-mask-image:linear-gradient(#000 82%,transparent)}' +
-    '.tpt{padding-top:30vh;font:700 34px/1.35 Montserrat,system-ui,sans-serif;text-align:center;will-change:transform}.tpc .tpt{padding-top:12vh}' +
+    '.tpt{padding-top:30vh;font:800 44px/1.3 Montserrat,system-ui,sans-serif;text-align:center;will-change:transform}.tpc .tpt{padding-top:12vh}' +
     '.tpt p{margin:0 0 .25em}.tpt p.gap{height:.8em}.tpt p.end{color:#F3DC97;font-size:.6em;margin-top:1em}' +
     '.tpm{position:absolute;left:0;right:0;top:30vh;height:3px;background:rgba(243,220,151,.35);pointer-events:none}.tpc .tpm{top:12vh}' +
     '.tpn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 30vw Montserrat,system-ui,sans-serif;color:#F3DC97;text-shadow:0 4px 30px #000;pointer-events:none}' +
+    '.tptip{position:absolute;left:14px;right:14px;top:calc(44% + 20px);background:rgba(0,0,0,.75);color:#fff;font:700 14px Montserrat,system-ui,sans-serif;padding:10px 12px;border-radius:12px;text-align:center}.tpstart{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:#F3DC97;color:#0B1F3A;border:0;border-radius:24px;padding:12px 20px;font:800 16px Montserrat,system-ui,sans-serif}' +
     '.tprec{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;background:#e11;color:#fff;font:800 14px Montserrat,system-ui,sans-serif;padding:6px 10px;border-radius:20px}' +
     '.tpb{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,rgba(0,0,0,.85) 30%)}' +
     '.tpb button{min-width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font:800 15px Montserrat,system-ui,sans-serif;padding:0 12px;cursor:pointer}' +
-    '.tpt span{transition:color .15s}.tpt span.rd{color:rgba(255,255,255,.45)}.tpt span.now{color:#F3DC97}' +
+    '.tpt span{transition:color .2s}.tpt span.rd{color:rgba(255,255,255,.4)}.tpt span.now{color:#F3DC97;text-shadow:0 0 18px rgba(243,220,151,.6)}' +
     '.tpcam{position:absolute;left:0;right:0;top:55%;text-align:center;font:700 16px Montserrat,system-ui,sans-serif;color:#fff;padding:0 20px}' +
     '.tpvu{position:absolute;left:14px;right:14px;top:calc(44% + 6px);height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.tpvu i{display:block;height:100%;width:0;background:#888;transition:width .08s}.tpvu.on i{background:#3ce6d2}' +
     '.tpb button.wide{font-size:13px}' +
