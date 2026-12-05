@@ -71,8 +71,8 @@
     var MODES = { words: '🗣 Follows words', voice: '🎙 Moves when I talk', auto: '⏱ Fixed speed' };
     o.innerHTML = '<video class="tpv" playsinline muted autoplay></video><div class="tpcam">📷 Opening camera…</div>' +
       '<div class="tpw"><div class="tpt" style="font-size:' + set.size + 'px">' + html + '<p class="gap"></p><p class="end">— END —</p></div><div class="tpm"></div></div>' +
-      '<div class="tptip" hidden></div><div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div>' +
-      '<div class="tpb"><div class="tpz"><button data-z="0.5">.5×</button><button data-z="1" class="on">1×</button><button data-z="2">2×</button><span class="tpzv">1×</span><button data-z="flip" aria-label="Switch camera">🔄</button></div><button data-a="x" aria-label="Close">✕</button><button data-a="r" aria-label="Back to start">⏮</button><button data-a="go" aria-label="Practice">▶ Practice</button><button data-a="rec" class="big">● Record</button>' +
+      '<div class="tpring" hidden></div><div class="tpfx" hidden><b>✨ Beauty</b><span><button data-fx="off">Off</button><button data-fx="natural">Natural</button><button data-fx="glow">Glow</button><button data-fx="studio">Studio</button><button data-fx="bright">Bright</button></span><label>Strength <input class="tpfxs" type="range" min="10" max="100" value="' + (set.fxs == null ? 70 : set.fxs) + '"></label></div><div class="tptip" hidden></div><div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div>' +
+      '<div class="tpb"><div class="tpz"><button data-z="0.5">.5×</button><button data-z="1" class="on">1×</button><button data-z="2">2×</button><span class="tpzv">1×</span><button data-z="flip" aria-label="Switch camera">🔄</button><button data-a="fx" aria-label="Beauty filter">✨</button><button data-a="ring" aria-label="Ring light">💡</button></div><button data-a="x" aria-label="Close">✕</button><button data-a="r" aria-label="Back to start">⏮</button><button data-a="go" aria-label="Practice">▶ Practice</button><button data-a="rec" class="big">● Record</button>' +
       '<button data-a="mode" class="wide">' + MODES[set.mode] + '</button><button data-a="s-" aria-label="Slower">🐢</button><span class="tps"></span><button data-a="s+" aria-label="Faster">🐇</button>' +
       '<button data-a="f-" aria-label="Smaller text">A−</button><button data-a="f+" aria-label="Bigger text">A+</button></div>';
     document.body.appendChild(o); document.body.style.overflow = 'hidden';
@@ -148,7 +148,7 @@
       if (!stream) { alert('The camera is not on yet. Allow camera and microphone, then try again.'); return }
       chunks = []; var types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], mt = '';
       if (window.MediaRecorder) for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) { mt = types[i]; break }
-      var rs = stream; if (!hw && zoom > 1.01) { rs = digital() }
+      var rs = digital();
       try { rec = new MediaRecorder(rs, mt ? { mimeType: mt, videoBitsPerSecond: 8000000 } : undefined) } catch (e) { rec = null; alert('Recording is not supported in this browser. The teleprompter still works.'); return }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data) };
       rec.onstop = function () { dstop(); var type = (rec && rec.mimeType) || mt || 'video/mp4'; done(new Blob(chunks, { type: type }), type); rec = null };
@@ -176,10 +176,12 @@
       };
       d.querySelector('[data-k]').onclick = function () { d.remove(); close() };
     };
-    var close = function () { pause(); dstop(); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop() } if (stream) stream.getTracks().forEach(function (x) { x.stop() }); if (actx) try { actx.close() } catch (e) {} o.remove(); document.body.style.overflow = ''; save() };
+    var close = function () { pause(); dstop(); piped = 0; cancelAnimationFrame(draf); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop() } if (stream) stream.getTracks().forEach(function (x) { x.stop() }); if (actx) try { actx.close() } catch (e) {} o.remove(); document.body.style.overflow = ''; save() };
     o.querySelector('.tpb').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a');
       if (a === 'go' || a === 'rec') listen();
+      if (a === 'fx') { var pnl = o.querySelector('.tpfx'); pnl.hidden = !pnl.hidden; return }
+      if (a === 'ring') { set.ring = set.ring ? 0 : 1; fxl(); return }
       if (a === 'x') close();
       else if (a === 'r') { y = 0; cur = 0; curF = 0; shown = -1; t.style.transform = ''; mark() }
       else if (a === 'go') { if (run) pause(); else countdown(play) }
@@ -191,23 +193,78 @@
     w.onclick = function () { if (run) pause(); else { listen(); countdown(play) } };
     mark();
     // --- zoom: the camera's own zoom when the phone allows it, otherwise a digital zoom that is also recorded
-    var zoom = 1, hw = null, facing = 'user', dcv = null, draf = 0, dstream = null;
+    var zoom = 1, hw = null, facing = 'user', draf = 0, dstream = null;
     var zl = function () { o.querySelector('.tpzv').textContent = (Math.round(zoom * 10) / 10) + '×'; [].forEach.call(o.querySelectorAll('[data-z]'), function (b) { var z = +b.getAttribute('data-z'); b.className = z && Math.abs(z - zoom) < 0.05 ? 'on' : '' }) };
+    // --- beauty filter: skin-only smoothing, brightness, warmth and glow, drawn with the phone's graphics chip
+    var FX = { off: [0, 0, 0, 0], natural: [0.5, 0.02, 0.25, 0.06], glow: [0.75, 0.04, 0.55, 0.22], studio: [0.6, 0.03, 0, 0.1], bright: [0.55, 0.07, 0.3, 0.15] };
+    if (!set.fx) set.fx = 'off'; if (set.fxs == null) set.fxs = 70;
+    var gcv = document.createElement('canvas'); gcv.className = 'tpv tpg'; gcv.hidden = true; v.after(gcv);
+    var gl = null, prog = null, tex = null, U = {};
+    var glInit = function () {
+      if (gl) return true;
+      try { gl = gcv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true }) || gcv.getContext('experimental-webgl') } catch (e) { gl = null }
+      if (!gl) return false;
+      var vs = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+      var fs = 'precision mediump float;uniform sampler2D t;uniform vec2 px;uniform float zm,sm,br,wm,gw;varying vec2 uv;' +
+        'float skin(vec3 c){float y=dot(c,vec3(.299,.587,.114));float cb=-.169*c.r-.331*c.g+.5*c.b;float cr=.5*c.r-.419*c.g-.081*c.b;' +
+        'return smoothstep(.015,.05,cr)*(1.-smoothstep(.17,.24,cr))*smoothstep(-.22,-.13,cb)*(1.-smoothstep(.03,.09,cb))*smoothstep(.12,.22,y);}' +
+        'void main(){vec2 u=(uv-.5)/zm+.5;vec3 c=texture2D(t,u).rgb;vec3 a=c;float w=1.;' +
+        'for(int i=-3;i<=3;i++){for(int j=-3;j<=3;j++){vec2 o=vec2(float(i),float(j))*px*2.;vec3 s=texture2D(t,u+o).rgb;float d=distance(s,c);' +
+        'float k=exp(-d*d*45.)*exp(-float(i*i+j*j)/9.);a+=s*k;w+=k;}}' +
+        'vec3 b=a/w;float m=skin(c)*sm;vec3 r=mix(c,b,m);r+=br*(.6+.4*skin(c));r=mix(r,r*vec3(1.045,1.0,.95),wm);' +
+        'r=mix(r,1.-(1.-r)*(1.-r*.35),gw);gl_FragColor=vec4(clamp(r,0.,1.),1.);}';
+      var sh = function (ty, src) { var x = gl.createShader(ty); gl.shaderSource(x, src); gl.compileShader(x); return x };
+      prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false }
+      gl.useProgram(prog);
+      var bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      var lp = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+      tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE) });
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      ['px', 'zm', 'sm', 'br', 'wm', 'gw'].forEach(function (k) { U[k] = gl.getUniformLocation(prog, k) });
+      return true;
+    };
+    var piped = 0;
+    var needPipe = function () { return set.fx !== 'off' || (!hw && zoom > 1.01) };
+    var draw = function () {
+      if (!piped) return;
+      var vw = v.videoWidth, vh = v.videoHeight;
+      if (vw && vh && v.readyState >= 2) {
+        if (gcv.width !== vw || gcv.height !== vh) { gcv.width = vw; gcv.height = vh; gl.viewport(0, 0, vw, vh) }
+        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v) } catch (e) {}
+        var f = FX[set.fx] || FX.off, k = set.fxs / 100;
+        gl.uniform2f(U.px, 1 / vw, 1 / vh); gl.uniform1f(U.zm, hw ? 1 : zoom); gl.uniform1f(U.sm, f[0] * k); gl.uniform1f(U.br, f[1] * k); gl.uniform1f(U.wm, f[2] * k); gl.uniform1f(U.gw, f[3] * k);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      draf = requestAnimationFrame(draw);
+    };
+    var pipe = function () {
+      var want = needPipe() && glInit();
+      if (want && !piped) { piped = 1; gcv.hidden = false; v.style.opacity = 0; draw() }
+      else if (!want && piped) { piped = 0; cancelAnimationFrame(draf); gcv.hidden = true; v.style.opacity = 1 }
+      var m = facing === 'user' ? 'scaleX(-1)' : '';
+      gcv.style.transform = m; v.style.transform = m + (!piped && !hw && zoom > 1.01 ? ' scale(' + zoom + ')' : '');
+    };
     var applyZoom = function (z) {
       var tr = stream && stream.getVideoTracks()[0];
-      if (hw) { zoom = Math.max(hw.min, Math.min(hw.max, z)); try { tr.applyConstraints({ advanced: [{ zoom: zoom }] }) } catch (e) {} v.style.transform = facing === 'user' ? 'scaleX(-1)' : '' }
-      else { if (z < 1 && zoom <= 1) tip('This camera can\'t go wider than 1× here. Try 🔄 to switch to the back camera.'); zoom = Math.max(1, Math.min(5, z)); v.style.transform = (facing === 'user' ? 'scaleX(-1) ' : '') + 'scale(' + zoom + ')' }
-      set.zoom = zoom; zl();
+      if (hw) { zoom = Math.max(hw.min, Math.min(hw.max, z)); try { tr.applyConstraints({ advanced: [{ zoom: zoom }] }) } catch (e) {} }
+      else { if (z < 1 && zoom <= 1) tip('This camera can\'t go wider than 1× here. Try 🔄 to switch to the back camera.'); zoom = Math.max(1, Math.min(5, z)) }
+      set.zoom = zoom; zl(); pipe();
     };
     var digital = function () {
-      dcv = document.createElement('canvas'); var vw = v.videoWidth || 720, vh = v.videoHeight || 1280; dcv.width = vw; dcv.height = vh;
-      var cx = dcv.getContext('2d'), draw = function () { var sw = vw / zoom, sh = vh / zoom; try { cx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, vw, vh) } catch (e) {} draf = requestAnimationFrame(draw) }; draw();
-      dstream = dcv.captureStream ? dcv.captureStream(30) : null; if (!dstream) return stream;
+      if (!piped) return stream;
+      dstream = gcv.captureStream ? gcv.captureStream(30) : null; if (!dstream) return stream;
       return new MediaStream(dstream.getVideoTracks().concat(stream.getAudioTracks()));
     };
-    var dstop = function () { cancelAnimationFrame(draf); if (dstream) dstream.getTracks().forEach(function (x) { x.stop() }); dstream = null };
+    var dstop = function () { if (dstream) dstream.getTracks().forEach(function (x) { x.stop() }); dstream = null };
+    // beauty + ring light panel
+    var fxl = function () { [].forEach.call(o.querySelectorAll('[data-fx]'), function (b) { b.className = b.getAttribute('data-fx') === set.fx ? 'on' : '' }); o.querySelector('[data-a="fx"]').className = set.fx !== 'off' ? 'on' : ''; o.querySelector('.tpring').hidden = !set.ring; o.querySelector('[data-a="ring"]').className = set.ring ? 'on' : '' };
+    o.querySelector('.tpfx').onclick = function (e) { var b = e.target.closest('[data-fx]'); if (!b) return; if (rec) return tip('Stop recording before changing the filter.'); set.fx = b.getAttribute('data-fx'); fxl(); pipe(); if (piped === 0 && set.fx !== 'off') tip('Beauty filter is not supported on this browser.') };
+    o.querySelector('.tpfxs').oninput = function (e) { set.fxs = +e.target.value };
     o.querySelector('.tpz').onclick = function (e) {
-      var b = e.target.closest('button'); if (!b) return; var z = b.getAttribute('data-z');
+      var b = e.target.closest('button'); if (!b) return; var z = b.getAttribute('data-z'); if (z == null) return;
       if (z === 'flip') { if (rec) return tip('Stop recording before switching camera.'); facing = facing === 'user' ? 'environment' : 'user'; openCam(); return }
       applyZoom(+z);
     };
@@ -228,7 +285,7 @@
       if (actx) { try { actx.close() } catch (e) {} actx = null; an = null; if (run) listen() }
       var tr = st.getVideoTracks()[0], cp = tr && tr.getCapabilities ? tr.getCapabilities() : {};
       hw = cp && cp.zoom && cp.zoom.max > cp.zoom.min ? { min: cp.zoom.min, max: Math.min(cp.zoom.max, 10) } : null;
-      zoom = 1; applyZoom(set.zoom || 1);
+      zoom = 1; applyZoom(set.zoom || 1); fxl(); pipe();
       var p = v.play(); if (p && p.catch) p.catch(function () {});
       setTimeout(function () { if (v.paused && !o.querySelector('.tpstart')) { var b = document.createElement('button'); b.className = 'tpstart'; b.textContent = '📷 Tap to start the camera'; b.onclick = function () { v.play(); b.remove() }; o.appendChild(b) } }, 1200);
     };
@@ -254,6 +311,8 @@
     '.tpn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 30vw Montserrat,system-ui,sans-serif;color:#F3DC97;text-shadow:0 4px 30px #000;pointer-events:none}' +
     '.tptip{position:absolute;left:14px;right:14px;top:calc(44% + 20px);background:rgba(0,0,0,.75);color:#fff;font:700 14px Montserrat,system-ui,sans-serif;padding:10px 12px;border-radius:12px;text-align:center}.tpstart{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:#F3DC97;color:#0B1F3A;border:0;border-radius:24px;padding:12px 20px;font:800 16px Montserrat,system-ui,sans-serif}' +
     '.tpz{flex-basis:100%;display:flex;justify-content:center;gap:6px;align-items:center}.tpb .tpz button{min-width:40px;height:34px;border-radius:17px;border:0;padding:0 10px;background:rgba(255,255,255,.14);color:#fff;font:800 13px Montserrat,system-ui,sans-serif}.tpb .tpz button.on{background:#F3DC97;color:#0B1F3A}.tpzv{color:#fff;font:700 12px Montserrat,system-ui,sans-serif;min-width:34px;text-align:center}' +
+    '.tpring{position:absolute;inset:0;pointer-events:none;border:26px solid #fff6ea;box-shadow:inset 0 0 60px 30px rgba(255,246,234,.9);border-radius:28px}' +
+    '.tpfx{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 190px);background:rgba(8,20,42,.92);border:1px solid rgba(243,220,151,.4);border-radius:18px;padding:10px 12px;color:#fff;font:700 13px Montserrat,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}.tpfx span{display:flex;flex-wrap:wrap;gap:6px}.tpfx button{height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font:800 13px Montserrat,system-ui,sans-serif;padding:0 12px}.tpfx button.on{background:#F3DC97;color:#0B1F3A}.tpfx label{display:flex;gap:10px;align-items:center}.tpfx input{flex:1}.tpb .tpz button.on{background:#F3DC97;color:#0B1F3A}' +
     '.tprec{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;background:#e11;color:#fff;font:800 14px Montserrat,system-ui,sans-serif;padding:6px 10px;border-radius:20px}' +
     '.tpb{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,rgba(0,0,0,.85) 30%)}' +
     '.tpb button{min-width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font:800 15px Montserrat,system-ui,sans-serif;padding:0 12px;cursor:pointer}' +
