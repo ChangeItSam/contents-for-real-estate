@@ -110,5 +110,46 @@
       document.body.appendChild(t);
     }
   }
-  window.CELE = { add: add, run: run, impact: impact };
+
+  // ---------- monthly wealth check-in (SamAI reviews the month) ----------
+  var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function ymk(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) }
+  function snapMonth(D) {
+    if (!window.PORT || !PORT.money || !D.port) return null;
+    var k0 = ymk(new Date()), C = D.chk = D.chk || {};
+    if (!C[k0]) { var m = PORT.money(D), r = PORT.retireWith ? PORT.retireWith(D, 0) : { m: -1 }, P = window.PLAN && PLAN.deals ? PLAN.deals(D) : null; C[k0] = { nw: m.nw, pas: m.pas, out: m.out, rm: r.m, comm: P ? P.comm : 0, deals: P ? P.st.n : 0, eoi: P ? P.st.eoi : 0, at: day() }; return true }
+    return false;
+  }
+  function checkin(D) {
+    if (!window.PORT || !D.chk) return null;
+    var now = new Date(), prev = new Date(now.getFullYear(), now.getMonth() - 1, 1), pk = ymk(prev), a = D.chk[pk];
+    if (!a) { var sn = ((D.port && D.port.snaps) || []).filter(function (x) { return String(x.d).slice(0, 7) <= pk }).pop(); if (sn) a = { nw: sn.a - sn.b } }   // from the daily history
+    if (!a) return null;
+    var dl = ((D.plan && D.plan.deals) || []).filter(function (x) { return String(x.date).slice(0, 7) === pk });
+    a.deals = 0; a.eoi = 0; a.comm = 0; var mD = dl.filter(function (x) { return x.t === 'deal' }), mE = dl.filter(function (x) { return x.t === 'eoi' });
+    var m = PORT.money(D), r = PORT.retireWith(D, 0), P = window.PLAN && PLAN.deals ? PLAN.deals(D) : null, L = [];
+    var dnw = m.nw - a.nw; L.push([dnw >= 0 ? '📈' : '📉', 'Net worth ' + (dnw >= 0 ? 'up' : 'down') + ' AED ' + fmt(Math.abs(dnw)) + ' (AED ' + fmt(a.nw) + ' → AED ' + fmt(m.nw) + ')']);
+    var dp = m.pas - (a.pas || 0); if (dp) L.push(['💰', 'Recurring income ' + (dp > 0 ? 'up' : 'down') + ' AED ' + fmt(Math.abs(dp)) + ' a month, now AED ' + fmt(m.pas)]);
+    if (D.plan) { var dd = mD.length, de = mE.length, cm = mD.reduce(function (t, x) { return t + (+x.comm || 0) }, 0); L.push(['🤝', (dd ? dd + ' deal' + (dd > 1 ? 's' : '') + ' closed' : 'No deals closed') + (de ? ', ' + de + ' EOI' + (de > 1 ? 's' : '') : '') + (cm ? ', AED ' + fmt(cm) + ' commission' : '')]) }
+    if (a.rm > 0 && r.m >= 0) { var dm = a.rm - r.m - 1; L.push(['🏖️', dm > 0 ? 'Freedom date ' + dm + ' month' + (dm > 1 ? 's' : '') + ' closer: ' + PORT.ym(r.m) : dm < 0 ? 'Freedom date slipped ' + (-dm) + ' month' + (dm < -1 ? 's' : '') + ': ' + PORT.ym(r.m) : 'Freedom date on track: ' + PORT.ym(r.m)]) }
+    // next actions
+    var A = [];
+    if (r.p1 < 1) A.push('Grow recurring income: every AED 1,000 of rent a month covers ' + Math.round(1000 / Math.max(1, r.out) * 100) + '% more of your family\'s expenses.');
+    if (P && D.plan && +D.plan.target) { var left = +D.plan.target - P.comm, ml = 12 - now.getMonth(); if (left > 0) A.push('To hit this year\'s commission goal: about AED ' + fmt(left / Math.max(1, ml)) + ' a month for ' + ml + ' month' + (ml > 1 ? 's' : '') + '.') }
+    if (m.pend > 0) A.push('Collect AED ' + fmt(m.pend) + ' on its way, then tap 💰 Received.');
+    A.push('Update what you own and owe so next month\'s check-in is exact.');
+    return { tag: 'Monthly check-in · ' + MON[prev.getMonth()], h: 'Here is how ' + MON[prev.getMonth()] + ' moved you toward freedom.', L: L, A: A.slice(0, 3) };
+  }
+  function monthCard(D, k) {
+    var fresh = snapMonth(D); if (fresh && k && k.save) k.save();
+    var c = checkin(D), app = document.getElementById('app'); if (!c || !app) return;
+    var show = k.tab === 'future' || (k.tab === 'home' && new Date().getDate() <= 7); if (!show) return;
+    var sec = document.createElement('section'); sec.className = 'card full';
+    sec.innerHTML = '<div class="h2">🗓️ SamAI · ' + esc(c.tag) + '</div><p class="sub">' + esc(c.h) + '</p>' + c.L.map(function (x) { return '<div class="li"><span style="font-size:20px">' + x[0] + '</span><span class="tx">' + esc(x[1]) + '</span></div>' }).join('') +
+      '<div class="lbl" style="margin-top:10px">Next steps</div>' + c.A.map(function (x, i) { return '<div class="li"><span style="font-size:18px">' + (i + 1) + '️⃣</span><span class="tx">' + esc(x) + '</span></div>' }).join('') +
+      '<button class="btn full" style="margin-top:10px" id="mcv">🔊 SamAI, read it to me</button>';
+    var ref = app.querySelectorAll('section.card')[k.tab === 'future' ? 1 : 0]; if (ref) app.insertBefore(sec, ref); else app.appendChild(sec);
+    sec.querySelector('#mcv').onclick = function () { if (window.SAMSAY) SAMSAY({ tag: c.tag, h: c.h, L: c.L.concat(c.A.map(function (x) { return ['', x] })) }) };
+  }
+  window.CELE = { add: add, run: run, impact: impact, month: monthCard };
 })();

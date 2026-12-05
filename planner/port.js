@@ -736,6 +736,22 @@
         : '<p class="sub" style="text-align:center">Set the numbers below to start this countdown.</p>') +
       '<p class="sub" style="text-align:center;margin-top:8px;font-size:12px">📌 Pinned to your wheel on Home. Pick another below and tap “Pin this countdown”.</p></div>');
     hc.className += ' full';
+    // ---- my family: freedom is for the whole household (Sam, 5 Dec 2026) ----
+    (function () {
+      S.family = S.family || []; var F = S.family, mn = money(p), rt0 = retire(p);
+      var rows = F.map(function (f, i) { return '<div class="li"><span style="font-size:20px">' + (f.rel === 'Child' ? '🧒' : f.rel === 'Parent' ? '🧓' : f.rel === 'Me' ? '🙋' : '💑') + '</span><span class="tx"><b>' + esc(f.n) + '</b> · ' + esc(f.rel) + '<br><small class="sub">' + (+f.inc ? 'earns AED ' + fmt(f.inc) + ' a month' : 'no income') + '</small></span><button class="x" data-fmx="' + i + '" aria-label="Remove">✕</button></div>' }).join('');
+      var fc = card('<div class="h2">👨‍👩‍👧 My family\'s freedom</div><p class="sub">Freedom means your whole family never worries about money: recurring income pays the household\'s expenses, and your net worth reaches your number.</p>' +
+        (rows || '<p class="sub">Add yourself and your family below.</p>') +
+        '<div class="grid2" style="margin-top:8px"><input class="in" id="fmn" placeholder="Name"><select class="sel" id="fmr"><option>Me</option><option>Spouse</option><option>Child</option><option>Parent</option><option>Other</option></select></div>' +
+        '<div class="grid2"><input class="in" id="fmi" type="number" placeholder="Monthly income (AED)"><button class="btn" id="fma">+ Add</button></div>' +
+        '<label class="lbl" for="fme">Our family\'s monthly expenses (AED)</label><input class="in" id="fme" type="number" value="' + (S.expenses || '') + '">' +
+        '<div class="pt-row" style="margin-top:8px"><span>Family income from work</span><b>AED ' + fmt((+S.earned || 0) + (+S.otherin || 0)) + '</b></div><div class="pt-row"><span>Recurring income (rent, dividends…)</span><b>AED ' + fmt(mn.pas) + '</b></div><div class="pt-row"><span>Family expenses + asset costs</span><b>AED ' + fmt(rt0.out) + '</b></div>' +
+        '<div class="gmb" style="height:12px;margin:8px 0 2px"><i style="width:' + Math.round(rt0.p1 * 100) + '%;background:#3ce6d2"></i></div><div class="sub">' + Math.round(rt0.p1 * 100) + '% of your family\'s expenses are paid by recurring income</div>');
+      var sync = function () { var me = F.filter(function (f) { return f.rel === 'Me' })[0]; if (me) S.earned = +me.inc || 0; S.otherin = F.filter(function (f) { return f.rel !== 'Me' }).reduce(function (t, f) { return t + (+f.inc || 0) }, 0) };
+      fc.querySelector('#fma').onclick = function () { var n = fc.querySelector('#fmn').value.trim(); if (!n) return; F.push({ n: n, rel: fc.querySelector('#fmr').value, inc: Math.max(0, +fc.querySelector('#fmi').value || 0) }); sync(); k.save(); k.go(GT) };
+      fc.querySelector('#fme').onchange = function () { S.expenses = Math.max(0, +this.value || 0); k.save(); k.go(GT) };
+      [].forEach.call(fc.querySelectorAll('[data-fmx]'), function (b) { b.onclick = function () { F.splice(+b.getAttribute('data-fmx'), 1); sync(); k.save(); k.go(GT) } });
+    })();
     if (pi.when) { var tickF = function () { var a = document.getElementById('fcd_d'); if (!a) return clearInterval(window.__fcd); var c = cdParts(pi.when); document.getElementById('fcd_y').textContent = c.y; document.getElementById('fcd_m').textContent = c.mo; a.textContent = c.d; document.getElementById('fcd_t').textContent = c.h + ':' + c.m + ':' + c.s }; clearInterval(window.__fcd); tickF(); window.__fcd = setInterval(tickF, 1000) }
     var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ My retirement goal'], ['phone', '📱 Phone-number goal']];
     var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
