@@ -216,7 +216,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=8"></script>
-<script src="/planner/cele.js?v=2"></script>
+<script src="/planner/cele.js?v=3"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -377,18 +377,19 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   // ---------- Portfolio sections: a jump bar so each part is its own place to add or fix ----------
   var SEC=[['worth','📈','Worth','📈 My net worth'],['own','✅','I own','✅ What I own'],['owe','⚠️','I owe','⚠️ What I owe'],['goals','🎯','Goals','🎯 My money goals'],['truth','⚖️','In vs out','⚖️ Moment of Truth'],['rich','📘','Rich Dad','📘 Rich Dad check'],['future','🔮','Future','🔮 Projections']];
+  function secGo(c){if(!c)return;c.style.scrollMarginTop='0px';var sh=document.documentElement.classList.contains('shell'),bd=document.body,top0=sh?bd.getBoundingClientRect().top+parseFloat(getComputedStyle(bd).paddingTop||0):0,y=0,tb=$('tabs'),gk=$('gtick'),sb=document.querySelector('.secbar');if(tb){var r=tb.getBoundingClientRect();if(r.top<40)y=r.bottom}if(gk&&getComputedStyle(gk).position==='sticky')y=Math.max(y,parseFloat(getComputedStyle(gk).top)+gk.offsetHeight+top0);if(sb)y=Math.max(y,parseFloat(getComputedStyle(sb).top)+top0+sb.offsetHeight);window.scrollTo({top:Math.max(0,window.scrollY+c.getBoundingClientRect().top-y-10),behavior:'smooth'})}
   function secNav(){
     var A=$('app'),found=[];
     [].forEach.call(A.querySelectorAll('section.card'),function(c){var h=c.querySelector('.h2');if(!h)return;var t=h.textContent.trim();SEC.forEach(function(x){if(t.indexOf(x[3])===0){c.id='sec-'+x[0];c.style.scrollMarginTop='126px';found.push(x)}})});
     if(!found.length)return;
     var b=document.createElement('div');b.className='secbar full';b.innerHTML=found.map(function(x){return '<button data-sec="'+x[0]+'">'+x[1]+' '+x[2]+'</button>'}).join('');
     var row=A.firstChild&&A.firstChild.classList&&A.firstChild.classList.contains('row')?A.firstChild:null;A.insertBefore(b,row?row.nextSibling:A.firstChild);var tb=$('tabs'),gk=$('gtick'),sh=document.documentElement.classList.contains('shell');b.style.top=sh?'0px':((tb&&getComputedStyle(tb).top==='0px'?tb.offsetHeight:0)+(gk&&getComputedStyle(gk).position==='sticky'?gk.offsetHeight:0))+'px';
-    [].forEach.call(b.querySelectorAll('[data-sec]'),function(e){e.onclick=function(){var c=$('sec-'+e.getAttribute('data-sec'));if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}});
+    [].forEach.call(b.querySelectorAll('[data-sec]'),function(e){e.onclick=function(){secGo($('sec-'+e.getAttribute('data-sec')))}});
   }
   // open a tab and land on one part of it (used by the Home overview)
   function goTo(t,sec){
     go(t); if(!sec)return; var n=0;
-    (function wait(){var c=$('sec-'+sec)||(sec.charAt(0)==='#'&&document.querySelector(sec));if(c){var el=c.closest?c.closest('section.card')||c:c;setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1600)},80);return}if(++n<60)setTimeout(wait,100)})();
+    (function wait(){var c=$('sec-'+sec)||(sec.charAt(0)==='#'&&document.querySelector(sec));if(c){var el=c.closest?c.closest('section.card')||c:c;setTimeout(function(){secGo(el);el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1600)},80);return}if(++n<60)setTimeout(wait,100)})();
   }
   window.PLGO=goTo;window.PORTV=56;
   // when a new version of the planner is published, refresh by itself the next time the app is opened
