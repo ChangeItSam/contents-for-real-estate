@@ -168,7 +168,21 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 .gm{display:block;text-align:left;width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;color:#fff;font:700 14px Montserrat,system-ui,sans-serif;cursor:pointer}.gm small{display:block;color:#AFC0D8;font-weight:600;font-size:12px;margin-top:4px}.gmb{display:block;height:8px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:6px}.gmb i{display:block;height:100%;background:linear-gradient(90deg,#F3DC97,#3ce6d2)}.gmb.gmbig{height:12px}[data-ga]{white-space:nowrap;flex:none}.gmg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.gc{display:flex;align-items:center;gap:6px;margin-top:8px}.gc span{flex:1;min-width:0;font-weight:700;font-size:14px}.gc small{display:block;color:#AFC0D8;font-weight:600;font-size:12px}.gc .in{width:70px;text-align:center;padding:8px 4px}.gc .btn{min-width:40px;padding:8px 0}
 @media (min-width:1000px){body.in .wrap>#gtick{grid-column:1/-1;grid-row:2;border:1px solid rgba(243,220,151,.35);border-radius:16px;margin:10px 0 6px;box-shadow:0 6px 24px rgba(0,0,0,.25)}body.in .wrap>.hero{grid-row:3/span 40;top:120px}body.in .wrap>#app,body.in .wrap>#auth{grid-row-start:3}body.in .wrap>.fine{grid-row-start:43}}
 #gtick{border-radius:0}@media (min-width:1000px){body.in #gtick{border-radius:16px}}
+@media (max-width:999px){html.shell{height:100%;overflow:hidden}html.shell body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;box-sizing:border-box}html.shell .tabs{transform:translateZ(0)}html.shell body.in #gtick{position:relative;top:auto}html.shell .secbar{top:0}html,body{overscroll-behavior:none}}
 </style>
+<script>
+// Phones: the page scrolls inside <body>, not the browser window, so the top and bottom bars stay fixed
+// (no Safari/Chrome toolbar collapse or rubber-band dragging them). window.scrollTo/scrollY keep working.
+(function(){
+  var mq=matchMedia('(max-width:999px)'),B=function(){return document.body},on=function(){return document.documentElement.classList.contains('shell')};
+  var st=window.scrollTo.bind(window),sb=window.scrollBy.bind(window);
+  window.scrollTo=function(a,b){if(!on())return st(a,b);var o=typeof a==='object'?a:{left:a,top:b};try{B().scrollTo(o)}catch(e){B().scrollTop=o.top||0}};
+  window.scrollBy=function(a,b){if(!on())return sb(a,b);var o=typeof a==='object'?a:{left:a,top:b};B().scrollBy(o)};
+  ['scrollY','pageYOffset'].forEach(function(k){var d=Object.getOwnPropertyDescriptor(window,k)||Object.getOwnPropertyDescriptor(Window.prototype,k);try{Object.defineProperty(window,k,{configurable:true,get:function(){return on()?B().scrollTop:(d&&d.get?d.get.call(window):0)}})}catch(e){}});
+  var set=function(){document.documentElement.classList.toggle('shell',mq.matches&&!!document.body&&document.body.classList.contains('in'))};
+  document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -329,7 +343,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var t=TABS.slice(); if(S&&S.admin) t.push(['admin','🛡️','Admin']);
     var B=function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+(todo(x[0])[0]?'<b class="dot">!</b>':'')+'</button>'};
     if(innerWidth<1000){
-      var TOP=['home','plan','cal','studio','day'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
+      var TOP=['home','plan','cal','studio','day','jr'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
       var BO=['jr','money','port','path','learn','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
       $('tabs').innerHTML=top.map(B).join(''); $('tabs2').innerHTML=bot.map(B).join(''); $('tabs2').hidden=$('tabs').hidden;
     } else
