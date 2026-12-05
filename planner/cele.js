@@ -79,7 +79,7 @@
   // ---------- show what's active now ----------
   function css() {
     if (document.getElementById('celecss')) return; var st = document.createElement('style'); st.id = 'celecss';
-    st.textContent = '#celebg{position:fixed;inset:0;z-index:0;pointer-events:none}body.in #app,body.in .hero{position:relative;z-index:1}body.in .wrap>.hero{top:auto!important}' +
+    st.textContent = '#celebg{position:fixed;inset:0;z-index:0;pointer-events:none}body.in #app,body.in .hero{position:relative;z-index:1}' +
       '.cbn{border:1px solid #ffd23f!important;background:linear-gradient(135deg,rgba(255,210,63,.16),rgba(60,230,210,.10)),#0b1830!important;box-shadow:0 0 30px rgba(255,210,63,.25)}.cbn .ct{font:900 22px Montserrat,system-ui,sans-serif;color:#ffd23f}.cbn .cs{color:#fff;font-weight:700;margin:4px 0 8px}.cbn .li b{color:#ffd23f}' +
       '#cetoast{position:fixed;right:12px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:55;max-width:300px;background:linear-gradient(135deg,#13305a,#0b1f3a);border:1px solid #3ce6d2;border-radius:16px;padding:12px 14px;color:#fff;font:600 13px/1.4 Montserrat,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:cetin .4s ease-out}#cetoast b{color:#3ce6d2}#cetoast .x{position:absolute;top:4px;right:8px;background:none;border:0;color:#9FB2CF;font-size:16px;cursor:pointer}@keyframes cetin{from{transform:translateY(20px);opacity:0}}' +
       '@media (min-width:1000px){#cetoast{bottom:20px}}';
