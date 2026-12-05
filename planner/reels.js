@@ -32,15 +32,21 @@
     var idx = r.list.map(function (x, i) { return i }), done = function (i) { return r.list[i].st === 'rec' || r.list[i].st === 'post' };
     var todo = idx.filter(function (i) { return !done(i) }), past = idx.filter(done);
     var rows = function (ids) { return ids.map(function (i) { return row(r.list[i], i) }).join('') };
-    // 1 · make a new reel
-    k.card('<div class="h2">🎬 Reels Studio</div><p class="sub">Turn an idea into a script, read it on the teleprompter and record straight from your phone or computer.</p>' +
+    var nx = todo[0];
+    // 1 · create a script
+    k.card('<div class="h2">✍️ Create script</div><p class="sub">Turn an idea into a teleprompter script (up to 3 minutes) with 5 hooks to test, or write your own.</p>' +
+      '<div style="display:grid;gap:8px;margin-top:12px"><button class="btn full" id="rsi">💡 Idea → Reel script</button><button class="btn ghost full" id="rsn">+ Write my own</button></div>');
+    // 2 · create a reel (record)
+    k.card('<div class="h2">🎬 Create reel</div><p class="sub">Read your script on the teleprompter and record with your camera.</p>' +
       '<div style="margin:12px 0 4px;font-weight:800">Reels this week: ' + wk + ' of ' + r.goal + '</div><div class="gmb gmbig"><i style="width:' + pc + '%"></i></div>' +
-      '<div style="display:grid;gap:8px;margin-top:14px"><button class="btn full" id="rsi">💡 Idea → Reel script</button><div class="grid2"><button class="btn ghost" id="rsn">+ Write my own</button><button class="btn ghost" id="rsg">🎯 Weekly goal: ' + r.goal + '</button></div></div>');
-    // 3 · past reels
-    if (past.length) k.card('<div class="h2">🎥 Past reels <span class="sub" style="font-size:14px">' + past.length + '</span></div><p class="sub">Recorded or posted. Open one again to record new hooks or a new take.</p>' + rows(past));
-    // 2 · scripts waiting to be recorded
-    k.card('<div class="h2">📝 Ready to record <span class="sub" style="font-size:14px">' + todo.length + '</span></div>' +
-      (todo.length ? rows(todo) : '<p class="sub">Nothing waiting. Tap 💡 Idea → Reel script to write your next one.</p>'));
+      '<div style="display:grid;gap:8px;margin-top:12px">' + (nx != null ? '<button class="btn full" data-rr="' + nx + '">🎥 Record next: ' + esc(r.list[nx].title || 'Untitled') + '</button>' : '<button class="btn full" id="rsf">🎥 Record without a script</button>') +
+      '<button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + ' reels</button></div>');
+    // 3 · work in progress
+    k.card('<div class="h2">🛠️ Work in progress <span class="sub" style="font-size:14px">' + todo.length + '</span></div><p class="sub">Scripts waiting to be recorded.</p>' +
+      (todo.length ? rows(todo) : '<p class="sub">Nothing waiting. Use ✍️ Create script to write your next one.</p>'));
+    // 4 · past reels
+    k.card('<div class="h2">🎥 Past reels <span class="sub" style="font-size:14px">' + past.length + '</span></div><p class="sub">Recorded or posted. Open one again for new hooks or a new take.</p>' +
+      (past.length ? rows(past) : '<p class="sub">Your recorded reels will show here.</p>'));
     var save = function () { k.save(); k.go(k.tab || 'plan') };
     var all = function (a, f) { [].forEach.call(document.querySelectorAll('[' + a + ']'), function (b) { b.onclick = function () { f(+b.getAttribute(a)) } }) };
     all('data-rr', function (i) { gate(function () { prompter(r, r.list[i], true, save) }) });
@@ -48,6 +54,7 @@
     all('data-rx', function (i) { if (confirmBox('Delete “' + (r.list[i].title || 'Untitled') + '”?')) { r.list.splice(i, 1); save() } });
     document.getElementById('rsi').onclick = function () { gate(function () { ideaBox(function (sc) { r.list.unshift(sc); save() }) }) };
     document.getElementById('rsn').onclick = function () { editor({ id: uid(), title: '', text: '', st: 'draft' }, function (s) { r.list.unshift(s); save() }) };
+    var rf = document.getElementById('rsf'); if (rf) rf.onclick = function () { var sc = { id: uid(), title: 'Free take ' + new Date().toISOString().slice(5, 10), text: 'Talk freely. No script for this one.', st: 'draft' }; r.list.unshift(sc); k.save(); gate(function () { prompter(r, sc, true, save) }) };
     document.getElementById('rsg').onclick = function () { window.ASK('Weekly reel goal', [{ l: 'Reels to record each week', v: r.goal, t: 'number' }], function (v) { r.goal = Math.max(1, Math.round(+v[0] || 7)); save() }) };
   }
   function confirmBox(m) { return window.confirm(m) }
