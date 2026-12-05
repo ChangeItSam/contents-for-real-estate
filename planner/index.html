@@ -198,7 +198,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
-<script src="/planner/plan.js?v=4"></script>
+<script src="/planner/plan.js?v=5"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -340,10 +340,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   var navW=innerWidth<1000;addEventListener('resize',function(){var w=innerWidth<1000;if(w!==navW){navW=w;nav()}});
   function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;nav();var R={home:home,plan:function(){PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
+  window.PLFLOW=function(){flow()};
   function flow(){
     if(window.FX)FX.open();
     var o=document.createElement('div');o.id='flov';o.style.cssText='position:fixed;inset:0;z-index:300;background:#07142A';document.body.appendChild(o);document.body.style.overflow='hidden';
-    var shut=function(){o.remove();document.body.style.overflow='';go('home')};
+    var back=tab;var shut=function(){o.remove();document.body.style.overflow='';go(back||'home')};
     if(!window.FLOW){var sc=document.createElement('script');sc.src='/planner/flow.js?v=4';sc.onload=function(){run()};sc.onerror=function(){o.innerHTML='<p style="padding:30px;color:#fff">Could not load the flowchart. Check your connection.</p>';setTimeout(shut,2500)};document.head.appendChild(sc)}else run();
     function run(){FLOW.mount(o,{get:function(){return D.flow},set:function(x){D.flow=x;save()}},{close:shut,admin:!!S.admin,name:D.goal.text||(S.admin?'1 Million AED in 45 days':''),pro:S.admin?'realestate':'buyer',amt:S.admin?1e6:(D.money.target||200000)})}
   }

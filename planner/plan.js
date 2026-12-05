@@ -131,6 +131,7 @@
     var pd = pend(D), PR = PRO[p.pro];
     var meter = function (per) { var x = pd[per], pc = x.of ? Math.round((x.of - x.n) / x.of * 100) : 0; return '<button class="gm" data-gs="' + per + '"><b>' + PER[per][2] + ' ' + PER[per][0] + '</b><span class="gmb"><i style="width:' + pc + '%"></i></span><small>' + (x.n ? x.n + ' pending' : '✅ all done') + ' · ' + (x.of - x.n) + '/' + x.of + '</small></button>' };
     var cy = sm.y.deals * p.perDeal, cpc = Math.min(100, Math.round(cy / p.target * 100));
+    if (window.PLFLOW) { var fc = k.card('<div class="h2">🗺️ My goal flowchart</div><p class="sub">Map the steps from where you are to your goal, box by box, and see the whole path at once.</p><button class="btn full" id="gpfl">Open my goal flowchart ›</button>'); fc.querySelector('#gpfl').onclick = function () { window.PLFLOW() }; }
     k.card('<div class="h2">🎯 Goal Meter</div><p class="sub">' + (p.pro === 'realestate' ? 'Your year: AED ' + fmt(p.target) + ' commission = <b>' + n.N + ' deals</b>. Your funnel: ' + p.r.raw + ' raw leads → ' + p.r.q + ' qualified → ' + p.r.m + ' meetings → 1 deal.' : 'Your year target: AED ' + fmt(p.target) + '.') + '</p>' +
       '<div style="margin:10px 0 4px;font-weight:800">' + (p.pro === 'realestate' ? 'Commission this year' : 'Earned this year') + ': AED ' + fmt(cy) + ' of ' + fmt(p.target) + ' (' + cpc + '%)</div><div class="gmb gmbig"><i style="width:' + cpc + '%"></i></div>' +
       '<div class="gmg">' + ['d', 'w', 'm', 'y'].map(meter).join('') + '</div>');
