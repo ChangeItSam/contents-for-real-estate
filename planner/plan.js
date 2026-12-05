@@ -80,6 +80,32 @@
     if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + amt; x.rcv = when; x.rcvAmt = amt;
     if (window.FX) FX.win('Commission received! 💰', 'AED ' + fmt(amt) + ' · ' + (x.proj || x.dev || 'deal'));
   }
+
+  // proof first: how it came in, then confirm; only then it counts (and the party poppers)
+  function rcvForm(D, x, done) {
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.78);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div class="card" style="max-width:420px;width:100%;max-height:92vh;overflow:auto;margin:0"><div class="h2">💰 Commission received</div><p class="sub"><b>' + esc(x.proj || x.dev || 'Deal') + '</b> · deal ' + x.date + ' · expected AED ' + fmt(x.comm) + '</p>' +
+      '<label class="lbl">Amount received (AED)</label><input class="in" id="rpa" type="number" inputmode="numeric" value="' + (x.comm || '') + '">' +
+      '<label class="lbl">How did it come in?</label><select class="sel" id="rpm"><option value="">Choose</option><option value="bank">Bank transfer</option><option value="cheque">Cheque</option><option value="cash">Cash</option></select>' +
+      '<div id="rpb" style="display:none"><label class="lbl">Which bank?</label><input class="in" id="rpk" placeholder="e.g. Emirates NBD"></div>' +
+      '<div id="rpc" style="display:none"><label class="lbl">Cheque number</label><input class="in" id="rpq" inputmode="numeric" placeholder="e.g. 000123"><label class="lbl">Cheque bank</label><input class="in" id="rpqb" placeholder="e.g. FAB"></div>' +
+      '<label class="lbl">Date received</label><input class="in" id="rpd" type="date" value="' + dkey() + '" max="' + dkey() + '">' +
+      '<label class="lbl">Reference / note (optional)</label><input class="in" id="rpn" placeholder="e.g. transfer ref, invoice no.">' +
+      '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px"><input type="checkbox" id="rpok" style="width:20px;height:20px;margin-top:1px"> <span>I confirm this money is actually in my account / in my hand.</span></label>' +
+      '<p class="sub" id="rpe" style="color:#ff8fa3;font-size:13px;min-height:16px;margin-top:6px"></p>' +
+      '<div class="row" style="gap:8px;margin-top:6px"><button class="btn" id="rps" style="flex:1" disabled>✅ Submit</button><button class="btn ghost" id="rpx">Cancel</button></div></div>';
+    document.body.appendChild(o);
+    var g = function (id) { return document.getElementById(id) }, close = function () { o.remove() };
+    var chk = function () { var m = g('rpm').value; g('rpb').style.display = m === 'bank' ? '' : 'none'; g('rpc').style.display = m === 'cheque' ? '' : 'none';
+      var err = !(+g('rpa').value > 0) ? 'Add the amount.' : !m ? 'Choose how it came in.' : m === 'bank' && !g('rpk').value.trim() ? 'Which bank did it go into?' : m === 'cheque' && (!g('rpq').value.trim() || !g('rpqb').value.trim()) ? 'Add the cheque number and bank.' : !g('rpd').value ? 'Add the date.' : !g('rpok').checked ? 'Tick the box to confirm.' : '';
+      g('rpe').textContent = err; g('rps').disabled = !!err; g('rps').style.opacity = err ? .45 : 1; return !err };
+    ['rpa', 'rpm', 'rpk', 'rpq', 'rpqb', 'rpd', 'rpok'].forEach(function (id) { g(id).oninput = g(id).onchange = chk }); chk(); g('rpe').textContent = '';
+    o.onclick = function (e) { if (e.target === o) close() }; g('rpx').onclick = close;
+    g('rps').onclick = function () { if (!chk()) return; var m = g('rpm').value;
+      x.proof = { how: m, bank: m === 'bank' ? g('rpk').value.trim() : m === 'cheque' ? g('rpqb').value.trim() : '', chq: m === 'cheque' ? g('rpq').value.trim() : '', note: g('rpn').value.trim(), at: new Date().toISOString() };
+      var amt = g('rpa').value, when = g('rpd').value; close(); rcvComm(D, x, amt, when); done() };
+  }
+  function proofTxt(x) { var f = x.proof; if (!f) return ''; return f.how === 'cash' ? 'cash' : f.how === 'cheque' ? 'cheque #' + esc(f.chq) + ' · ' + esc(f.bank) : 'bank transfer · ' + esc(f.bank) }
   function commStats(p) {
     var td = dkey(), ym = td.slice(0, 7), nm = addMo(ym + '-01', 1).slice(0, 7), yr0 = td.slice(0, 4), ds = p.deals.filter(function (x) { return x.t === 'deal' });
     var got = function (f) { return ds.filter(function (x) { return x.rcv && f(x.rcv) }).reduce(function (a, x) { return a + (+x.rcvAmt || +x.comm || 0) }, 0) };
@@ -106,7 +132,7 @@
       (ds.length ? ds.map(function (x) {
         var due = commDue(x), late = !x.rcv && due < td, hot = ask.indexOf(x.id) >= 0;
         return '<div class="li" style="flex-wrap:wrap' + (hot ? ';background:rgba(255,210,63,.08);border-radius:10px' : '') + '"><span style="font-size:20px">' + (x.rcv ? '✅' : late ? '⏰' : '⏳') + '</span><span class="tx"><b>' + esc(x.proj || x.dev || 'Deal') + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') +
-          '<br><small class="sub">Deal ' + x.date + ' · commission <b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b> · ' + (x.rcv ? 'received ' + x.rcv + (x.rcvAmt && x.rcvAmt !== +x.comm ? ' (AED ' + fmt(x.rcvAmt) + ')' : '') : (late ? '<b style="color:#ff8fa3">late, expected ' + due + '</b>' : 'expected ' + due)) + '</small></span>' +
+          '<br><small class="sub">Deal ' + x.date + ' · commission <b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b> · ' + (x.rcv ? 'received ' + x.rcv + (x.rcvAmt && x.rcvAmt !== +x.comm ? ' (AED ' + fmt(x.rcvAmt) + ')' : '') + (x.proof ? ' · ' + proofTxt(x) : '') : (late ? '<b style="color:#ff8fa3">late, expected ' + due + '</b>' : 'expected ' + due)) + '</small></span>' +
           (x.rcv ? '<button class="x" data-cun="' + x.id + '" title="Undo received" aria-label="Undo received">↺</button>' :
           '<div class="row" style="gap:6px;width:100%;margin-top:6px;flex-wrap:wrap"><input class="in" type="number" inputmode="numeric" data-cam="' + x.id + '" placeholder="Commission AED" value="' + (x.comm || '') + '" style="flex:1;min-width:110px"><input class="in" type="date" data-cdu="' + x.id + '" value="' + due + '" style="flex:1;min-width:130px" title="When I expect it"></div>' +
           '<div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-crv="' + x.id + '">💰 Received</button>' + (hot ? '<button class="btn ghost sm" data-cwt="' + x.id + '">⏳ Not yet, remind me</button>' : '') + '</div>') + '</div>' }).join('') :
@@ -117,9 +143,9 @@
     document.getElementById('cmt').onchange = function () { p.commT = Math.max(0, Math.round(+this.value || 0)); sv() };
     q('[data-cam]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-cam')); if (!x) return; x.comm = Math.max(0, Math.round(+e.value || 0)); var PS = D.port && D.port.set; if (PS) { PS.pending = (PS.pending || []).filter(function (z) { return z.deal !== x.id }); if (x.comm) PS.pending.push({ n: 'Commission: ' + (x.proj || x.dev), amt: x.comm, deal: x.id }) } sv() } });
     q('[data-cdu]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-cdu')); if (x && e.value) { x.due = e.value; sv() } } });
-    q('[data-crv]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-crv')); if (!x) return; var a = prompt('How much commission came in (AED)?', x.comm || ''); if (a === null) return; var w = prompt('Date received (YYYY-MM-DD)', dkey()); if (w === null) return; rcvComm(D, x, a, /^\d{4}-\d\d-\d\d$/.test(w) ? w : dkey()); sv() } });
+    q('[data-crv]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-crv')); if (x) rcvForm(D, x, sv) } });
     q('[data-cwt]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cwt')); if (x) { x.nr = nextRem(x, dkey()); sv() } } });
-    q('[data-cun]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cun')); if (!x || !confirm('Mark this commission as not received yet?')) return; var A = (D.port && D.port.assets) || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0]; if (acc) acc.v = Math.max(0, (+acc.v || 0) - (+x.rcvAmt || +x.comm || 0)); delete x.rcv; delete x.rcvAmt; if (x.comm && D.port && D.port.set) { D.port.set.pending = D.port.set.pending || []; D.port.set.pending.push({ n: 'Commission: ' + (x.proj || x.dev), amt: x.comm, deal: x.id }) } sv() } });
+    q('[data-cun]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cun')); if (!x || !confirm('Mark this commission as not received yet?')) return; var A = (D.port && D.port.assets) || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0]; if (acc) acc.v = Math.max(0, (+acc.v || 0) - (+x.rcvAmt || +x.comm || 0)); delete x.rcv; delete x.rcvAmt; delete x.proof; if (x.comm && D.port && D.port.set) { D.port.set.pending = D.port.set.pending || []; D.port.set.pending.push({ n: 'Commission: ' + (x.proj || x.dev), amt: x.comm, deal: x.id }) } sv() } });
     document.getElementById('cadd').onclick = function () { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) b.click() }, 300) };
     return c;
   }
@@ -237,7 +263,7 @@
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
         '<div class="tile"><small class="sub">Sales value</small><div style="font-size:18px;font-weight:800">AED ' + fmt(st.vol) + '</div></div><div class="tile"><small class="sub">EOIs</small><div style="font-size:18px;font-weight:800">' + st.eoi + ' <small class="sub">(' + st.won + ' won · ' + st.open + ' open · ' + st.lost + ' lost)</small></div></div></div>' +
         (p.deals.length ? p.deals.slice().sort(function (a, b) { return b.date.localeCompare(a.date) }).slice(0, 12).map(function (x) {
-          return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) + (x.rcv ? ' · ✅ received' : '') : '') + '</small>' + (x.t === 'deal' && x.comm && !x.rcv ? '<br><button class="btn sm" style="margin-top:6px" data-grv="' + x.id + '">💰 Commission received</button>' : '') + '</span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
+          return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) + (x.rcv ? ' · ✅ received' + (x.proof ? ' (' + proofTxt(x) + ')' : '') : '') : '') + '</small>' + (x.t === 'deal' && x.comm && !x.rcv ? '<br><button class="btn sm" style="margin-top:6px" data-grv="' + x.id + '">💰 Commission received</button>' : '') + '</span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
       dc.id = 'gp-deals';
       // my results: every number side by side, so later I can see what activity leads to a deal
       var yr1 = String(new Date().getFullYear()), dsub = Object.keys(p.sub || {}).filter(function (d) { return d.indexOf(yr1) === 0 }).length || 0;
@@ -306,7 +332,7 @@
     [].forEach.call(document.querySelectorAll('[data-fw]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fw')); form('deal', x) } });
     [].forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fl')); if (x) { x.st = 'lost'; save() } } });
     [].forEach.call(document.querySelectorAll('[data-fs]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fs')), d = new Date(); d.setDate(d.getDate() + 7); if (x) { x.snz = dkey(d); save() } } });
-    [].forEach.call(document.querySelectorAll('[data-grv]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-grv')); if (!x) return; var a = prompt('How much commission came in (AED)?', x.comm || ''); if (a === null) return; rcvComm(D, x, a); save() } });
+    [].forEach.call(document.querySelectorAll('[data-grv]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-grv')); if (x) rcvForm(D, x, save) } });
     [].forEach.call(document.querySelectorAll('[data-gd]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-gd')); if (!x || !confirm('Remove this ' + (x.t === 'deal' ? 'deal' : 'EOI') + '?')) return;
       var DL = p.log[x.date]; if (DL) { var kk = x.t === 'deal' ? 'deals' : 'eoi'; DL[kk] = Math.max(0, (DL[kk] || 0) - 1) }
       if (x.eoi) { var e = byId(x.eoi); if (e) { delete e.st; delete e.won } }
