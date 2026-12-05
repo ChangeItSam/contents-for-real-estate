@@ -317,7 +317,8 @@ function doPost(e) {
     if (/^pl_(login|verify|resend|forgot|reset)$/.test(p.a || '')) return plAuth(p);
     if (p.a === 'pl_save') return plSave(p);
     if (p.a === 'pl_load') return plLoad(p);
-    if (/^pl_admin_(list|get|note)$/.test(p.a || '')) return plAdminAct(p);
+    if (/^pl_admin_(list|get|note|studio)$/.test(p.a || '')) return plAdminAct(p);
+    if (/^st_(reg|open|switch)$/.test(p.a || '')) return stAct(p);
     var sh = leadsSheet();
     var digits = String(p.phone || '').replace(/[^0-9]/g, '');
     var name = String(p.name || '').trim();
@@ -803,7 +804,12 @@ function testAlert() {
 var PL_TAB = 'Planner users', PL_SITE = 'https://planner.samsuryarealty.com', PL_CHUNK = 45000, PL_CHUNKS = 8;
 var PL_HEAD = ['Token (keep private)', 'Name', 'Email', 'WhatsApp', 'Level', 'Stage', 'Goal', 'Signed up', 'Last active', 'Email verified',
                'Password (scrambled)', 'Salt', 'Email code', 'Code valid until', 'Code tries', 'Admin', "Sam's note", 'Progress',
-               'Data 1', 'Data 2', 'Data 3', 'Data 4', 'Data 5', 'Data 6', 'Data 7', 'Data 8', 'Calendar key', 'Last reminder'];
+               'Data 1', 'Data 2', 'Data 3', 'Data 4', 'Data 5', 'Data 6', 'Data 7', 'Data 8', 'Calendar key', 'Last reminder',
+               'Studio', 'Studio device', 'Studio device name', 'Studio paid until', 'Studio company', 'Studio device changed'];
+// Reels Studio (teleprompter + camera) access, per member: Studio = free | paid | off (blank = not registered).
+// One device per member: the first device that opens the Studio is linked; the member can move it to a new phone
+// once every STUDIO_SWITCH_DAYS days, Sam can reset it any time from the Admin tab.
+var STUDIO_SWITCH_DAYS = 30;
 function plSheet() {
   var sh = listSheet(PL_TAB, PL_HEAD);
   if (sh.getLastColumn() < PL_HEAD.length) sh.getRange(1, 1, 1, PL_HEAD.length).setValues([PL_HEAD]).setFontWeight('bold').setBackground('#0B1F3A').setFontColor('#E8CF8E');
@@ -857,7 +863,44 @@ function plSession(f) {
   f.sh.getRange(f.row, 9).setValue(plNow());
   var ck = String(v[26] || ''); if (!ck) { ck = Utilities.getUuid().replace(/-/g, '').slice(0, 24); f.sh.getRange(f.row, 27).setValue(ck); }
   plEnsureTrigger();
-  return { t: String(v[0]), name: String(v[1]), em: String(v[2]), ph: String(v[3]), admin: plAdmin({ v: v }), note: String(v[16] || ''), ck: ck, d: plData(v) };
+  return { t: String(v[0]), name: String(v[1]), em: String(v[2]), ph: String(v[3]), admin: plAdmin({ v: v }), note: String(v[16] || ''), ck: ck, d: plData(v), st: stInfo(v) };
+}
+function stInfo(v) { return { acc: String(v[28] || ''), dn: String(v[30] || ''), until: stDate(v[31]), co: String(v[32] || '') }; }
+function stDate(x) { if (!x) return ''; var d = x instanceof Date ? x : new Date(x); return isNaN(d) ? String(x) : Utilities.formatDate(d, 'Asia/Dubai', 'yyyy-MM-dd'); }
+function stActive(v) {
+  var acc = String(v[28] || '');
+  if (acc === 'free') return 'ok';
+  if (acc === 'paid') { var u = stDate(v[31]); return !u || u >= Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd') ? 'ok' : 'expired'; }
+  return acc === 'off' ? 'off' : 'reg';
+}
+// Studio: register, open (one device), move to this device
+function stAct(p) {
+  var f = plFindTok(p.t); if (!f) return agpOut({ ok: false, err: 'auth' });
+  var v = f.v, dev = String(p.dev || '').replace(/[^\w-]/g, '').slice(0, 40), dn = clean(String(p.dn || 'Device').slice(0, 60));
+  if (p.a === 'st_reg') {
+    if (!String(v[28] || '')) f.sh.getRange(f.row, 29).setValue('free');
+    f.sh.getRange(f.row, 33).setValue(clean(p.co));
+    if (p.ph && !String(v[3] || '')) f.sh.getRange(f.row, 4).setValue(clean(p.ph));
+    try {
+      var to = PropertiesService.getScriptProperties().getProperty('ALERT_TO') || Session.getEffectiveUser().getEmail();
+      if (to) MailApp.sendEmail({ to: to, name: 'Wealth Path Planner', subject: '🎬 Reels Studio sign-up: ' + String(v[1]) + (p.co ? ' · ' + clean(p.co) : ''),
+        body: String(v[1]) + ' (' + String(v[2]) + ', ' + clean(p.ph || v[3]) + ') registered for the Reels Studio' + (p.co ? ' from ' + clean(p.co) : '') + '.\n\nAccess: free, one device.\nChange it (free / paid / off) or reset their device in the Admin tab of the Planner: ' + PL_SITE });
+    } catch (err) { Logger.log('studio alert failed: ' + err); }
+    v = f.sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0]; f.v = v;
+  }
+  if (plAdmin(f)) return agpOut({ ok: true, st: stInfo(v) });
+  var a = stActive(v); if (a !== 'ok') return agpOut({ ok: false, err: a, st: stInfo(v) });
+  var cur = String(v[29] || '');
+  if (p.a === 'st_switch') {
+    var ch = v[33] ? new Date(v[33]) : null;
+    if (cur && cur !== dev && ch && !isNaN(ch) && Date.now() - ch.getTime() < STUDIO_SWITCH_DAYS * 864e5)
+      return agpOut({ ok: false, err: 'wait', next: Utilities.formatDate(new Date(ch.getTime() + STUDIO_SWITCH_DAYS * 864e5), 'Asia/Dubai', 'd MMM yyyy'), st: stInfo(v) });
+    f.sh.getRange(f.row, 30, 1, 2).setValues([[dev, dn]]); f.sh.getRange(f.row, 34).setValue(plNow());
+    return agpOut({ ok: true, st: stInfo(f.sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0]) });
+  }
+  if (!cur) { f.sh.getRange(f.row, 30, 1, 2).setValues([[dev, dn]]); return agpOut({ ok: true, st: stInfo(v) }); }
+  if (cur !== dev) return agpOut({ ok: false, err: 'device', st: stInfo(v) });
+  return agpOut({ ok: true, st: stInfo(v) });
 }
 function plSignup(p) {
   var em = agpMail(p.email), pw = String(p.password || ''), name = String(p.name || '').trim();
@@ -927,12 +970,18 @@ function plAdminAct(p) {
     var out = [];
     for (var i = 1; i < r.v.length; i++) { var v = r.v[i]; if (!v[2]) continue;
       out.push({ id: i + 1, name: String(v[1]), em: String(v[2]), ph: String(v[3]), lv: String(v[4]), st: String(v[5]), goal: String(v[6]),
-                 since: String(v[7]), last: String(v[8]), ok: /yes/i.test(String(v[9])), note: String(v[16] || ''), sum: String(v[17] || '') }); }
+                 since: String(v[7]), last: String(v[8]), ok: /yes/i.test(String(v[9])), note: String(v[16] || ''), sum: String(v[17] || ''), st: stInfo(v) }); }
     return agpOut({ ok: true, users: out });
   }
   var id = Number(p.id); if (!(id > 1 && id <= r.v.length)) return agpOut({ ok: false });
   var u = r.v[id - 1];
-  if (p.a === 'pl_admin_get') return agpOut({ ok: true, name: String(u[1]), em: String(u[2]), ph: String(u[3]), note: String(u[16] || ''), d: plData(u) });
+  if (p.a === 'pl_admin_get') return agpOut({ ok: true, name: String(u[1]), em: String(u[2]), ph: String(u[3]), note: String(u[16] || ''), d: plData(u), st: stInfo(u) });
+  if (p.a === 'pl_admin_studio') {
+    if (/^(free|paid|off|)$/.test(String(p.acc))) r.sh.getRange(id, 29).setValue(String(p.acc));
+    if (p.until != null) r.sh.getRange(id, 32).setValue(String(p.until).replace(/[^0-9-]/g, '').slice(0, 10));
+    if (p.reset) r.sh.getRange(id, 30, 1, 2).setValues([['', '']]);
+    return agpOut({ ok: true, st: stInfo(r.sh.getRange(id, 1, 1, PL_HEAD.length).getValues()[0]) });
+  }
   if (p.a === 'pl_admin_note') { r.sh.getRange(id, 17).setValue(clean(String(p.note || '').slice(0, 290))); return agpOut({ ok: true }); }
   return agpOut({ ok: false });
 }

@@ -35,13 +35,67 @@
       '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="rsn">+ New script</button><button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + '</button></div>');
     var save = function () { k.save(); k.go('plan') };
     var all = function (a, f) { [].forEach.call(document.querySelectorAll('[' + a + ']'), function (b) { b.onclick = function () { f(+b.getAttribute(a)) } }) };
-    all('data-rr', function (i) { prompter(r, r.list[i], true, save) });
+    all('data-rr', function (i) { gate(function () { prompter(r, r.list[i], true, save) }) });
     all('data-re', function (i) { editor(r.list[i], function (s) { r.list[i] = s; save() }, function () { r.list.splice(i, 1); save() }) });
     all('data-rx', function (i) { if (confirmBox('Delete “' + (r.list[i].title || 'Untitled') + '”?')) { r.list.splice(i, 1); save() } });
     document.getElementById('rsn').onclick = function () { editor({ id: uid(), title: '', text: '', st: 'draft' }, function (s) { r.list.unshift(s); save() }) };
     document.getElementById('rsg').onclick = function () { window.ASK('Weekly reel goal', [{ l: 'Reels to record each week', v: r.goal, t: 'number' }], function (v) { r.goal = Math.max(1, Math.round(+v[0] || 7)); save() }) };
   }
   function confirmBox(m) { return window.confirm(m) }
+
+  // ---------- Studio access: members register once; free access works on one device; Sam can remove or switch to paid ----------
+  function devId() { var k = 'st_dev', d = null; try { d = localStorage.getItem(k); if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem(k, d) } } catch (e) { d = 'nostore' } return d }
+  function devName() {
+    var u = navigator.userAgent, dev = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(u) ? 'Android phone' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows PC' : 'Computer';
+    var br = /CriOS|Chrome/.test(u) && !/Edg/.test(u) ? 'Chrome' : /Edg/.test(u) ? 'Edge' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : 'browser';
+    return dev + ' · ' + br + ' · linked ' + dkey();
+  }
+  function modal(html) { var d = document.createElement('div'); d.className = 'rso'; d.innerHTML = '<section class="card" style="max-width:440px;width:100%;margin:0">' + html + '</section>'; document.body.appendChild(d); return d }
+  function gate(open) {
+    var A = window.PLAPI, me = A ? A.me() : {};
+    if (!A) return open();
+    if (me.admin) return open();
+    if (!me.st) { var m0 = modal('<div class="h2">🎬 Reels Studio</div><p class="sub">The Studio is opening for members very soon. Please check back shortly.</p><button class="btn full" data-ok style="margin-top:10px">OK</button>'); m0.querySelector('[data-ok]').onclick = function () { m0.remove() }; return }
+    var wait = modal('<div class="h2">🎬 Reels Studio</div><p class="sub">Checking your access…</p>'), cacheK = 'st_ok';
+    var call = function (a, extra) { var q = { a: a, dev: devId(), dn: devName() }; for (var k in extra || {}) q[k] = extra[k]; return A.post(q) };
+    var handle = function (j) {
+      wait.remove();
+      if (j && j.ok) { if (j.st) me.st = j.st; try { localStorage.setItem(cacheK, String(Date.now())) } catch (e) {} return open() }
+      var err = j && j.err, wa = A.wa;
+      if (err === 'reg') {
+        var m = modal('<div class="h2">🎬 Register for the Reels Studio</div><p class="sub">Free for members: teleprompter that follows your voice, camera with beauty filter, backgrounds and hook takes. Your free access works on <b>one device</b>: this one.</p>' +
+          '<label class="lbl">WhatsApp</label><input class="in" id="stph" inputmode="tel" value="' + esc(me.ph || '') + '" placeholder="+971…">' +
+          '<label class="lbl">Company / team</label><input class="in" id="stco" placeholder="e.g. SamSurya Realty">' +
+          '<p class="sub" style="margin-top:8px">📱 Linked device: <b>' + esc(devName().split(' · linked')[0]) + '</b></p>' +
+          '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-c>Not now</button><button class="btn" data-o>Register free</button></div><div class="sub" id="stmsg"></div>');
+        m.querySelector('[data-c]').onclick = function () { m.remove() };
+        m.querySelector('[data-o]').onclick = function () {
+          var co = m.querySelector('#stco').value.trim(), ph = m.querySelector('#stph').value.trim(); if (!co) { m.querySelector('#stmsg').textContent = 'Please add your company or team.'; return }
+          m.querySelector('#stmsg').textContent = 'Registering…';
+          call('st_reg', { co: co, ph: ph }).then(function (j2) { m.remove(); if (j2 && j2.ok) { me.st = j2.st; return open() } handle(j2) }).catch(function () { m.querySelector('#stmsg').textContent = 'No connection. Try again.' });
+        };
+        return;
+      }
+      if (err === 'device') {
+        var m2 = modal('<div class="h2">📱 Studio is linked to another device</div><p class="sub">Your free Studio works on one device: <b>' + esc((j.st && j.st.dn) || 'another device') + '</b>.</p><p class="sub">New phone? Move the Studio to this device. The old one will stop working. You can do this once every 30 days.</p>' +
+          '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-c>Cancel</button><button class="btn" data-o>Use this device</button></div><div class="sub" id="stmsg"></div>');
+        m2.querySelector('[data-c]').onclick = function () { m2.remove() };
+        m2.querySelector('[data-o]').onclick = function () { m2.querySelector('#stmsg').textContent = 'Moving…'; call('st_switch').then(function (j3) { m2.remove(); if (j3 && j3.ok) return open(); handle(j3) }).catch(function () { m2.querySelector('#stmsg').textContent = 'No connection. Try again.' }) };
+        return;
+      }
+      var txt = err === 'wait' ? 'You moved the Studio to a new device recently. You can move it again on <b>' + esc(j.next || '') + '</b>, or ask Sam to reset it.' :
+        err === 'off' ? 'Your free Studio access has ended. To keep using the Studio, ask Sam about the paid plan.' :
+        err === 'expired' ? 'Your Studio plan has expired. Ask Sam to renew it.' : 'Could not open the Studio right now.';
+      var m3 = modal('<div class="h2">🎬 Reels Studio</div><p class="sub">' + txt + '</p><a class="btn wa full" target="_blank" rel="noopener" style="margin-top:12px" href="' + wa + encodeURIComponent('Hi Sam, about the Reels Studio' + (err === 'off' || err === 'expired' ? ': I would like the paid plan.' : ': please reset my device.')) + '">💬 WhatsApp Sam</a><button class="btn ghost full" data-c style="margin-top:8px">Close</button>');
+      m3.querySelector('[data-c]').onclick = function () { m3.remove() };
+    };
+    call('st_open').then(handle).catch(function () {
+      wait.remove(); var last = 0; try { last = +localStorage.getItem(cacheK) || 0 } catch (e) {}
+      if (Date.now() - last < 3 * 864e5) return open();
+      var m4 = modal('<div class="h2">🎬 Reels Studio</div><p class="sub">No connection. Connect to the internet once to check your access.</p><button class="btn full" data-c style="margin-top:10px">OK</button>'); m4.querySelector('[data-c]').onclick = function () { m4.remove() };
+    });
+  }
+
 
   // ---------- editor ----------
   function editor(s, ok, del) {
@@ -193,10 +247,10 @@
       try { gl = gcv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true }) || gcv.getContext('experimental-webgl') } catch (e) { gl = null }
       if (!gl) return false;
       var vs = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-      var fs = 'precision mediump float;uniform sampler2D t,bt,st,mt;uniform vec2 px,bs;uniform float zm,sm,br,wm,gw,bm,mk,lp,bl,ey;varying vec2 uv;' +
+      var fs = 'precision mediump float;uniform sampler2D t,bt,st,mt;uniform vec2 px,bs;uniform float cx,zm,sm,br,wm,gw,bm,mk,lp,bl,ey;varying vec2 uv;' +
         'float skin(vec3 c){float y=dot(c,vec3(.299,.587,.114));float cb=-.169*c.r-.331*c.g+.5*c.b;float cr=.5*c.r-.419*c.g-.081*c.b;' +
         'return smoothstep(.015,.05,cr)*(1.-smoothstep(.17,.24,cr))*smoothstep(-.22,-.13,cb)*(1.-smoothstep(.03,.09,cb))*smoothstep(.12,.22,y);}' +
-        'void main(){vec2 u=(uv-.5)/zm+.5;vec3 c=texture2D(t,u).rgb;vec3 r=c;' +
+        'void main(){vec2 u=(uv-.5)/zm+.5;u.x=(u.x-.5)*cx+.5;vec3 c=texture2D(t,u).rgb;vec3 r=c;' +
         'if(sm>0.){vec3 a=c;float w=1.;for(int i=-3;i<=3;i++){for(int j=-3;j<=3;j++){vec2 o=vec2(float(i),float(j))*px*2.;vec3 s=texture2D(t,u+o).rgb;float d=distance(s,c);float k=exp(-d*d*45.)*exp(-float(i*i+j*j)/9.);a+=s*k;w+=k;}}' +
         'float m=skin(c)*sm;r=mix(c,a/w,m);}' +
         'r+=br*(.6+.4*skin(c));r=mix(r,r*vec3(1.045,1.0,.95),wm);r=mix(r,1.-(1.-r)*(1.-r*.35),gw);' +
@@ -220,12 +274,13 @@
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
         gl.uniform1i(gl.getUniformLocation(pr, k), i);
       });
-      ['px', 'bs', 'zm', 'sm', 'br', 'wm', 'gw', 'bm', 'mk', 'lp', 'bl', 'ey'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k) });
+      ['px', 'bs', 'cx', 'zm', 'sm', 'br', 'wm', 'gw', 'bm', 'mk', 'lp', 'bl', 'ey'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k) });
       return true;
     };
     var upTex = function (k, i, src) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, T[k]); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src) } catch (e) {} };
     var bgMode = function () { var b = s.bg || 'none'; return b === 'none' ? 0 : b === 'blur' ? 1 : (bgImg ? 2 : 0) };
-    var needPipe = function () { return set.fx !== 'off' || set.who !== 'off' || (s.bg && s.bg !== 'none') || (!hw && zoom > 1.01) };
+    var land = function () { return v.videoWidth > v.videoHeight };   // computer webcam: record a vertical 9:16 reel from the middle
+    var needPipe = function () { return land() || set.fx !== 'off' || set.who !== 'off' || (s.bg && s.bg !== 'none') || (!hw && zoom > 1.01) };
     var segRun = function (ts) {
       if (!MP.seg) return; var vw = v.videoWidth, vh = v.videoHeight; segC.width = 256; segC.height = Math.round(256 * vh / vw); segX.drawImage(v, 0, 0, segC.width, segC.height);
       try { MP.seg.segmentForVideo(segC, ts, function (res) { var m = res.confidenceMasks && res.confidenceMasks[0]; if (!m) return; var f = m.getAsFloat32Array(), W = m.width, H = m.height;
@@ -252,14 +307,15 @@
       if (!piped) return;
       var vw = v.videoWidth, vh = v.videoHeight;
       if (vw && vh && v.readyState >= 2) {
-        if (gcv.width !== vw || gcv.height !== vh) { gcv.width = vw; gcv.height = vh; gl.viewport(0, 0, vw, vh) }
+        var cw = vw > vh ? Math.round(vh * 9 / 16 / 2) * 2 : vw;
+        if (gcv.width !== cw || gcv.height !== vh) { gcv.width = cw; gcv.height = vh; gl.viewport(0, 0, cw, vh) }
         upTex('t', 0, v); var ts = performance.now(); frameN++;
         var bm = bgMode(); if (bm && MP.seg && frameN % 2 === 0) segRun(ts);
         var mw = MK[set.who] || MK.off; if (set.who !== 'off' && MP.face && frameN % 2 === 1) faceRun(ts);
         var f = FXP[set.fx] || FXP.off, k = set.fxs / 100;
-        gl.uniform2f(U.px, 1 / vw, 1 / vh); gl.uniform1f(U.zm, hw ? 1 : zoom); gl.uniform1f(U.sm, f[0] * k + (set.who === 'man' ? 0.25 : 0)); gl.uniform1f(U.br, f[1] * k); gl.uniform1f(U.wm, f[2] * k); gl.uniform1f(U.gw, f[3] * k);
+        gl.uniform2f(U.px, 1 / vw, 1 / vh); gl.uniform1f(U.cx, cw / vw); gl.uniform1f(U.zm, hw ? 1 : zoom); gl.uniform1f(U.sm, f[0] * k + (set.who === 'man' ? 0.25 : 0)); gl.uniform1f(U.br, f[1] * k); gl.uniform1f(U.wm, f[2] * k); gl.uniform1f(U.gw, f[3] * k);
         gl.uniform1f(U.bm, bm && segOk ? bm : 0); gl.uniform1f(U.mk, set.who !== 'off' && faceOk ? 1 : 0); gl.uniform1f(U.lp, mw[0]); gl.uniform1f(U.bl, mw[1]); gl.uniform1f(U.ey, mw[2]);
-        if (bgImg) { var va = vw / vh, ia = bgImg.width / bgImg.height; gl.uniform2f(U.bs, ia > va ? va / ia : 1, ia > va ? 1 : ia / va) }
+        if (bgImg) { var va = cw / vh, ia = bgImg.width / bgImg.height; gl.uniform2f(U.bs, ia > va ? va / ia : 1, ia > va ? 1 : ia / va) }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
       draf = requestAnimationFrame(draw);
@@ -328,7 +384,7 @@
     $('.tpfxs').oninput = function (e) { set.fxs = +e.target.value };
     // Instagram safe zones over the picture as it will be recorded
     var gridPos = function () {
-      var g = $('.tpgrid'), W = o.clientWidth, H = o.clientHeight, vw = v.videoWidth || 9, vh = v.videoHeight || 16, s2 = Math.min(W / vw, H / vh), gw = vw * s2, gh = vh * s2;
+      var g = $('.tpgrid'), W = o.clientWidth, H = o.clientHeight, vh = v.videoHeight || 16, vw = v.videoWidth > v.videoHeight ? vh * 9 / 16 : (v.videoWidth || 9), s2 = Math.min(W / vw, H / vh), gw = vw * s2, gh = vh * s2;
       g.style.cssText = 'left:' + (W - gw) / 2 + 'px;top:' + (H - gh) / 2 + 'px;width:' + gw + 'px;height:' + gh + 'px';
       g.innerHTML = '<i class="l1"></i><i class="l2"></i><i class="h1"></i><i class="h2"></i><em class="ztop">profile & audio</em><em class="zright">❤️ 💬 ✈️</em><em class="zbot">name & caption</em>';
     };
@@ -440,7 +496,7 @@
       var tr = st.getVideoTracks()[0], cp = tr && tr.getCapabilities ? tr.getCapabilities() : {};
       hw = cp && cp.zoom && cp.zoom.max > cp.zoom.min ? { min: cp.zoom.min, max: Math.min(cp.zoom.max, 10) } : null;
       zoom = 1; applyZoom(set.zoom || 1); loadBg();
-      v.onloadedmetadata = function () { if (set.grid) gridPos() };
+      v.onloadedmetadata = function () { if (set.grid) gridPos(); pipe() };
       var p = v.play(); if (p && p.catch) p.catch(function () {});
       setTimeout(function () { if (v.paused && !$('.tpstart')) { var b = document.createElement('button'); b.className = 'tpstart'; b.textContent = '📷 Tap to start the camera'; b.onclick = function () { v.play(); b.remove() }; o.appendChild(b) } }, 1200);
     };
