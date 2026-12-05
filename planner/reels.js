@@ -26,7 +26,7 @@
     var row = function (s, i) {
       var t = ST[s.st] || ST.draft, words = (s.text || '').split(/\s+/).filter(Boolean).length, secs = Math.round(words / 2.6);
       return '<div class="li rs"><span class="tx"><b>' + t[0] + ' ' + esc(s.title || 'Untitled') + '</b><br><small class="sub">' + t[1] + ' · ' + words + ' words · ~' + (secs >= 60 ? Math.floor(secs / 60) + 'm ' : '') + (secs % 60) + 's</small>' +
-        '<span class="rsb"><button class="btn sm" data-rp="' + i + '">📜 Teleprompter</button><button class="btn sm" data-rr="' + i + '">🎥 Record</button><button class="btn ghost sm" data-re="' + i + '">✏️ Edit</button></span></span>' +
+        '<span class="rsb"><button class="btn sm" data-rr="' + i + '">🎬 Teleprompter + Camera</button><button class="btn ghost sm" data-re="' + i + '">✏️ Edit</button></span></span>' +
         '<button class="x" data-rx="' + i + '" aria-label="Delete">✕</button></div>' };
     k.card('<div class="h2">🎬 Reels Studio</div><p class="sub">Keep your reel scripts here, read them on the teleprompter, and record straight from your phone with the words on screen.</p>' +
       '<div style="margin:10px 0 4px;font-weight:800">Reels this week: ' + wk + ' of ' + r.goal + '</div><div class="gmb gmbig"><i style="width:' + pc + '%"></i></div>' +
@@ -34,7 +34,6 @@
       '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="rsn">+ New script</button><button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + '</button></div>');
     var save = function () { k.save(); k.go('plan') };
     var all = function (a, f) { [].forEach.call(document.querySelectorAll('[' + a + ']'), function (b) { b.onclick = function () { f(+b.getAttribute(a)) } }) };
-    all('data-rp', function (i) { prompter(r, r.list[i], false, save) });
     all('data-rr', function (i) { prompter(r, r.list[i], true, save) });
     all('data-re', function (i) { editor(r.list[i], function (s) { r.list[i] = s; save() }, function () { r.list.splice(i, 1); save() }) });
     all('data-rx', function (i) { if (confirmBox('Delete “' + (r.list[i].title || 'Untitled') + '”?')) { r.list.splice(i, 1); save() } });
@@ -59,39 +58,95 @@
     setTimeout(function () { (s.title ? document.getElementById('rse_x') : document.getElementById('rse_t')).focus() }, 50);
   }
 
-  // ---------- teleprompter (+ camera recording) ----------
+  // ---------- teleprompter on the front camera: follows your voice, records the take ----------
+  var norm = function (w) { return String(w).toLowerCase().replace(/[^a-z0-9]/g, '') };
   function prompter(r, s, cam, save) {
-    var set = r.set, o = document.createElement('div'); o.className = 'tp' + (cam ? ' tpc' : '');
-    var lines = esc(s.text || '').split('\n').map(function (l) { return l.trim() ? '<p>' + l + '</p>' : '<p class="gap"></p>' }).join('');
-    o.innerHTML = (cam ? '<video class="tpv" playsinline muted autoplay></video>' : '') +
-      '<div class="tpw"><div class="tpt" style="font-size:' + set.size + 'px">' + lines + '<p class="gap"></p><p class="end">— END —</p></div><div class="tpm"></div></div>' +
-      '<div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div>' +
-      '<div class="tpb"><button data-a="x" aria-label="Close">✕</button><button data-a="r" aria-label="Restart">⏮</button><button data-a="p" class="big">' + (cam ? '● Record' : '▶ Start') + '</button>' +
-      '<button data-a="s-" aria-label="Slower">🐢</button><span class="tps">' + set.speed + '</span><button data-a="s+" aria-label="Faster">🐇</button>' +
-      '<button data-a="f-" aria-label="Smaller text">A−</button><button data-a="f+" aria-label="Bigger text">A+</button>' + (cam ? '' : '<button data-a="m" aria-label="Mirror">⇋</button>') + '</div>';
+    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
+    var o = document.createElement('div'); o.className = 'tp tpc';
+    var n = 0, toks = [];
+    var html = (s.text || '').split('\n').map(function (l) {
+      if (!l.trim()) return '<p class="gap"></p>';
+      return '<p>' + l.trim().split(/\s+/).map(function (w) { toks.push(norm(w)); return '<span data-i="' + (n++) + '">' + esc(w) + '</span>' }).join(' ') + '</p>';
+    }).join('');
+    var MODES = { words: '🗣 Follows words', voice: '🎙 Moves when I talk', auto: '⏱ Fixed speed' };
+    o.innerHTML = '<video class="tpv" playsinline muted autoplay></video><div class="tpcam">📷 Opening camera…</div>' +
+      '<div class="tpw"><div class="tpt" style="font-size:' + set.size + 'px">' + html + '<p class="gap"></p><p class="end">— END —</p></div><div class="tpm"></div></div>' +
+      '<div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div>' +
+      '<div class="tpb"><button data-a="x" aria-label="Close">✕</button><button data-a="r" aria-label="Back to start">⏮</button><button data-a="go" aria-label="Practice">▶ Practice</button><button data-a="rec" class="big">● Record</button>' +
+      '<button data-a="mode" class="wide">' + MODES[set.mode] + '</button><button data-a="s-" aria-label="Slower">🐢</button><span class="tps"></span><button data-a="s+" aria-label="Faster">🐇</button>' +
+      '<button data-a="f-" aria-label="Smaller text">A−</button><button data-a="f+" aria-label="Bigger text">A+</button></div>';
     document.body.appendChild(o); document.body.style.overflow = 'hidden';
-    var w = o.querySelector('.tpw'), t = o.querySelector('.tpt'), y = 0, run = 0, last = 0, raf = 0, stream = null, rec = null, chunks = [], t0 = 0;
+    var w = o.querySelector('.tpw'), t = o.querySelector('.tpt'), sp = t.querySelectorAll('span[data-i]'), v = o.querySelector('.tpv');
     var $b = function (a) { return o.querySelector('[data-a="' + a + '"]') };
-    var apply = function () { t.style.transform = 'translateY(' + (-y) + 'px)' + (set.mirror && !cam ? ' scaleX(-1)' : ''); };
-    var store = function () { r.set = set; try { if (window.PLSAVE) PLSAVE() } catch (e) {} };
+    var y = 0, cur = 0, curF = 0, run = 0, last = 0, raf = 0, stream = null, rec = null, chunks = [], t0 = 0;
+    var actx = null, an = null, buf = null, floor = 0.01, talking = 0, lastVoice = 0, sr = null, srOn = 0, lastSR = 0, shown = -1;
+    var spd = function () { o.querySelector('.tps').textContent = set.mode === 'auto' ? set.speed : set.wps.toFixed(1) };
+    spd();
+    var lineY = function () { return w.clientHeight * 0.30 };
+    var mark = function () {
+      if (cur === shown) return; shown = cur;
+      for (var i = 0; i < sp.length; i++) sp[i].className = i < cur ? 'rd' : (i === cur ? 'now' : '');
+    };
+    // --- microphone level: is he talking right now?
+    var level = function () {
+      if (!an) return 0; an.getFloatTimeDomainData(buf); var s2 = 0; for (var i = 0; i < buf.length; i++) s2 += buf[i] * buf[i];
+      var rms = Math.sqrt(s2 / buf.length); floor = rms < floor ? floor * 0.9 + rms * 0.1 : floor * 0.999 + rms * 0.001;
+      var on = rms > Math.max(floor * 3, 0.012); if (on) lastVoice = performance.now(); talking = performance.now() - lastVoice < 380;
+      o.querySelector('.tpvu i').style.width = Math.min(100, rms * 900) + '%'; o.querySelector('.tpvu').className = 'tpvu' + (talking ? ' on' : '');
+      return talking;
+    };
+    // --- speech recognition: jump to the words he is saying
+    var heard = function (txt) {
+      var ws = txt.split(/\s+/).map(norm).filter(Boolean); if (!ws.length) return;
+      for (var k = Math.min(4, ws.length); k >= 1; k--) {
+        var tail = ws.slice(-k), best = -1;
+        for (var j = Math.max(k - 1, cur - 4); j < Math.min(toks.length, cur + (k >= 2 ? 40 : 6)); j++) {
+          var ok = true; for (var q = 0; q < k; q++) { var a = toks[j - k + 1 + q] || '', b = tail[q]; if (!(a === b || (a.length > 3 && b.length > 3 && a.slice(0, 4) === b.slice(0, 4)))) { ok = false; break } }
+          if (ok) { best = j; break }
+        }
+        if (best >= 0 && (k >= 2 || best >= cur - 1)) { cur = Math.max(cur, best + 1); curF = cur; lastSR = performance.now(); return }
+      }
+    };
+    var startSR = function () {
+      var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || set.mode !== 'words') return;
+      try { sr = new R() } catch (e) { sr = null; return }
+      sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
+      sr.onresult = function (e) { var x = ''; for (var i = e.resultIndex; i < e.results.length; i++) x += ' ' + e.results[i][0].transcript; heard(x) };
+      sr.onend = function () { if (srOn && run) try { sr.start() } catch (e) {} };
+      sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { srOn = 0; set.mode = 'voice'; $b('mode').textContent = MODES.voice; spd() } };
+      srOn = 1; try { sr.start() } catch (e) {}
+    };
+    var stopSR = function () { srOn = 0; if (sr) try { sr.stop() } catch (e) {} sr = null };
     var loop = function (ts) {
-      if (!run) return; var dt = last ? (ts - last) / 1000 : 0; last = ts; y += set.speed * dt;
-      var max = t.scrollHeight - w.clientHeight * 0.35; if (y >= max) { y = max; if (!cam) pause() }
-      apply(); if (rec) o.querySelector('.tprec span').textContent = Math.floor((Date.now() - t0) / 60000) + ':' + pad(Math.floor((Date.now() - t0) / 1000) % 60);
+      if (!run) return; var dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+      var tk = level();
+      if (set.mode === 'auto') { y += set.speed * dt }
+      else {
+        // words mode: recognition sets the position; between results (or with no recognition) keep pace with his voice
+        var srFresh = set.mode === 'words' && performance.now() - lastSR < 1800;
+        if (tk && !srFresh) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) }
+        if (curF < cur) curF = cur;
+        cur = Math.min(cur, sp.length);
+        var el = sp[Math.min(cur, sp.length - 1)], ty = el ? el.offsetTop - lineY() + el.offsetHeight / 2 : y;
+        y += (ty - y) * Math.min(1, dt * 5);
+      }
+      if (y < 0) y = 0; t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
+      if (rec) o.querySelector('.tprec span').textContent = Math.floor((Date.now() - t0) / 60000) + ':' + pad(Math.floor((Date.now() - t0) / 1000) % 60);
       raf = requestAnimationFrame(loop);
     };
-    var countdown = function (cb) { var n = 3, el = o.querySelector('.tpn'); el.hidden = false; el.textContent = n; var iv = setInterval(function () { n--; if (n <= 0) { clearInterval(iv); el.hidden = true; cb() } else el.textContent = n }, 800) };
-    var play = function () { run = 1; last = 0; raf = requestAnimationFrame(loop); $b('p').textContent = cam ? '■ Stop' : '⏸ Pause' };
-    var pause = function () { run = 0; cancelAnimationFrame(raf); $b('p').textContent = cam ? '● Record' : '▶ Start' };
+    var countdown = function (cb) { var k = 3, el = o.querySelector('.tpn'); el.hidden = false; el.textContent = k; var iv = setInterval(function () { k--; if (k <= 0) { clearInterval(iv); el.hidden = true; cb() } else el.textContent = k }, 800) };
+    var play = function () { run = 1; last = 0; if (actx && actx.resume) actx.resume(); startSR(); raf = requestAnimationFrame(loop); $b('go').textContent = '⏸ Pause' };
+    var pause = function () { run = 0; cancelAnimationFrame(raf); stopSR(); $b('go').textContent = '▶ Practice' };
     var startRec = function () {
+      if (!stream) { alert('The camera is not on yet. Allow camera and microphone, then try again.'); return }
       chunks = []; var types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], mt = '';
       if (window.MediaRecorder) for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) { mt = types[i]; break }
-      try { rec = new MediaRecorder(stream, mt ? { mimeType: mt, videoBitsPerSecond: 8000000 } : undefined) } catch (e) { rec = null; alert('Recording is not supported in this browser. You can still use the teleprompter.'); return }
+      try { rec = new MediaRecorder(stream, mt ? { mimeType: mt, videoBitsPerSecond: 8000000 } : undefined) } catch (e) { rec = null; alert('Recording is not supported in this browser. The teleprompter still works.'); return }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data) };
       rec.onstop = function () { var type = (rec && rec.mimeType) || mt || 'video/mp4'; done(new Blob(chunks, { type: type }), type); rec = null };
-      rec.start(1000); t0 = Date.now(); o.querySelector('.tprec').hidden = false; play();
+      rec.start(1000); t0 = Date.now(); o.querySelector('.tprec').hidden = false; $b('rec').textContent = '■ Stop'; if (!run) play();
     };
-    var stopRec = function () { pause(); o.querySelector('.tprec').hidden = true; if (rec && rec.state !== 'inactive') rec.stop() };
+    var stopRec = function () { pause(); o.querySelector('.tprec').hidden = true; $b('rec').textContent = '● Record'; if (rec && rec.state !== 'inactive') rec.stop() };
     var done = function (blob, type) {
       var ext = /mp4/.test(type) ? 'mp4' : 'webm', name = (s.title || 'reel').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + dkey() + '_' + pad(new Date().getHours()) + pad(new Date().getMinutes()) + '.' + ext;
       var url = URL.createObjectURL(blob), d = document.createElement('div'); d.className = 'rso';
@@ -99,7 +154,7 @@
         '<p class="sub" style="margin:8px 0">' + Math.round(blob.size / 1048576 * 10) / 10 + ' MB · ' + ext.toUpperCase() + '</p><div class="grid2"><button class="btn ghost" data-c>Retake</button><button class="btn" data-sv>💾 Save video</button></div><button class="btn ghost sm full" data-k style="margin-top:8px">Done</button></section>';
       document.body.appendChild(d);
       var dk = dkey(); r.log[dk] = (r.log[dk] || 0) + 1; if (s.st === 'idea' || s.st === 'draft') s.st = 'rec'; s.at = dk;
-      d.querySelector('[data-c]').onclick = function () { d.remove(); URL.revokeObjectURL(url); y = 0; apply() };
+      d.querySelector('[data-c]').onclick = function () { d.remove(); URL.revokeObjectURL(url); y = 0; cur = 0; curF = 0; shown = -1; t.style.transform = ''; mark() };
       d.querySelector('[data-sv]').onclick = function () {
         var f = null; try { f = new File([blob], name, { type: type }) } catch (e) {}
         if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: s.title }).catch(function () {});
@@ -107,24 +162,30 @@
       };
       d.querySelector('[data-k]').onclick = function () { d.remove(); close() };
     };
-    var close = function () { pause(); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop() } if (stream) stream.getTracks().forEach(function (x) { x.stop() }); o.remove(); document.body.style.overflow = ''; save() };
+    var close = function () { pause(); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop() } if (stream) stream.getTracks().forEach(function (x) { x.stop() }); if (actx) try { actx.close() } catch (e) {} o.remove(); document.body.style.overflow = ''; save() };
     o.querySelector('.tpb').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a');
+      if (actx && actx.resume) actx.resume();
       if (a === 'x') close();
-      else if (a === 'r') { y = 0; apply() }
-      else if (a === 'p') { if (cam) { if (rec) stopRec(); else if (stream) countdown(startRec) } else { if (run) pause(); else countdown(play) } }
-      else if (a === 's-' || a === 's+') { set.speed = Math.max(10, Math.min(160, set.speed + (a === 's+' ? 5 : -5))); o.querySelector('.tps').textContent = set.speed; store() }
-      else if (a === 'f-' || a === 'f+') { set.size = Math.max(20, Math.min(64, set.size + (a === 'f+' ? 3 : -3))); t.style.fontSize = set.size + 'px'; store() }
-      else if (a === 'm') { set.mirror = set.mirror ? 0 : 1; apply(); store() }
+      else if (a === 'r') { y = 0; cur = 0; curF = 0; shown = -1; t.style.transform = ''; mark() }
+      else if (a === 'go') { if (run) pause(); else countdown(play) }
+      else if (a === 'rec') { if (rec) stopRec(); else countdown(startRec) }
+      else if (a === 'mode') { var ks = Object.keys(MODES), nx = ks[(ks.indexOf(set.mode) + 1) % ks.length]; if (nx === 'words' && !(window.SpeechRecognition || window.webkitSpeechRecognition)) nx = 'auto'; set.mode = nx; b.textContent = MODES[nx]; spd(); if (run) { stopSR(); startSR() } }
+      else if (a === 's-' || a === 's+') { var up = a === 's+'; if (set.mode === 'auto') set.speed = Math.max(10, Math.min(160, set.speed + (up ? 5 : -5))); else set.wps = Math.max(1, Math.min(5, Math.round((set.wps + (up ? 0.2 : -0.2)) * 10) / 10)); spd() }
+      else if (a === 'f-' || a === 'f+') { set.size = Math.max(20, Math.min(64, set.size + (a === 'f+' ? 3 : -3))); t.style.fontSize = set.size + 'px' }
     };
-    w.onclick = function () { if (!cam) { if (run) pause(); else play() } };
-    if (cam) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('This browser cannot open the camera. Opening the teleprompter only.'); return }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } }, audio: { echoCancellation: true, noiseSuppression: true } })
-        .then(function (st) { stream = st; var v = o.querySelector('.tpv'); v.srcObject = st; v.play().catch(function () {}) })
-        .catch(function () { alert('Camera or microphone permission was not given. Allow it in your browser settings to record.') });
-    }
-    apply();
+    w.onclick = function () { if (run) pause(); else countdown(play) };
+    mark();
+    // --- camera and microphone, on as soon as the screen opens
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { o.querySelector('.tpcam').textContent = '📷 This browser cannot open the camera. Open the planner in Safari or Chrome.'; return }
+    v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      .then(function (st) {
+        stream = st; v.srcObject = st; var p = v.play(); if (p && p.catch) p.catch(function () {});
+        o.querySelector('.tpcam').remove();
+        try { var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); var src = actx.createMediaStreamSource(st); an = actx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); src.connect(an) } catch (e) { an = null }
+      })
+      .catch(function () { o.querySelector('.tpcam').innerHTML = '📷 Camera or microphone is blocked.<br><small>iPhone: Settings › Safari › Camera and Microphone › Allow, then reopen.</small>' });
   }
 
   // ---------- styles ----------
@@ -142,7 +203,11 @@
     '.tprec{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;background:#e11;color:#fff;font:800 14px Montserrat,system-ui,sans-serif;padding:6px 10px;border-radius:20px}' +
     '.tpb{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,rgba(0,0,0,.85) 30%)}' +
     '.tpb button{min-width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font:800 15px Montserrat,system-ui,sans-serif;padding:0 12px;cursor:pointer}' +
-    '.tpb button.big{background:#F3DC97;color:#0B1F3A;min-width:120px}.tpc .tpb button.big{background:#e11;color:#fff}.tps{min-width:30px;text-align:center;font-weight:800}';
+    '.tpt span{transition:color .15s}.tpt span.rd{color:rgba(255,255,255,.45)}.tpt span.now{color:#F3DC97}' +
+    '.tpcam{position:absolute;left:0;right:0;top:55%;text-align:center;font:700 16px Montserrat,system-ui,sans-serif;color:#fff;padding:0 20px}' +
+    '.tpvu{position:absolute;left:14px;right:14px;top:calc(44% + 6px);height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.tpvu i{display:block;height:100%;width:0;background:#888;transition:width .08s}.tpvu.on i{background:#3ce6d2}' +
+    '.tpb button.wide{font-size:13px}' +
+    '.tpb button.big{background:#F3DC97;color:#0B1F3A;min-width:110px}.tpc .tpb button.big{background:#e11;color:#fff}.tps{min-width:30px;text-align:center;font-weight:800}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   window.REELS = { render: render, init: init };
