@@ -342,6 +342,17 @@
     var dg = String(ph0 || '').replace(/\D/g, ''); if (/^00/.test(dg)) dg = dg.slice(2);
     return { ph: ph0 || '', T: +(dg.replace(/^(971|91|977|92|880|44|1|20|63|234|7|86)(?=\d{8,})/, '').replace(/^0+/, '')) || 0 };
   }
+
+  // My retirement goal (Sam, 5 Dec 2026): retire when BOTH are true:
+  // 1) recurring (passive) income covers monthly expenses, 2) net worth (own − owe) reaches My number.
+  function retire(p) {
+    var S = p.set, s = sums(p), mn = money(p), mo = +S.monthly || 0, y = (S.yld == null ? 6 : +S.yld) / 100;
+    var out = Math.max(0, mn.out - p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0)), pas = mn.pas, T = +S.target > 0 ? +S.target : out * 12 * 25;
+    var m1 = pas >= out ? 0 : (mo * y > 0 ? Math.ceil((out - pas) / (mo * y / 12)) : -1); if (m1 > 1200) m1 = -1;
+    var m2 = until(s.nw, mo, s.r, T);
+    var m = (m1 < 0 || m2 < 0) ? -1 : Math.max(m1, m2);
+    return { out: out, pas: pas, T: T, nw: s.nw, m1: m1, m2: m2, m: m, y: y * 100, tset: +S.target > 0, p1: out ? Math.min(1, pas / out) : 1, p2: T ? Math.max(0, Math.min(1, s.nw / T)) : 0 };
+  }
   function pinInfo(D, v) {
     var p = init(D), S = p.set, s = sums(p), m = -1, pct = 0, mo = +S.monthly || 0;
     v = v || S.pin || 'mile';
@@ -350,7 +361,7 @@
     else if (v === 'dbl') { if (s.nw > 0) { m = until(s.nw, mo, s.r, s.nw * 2); pct = 0.5 } }
     else if (v === 'plan') { var gy = (D.goal && +D.goal.year) || new Date().getFullYear() + 3; m = Math.max(0, (gy - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())); pct = S.target ? s.nw / S.target : 0 }
     else if (v === 'debt') { var tb = s.d, pays = p.debts.reduce(function (a, d) { return a + d.pay }, 0), wr = tb ? p.debts.reduce(function (a, d) { return a + d.bal * d.rate }, 0) / tb : 0; if (tb) { m = payoff(tb, wr, pays + (S.extra || 0)).n; var b0 = p.debts.reduce(function (a, d) { return a + (d.base || d.bal) }, 0); pct = b0 ? 1 - tb / b0 : 0 } else { m = 0; pct = 1 } }
-    else if (v === 'fire') { var fn = S.expenses * 300; m = until(s.nw, mo, s.r, fn); pct = fn ? s.nw / fn : 0 }
+    else if (v === 'fire') { var rt = retire(p); m = rt.m; pct = Math.min(rt.p1, rt.p2) }
     else if (v === 'phone') { var T = phoneT(S).T; if (T) { m = until(s.nw, mo, s.r, T); pct = s.nw / T } }
     var when = null; if (m >= 0) { when = new Date(); when.setHours(0, 0, 0, 0); when.setDate(1); when.setMonth(when.getMonth() + m) }
     return { v: v, ic: PV[v][0], name: PV[v][1], m: m, when: when, pct: Math.max(0, Math.min(1, pct || 0)) };
@@ -726,7 +737,7 @@
       '<p class="sub" style="text-align:center;margin-top:8px;font-size:12px">📌 Pinned to your wheel on Home. Pick another below and tap “Pin this countdown”.</p></div>');
     hc.className += ' full';
     if (pi.when) { var tickF = function () { var a = document.getElementById('fcd_d'); if (!a) return clearInterval(window.__fcd); var c = cdParts(pi.when); document.getElementById('fcd_y').textContent = c.y; document.getElementById('fcd_m').textContent = c.mo; a.textContent = c.d; document.getElementById('fcd_t').textContent = c.h + ':' + c.m + ':' + c.s }; clearInterval(window.__fcd); tickF(); window.__fcd = setInterval(tickF, 1000) }
-    var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date'], ['phone', '📱 Phone-number goal']];
+    var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ My retirement goal'], ['phone', '📱 Phone-number goal']];
     var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
     var inp = function (id, lbl, val, step) { return '<label class="lbl" for="' + id + '">' + lbl + '</label><input class="in" id="' + id + '" type="number" step="' + (step || 'any') + '" value="' + (val || val === 0 ? val : '') + '">' };
     var mo = inp('psm', 'I can add every month (AED)', S.monthly), rr = '<p class="sub">Uses your assets’ average expected return: <b>' + s.r.toFixed(1) + '% a year</b>.</p>';
@@ -772,17 +783,24 @@
           '<a class="btn full" href="https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, my phone-number goal is AED ' + fmt(T) + '. Can we plan my next property step?') + '" target="_blank" rel="noopener">💬 Plan my next step with Sam</a>'
           : '<p class="sub" style="color:#ffd23f">Type your mobile number to turn it into your money goal.</p>');
     } else {
-      var fn = S.expenses * 12 * 25, mf = until(s.nw, S.monthly, s.r, fn);
-      h += '<p class="sub">FIRE: financially independent when your money is about 25× your yearly spending (the 4% rule).</p>' + inp('psx', 'My monthly expenses (AED)', S.expenses) + inp('psa', 'My age (optional)', S.age || '', 1) + mo + rr +
-        '<div class="pt-row"><span>FIRE number</span><b>AED ' + fmt(fn) + '</b></div>' +
-        (mf < 0 ? '<p class="sub" style="color:#ff8fb0">Add a monthly amount to see your date.</p>' : '<div class="pt-date">' + (S.age ? 'Age ' + (S.age + Math.ceil(mf / 12)) : ym(mf)) + '</div><div class="sub">' + (mf ? away(mf) + (S.age ? ' · ' + ym(mf) : '') : 'You are there 🎉') + ' · ' + Math.min(100, s.nw / fn * 100).toFixed(1) + '% funded</div>') + line([grow(s.nw, S.monthly, s.r, Math.max(12, mf < 0 ? 240 : mf + 12))], ['#ff9f43'], mf >= 0 ? mf : null);
+      var rt = retire(p), bar = function (pc, col) { return '<div class="gmb" style="height:10px;margin:6px 0 2px"><i style="width:' + Math.round(pc * 100) + '%;background:' + col + '"></i></div>' };
+      h += '<p class="sub">You can retire when <b>both</b> are true: your recurring income pays all your monthly expenses, <b>and</b> your net worth (what you own minus what you owe) reaches your number.</p>' +
+        '<div class="pt-row" style="margin-top:8px"><span>① 💰 Recurring income vs expenses</span><b>' + (rt.m1 === 0 ? '✓ Done' : rt.m1 > 0 ? ym(rt.m1) : '–') + '</b></div>' +
+        '<div class="sub">AED ' + fmt(rt.pas) + ' a month coming in · AED ' + fmt(rt.out) + ' going out</div>' + bar(rt.p1, '#3ce6d2') +
+        '<div class="pt-row" style="margin-top:10px"><span>② 🏁 Net worth vs my number</span><b>' + (rt.m2 === 0 ? '✓ Done' : rt.m2 > 0 ? ym(rt.m2) : '–') + '</b></div>' +
+        '<div class="sub">AED ' + fmt(rt.nw) + ' of AED ' + fmt(rt.T) + (rt.tset ? '' : ' (25× your yearly spending, until you set My number)') + '</div>' + bar(rt.p2, '#ffd23f') +
+        mo + rr + inp('psy', 'New money I invest earns income of (% a year)', rt.y, 0.1) +
+        '<div class="pt-date" style="margin-top:10px">' + (rt.m < 0 ? 'Add a monthly amount' : rt.m ? ym(rt.m) : 'You can retire now 🎉') + '</div>' +
+        '<div class="sub">' + (rt.m > 0 ? away(rt.m) + ' · the later of ① and ②' : '') + (S.age && rt.m > 0 ? ' · at age ' + (S.age + Math.ceil(rt.m / 12)) : '') + '</div>' +
+        inp('psa', 'My age (optional)', S.age || '', 1) +
+        '<p class="sub" style="margin-top:8px;font-size:12px">Connected: expenses and recurring income come from Money and In vs out (rent, dividends, interest). Debts are taken off your net worth (I own minus I owe), so loan payments aren\'t counted twice. My number is set in 🏁 My number.</p>';
     }
     h += '<button class="btn ' + ((S.pin || 'mile') === view ? 'ghost' : '') + ' full" id="ppin" style="margin-top:12px">' + ((S.pin || 'mile') === view ? '📌 This countdown is pinned' : '📌 Pin this countdown to my wheel') + '</button>';
     h += '<p class="sub" style="margin-top:10px;font-size:12px">Projections are estimates for planning only, not financial advice. Returns are never guaranteed.</p>';
     var pc = card(h);
     [].forEach.call(pc.querySelectorAll('[data-pv]'), function (b) { b.onclick = function () { view = b.getAttribute('data-pv'); k.go(GT) } });
     var bind = function (id, key) { var e = $(id); if (e) e.onchange = function () { S[key] = Math.max(0, +e.value || 0); k.save(); k.go(GT) } };
-    bind('psm', 'monthly'); bind('pst', 'target'); bind('psby', 'pby'); var pe = $('psph'); if (pe) pe.onchange = function () { S.phone = pe.value.trim(); k.save(); k.go(GT) }; bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
+    bind('psm', 'monthly'); var py = $('psy'); if (py) py.onchange = function () { S.yld = Math.max(0, +py.value || 0); k.save(); k.go(GT) }; bind('pst', 'target'); bind('psby', 'pby'); var pe = $('psph'); if (pe) pe.onchange = function () { S.phone = pe.value.trim(); k.save(); k.go(GT) }; bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
     var pn = $('ppin'); if (pn) pn.onclick = function () { S.pin = view; k.save(); k.go(GT); if (window.PLCD) PLCD() };
     var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go(GT) } }
   }
