@@ -675,7 +675,7 @@
       [].forEach.call(rc.querySelectorAll('[data-rco]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-rco')].cout = Math.max(0, +e.value || 0); k.save(); k.go('port') } });
     })();
     // 4 · projections
-    var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date']];
+    var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date'], ['phone', '📱 Phone-number goal']];
     var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
     var inp = function (id, lbl, val, step) { return '<label class="lbl" for="' + id + '">' + lbl + '</label><input class="in" id="' + id + '" type="number" step="' + (step || 'any') + '" value="' + (val || val === 0 ? val : '') + '">' };
     var mo = inp('psm', 'I can add every month (AED)', S.monthly), rr = '<p class="sub">Uses your assets’ average expected return: <b>' + s.r.toFixed(1) + '% a year</b>.</p>';
@@ -706,6 +706,20 @@
         '<label class="lbl" for="pse">Extra payment each month: <b id="psev">AED ' + fmt(S.extra) + '</b></label><input class="pt-rg" id="pse" type="range" min="0" max="' + Math.max(5000, Math.ceil(tb / 20 / 500) * 500) + '" step="100" value="' + S.extra + '">' +
         (x.n < 0 ? '<p class="sub" style="color:#ff8fb0">Your payments don’t cover the interest. Add each debt’s monthly payment.</p>' : '<div class="pt-date">' + ym(x.n) + '</div><div class="sub">' + away(x.n) + (S.extra && o.n > 0 ? ' · ' + (o.n - x.n) + ' months sooner, AED ' + fmt(o.int - x.int) + ' less interest' : '') + '</div>' + line([o.path, x.path], ['#5aa0ff', '#3ce6d2']) + '<div class="pt-leg"><span><i style="background:#5aa0ff"></i>Now</span><span><i style="background:#3ce6d2"></i>With extra</span></div>')
         : '<p class="sub">No debts added. 🎉 If you have any, add them above with their interest and monthly payment.</p>';
+    } else if (view === 'phone') {
+      var ph0 = S.phone; if (!ph0) { try { ph0 = (JSON.parse(localStorage.getItem('pl_s') || '{}').ph) || '' } catch (e) { ph0 = '' } }
+      var dg = String(ph0 || '').replace(/\D/g, ''); if (/^00/.test(dg)) dg = dg.slice(2); dg = dg.replace(/^(971|91|977|92|880|44|1|20|63|234|7|86)(?=\d{8,})/, '').replace(/^0+/, '');
+      var T = +dg || 0, by = S.pby || new Date().getFullYear() + 20, nmo = Math.max(1, (by - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())), i = s.r / 100 / 12;
+      var mt = T ? until(s.nw, S.monthly, s.r, T) : -1, f = Math.pow(1 + i, nmo), needMo = T ? Math.max(0, i ? (T - s.nw * f) * i / (f - 1) : (T - s.nw) / nmo) : 0;
+      h += '<p class="sub" style="font-style:italic">“A great man once told me: make sure the cash in your account equals the mobile number you own.” · shared by Sam Surya</p>' +
+        '<label class="lbl" for="psph">My mobile number</label><input class="in" id="psph" type="tel" value="' + esc(ph0 || '') + '" placeholder="e.g. 052 872 8248">' +
+        (T ? '<div class="pt-row"><span>📱 My phone-number goal</span><b style="color:#ffd23f">AED ' + fmt(T) + '</b></div><div class="pt-row"><span>Cash today</span><b>AED ' + fmt(s.liq) + '</b></div><div class="pt-row"><span>Net worth today</span><b>AED ' + fmt(s.nw) + '</b></div>' + mo + rr +
+          '<div class="pt-date" style="margin-top:8px">' + (mt < 0 ? 'Not in 100 years at this pace' : mt ? ym(mt) : 'Reached! 🎉') + '</div><div class="sub">' + (mt > 0 ? away(mt) + ' · ' : '') + Math.max(0, Math.min(100, s.nw / T * 100)).toFixed(T > 1e7 ? 3 : 1) + '% there</div>' +
+          inp('psby', 'I want to get there by (year)', by, 1) +
+          '<div class="pt-row"><span>To reach it by ' + by + '</span><b>AED ' + fmt(needMo) + ' a month</b></div>' +
+          '<p class="sub" style="margin-top:6px">Big number? Good. Now it has a date and a monthly amount. Grow your income, invest the gap, and check back every month.</p>' +
+          '<a class="btn full" href="https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, my phone-number goal is AED ' + fmt(T) + '. Can we plan my next property step?') + '" target="_blank" rel="noopener">💬 Plan my next step with Sam</a>'
+          : '<p class="sub" style="color:#ffd23f">Type your mobile number to turn it into your money goal.</p>');
     } else {
       var fn = S.expenses * 12 * 25, mf = until(s.nw, S.monthly, s.r, fn);
       h += '<p class="sub">FIRE: financially independent when your money is about 25× your yearly spending (the 4% rule).</p>' + inp('psx', 'My monthly expenses (AED)', S.expenses) + inp('psa', 'My age (optional)', S.age || '', 1) + mo + rr +
@@ -716,7 +730,7 @@
     var pc = card(h);
     [].forEach.call(pc.querySelectorAll('[data-pv]'), function (b) { b.onclick = function () { view = b.getAttribute('data-pv'); k.go('port') } });
     var bind = function (id, key) { var e = $(id); if (e) e.onchange = function () { S[key] = Math.max(0, +e.value || 0); k.save(); k.go('port') } };
-    bind('psm', 'monthly'); bind('pst', 'target'); bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
+    bind('psm', 'monthly'); bind('pst', 'target'); bind('psby', 'pby'); var pe = $('psph'); if (pe) pe.onchange = function () { S.phone = pe.value.trim(); k.save(); k.go('port') }; bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
     var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go('port') } }
   }
   window.PORT = { render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) } };
