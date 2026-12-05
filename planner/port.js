@@ -22,7 +22,7 @@
   // then box & papers and condition. Market prices are typed by the owner: no free licensed source publishes them for automatic use.
   var WADJ = { pwb: { full: [0, 'Full set'], pap: [-0.05, 'Papers but no box'], none: [-0.12, 'No box or papers'] }, pwc: { exc: [0, 'Excellent'], new: [0.03, 'Unworn / like new'], worn: [-0.08, 'Worn, visible marks'] } };
   var DC = { card: 'Credit card', loan: 'Personal loan', car: 'Car loan', mort: 'Mortgage', other: 'Other' };
-  var CSS = '.fut .h2{font-size:22px}.fring{position:relative;width:220px;height:220px;margin:6px auto 4px}.fring svg{width:100%;height:100%;transform:rotate(-90deg)}.fr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:14}.fr1{fill:none;stroke:url(#fg);stroke:#ffd23f;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,210,63,.7));transition:stroke-dashoffset 1s}.fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.fin b{font:900 40px/1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 0 18px rgba(60,230,210,.5)}.fin small{color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}.fhms{margin-top:6px;font:800 20px/1 ui-monospace,Menlo,monospace;color:#3ce6d2}.fdate{text-align:center;font:900 28px Montserrat,system-ui,sans-serif;color:#ffd23f;margin-top:6px}.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat{min-width:0;padding:10px 8px;container-type:inline-size;overflow:hidden}.pt-tile .stat b{font-size:15px;font-size:min(15px,15cqw);white-space:nowrap;letter-spacing:-.01em}' +
+  var CSS = '.fut .h2{font-size:22px}.fring{position:relative;width:220px;height:220px;margin:6px auto 4px}.fring svg{width:100%;height:100%;transform:rotate(-90deg)}.fr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:14}.fr1{fill:none;stroke:url(#fg);stroke:#ffd23f;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,210,63,.7));transition:stroke-dashoffset 1s}.fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.fymd{display:flex;gap:10px}.fymd span{display:flex;flex-direction:column;align-items:center}.fymd small{font-size:10px!important;letter-spacing:.12em!important}.fin b{font:900 34px/1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 0 18px rgba(60,230,210,.5)}.fin small{color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}.fhms{margin-top:6px;font:800 20px/1 ui-monospace,Menlo,monospace;color:#3ce6d2}.fdate{text-align:center;font:900 28px Montserrat,system-ui,sans-serif;color:#ffd23f;margin-top:6px}.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat{min-width:0;padding:10px 8px;container-type:inline-size;overflow:hidden}.pt-tile .stat b{font-size:15px;font-size:min(15px,15cqw);white-space:nowrap;letter-spacing:-.01em}' +
     '.pt-big{font:800 34px Montserrat,system-ui,sans-serif;color:#fff;text-align:center;margin:6px 0 2px}.pt-chg{text-align:center;font-size:13px}' +
     '.pt-svg{width:100%;height:150px;display:block;margin-top:10px}.pt-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px}' +
     '.pt-tabs button{flex:none;border:1px solid rgba(243,220,151,.3);background:rgba(255,255,255,.04);color:#cfd8e8;border-radius:999px;padding:8px 12px;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}.pt-tabs button.on{background:#ffd23f;color:#0b1222;border-color:#ffd23f}' +
@@ -356,8 +356,15 @@
     return { v: v, ic: PV[v][0], name: PV[v][1], m: m, when: when, pct: Math.max(0, Math.min(1, pct || 0)) };
   }
   function cdParts(when) {
-    var ms = Math.max(0, when - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, mi = Math.floor(ms / 6e4) % 60, se = Math.floor(ms / 1e3) % 60, z = function (n) { return (n < 10 ? '0' : '') + n };
-    return { d: d, h: z(h), m: z(mi), s: z(se), y: Math.floor(d / 365), done: ms <= 0 };
+    var now = new Date(), ms = Math.max(0, when - now), z = function (n) { return (n < 10 ? '0' : '') + n };
+    // calendar years, months and days left, then the time left today
+    var a = new Date(now.getFullYear(), now.getMonth(), now.getDate()), y = when.getFullYear() - a.getFullYear(), mo = when.getMonth() - a.getMonth(), d = when.getDate() - a.getDate();
+    if (d < 0) { mo--; d += new Date(when.getFullYear(), when.getMonth(), 0).getDate() }
+    if (mo < 0) { y--; mo += 12 }
+    var left = ms % 864e5, h = Math.floor(left / 36e5), mi = Math.floor(left / 6e4) % 60, se = Math.floor(left / 1e3) % 60;
+    if (h || mi || se) { if (d > 0) d--; else if (mo > 0) { mo--; d = new Date(when.getFullYear(), when.getMonth(), 0).getDate() - 1 } else if (y > 0) { y--; mo = 11; d = 30 } }
+    if (ms <= 0) { y = mo = d = 0 }
+    return { y: Math.max(0, y), mo: Math.max(0, mo), d: Math.max(0, d), h: z(h), m: z(mi), s: z(se), done: ms <= 0, ymd: Math.max(0, y) + 'y ' + Math.max(0, mo) + 'm ' + Math.max(0, d) + 'd' };
   }
   function payoff(bal, rate, pay) { var b = bal, m = rate / 100 / 12, i = 0, int = 0, path = [b]; if (pay <= b * m) return { n: -1, int: 0, path: path }; while (b > 0.5 && i < 1200) { var it = b * m; int += it; b = b + it - pay; i++; path.push(Math.max(0, b)) } return { n: i, int: int, path: path } }
   function render(D, k) {
@@ -713,12 +720,12 @@
     var pi = pinInfo(D), R0 = 92, C0 = 2 * Math.PI * R0;
     var hc = card('<div class="fut"><div class="h2" style="text-align:center">' + pi.ic + ' ' + esc(pi.name) + '</div>' +
       (pi.when ? '<div class="fring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="' + R0 + '" class="fr0"/><circle cx="110" cy="110" r="' + R0 + '" class="fr1" style="stroke-dasharray:' + C0 + ';stroke-dashoffset:' + (C0 * (1 - pi.pct)) + '"/></svg>' +
-        '<div class="fin"><b id="fcd_d">0</b><small>days</small><div class="fhms" id="fcd_t">00:00:00</div></div></div>' +
+        '<div class="fin"><div class="fymd"><span><b id="fcd_y">0</b><small>years</small></span><span><b id="fcd_m">0</b><small>months</small></span><span><b id="fcd_d">0</b><small>days</small></span></div><div class="fhms" id="fcd_t">00:00:00</div></div></div>' +
         '<div class="fdate">' + ym(pi.m) + '</div><div class="sub" style="text-align:center">' + (pi.m ? away(pi.m) : 'Reached! 🎉') + ' · ' + (pi.pct * 100).toFixed(pi.pct < 0.01 ? 3 : 1) + '% there</div>'
         : '<p class="sub" style="text-align:center">Set the numbers below to start this countdown.</p>') +
       '<p class="sub" style="text-align:center;margin-top:8px;font-size:12px">📌 Pinned to your wheel on Home. Pick another below and tap “Pin this countdown”.</p></div>');
     hc.className += ' full';
-    if (pi.when) { var tickF = function () { var a = document.getElementById('fcd_d'); if (!a) return clearInterval(window.__fcd); var c = cdParts(pi.when); a.textContent = c.d.toLocaleString('en-US'); document.getElementById('fcd_t').textContent = c.h + ':' + c.m + ':' + c.s }; clearInterval(window.__fcd); tickF(); window.__fcd = setInterval(tickF, 1000) }
+    if (pi.when) { var tickF = function () { var a = document.getElementById('fcd_d'); if (!a) return clearInterval(window.__fcd); var c = cdParts(pi.when); document.getElementById('fcd_y').textContent = c.y; document.getElementById('fcd_m').textContent = c.mo; a.textContent = c.d; document.getElementById('fcd_t').textContent = c.h + ':' + c.m + ':' + c.s }; clearInterval(window.__fcd); tickF(); window.__fcd = setInterval(tickF, 1000) }
     var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date'], ['phone', '📱 Phone-number goal']];
     var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
     var inp = function (id, lbl, val, step) { return '<label class="lbl" for="' + id + '">' + lbl + '</label><input class="in" id="' + id + '" type="number" step="' + (step || 'any') + '" value="' + (val || val === 0 ? val : '') + '">' };
