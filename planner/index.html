@@ -170,6 +170,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 #gtick{border-radius:0}@media (min-width:1000px){body.in #gtick{border-radius:16px}}
 @media (max-width:999px){html.shell{height:100%;overflow:hidden}html.shell body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;box-sizing:border-box}html.shell .tabs{transform:translateZ(0)}html.shell body.in #gtick{position:relative;top:auto}html.shell .secbar{top:0}html,body{overscroll-behavior:none}}
 @keyframes pls{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.75)}50%{box-shadow:0 0 0 8px rgba(255,210,63,0)}}.pulse{animation:pls 1.6s infinite}.eodl{background:#ff5d7a!important;color:#fff!important;border-color:#ff5d7a!important}.bdot{display:inline-block;margin-left:4px;min-width:16px;height:16px;border-radius:9px;background:#fff;color:#ff5d7a;font:900 11px/16px Montserrat,system-ui,sans-serif;text-align:center}@media (max-width:999px){#bsai,#beod,#bsnd,#bn,#bme,#bi{padding:7px 10px!important;font-size:13px!important}}@media (max-width:430px){#bme .bnm{display:none}}.sai{background:linear-gradient(135deg,#3ce6d2,#1e5bd8)!important;color:#fff!important;border:0!important}
+.ww .wwcd{position:absolute;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;pointer-events:none;z-index:2}.ww .wwcd svg{width:100%;height:100%;transform:rotate(-90deg)}.ww .wwcd .c0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:5}.ww .wwcd .c1{fill:none;stroke:#3ce6d2;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(60,230,210,.8))}.ww .wwcd .pill{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);white-space:nowrap;background:#0b1222;border:1px solid #3ce6d2;color:#3ce6d2;border-radius:12px;padding:3px 9px;font:800 10px/1.2 ui-monospace,Menlo,monospace;pointer-events:auto;cursor:pointer;box-shadow:0 0 12px rgba(60,230,210,.4)}
 </style>
 <script>
 // Phones: the page scrolls inside <body>, not the browser window, so the top and bottom bars stay fixed
@@ -318,7 +319,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.addEventListener('ww-photo',function(e){if(D&&S&&S.t){D.photo=e.detail;save()}});
   function logout(){localStorage.removeItem('ww_photo');document.body.classList.remove('in');localStorage.removeItem('pl_s');localStorage.removeItem('pl_d');S=null;D=null;auth('in')}
   // ---------- navigation ----------
-  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['studio','🎬','Studio'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['port','📈','Portfolio'],['day','☀️','Routine'],['jr','✍️','Journal'],['learn','🎓','Tutorial']];
+  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['studio','🎬','Studio'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['port','📈','Portfolio'],['future','🔮','Future'],['day','☀️','Routine'],['jr','✍️','Journal'],['learn','🎓','Tutorial']];
   function tick(){var g=$('gtick');if(!g||!window.PLAN||!D)return;var t=PLAN.ticker(D);g.innerHTML='<span class="gtl">⏰ GOALS</span><div class="gtw">'+[0,1].map(function(){return '<span style="--gtd:'+Math.max(50,Math.round(t.length/3.5))+'s">'+esc(t)+'  •  </span>'}).join('')+'</div>';var tb=$('tabs');g.style.top=(tb&&getComputedStyle(tb).top==='0px'?tb.offsetHeight:0)+'px';g.onclick=function(){go('plan')};g.onkeydown=function(e){if(e.key==='Enter')go('plan')}}
   var MAIN=['home','plan','cal','studio'];
   function todo(k){   // what still needs doing today, shown as a dot or a line on the phone menu
@@ -345,7 +346,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var B=function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+(todo(x[0])[0]?'<b class="dot">!</b>':'')+'</button>'};
     if(innerWidth<1000){
       var TOP=['home','plan','cal','studio','day','jr'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
-      var BO=['jr','money','port','path','learn','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
+      var BO=['jr','money','port','future','path','learn','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
       $('tabs').innerHTML=top.map(B).join(''); $('tabs2').innerHTML=bot.map(B).join(''); $('tabs2').hidden=$('tabs').hidden;
     } else
     $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
@@ -353,7 +354,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call(document.querySelectorAll('#tabs button,#tabs2 button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.textContent.replace('!','').trim()+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}if(b.getAttribute('data-t')==='more'){more();return}if(window.FX)FX.open();go(b.getAttribute('data-t'))}});
   }
   var navW=innerWidth<1000;addEventListener('resize',function(){var w=innerWidth<1000;if(w!==navW){navW=w;nav()}});
-  function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;nav();var R={home:home,plan:function(){PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
+  function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;nav();var R={home:home,plan:function(){PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   window.PLFLOW=function(){flow()};
   function flow(){
@@ -378,16 +379,34 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     go(t); if(!sec)return; var n=0;
     (function wait(){var c=$('sec-'+sec)||(sec.charAt(0)==='#'&&document.querySelector(sec));if(c){var el=c.closest?c.closest('section.card')||c:c;setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1600)},80);return}if(++n<60)setTimeout(wait,100)})();
   }
-  window.PLGO=goTo;window.PORTV=50;
+  window.PLGO=goTo;window.PORTV=51;
   // when a new version of the planner is published, refresh by itself the next time the app is opened
   (function(){var mine=(document.documentElement.innerHTML.match(/port\.js\?v=(\d+)/)||[])[1];
     function chk(){fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var v=(t.match(/port\.js\?v=(\d+)/)||[])[1];if(v&&mine&&v!==mine){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;location.reload()}}).catch(function(){})}
     document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setTimeout(chk,4000);})();
+  function future(){
+    var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
+    if(window.PORT){PORT.render(D,k);return}
+    card('<p class="sub">Loading your future…</p>');
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=51';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+  }
+  // countdown on the wheel around my photo (the goal pinned in Future)
+  function PLCD(){
+    var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=51';sc.onload=PLCD;document.head.appendChild(sc)} return }
+    var pi=PORT.pin(D); if(!pi.when) return;
+    var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
+    e.innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" class="c0"/><circle cx="70" cy="70" r="58" class="c1" style="stroke-dasharray:'+C+';stroke-dashoffset:'+(C*(1-pi.pct))+'"/></svg><div class="pill">'+pi.ic+' <span>…</span></div>';
+    e.title=pi.name+' · '+PORT.ym(pi.m); e.onclick=function(ev){ev.stopPropagation();go('future')};
+    w.appendChild(e); var sp=e.querySelector('.pill span');
+    var t=function(){if(!document.body.contains(sp))return clearInterval(window.__wcd);var c=PORT.cd(pi.when);sp.textContent=c.d.toLocaleString('en-US')+'d '+c.h+':'+c.m+':'+c.s};t();window.__wcd=setInterval(t,1000);
+  }
+  window.PLCD=PLCD;
   function port(){
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=50';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=51';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -407,7 +426,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=50';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=51';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -675,7 +694,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function briefCard(){
     if(!BR().on) return; var b=briefing(), nx=b.s.t[b.s.i+1];
-    var c=card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🤖 '+b.tag+'</div><span class="chip">'+fmtT(b.s.t[Math.max(0,b.s.i)])+'</span></div>'+
+    var c=card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🤖 SamAI · '+b.tag+'</div><span class="chip">'+fmtT(b.s.t[Math.max(0,b.s.i)])+'</span></div>'+
       '<p class="sub" style="margin:6px 0 10px">'+esc(b.h)+'</p>'+b.L.map(function(x){return '<div class="li"><span style="font-size:20px">'+x[0]+'</span><span class="tx">'+esc(x[1])+'</span></div>'}).join('')+
       '<button class="btn full" id="bfv" style="margin-top:12px">🔊 SamAI, read it to me</button><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" id="bfc">📅 Open my day</button><button class="btn ghost sm" id="bfs">⚙️ Briefing times</button></div>'+
       '<p class="sub" style="font-size:12px;margin-top:8px">Next briefing: '+(nx?fmtT(nx)+' today':fmtT(b.s.t[0])+' tomorrow')+'</p>');

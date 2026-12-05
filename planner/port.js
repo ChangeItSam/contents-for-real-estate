@@ -22,7 +22,7 @@
   // then box & papers and condition. Market prices are typed by the owner: no free licensed source publishes them for automatic use.
   var WADJ = { pwb: { full: [0, 'Full set'], pap: [-0.05, 'Papers but no box'], none: [-0.12, 'No box or papers'] }, pwc: { exc: [0, 'Excellent'], new: [0.03, 'Unworn / like new'], worn: [-0.08, 'Worn, visible marks'] } };
   var DC = { card: 'Credit card', loan: 'Personal loan', car: 'Car loan', mort: 'Mortgage', other: 'Other' };
-  var CSS = '.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat{min-width:0;padding:10px 8px;container-type:inline-size;overflow:hidden}.pt-tile .stat b{font-size:15px;font-size:min(15px,15cqw);white-space:nowrap;letter-spacing:-.01em}' +
+  var CSS = '.fut .h2{font-size:22px}.fring{position:relative;width:220px;height:220px;margin:6px auto 4px}.fring svg{width:100%;height:100%;transform:rotate(-90deg)}.fr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:14}.fr1{fill:none;stroke:url(#fg);stroke:#ffd23f;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,210,63,.7));transition:stroke-dashoffset 1s}.fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.fin b{font:900 40px/1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 0 18px rgba(60,230,210,.5)}.fin small{color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}.fhms{margin-top:6px;font:800 20px/1 ui-monospace,Menlo,monospace;color:#3ce6d2}.fdate{text-align:center;font:900 28px Montserrat,system-ui,sans-serif;color:#ffd23f;margin-top:6px}.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat{min-width:0;padding:10px 8px;container-type:inline-size;overflow:hidden}.pt-tile .stat b{font-size:15px;font-size:min(15px,15cqw);white-space:nowrap;letter-spacing:-.01em}' +
     '.pt-big{font:800 34px Montserrat,system-ui,sans-serif;color:#fff;text-align:center;margin:6px 0 2px}.pt-chg{text-align:center;font-size:13px}' +
     '.pt-svg{width:100%;height:150px;display:block;margin-top:10px}.pt-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px}' +
     '.pt-tabs button{flex:none;border:1px solid rgba(243,220,151,.3);background:rgba(255,255,255,.04);color:#cfd8e8;border-radius:999px;padding:8px 12px;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}.pt-tabs button.on{background:#ffd23f;color:#0b1222;border-color:#ffd23f}' +
@@ -334,11 +334,36 @@
   function away(m) { var y = Math.floor(m / 12), r = m % 12; return '~' + (y ? y + ' year' + (y > 1 ? 's' : '') : '') + (y && r ? ' ' : '') + (r ? r + ' month' + (r > 1 ? 's' : '') : '') + ' away' }
   function grow(v0, c, r, months) { var out = [v0], v = v0, m = r / 100 / 12; for (var i = 0; i < months; i++) { v = v * (1 + m) + c; out.push(v) } return out }
   function until(v0, c, r, goal) { var v = v0, m = r / 100 / 12; for (var i = 0; i < 1200; i++) { if (v >= goal) return i; v = v * (1 + m) + c } return -1 }
+
+  // ---------- countdowns: each projection as a date (Sam, 5 Dec 2026: Future section + countdown on the wheel) ----------
+  var PV = { mile: ['🏁', 'My number'], dep: ['🏠', 'Property deposit'], dbl: ['✖️2', 'Double my net worth'], plan: ['🎯', 'My goal'], debt: ['🔓', 'Debt-free'], fire: ['🏖️', 'FIRE date'], phone: ['📱', 'Phone-number goal'] };
+  function phoneT(S) {
+    var ph0 = S.phone; if (!ph0) { try { ph0 = (JSON.parse(localStorage.getItem('pl_s') || '{}').ph) || '' } catch (e) { ph0 = '' } }
+    var dg = String(ph0 || '').replace(/\D/g, ''); if (/^00/.test(dg)) dg = dg.slice(2);
+    return { ph: ph0 || '', T: +(dg.replace(/^(971|91|977|92|880|44|1|20|63|234|7|86)(?=\d{8,})/, '').replace(/^0+/, '')) || 0 };
+  }
+  function pinInfo(D, v) {
+    var p = init(D), S = p.set, s = sums(p), m = -1, pct = 0, mo = +S.monthly || 0;
+    v = v || S.pin || 'mile';
+    if (v === 'mile') { if (+S.target > 0) { m = until(s.nw, mo, s.r, S.target); pct = s.nw / S.target } }
+    else if (v === 'dep') { var need = S.price * S.dep / 100 + S.price * 0.04; m = until(s.liq, mo, 2, need); pct = need ? s.liq / need : 0 }
+    else if (v === 'dbl') { if (s.nw > 0) { m = until(s.nw, mo, s.r, s.nw * 2); pct = 0.5 } }
+    else if (v === 'plan') { var gy = (D.goal && +D.goal.year) || new Date().getFullYear() + 3; m = Math.max(0, (gy - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())); pct = S.target ? s.nw / S.target : 0 }
+    else if (v === 'debt') { var tb = s.d, pays = p.debts.reduce(function (a, d) { return a + d.pay }, 0), wr = tb ? p.debts.reduce(function (a, d) { return a + d.bal * d.rate }, 0) / tb : 0; if (tb) { m = payoff(tb, wr, pays + (S.extra || 0)).n; var b0 = p.debts.reduce(function (a, d) { return a + (d.base || d.bal) }, 0); pct = b0 ? 1 - tb / b0 : 0 } else { m = 0; pct = 1 } }
+    else if (v === 'fire') { var fn = S.expenses * 300; m = until(s.nw, mo, s.r, fn); pct = fn ? s.nw / fn : 0 }
+    else if (v === 'phone') { var T = phoneT(S).T; if (T) { m = until(s.nw, mo, s.r, T); pct = s.nw / T } }
+    var when = null; if (m >= 0) { when = new Date(); when.setHours(0, 0, 0, 0); when.setDate(1); when.setMonth(when.getMonth() + m) }
+    return { v: v, ic: PV[v][0], name: PV[v][1], m: m, when: when, pct: Math.max(0, Math.min(1, pct || 0)) };
+  }
+  function cdParts(when) {
+    var ms = Math.max(0, when - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, mi = Math.floor(ms / 6e4) % 60, se = Math.floor(ms / 1e3) % 60, z = function (n) { return (n < 10 ? '0' : '') + n };
+    return { d: d, h: z(h), m: z(mi), s: z(se), y: Math.floor(d / 365), done: ms <= 0 };
+  }
   function payoff(bal, rate, pay) { var b = bal, m = rate / 100 / 12, i = 0, int = 0, path = [b]; if (pay <= b * m) return { n: -1, int: 0, path: path }; while (b > 0.5 && i < 1200) { var it = b * m; int += it; b = b + it - pay; i++; path.push(Math.max(0, b)) } return { n: i, int: int, path: path } }
   function render(D, k) {
     if (!document.getElementById('ptcss')) { var st = document.createElement('style'); st.id = 'ptcss'; st.textContent = CSS; document.head.appendChild(st) }
-    var p = init(D), S = p.set, s = sums(p), fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, esc = k.esc, card = k.card, $ = k.$;
-    var put = function (nv) { var b0 = sums(p).nw; snap(p, k); k.save(); var a0 = sums(p).nw; if (window.FX && S.target && b0 < S.target && a0 >= S.target) FX.win('You hit your number! 🏁', 'Net worth AED ' + fmt(a0)); if (nv) view = nv; k.go('port') };
+    var p = init(D), S = p.set, s = sums(p), fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, esc = k.esc, card = k.card, $ = k.$, GT = k.future ? 'future' : 'port';
+    var put = function (nv) { var b0 = sums(p).nw; snap(p, k); k.save(); var a0 = sums(p).nw; if (window.FX && S.target && b0 < S.target && a0 >= S.target) FX.win('You hit your number! 🏁', 'Net worth AED ' + fmt(a0)); if (nv) view = nv; k.go(GT) };
     var dch = false, today = new Date().toISOString().slice(0, 10);
     p.debts.forEach(function (x) { if (!x.at) { x.at = today; x.base = x.bal; dch = true } var nb = debtNow(x); if (nb !== x.bal) { x.bal = nb; dch = true } });
     if (dch) { k.save(); s = sums(p) }
@@ -348,7 +373,7 @@
     if (cids.length) setTimeout(function () { coinPrice(cids, function (P) {
       var ch = false, nr = false;
       p.assets.forEach(function (a) { if (!a.crypto || !P[a.crypto.id]) return; var pr = P[a.crypto.id].p, v = Math.round(a.crypto.q * pr); if (a.crypto.p !== pr) { a.crypto.p = pr; nr = true } if (v !== a.v) { a.v = v; ch = true } });
-      if (ch) put(); else if (nr) k.go('port');
+      if (ch) put(); else if (nr) k.go(GT);
     }) }, 0);
     if (p.assets.some(function (a) { return a.land })) setTimeout(function () { fxRate(function (R) {
       var ch = false;
@@ -358,8 +383,9 @@
     if (p.assets.some(function (a) { return a.gold })) setTimeout(function () { goldPrice(function (G) {
       if (!G) return; var ch = false, nr = false;
       p.assets.forEach(function (a) { if (!a.gold) return; var r = G.g[a.gold.k] || G.g[24], v = Math.round(a.gold.g * r); if (a.gold.rate !== r) { a.gold.rate = r; nr = true } if (v !== a.v) { a.v = v; ch = true } });
-      if (ch) put(); else if (nr) k.go('port');
+      if (ch) put(); else if (nr) k.go(GT);
     }) }, 0);
+    if (!k.future) {
     // 1 · net worth at a glance
     var first = p.snaps[0], chg = first && (first.a - first.b) ? ((s.nw - (first.a - first.b)) / Math.abs(first.a - first.b) * 100) : 0;
     card('<div class="h2">📈 My net worth</div><div class="pt-big">AED ' + fmt(s.nw) + '</div>' +
@@ -394,7 +420,7 @@
     var ac = card(ah);
     var openF = function (o) { PFOPEN = o; $('pform').style.display = o ? '' : 'none'; $('ptog').textContent = o ? '✕ Close' : '+ Add an asset'; if (o) setTimeout(function () { var y = $('ptog').getBoundingClientRect().top + window.pageYOffset - 90; window.scrollTo({ top: y, behavior: 'smooth' }) }, 30) };
     $('ptog').onclick = function () { openF(!PFOPEN) }; if ($('pgo')) $('pgo').onclick = function () { openF(true) };
-    if ($('pmore')) $('pmore').onclick = function () { SHOWALL = !SHOWALL; k.go('port') };
+    if ($('pmore')) $('pmore').onclick = function () { SHOWALL = !SHOWALL; k.go(GT) };
     var est = null, tm = 0;
     $('pac').onchange = function () {
       var c = this.value, F = FORM[c] || FORM.other, L = function (id) { return document.querySelector('label[for="' + id + '"]') };
@@ -570,10 +596,10 @@
         '<div class="grid2"><input class="in" id="pn" placeholder="e.g. Pending commission"><input class="in" id="pa" type="number" placeholder="Amount (AED)"></div><button class="btn ghost full" id="pad">+ Add money coming in</button>' +
         (m.need ? '<div style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(60,230,210,.07);border:1px solid rgba(60,230,210,.3);font-size:14px;line-height:1.55">Goals <b>AED ' + fmt(m.need) + '</b> · ready <b>AED ' + fmt(m.have) + '</b> (cash ' + fmt(m.cash) + (m.pend ? ' + coming ' + fmt(m.pend) : '') + ') · still needed <b>AED ' + fmt(m.gap) + '</b>' + (m.gap ? '<br>Over ' + m.M + ' months that’s <b>AED ' + fmt(m.perMo) + ' a month</b>. ' + (m.canSave >= m.gap ? '✅ You can save about AED ' + fmt(Math.round(m.canSave / m.H)) + ' a month on average: that covers it.' : '⚠️ You can save about AED ' + fmt(Math.round(m.canSave / m.H)) + ' a month on average: short by AED ' + fmt(m.gap - m.canSave) + ' in total. Fill in Moment of Truth below to check.') + (m.dfM ? '<br>💳 Debts paid off in ' + m.dfM + ' months, then their AED ' + fmt(m.freed) + ' a month goes to your goals (included above).' : '') : '') + '</div>' : '');
       var gcard = card(h);
-      $('gad').onclick = function () { var n = $('gn').value.trim(), a = +$('ga').value; if (!n || !a) return; S.goals.push({ n: n, amt: a, by: $('gb').value || def }); k.save(); k.go('port') };
-      $('pad').onclick = function () { var n = $('pn').value.trim(), a = +$('pa').value; if (!n || !a) return; S.pending.push({ n: n, amt: a }); k.save(); k.go('port') };
-      [].forEach.call(gcard.querySelectorAll('[data-gx]'), function (e) { e.onclick = function () { S.goals.splice(+e.getAttribute('data-gx'), 1); k.save(); k.go('port') } });
-      [].forEach.call(gcard.querySelectorAll('[data-px]'), function (e) { e.onclick = function () { S.pending.splice(+e.getAttribute('data-px'), 1); k.save(); k.go('port') } });
+      $('gad').onclick = function () { var n = $('gn').value.trim(), a = +$('ga').value; if (!n || !a) return; S.goals.push({ n: n, amt: a, by: $('gb').value || def }); k.save(); k.go(GT) };
+      $('pad').onclick = function () { var n = $('pn').value.trim(), a = +$('pa').value; if (!n || !a) return; S.pending.push({ n: n, amt: a }); k.save(); k.go(GT) };
+      [].forEach.call(gcard.querySelectorAll('[data-gx]'), function (e) { e.onclick = function () { S.goals.splice(+e.getAttribute('data-gx'), 1); k.save(); k.go(GT) } });
+      [].forEach.call(gcard.querySelectorAll('[data-px]'), function (e) { e.onclick = function () { S.pending.splice(+e.getAttribute('data-px'), 1); k.save(); k.go(GT) } });
       [].forEach.call(gcard.querySelectorAll('[data-pr]'), function (e) { e.onclick = function () { var x = S.pending.splice(+e.getAttribute('data-pr'), 1)[0]; p.assets.push({ n: x.n + ' (received)', cat: 'bank', v: x.amt, r: DEF.bank }); put() } });
     })();
     // 3a · Moment of Truth: all money in vs all money out, the gap, and where it goes wrong
@@ -632,10 +658,10 @@
         '<p class="sub" style="font-size:11.5px">Debt payments come from “What I owe”; passive income and what things cost you come from the Rich Dad check below.</p></details>';
       var mc = card(h);
       $('mtd').ontoggle = function () { MTO = this.open };
-      var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go('port') };
+      var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go(GT) };
       $('mte').onchange = function () { setS('earned', this.value) }; $('mto').onchange = function () { setS('otherin', this.value) };
       $('mts').onchange = function () { setS('monthly', this.value) }; if (!xs) $('mtt').onchange = function () { setS('expenses', this.value) };
-      [].forEach.call(mc.querySelectorAll('[data-mtx]'), function (e) { e.onchange = function () { S.exb = S.exb || {}; S.exb[e.getAttribute('data-mtx')] = Math.max(0, +e.value || 0); var t = 0; for (var q in S.exb) t += +S.exb[q] || 0; S.expenses = t; k.save(); k.go('port') } });
+      [].forEach.call(mc.querySelectorAll('[data-mtx]'), function (e) { e.onchange = function () { S.exb = S.exb || {}; S.exb[e.getAttribute('data-mtx')] = Math.max(0, +e.value || 0); var t = 0; for (var q in S.exb) t += +S.exb[q] || 0; S.expenses = t; k.save(); k.go(GT) } });
     })();
     // 3b · Rich Dad Poor Dad check (Robert Kiyosaki): assets put money in your pocket, liabilities take it out
     (function () {
@@ -668,13 +694,31 @@
         (qq ? '<div class="sub" style="margin-top:4px">' + (qq === 'E' || qq === 'S' ? 'Rich Dad’s lesson for the ' + Q[qq][0].toLowerCase() + ': keep your job, but build the <b>B</b> or <b>I</b> side with every dirham you pay yourself first.' : 'You’re on the right side of the quadrant: buy more assets that pay you, and keep liabilities small.') + '</div>' : '') +
         '</div><p class="sub" style="font-size:11.5px;margin-top:8px">Rent, dividends and interest count as passive income. A home you live in or a car usually costs you each month, so the book calls it a liability. Motivation and planning only, not financial advice.</p>';
       var rc = card(h);
-      var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go('port') };
+      var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go(GT) };
       $('rde').onchange = function () { setS('earned', this.value) }; $('rdx').onchange = function () { setS('expenses', this.value) }; $('rdp').onchange = function () { setS('monthly', this.value) };
-      [].forEach.call(rc.querySelectorAll('[data-rq]'), function (e) { e.onclick = function () { S.quad = e.getAttribute('data-rq'); k.save(); k.go('port') } });
-      [].forEach.call(rc.querySelectorAll('[data-rci]'), function (e) { e.onchange = function () { var a = p.assets[+e.getAttribute('data-rci')]; if (e.value === '') delete a.cin; else a.cin = Math.max(0, +e.value || 0); k.save(); k.go('port') } });
-      [].forEach.call(rc.querySelectorAll('[data-rco]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-rco')].cout = Math.max(0, +e.value || 0); k.save(); k.go('port') } });
+      [].forEach.call(rc.querySelectorAll('[data-rq]'), function (e) { e.onclick = function () { S.quad = e.getAttribute('data-rq'); k.save(); k.go(GT) } });
+      [].forEach.call(rc.querySelectorAll('[data-rci]'), function (e) { e.onchange = function () { var a = p.assets[+e.getAttribute('data-rci')]; if (e.value === '') delete a.cin; else a.cin = Math.max(0, +e.value || 0); k.save(); k.go(GT) } });
+      [].forEach.call(rc.querySelectorAll('[data-rco]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-rco')].cout = Math.max(0, +e.value || 0); k.save(); k.go(GT) } });
     })();
-    // 4 · projections
+    }
+    // 4 · projections live in their own Future tab; Portfolio shows a teaser
+    if (!k.future) {
+      var pi0 = pinInfo(D);
+      var tz = card('<div class="h2">🔮 My Future</div><p class="sub">Your countdowns: my number, property deposit, debt-free, FIRE, phone-number goal and more.</p>' + (pi0.when ? '<div class="pt-row"><span>' + pi0.ic + ' ' + pi0.name + '</span><b>' + ym(pi0.m) + '</b></div>' : '') + '<button class="btn full" id="pgfut">Open my Future ›</button>');
+      tz.querySelector('#pgfut').onclick = function () { k.go('future') };
+      return;
+    }
+    // ---- the Future tab: a live countdown for the pinned goal ----
+    if (!window.__fv) { view = S.pin || 'mile'; window.__fv = 1 }
+    var pi = pinInfo(D), R0 = 92, C0 = 2 * Math.PI * R0;
+    var hc = card('<div class="fut"><div class="h2" style="text-align:center">' + pi.ic + ' ' + esc(pi.name) + '</div>' +
+      (pi.when ? '<div class="fring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="' + R0 + '" class="fr0"/><circle cx="110" cy="110" r="' + R0 + '" class="fr1" style="stroke-dasharray:' + C0 + ';stroke-dashoffset:' + (C0 * (1 - pi.pct)) + '"/></svg>' +
+        '<div class="fin"><b id="fcd_d">0</b><small>days</small><div class="fhms" id="fcd_t">00:00:00</div></div></div>' +
+        '<div class="fdate">' + ym(pi.m) + '</div><div class="sub" style="text-align:center">' + (pi.m ? away(pi.m) : 'Reached! 🎉') + ' · ' + (pi.pct * 100).toFixed(pi.pct < 0.01 ? 3 : 1) + '% there</div>'
+        : '<p class="sub" style="text-align:center">Set the numbers below to start this countdown.</p>') +
+      '<p class="sub" style="text-align:center;margin-top:8px;font-size:12px">📌 Pinned to your wheel on Home. Pick another below and tap “Pin this countdown”.</p></div>');
+    hc.className += ' full';
+    if (pi.when) { var tickF = function () { var a = document.getElementById('fcd_d'); if (!a) return clearInterval(window.__fcd); var c = cdParts(pi.when); a.textContent = c.d.toLocaleString('en-US'); document.getElementById('fcd_t').textContent = c.h + ':' + c.m + ':' + c.s }; clearInterval(window.__fcd); tickF(); window.__fcd = setInterval(tickF, 1000) }
     var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ FIRE date'], ['phone', '📱 Phone-number goal']];
     var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
     var inp = function (id, lbl, val, step) { return '<label class="lbl" for="' + id + '">' + lbl + '</label><input class="in" id="' + id + '" type="number" step="' + (step || 'any') + '" value="' + (val || val === 0 ? val : '') + '">' };
@@ -726,12 +770,14 @@
         '<div class="pt-row"><span>FIRE number</span><b>AED ' + fmt(fn) + '</b></div>' +
         (mf < 0 ? '<p class="sub" style="color:#ff8fb0">Add a monthly amount to see your date.</p>' : '<div class="pt-date">' + (S.age ? 'Age ' + (S.age + Math.ceil(mf / 12)) : ym(mf)) + '</div><div class="sub">' + (mf ? away(mf) + (S.age ? ' · ' + ym(mf) : '') : 'You are there 🎉') + ' · ' + Math.min(100, s.nw / fn * 100).toFixed(1) + '% funded</div>') + line([grow(s.nw, S.monthly, s.r, Math.max(12, mf < 0 ? 240 : mf + 12))], ['#ff9f43'], mf >= 0 ? mf : null);
     }
+    h += '<button class="btn ' + ((S.pin || 'mile') === view ? 'ghost' : '') + ' full" id="ppin" style="margin-top:12px">' + ((S.pin || 'mile') === view ? '📌 This countdown is pinned' : '📌 Pin this countdown to my wheel') + '</button>';
     h += '<p class="sub" style="margin-top:10px;font-size:12px">Projections are estimates for planning only, not financial advice. Returns are never guaranteed.</p>';
     var pc = card(h);
-    [].forEach.call(pc.querySelectorAll('[data-pv]'), function (b) { b.onclick = function () { view = b.getAttribute('data-pv'); k.go('port') } });
-    var bind = function (id, key) { var e = $(id); if (e) e.onchange = function () { S[key] = Math.max(0, +e.value || 0); k.save(); k.go('port') } };
-    bind('psm', 'monthly'); bind('pst', 'target'); bind('psby', 'pby'); var pe = $('psph'); if (pe) pe.onchange = function () { S.phone = pe.value.trim(); k.save(); k.go('port') }; bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
-    var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go('port') } }
+    [].forEach.call(pc.querySelectorAll('[data-pv]'), function (b) { b.onclick = function () { view = b.getAttribute('data-pv'); k.go(GT) } });
+    var bind = function (id, key) { var e = $(id); if (e) e.onchange = function () { S[key] = Math.max(0, +e.value || 0); k.save(); k.go(GT) } };
+    bind('psm', 'monthly'); bind('pst', 'target'); bind('psby', 'pby'); var pe = $('psph'); if (pe) pe.onchange = function () { S.phone = pe.value.trim(); k.save(); k.go(GT) }; bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
+    var pn = $('ppin'); if (pn) pn.onclick = function () { S.pin = view; k.save(); k.go(GT); if (window.PLCD) PLCD() };
+    var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go(GT) } }
   }
-  window.PORT = { render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) } };
+  window.PORT = { pin: function (D) { return pinInfo(D) }, cd: cdParts, ym: ym, render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) } };
 })();
