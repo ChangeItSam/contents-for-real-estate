@@ -326,7 +326,7 @@
     var level = function () {
       if (!an) return 0; an.getFloatTimeDomainData(buf); var s2 = 0; for (var i = 0; i < buf.length; i++) s2 += buf[i] * buf[i];
       var rms = Math.sqrt(s2 / buf.length); floor = rms < floor ? floor * 0.9 + rms * 0.1 : floor * 0.999 + rms * 0.001;
-      var on = rms > Math.max(floor * 2.2, 0.005), now = performance.now(); if (on) lastVoice = now; talking = now - lastVoice < 380;
+      var on = rms > Math.max(floor * 3, 0.008), now = performance.now(); if (on) lastVoice = now; talking = now - lastVoice < 380;
       if (rec && on) { var at = (Date.now() - t0) / 1000; if (talk0 < 0) talk0 = at; talk1 = at }
       $('.tpvu i').style.width = Math.min(100, rms * 900) + '%'; $('.tpvu').className = 'tpvu' + (talking ? ' on' : '');
       return talking;
@@ -341,27 +341,34 @@
       if (a.length >= 5 && b.length >= 5 && a.slice(0, 4) === b.slice(0, 4) && Math.abs(a.length - b.length) <= 2) return true;   // plural / -ing / -ed
       return (a.length >= 3 && b.length >= 3) && ((a + 's') === b || (b + 's') === a);
     };
+    // A word only counts when the words he said just before it also match the script just before it (the last 3 words agree).
+    // Anything that doesn't match the script (other people talking, noise, ad-libs) is ignored and the text waits.
+    var near = function (w, j0, j1) { for (var j = Math.max(0, j0); j <= j1; j++) if (same(toks[j], w)) return true; return false };
     var align = function (from, ws) {
       var c = from, miss = 0;
       for (var i = 0; i < ws.length; i++) {
-        var w0 = ws[i], hit = -1, look = STOP[w0] ? 1 : 3;   // small words may only match the very next word
-        for (var j = c; j < Math.min(toks.length, c + look + 1); j++) if (same(toks[j], w0)) { hit = j; break }
-        if (hit >= 0) { c = hit + 1; miss = 0; continue }
+        var w0 = ws[i], hit = -1, look = STOP[w0] ? 0 : 2;
+        for (var j = c; j <= Math.min(toks.length - 1, c + look); j++) if (same(toks[j], w0)) { hit = j; break }
+        var ok = hit >= 0 && (i === 0 ? (hit === c && !STOP[w0]) :
+          near(ws[i - 1], hit - 2, hit - 1) && (i < 2 || near(ws[i - 2], hit - 3, hit - 1)));
+        if (ok) { c = hit + 1; miss = 0; continue }
         miss++;
-        if (miss >= 2 && i >= 2) {   // lost: did he skip ahead? only if the last 3 words match exactly, within about 2 lines
-          var t3 = ws.slice(i - 2, i + 1); if (t3.some(function (x) { return STOP[x] }) && t3.every(function (x) { return STOP[x] })) continue;
+        if (miss >= 2 && i >= 2) {   // lost: did he skip ahead? only if 3 words in a row match exactly, within about 2 lines
+          var t3 = ws.slice(i - 2, i + 1); if (t3.every(function (x) { return STOP[x] })) continue;
           for (var k = c; k < Math.min(toks.length - 2, c + 24); k++) if (toks[k] === t3[0] && toks[k + 1] === t3[1] && toks[k + 2] === t3[2]) { c = k + 3; miss = 0; break }
         }
       }
       return c;
     };
-    var base = 0, uIdx = -1;
+    var base = 0, uIdx = -1, q = [];   // q: positions he reached, shown half a second after he says them
     var heard = function (ws, idx) {
       if (!run || manual) return;
-      if (idx !== uIdx) { uIdx = idx; base = cur }   // a new phrase starts where he is now
-      var c = align(base, ws); if (c > cur || c >= base) cur = Math.max(base, c); curF = cur;
+      if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
+      var c = align(base, ws), top = q.length ? q[q.length - 1][0] : cur;
+      if (c > top) q.push([c, performance.now()]);
     };
-    var setAt = function (i, keepY) { cur = Math.max(0, Math.min(sp.length, i)); curF = cur; base = cur; uIdx = -2; shown = -1; mark();
+    var flushQ = function () { var now = performance.now(); while (q.length && now - q[0][1] >= 500) { cur = Math.max(cur, q.shift()[0]); curF = cur } };
+    var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); curF = cur; base = cur; uIdx = -2; shown = -1; mark();
       var el = sp[Math.max(0, cur - 1)]; if (el && !keepY) { y = Math.max(0, el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2); t.style.transform = 'translateY(' + (-y) + 'px)' } };
     var startSR = function () {
       var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
@@ -384,8 +391,8 @@
       var tk = level();
       if (set.mode === 'auto') y += set.speed * dt;
       else {
-        var srDead = set.mode === 'words' && srOn && tk && performance.now() - Math.max(lastSR, srT0) > 4000;
-        if (set.mode === 'voice' || (set.mode === 'words' && !srOn) || srDead) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
+        flushQ();
+        if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1, sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
         if (!dg) y += (ty - y) * Math.min(1, dt * 5);
@@ -668,7 +675,7 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('.tpcam').textContent = '📷 This browser cannot open the camera. Open the planner in Safari or Chrome.'; return }
     v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
     var DESK = !('ontouchstart' in window) && !(navigator.maxTouchPoints > 0);
-    var AU = { echoCancellation: true, noiseSuppression: false, autoGainControl: true };
+    var AU = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     var got = function (st) {
       if (stream) stream.getTracks().forEach(function (x) { x.stop() });
       stream = st; v.srcObject = st; var c = $('.tpcam'); if (c) c.remove();
