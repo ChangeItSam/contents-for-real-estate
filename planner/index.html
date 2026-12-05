@@ -170,7 +170,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 #gtick{border-radius:0}@media (min-width:1000px){body.in #gtick{border-radius:16px}}
 @media (max-width:999px){html.shell{height:100%;overflow:hidden}html.shell body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;box-sizing:border-box}html.shell .tabs{transform:translateZ(0)}html.shell body.in #gtick{position:relative;top:auto}html.shell .secbar{top:0}html,body{overscroll-behavior:none}}
 @keyframes pls{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.75)}50%{box-shadow:0 0 0 8px rgba(255,210,63,0)}}.pulse{animation:pls 1.6s infinite}.eodl{background:#ff5d7a!important;color:#fff!important;border-color:#ff5d7a!important}.bdot{display:inline-block;margin-left:4px;min-width:16px;height:16px;border-radius:9px;background:#fff;color:#ff5d7a;font:900 11px/16px Montserrat,system-ui,sans-serif;text-align:center}@media (max-width:999px){#bsai,#beod,#bsnd,#bn,#bme,#bi{padding:7px 10px!important;font-size:13px!important}}@media (max-width:430px){#bme .bnm{display:none}}.sai{background:linear-gradient(135deg,#3ce6d2,#1e5bd8)!important;color:#fff!important;border:0!important}
-.ww .wwcd{position:absolute;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;pointer-events:none;z-index:2}.ww .wwcd svg{width:100%;height:100%;transform:rotate(-90deg)}.ww .wwcd .c0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:5}.ww .wwcd .c1{fill:none;stroke:#3ce6d2;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(60,230,210,.8))}.ww .wwcd .pill{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);white-space:nowrap;background:#0b1222;border:1px solid #3ce6d2;color:#3ce6d2;border-radius:12px;padding:3px 9px;font:800 10px/1.2 ui-monospace,Menlo,monospace;pointer-events:auto;cursor:pointer;box-shadow:0 0 12px rgba(60,230,210,.4)}
+.ww .wwcd{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none;z-index:2}.ww .wwcd svg{width:100%;height:100%;overflow:visible}.ww .wwcd .c0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:4}.ww .wwcd .c1{fill:none;stroke:#3ce6d2;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(60,230,210,.8))}.ww .wwcd text{pointer-events:auto;cursor:pointer}.ww .wwcd .tt{font:900 9px Montserrat,system-ui,sans-serif;letter-spacing:.12em;fill:#F3DC97}.ww .wwcd .tb{font:800 9.5px ui-monospace,Menlo,monospace;letter-spacing:.06em;fill:#3ce6d2}
 </style>
 <script>
 // Phones: the page scrolls inside <body>, not the browser window, so the top and bottom bars stay fixed
@@ -379,7 +379,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     go(t); if(!sec)return; var n=0;
     (function wait(){var c=$('sec-'+sec)||(sec.charAt(0)==='#'&&document.querySelector(sec));if(c){var el=c.closest?c.closest('section.card')||c:c;setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1600)},80);return}if(++n<60)setTimeout(wait,100)})();
   }
-  window.PLGO=goTo;window.PORTV=52;
+  window.PLGO=goTo;window.PORTV=53;
   // when a new version of the planner is published, refresh by itself the next time the app is opened
   (function(){var mine=(document.documentElement.innerHTML.match(/port\.js\?v=(\d+)/)||[])[1];
     function chk(){fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var v=(t.match(/port\.js\?v=(\d+)/)||[])[1];if(v&&mine&&v!==mine){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;location.reload()}}).catch(function(){})}
@@ -388,25 +388,28 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=52';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=53';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=52';sc.onload=PLCD;document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=53';sc.onload=PLCD;document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
-    e.innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" class="c0"/><circle cx="70" cy="70" r="58" class="c1" style="stroke-dasharray:'+C+';stroke-dashoffset:'+(C*(1-pi.pct))+'"/></svg><div class="pill">'+pi.ic+' <span>…</span></div>';
+    e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 34,100 A 66,66 0 0 1 166,100"/><path id="wbot" d="M 30,100 A 70,70 0 0 0 170,100"/></defs>'+
+      '<circle cx="100" cy="100" r="58" class="c0"/><circle cx="100" cy="100" r="58" class="c1" transform="rotate(-90 100 100)" style="stroke-dasharray:'+C+';stroke-dashoffset:'+(C*(1-pi.pct))+'"/>'+
+      '<text class="tt"><textPath href="#wtop" startOffset="50%" text-anchor="middle">'+esc(pi.name.toUpperCase())+'</textPath></text>'+
+      '<text class="tb"><textPath href="#wbot" startOffset="50%" text-anchor="middle" id="wcdt">…</textPath></text></svg>';
     e.title=pi.name+' · '+PORT.ym(pi.m); e.onclick=function(ev){ev.stopPropagation();go('future')};
-    w.appendChild(e); var sp=e.querySelector('.pill span');
-    var t=function(){if(!document.body.contains(sp))return clearInterval(window.__wcd);var c=PORT.cd(pi.when);sp.textContent=c.ymd+' '+c.h+':'+c.m+':'+c.s};t();window.__wcd=setInterval(t,1000);
+    w.appendChild(e); var sp=e.querySelector('#wcdt');
+    var t=function(){if(!document.body.contains(sp))return clearInterval(window.__wcd);var c=PORT.cd(pi.when);sp.textContent=c.ymd+' · '+c.h+':'+c.m+':'+c.s};t();window.__wcd=setInterval(t,1000);
   }
   window.PLCD=PLCD;
   function port(){
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=52';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=53';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -426,7 +429,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=52';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=53';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+

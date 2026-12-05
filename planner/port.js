@@ -336,7 +336,7 @@
   function until(v0, c, r, goal) { var v = v0, m = r / 100 / 12; for (var i = 0; i < 1200; i++) { if (v >= goal) return i; v = v * (1 + m) + c } return -1 }
 
   // ---------- countdowns: each projection as a date (Sam, 5 Dec 2026: Future section + countdown on the wheel) ----------
-  var PV = { mile: ['🏁', 'My number'], dep: ['🏠', 'Property deposit'], dbl: ['✖️2', 'Double my net worth'], plan: ['🎯', 'My goal'], debt: ['🔓', 'Debt-free'], fire: ['🏖️', 'FIRE date'], phone: ['📱', 'Phone-number goal'] };
+  var PV = { mile: ['🏁', 'My number'], dep: ['🏠', 'Property deposit'], dbl: ['✖️2', 'Double my net worth'], plan: ['🎯', 'My goal'], debt: ['🔓', 'Debt-free'], fire: ['🏖️', 'My retirement goal'], phone: ['📱', 'Phone-number goal'] };
   function phoneT(S) {
     var ph0 = S.phone; if (!ph0) { try { ph0 = (JSON.parse(localStorage.getItem('pl_s') || '{}').ph) || '' } catch (e) { ph0 = '' } }
     var dg = String(ph0 || '').replace(/\D/g, ''); if (/^00/.test(dg)) dg = dg.slice(2);
