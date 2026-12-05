@@ -153,7 +153,10 @@
       '<div class="gmg">' + ['d', 'w', 'm', 'y'].map(meter).join('') + '</div>');
     // today's numbers
     if (p.pro !== 'employee') {
-      var ctr = function (key, lab, goal, wk) { return '<div class="gc"><span>' + lab + '<small>today ' + (L[key] || 0) + (goal ? ' / ' + goal : '') + ' · week ' + sm.w[key] + (wk ? ' / ' + wk : '') + '</small></span><button class="btn ghost sm" data-gc="' + key + '" data-v="-1">−</button><input class="in" data-gi="' + key + '" type="number" inputmode="numeric" value="' + (L[key] || 0) + '"><button class="btn sm" data-gc="' + key + '" data-v="1">+</button></div>' };
+      // today's draft: +/− change only the draft; Submit writes it over today's numbers (the last submit before midnight counts). A new day starts at 0.
+      var DR = p.draft; if (!DR || DR.date !== today) DR = p.draft = { date: today, raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 };
+      var dirty = ['raw', 'q', 'meet'].some(function (x) { return (+DR[x] || 0) !== (+L[x] || 0) }), subAt = p.sub && p.sub[today];
+      var ctr = function (key, lab, goal, wk) { return '<div class="gc"><span>' + lab + '<small>submitted today ' + (L[key] || 0) + (goal ? ' / ' + goal : '') + ' · week ' + sm.w[key] + (wk ? ' / ' + wk : '') + '</small></span><button class="btn ghost sm" data-gc="' + key + '" data-v="-1">−</button><input class="in" data-gi="' + key + '" type="number" inputmode="numeric" value="' + (DR[key] || 0) + '"><button class="btn sm" data-gc="' + key + '" data-v="1">+</button></div>' };
       var st = dealStats(p), fus = followUps(p);
       if (fus.length) {
         var fc2 = k.card('<div class="h2">⏳ Did these EOIs become deals?</div><p class="sub">Tell me what happened so your totals stay right.</p>' + fus.map(function (x) { return '<div class="li" style="flex-wrap:wrap"><span class="tx"><b>' + esc(x.proj || 'EOI') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">EOI submitted ' + x.date + ' (' + ageDays(x.date) + ' days ago)' + (x.amt ? ' · AED ' + fmt(x.amt) : '') + '</small></span><div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-fw="' + x.id + '">✅ Became a deal</button><button class="btn ghost sm" data-fl="' + x.id + '">❌ Didn\'t go ahead</button><button class="btn ghost sm" data-fs="' + x.id + '">⏰ Ask in 7 days</button></div></div>' }).join(''));
@@ -164,7 +167,7 @@
         '<div class="gc"><span>Clients won<small>today ' + (L.deals || 0) + ' deal' + ((L.deals || 0) === 1 ? '' : 's') + (L.eoi ? ' · ' + L.eoi + ' EOI' : '') + ' · year ' + sm.y.deals + ' deal' + (sm.y.deals === 1 ? '' : 's') + ' · ' + st.open + ' EOI open</small></span></div>' +
         '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" data-gn="eoi">📝 EOI submitted</button><button class="btn sm" style="flex:1" data-gn="deal">🤝 Deal closed</button></div>' +
         '<div id="gnf"></div>' +
-        '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><div class="msg s" id="gsm"></div>');
+        '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><p class="sub" id="gss" style="font-size:12px;margin-top:6px">' + (dirty ? '⚠️ Changes not submitted yet. Submit to count them.' : subAt ? '✅ Submitted at ' + new Date(subAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.' : 'Not submitted today yet.') + '</p><div class="msg s" id="gsm"></div>');
       var dc = k.card('<div class="h2">🏆 My EOIs & deals · ' + new Date().getFullYear() + '</div>' +
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
         '<div class="tile"><small class="sub">Sales value</small><div style="font-size:18px;font-weight:800">AED ' + fmt(st.vol) + '</div></div><div class="tile"><small class="sub">EOIs</small><div style="font-size:18px;font-weight:800">' + st.eoi + ' <small class="sub">(' + st.won + ' won · ' + st.open + ' open · ' + st.lost + ' lost)</small></div></div></div>' +
@@ -194,8 +197,8 @@
     // ---- wiring ----
     var save = function () { k.save(); k.go('plan') };
     [].forEach.call(document.querySelectorAll('[data-gs]'), function (b) { b.onclick = function () { var e = document.getElementById('gp-' + b.getAttribute('data-gs')); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) } });
-    [].forEach.call(document.querySelectorAll('[data-gc]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-gc'); L[key] = Math.max(0, (L[key] || 0) + +b.getAttribute('data-v')); save() } });
-    [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { b.onchange = function () { L[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)); save() } });
+    [].forEach.call(document.querySelectorAll('[data-gc]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-gc'); p.draft[key] = Math.max(0, (+p.draft[key] || 0) + +b.getAttribute('data-v')); save() } });
+    [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { b.onchange = function () { p.draft[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)); save() } });
     [].forEach.call(document.querySelectorAll('[data-gt]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-gt').split('|'), dn = p.done[K[a[0]]] = p.done[K[a[0]]] || {}; if (dn[a[1]]) delete dn[a[1]]; else dn[a[1]] = 1; if (window.FX && dn[a[1]] && FX.tick) FX.tick(); save() } });
     [].forEach.call(document.querySelectorAll('[data-gx]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-gx').split('|'); if (a[2] !== '') p.extra[a[0]].splice(+a[2], 1); else p.off[a[1]] = 1; save() } });
     [].forEach.call(document.querySelectorAll('[data-ga]'), function (b) { var per = b.getAttribute('data-ga'), inp = document.getElementById('ga_' + per); var add = function () { var v = inp.value.trim(); if (!v) return; (p.extra[per] = p.extra[per] || []).push(v); save() }; b.onclick = add; inp.onkeydown = function (e) { if (e.key === 'Enter') add() } });
@@ -231,8 +234,12 @@
       p.deals = p.deals.filter(function (y) { return y !== x }); save() } });
     var sb = document.getElementById('gsub');
     if (sb) sb.onclick = function () {
-      [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { L[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)) });
+      [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { p.draft[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)) });
+      ['raw', 'q', 'meet'].forEach(function (x) { L[x] = +p.draft[x] || 0 });   // overwrite today's numbers with this report
+      L.deals = p.deals.filter(function (x) { return x.t === 'deal' && x.date === today }).length; L.eoi = p.deals.filter(function (x) { return x.t === 'eoi' && x.date === today }).length;
       p.sub = p.sub || {}; p.sub[today] = new Date().toISOString(); k.save();
+      var ss = document.getElementById('gss'); if (ss) ss.textContent = '✅ Submitted at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.';
+      [].forEach.call(document.querySelectorAll('.gc small'), function (e, i) { var key = ['raw', 'q', 'meet'][i]; if (key) e.textContent = e.textContent.replace(/submitted today \d+/, 'submitted today ' + L[key]) });
       var w = sum(p, 'w'), m = sum(p, 'm'), y = sum(p, 'y'), line = function (x) { return x.raw + ' leads · ' + x.q + ' conversations · ' + x.meet + ' meetings · ' + x.deals + ' deal' + (x.deals === 1 ? '' : 's') + (x.eoi ? ' · ' + x.eoi + ' EOI' : '') };
       document.getElementById('gsm').innerHTML = 'Report saved ✓ Added to your totals. Good night 🌙<br><b>Week:</b> ' + line(w) + '<br><b>Month:</b> ' + line(m) + '<br><b>Year:</b> ' + line(y) + ' · AED ' + fmt(commYear(p, y)) + ' commission';
       if (window.FX && FX.tick) FX.tick();
