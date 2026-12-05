@@ -382,7 +382,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call(A.querySelectorAll('section.card'),function(c){var h=c.querySelector('.h2');if(!h)return;var t=h.textContent.trim();SEC.forEach(function(x){if(t.indexOf(x[3])===0){c.id='sec-'+x[0];c.style.scrollMarginTop='126px';found.push(x)}})});
     if(!found.length)return;
     var b=document.createElement('div');b.className='secbar full';b.innerHTML=found.map(function(x){return '<button data-sec="'+x[0]+'">'+x[1]+' '+x[2]+'</button>'}).join('');
-    A.insertBefore(b,A.firstChild);var tb=$('tabs'),gk=$('gtick');b.style.top=((tb&&getComputedStyle(tb).top==='0px'?tb.offsetHeight:0)+(gk&&gk.offsetHeight||0))+'px';
+    var row=A.firstChild&&A.firstChild.classList&&A.firstChild.classList.contains('row')?A.firstChild:null;A.insertBefore(b,row?row.nextSibling:A.firstChild);var tb=$('tabs'),gk=$('gtick'),sh=document.documentElement.classList.contains('shell');b.style.top=sh?'0px':((tb&&getComputedStyle(tb).top==='0px'?tb.offsetHeight:0)+(gk&&getComputedStyle(gk).position==='sticky'?gk.offsetHeight:0))+'px';
     [].forEach.call(b.querySelectorAll('[data-sec]'),function(e){e.onclick=function(){var c=$('sec-'+e.getAttribute('data-sec'));if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}});
   }
   // open a tab and land on one part of it (used by the Home overview)
