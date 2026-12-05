@@ -303,6 +303,7 @@ function clean(v) {
 
 function doPost(e) {
   if (e && e.parameter && e.parameter.a === 'agent_ask') return agpAsk(e.parameter);   // AI answers run outside the lock (they take a few seconds)
+  if (e && e.parameter && e.parameter.a === 'st_idea') return stIdea(e.parameter);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -872,6 +873,57 @@ function stActive(v) {
   if (acc === 'free') return 'ok';
   if (acc === 'paid') { var u = stDate(v[31]); return !u || u >= Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd') ? 'ok' : 'expired'; }
   return acc === 'off' ? 'off' : 'reg';
+}
+// Studio: idea -> reel script (up to 3 minutes) written by Claude (ANTHROPIC_API_KEY in Script properties; falls back to OPENAI_API_KEY).
+// STUDIO_IDEAS_DAILY scripts per member per day; every request is logged in tab "Studio ideas".
+var STUDIO_IDEAS_DAILY = 10;
+var STUDIO_SYSTEM = [
+  'You write short-form vertical video scripts (Instagram Reels, TikTok, YouTube Shorts) that a person reads to camera on a teleprompter.',
+  'Most users are Dubai real estate agents and investors; frame property topics through what they mean for buyers and investors in Dubai and the UAE, unless the idea is clearly about something else.',
+  'Rules:',
+  '- Length: stay within the requested length at about 2.6 spoken words per second. Never longer than 3 minutes (about 450 words).',
+  '- Write the way people talk, not read: short sentences, one short line per breath, an empty line between parts. A natural "I mean", "you know" or a pause (…) now and then is fine.',
+  '- Open with a strong hook in the first 3 seconds, give real value in the middle, and end with a call to action that creates curiosity, asks the viewer\'s opinion, and asks them to save and share. The spoken CTA never asks people to comment a keyword.',
+  '- Be accurate. Do not invent statistics, prices, dates, laws or project facts. If a number is needed and was not given, write [CHECK: what to confirm] so the user fills it in.',
+  '- No guarantees of returns, no fake urgency, no misleading claims. Mention costs only briefly.',
+  '- Also write 5 different hook lines (3 to 8 seconds each) the user can record as alternative openings.',
+  'Reply with JSON only, no other text: {"title": "short title", "hooks": ["...", "...", "...", "...", "..."], "script": "the full spoken script with \\n line breaks", "notes": "one or two lines: what to show on screen or what to check"}'
+].join('\n');
+function stIdeaSheet() { return listSheet('Studio ideas', ['Date (Dubai)', 'Token', 'Name', 'Idea', 'Length', 'Type', 'Title']); }
+function stIdea(p) {
+  var f = plFindTok(p.t); if (!f) return agpOut({ ok: false, err: 'auth' });
+  var adm = plAdmin(f); if (!adm && stActive(f.v) !== 'ok') return agpOut({ ok: false, err: 'access' });
+  var idea = String(p.idea || '').trim().slice(0, 1500); if (idea.length < 5) return agpOut({ ok: false, err: 'empty' });
+  var secs = Math.max(15, Math.min(180, Number(p.secs) || 60)), type = String(p.type || '').slice(0, 40), lang = String(p.lang || 'English').slice(0, 30);
+  var now = plNow(), day = now.slice(0, 10), sh = stIdeaSheet(), v = sh.getDataRange().getValues(), used = 0;
+  for (var i = 1; i < v.length; i++) if (String(v[i][1]) === String(f.v[0]) && String(v[i][0]).slice(0, 10) === day) used++;
+  if (!adm && used >= STUDIO_IDEAS_DAILY) return agpOut({ ok: false, err: 'limit', limit: STUDIO_IDEAS_DAILY });
+  var props = PropertiesService.getScriptProperties(), ak = props.getProperty('ANTHROPIC_API_KEY'), ok = props.getProperty('OPENAI_API_KEY');
+  if (!ak && !ok) return agpOut({ ok: false, err: 'nokey' });
+  var user = 'Idea: ' + idea + '\nVideo type: ' + (type || 'any') + '\nLength: about ' + secs + ' seconds (' + Math.round(secs * 2.6) + ' words at most)\nLanguage: ' + lang +
+    '\nSpeaker: ' + String(f.v[1]) + (f.v[32] ? ' (' + String(f.v[32]) + ')' : '');
+  var txt = '';
+  try {
+    if (ak) {
+      var r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-api-key': ak, 'anthropic-version': '2023-06-01' },
+        payload: JSON.stringify({ model: props.getProperty('CLAUDE_MODEL') || 'claude-sonnet-5-5', max_tokens: 2000, system: STUDIO_SYSTEM, messages: [{ role: 'user', content: user }] }) });
+      var j = {}; try { j = JSON.parse(r.getContentText()); } catch (x) {}
+      if (r.getResponseCode() === 200 && j.content) txt = j.content.map(function (c) { return c.text || ''; }).join('');
+      else Logger.log('studio claude ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+    }
+    if (!txt && ok) {
+      var r2 = UrlFetchApp.fetch('https://api.openai.com/v1/chat/completions', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ok },
+        payload: JSON.stringify({ model: props.getProperty('OPENAI_MODEL') || 'gpt-4o-mini', messages: [{ role: 'system', content: STUDIO_SYSTEM }, { role: 'user', content: user }], max_tokens: 2000, temperature: 0.6 }) });
+      var j2 = {}; try { j2 = JSON.parse(r2.getContentText()); } catch (x) {}
+      if (r2.getResponseCode() === 200 && j2.choices && j2.choices[0]) txt = String(j2.choices[0].message.content || '');
+    }
+  } catch (x) { Logger.log('studio idea ' + x); }
+  var m = txt.match(/\{[\s\S]*\}/), out = null; try { out = m ? JSON.parse(m[0]) : null; } catch (x) { out = null; }
+  if (!out || !out.script) return agpOut({ ok: false, err: 'ai' });
+  sh.appendRow([now, String(f.v[0]), String(f.v[1]), clean(idea), secs + ' s', clean(type), clean(String(out.title || ''))]);
+  return agpOut({ ok: true, title: String(out.title || 'New reel').slice(0, 80), hooks: (out.hooks || []).slice(0, 5).map(function (h) { return String(h).slice(0, 300); }),
+    script: String(out.script).slice(0, 4000), notes: String(out.notes || '').slice(0, 500), left: adm ? 99 : STUDIO_IDEAS_DAILY - used - 1 });
 }
 // Studio: register, open (one device), move to this device
 function stAct(p) {

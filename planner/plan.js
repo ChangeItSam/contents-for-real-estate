@@ -184,8 +184,8 @@
       };
       if (window.PORT && PORT.money) go(); else { var sc = document.createElement('script'); sc.src = '/planner/port.js?v=' + (window.PORTV || 36); sc.onload = go; document.head.appendChild(sc) }
     };
-    // reel scripts, teleprompter and camera recording, kept at the bottom of Goals
-    if (window.REELS) REELS.render(D, k);
+    // the Reels Studio has its own tab; a shortcut here
+    if (window.REELS) { var rc = k.card('<div class="h2">🎬 Reels Studio</div><p class="sub">Turn an idea into a reel script, then record it with the teleprompter and camera.</p><button class="btn full" id="gpst">Open the Studio ›</button>'); rc.querySelector('#gpst').onclick = function () { k.go('studio') } }
   }
 
   // ---------- Home card + ticker text ----------

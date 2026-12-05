@@ -32,12 +32,13 @@
     k.card('<div class="h2">🎬 Reels Studio</div><p class="sub">Keep your reel scripts here, read them on the teleprompter, and record straight from your phone with the words on screen.</p>' +
       '<div style="margin:10px 0 4px;font-weight:800">Reels this week: ' + wk + ' of ' + r.goal + '</div><div class="gmb gmbig"><i style="width:' + pc + '%"></i></div>' +
       '<div style="margin-top:10px">' + (r.list.length ? r.list.map(row).join('') : '<p class="sub">No scripts yet.</p>') + '</div>' +
-      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="rsn">+ New script</button><button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + '</button></div>');
-    var save = function () { k.save(); k.go('plan') };
+      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="rsi">💡 Idea → Reel script</button><button class="btn ghost" id="rsn">+ Write my own</button><button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + '</button></div>');
+    var save = function () { k.save(); k.go(k.tab || 'plan') };
     var all = function (a, f) { [].forEach.call(document.querySelectorAll('[' + a + ']'), function (b) { b.onclick = function () { f(+b.getAttribute(a)) } }) };
     all('data-rr', function (i) { gate(function () { prompter(r, r.list[i], true, save) }) });
     all('data-re', function (i) { editor(r.list[i], function (s) { r.list[i] = s; save() }, function () { r.list.splice(i, 1); save() }) });
     all('data-rx', function (i) { if (confirmBox('Delete “' + (r.list[i].title || 'Untitled') + '”?')) { r.list.splice(i, 1); save() } });
+    document.getElementById('rsi').onclick = function () { gate(function () { ideaBox(function (sc) { r.list.unshift(sc); save() }) }) };
     document.getElementById('rsn').onclick = function () { editor({ id: uid(), title: '', text: '', st: 'draft' }, function (s) { r.list.unshift(s); save() }) };
     document.getElementById('rsg').onclick = function () { window.ASK('Weekly reel goal', [{ l: 'Reels to record each week', v: r.goal, t: 'number' }], function (v) { r.goal = Math.max(1, Math.round(+v[0] || 7)); save() }) };
   }
@@ -96,6 +97,39 @@
     });
   }
 
+
+
+  // ---------- idea -> reel script (Claude, via the planner's server) ----------
+  function ideaBox(add) {
+    var A = window.PLAPI; if (!A) return;
+    var secs = 60, type = 'Property / project';
+    var m = modal('<div class="h2">💡 Idea → Reel script</div><p class="sub">Type your idea in a few words. You get a script ready for the teleprompter (up to 3 minutes) plus 5 hooks to test.</p>' +
+      '<textarea class="in" id="idq" rows="4" style="min-height:110px;font:500 16px/1.45 Montserrat,system-ui,sans-serif" placeholder="e.g. Why Dubai South is the next growth corridor for families"></textarea>' +
+      '<label class="lbl">Length</label><div class="row idc" style="gap:6px;flex-wrap:wrap">' + [[30, '30 s'], [60, '1 min'], [90, '1.5 min'], [120, '2 min'], [180, '3 min']].map(function (x) { return '<button class="btn sm' + (x[0] === secs ? '' : ' ghost') + '" data-sec="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' +
+      '<label class="lbl">Type</label><div class="row idt" style="gap:6px;flex-wrap:wrap">' + ['Property / project', 'Market update', 'Tips & education', 'Investment', 'My story', 'Other'].map(function (x) { return '<button class="btn sm' + (x === type ? '' : ' ghost') + '" data-ty="' + x + '">' + x + '</button>' }).join('') + '</div>' +
+      '<label class="lbl">Language</label><select class="sel" id="idl"><option>English</option><option>Arabic</option><option>Hindi</option><option>Urdu</option><option>Russian</option><option>Chinese</option><option>Nepali</option></select>' +
+      '<div class="grid2" style="margin-top:14px"><button class="btn ghost" data-c>Cancel</button><button class="btn" data-o>✨ Write my reel</button></div><div class="sub" id="idm" style="margin-top:8px"></div>');
+    var q = m.querySelector('#idq'); setTimeout(function () { q.focus() }, 50);
+    m.querySelector('.idc').onclick = function (e) { var b = e.target.closest('[data-sec]'); if (!b) return; secs = +b.getAttribute('data-sec'); [].forEach.call(m.querySelectorAll('[data-sec]'), function (x) { x.classList.toggle('ghost', x !== b) }) };
+    m.querySelector('.idt').onclick = function (e) { var b = e.target.closest('[data-ty]'); if (!b) return; type = b.getAttribute('data-ty'); [].forEach.call(m.querySelectorAll('[data-ty]'), function (x) { x.classList.toggle('ghost', x !== b) }) };
+    m.querySelector('[data-c]').onclick = function () { m.remove() };
+    m.querySelector('[data-o]').onclick = function () {
+      var idea = q.value.trim(), msg = m.querySelector('#idm'), btn = this; if (idea.length < 5) { msg.textContent = 'Type your idea first.'; return }
+      btn.disabled = true; msg.textContent = '✍️ Writing your reel… (about 15–30 seconds)';
+      A.post({ a: 'st_idea', idea: idea, secs: secs, type: type, lang: m.querySelector('#idl').value }).then(function (j) {
+        btn.disabled = false;
+        if (!j || !j.ok) { msg.textContent = ({ limit: 'You have used today\'s ' + (j && j.limit) + ' reel ideas. Try again tomorrow.', nokey: 'The script writer is not switched on yet. Sam needs to add the AI key.', access: 'Register for the Studio first.', ai: 'The writer could not finish this one. Try again or reword your idea.' })[j && j.err] || 'Could not write it right now. Try again.'; return }
+        var words = j.script.split(/\s+/).filter(Boolean).length, sec = Math.round(words / 2.6);
+        m.querySelector('section').innerHTML = '<div class="h2">🎬 ' + esc(j.title) + '</div><p class="sub">~' + (sec >= 60 ? Math.floor(sec / 60) + ' min ' : '') + (sec % 60) + ' s · ' + words + ' words' + (j.left != null && j.left < 99 ? ' · ' + j.left + ' ideas left today' : '') + '</p>' +
+          '<div class="tip" style="max-height:34vh;overflow:auto;white-space:pre-line;font-size:15px;line-height:1.45">' + esc(j.script) + '</div>' +
+          '<label class="lbl">🎣 Hooks to test</label>' + j.hooks.map(function (h, i) { return '<div class="sub" style="margin:4px 0">' + (i + 1) + '. ' + esc(h) + '</div>' }).join('') +
+          (j.notes ? '<p class="sub" style="margin-top:8px">📝 ' + esc(j.notes) + '</p>' : '') + (/\[CHECK/.test(j.script) ? '<p class="sub" style="color:#ff9f43">⚠️ Fill in the [CHECK …] parts before you record.</p>' : '') +
+          '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-again>↺ Try again</button><button class="btn" data-keep>Save script ✓</button></div>';
+        m.querySelector('[data-again]').onclick = function () { m.remove(); ideaBox(add) };
+        m.querySelector('[data-keep]').onclick = function () { m.remove(); add({ id: uid(), title: j.title, text: j.script, hooks: j.hooks, st: 'draft', idea: idea }) };
+      }).catch(function () { btn.disabled = false; msg.textContent = 'No connection. Try again.' });
+    };
+  }
 
   // ---------- editor ----------
   function editor(s, ok, del) {
