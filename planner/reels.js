@@ -29,10 +29,18 @@
       return '<div class="li rs"><span class="tx"><b>' + t[0] + ' ' + esc(s.title || 'Untitled') + '</b><br><small class="sub">' + t[1] + (s.hooks && s.hooks.length ? ' · ' + s.hooks.length + ' hooks' : '') + ' · ' + words + ' words · ~' + (secs >= 60 ? Math.floor(secs / 60) + 'm ' : '') + (secs % 60) + 's</small>' +
         '<span class="rsb"><button class="btn sm" data-rr="' + i + '">🎬 Teleprompter + Camera</button><button class="btn ghost sm" data-re="' + i + '">✏️ Edit</button></span></span>' +
         '<button class="x" data-rx="' + i + '" aria-label="Delete">✕</button></div>' };
-    k.card('<div class="h2">🎬 Reels Studio</div><p class="sub">Keep your reel scripts here, read them on the teleprompter, and record straight from your phone with the words on screen.</p>' +
-      '<div style="margin:10px 0 4px;font-weight:800">Reels this week: ' + wk + ' of ' + r.goal + '</div><div class="gmb gmbig"><i style="width:' + pc + '%"></i></div>' +
-      '<div style="margin-top:10px">' + (r.list.length ? r.list.map(row).join('') : '<p class="sub">No scripts yet.</p>') + '</div>' +
-      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="rsi">💡 Idea → Reel script</button><button class="btn ghost" id="rsn">+ Write my own</button><button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + '</button></div>');
+    var idx = r.list.map(function (x, i) { return i }), done = function (i) { return r.list[i].st === 'rec' || r.list[i].st === 'post' };
+    var todo = idx.filter(function (i) { return !done(i) }), past = idx.filter(done);
+    var rows = function (ids) { return ids.map(function (i) { return row(r.list[i], i) }).join('') };
+    // 1 · make a new reel
+    k.card('<div class="h2">🎬 Reels Studio</div><p class="sub">Turn an idea into a script, read it on the teleprompter and record straight from your phone or computer.</p>' +
+      '<div style="margin:12px 0 4px;font-weight:800">Reels this week: ' + wk + ' of ' + r.goal + '</div><div class="gmb gmbig"><i style="width:' + pc + '%"></i></div>' +
+      '<div style="display:grid;gap:8px;margin-top:14px"><button class="btn full" id="rsi">💡 Idea → Reel script</button><div class="grid2"><button class="btn ghost" id="rsn">+ Write my own</button><button class="btn ghost" id="rsg">🎯 Weekly goal: ' + r.goal + '</button></div></div>');
+    // 3 · past reels
+    if (past.length) k.card('<div class="h2">🎥 Past reels <span class="sub" style="font-size:14px">' + past.length + '</span></div><p class="sub">Recorded or posted. Open one again to record new hooks or a new take.</p>' + rows(past));
+    // 2 · scripts waiting to be recorded
+    k.card('<div class="h2">📝 Ready to record <span class="sub" style="font-size:14px">' + todo.length + '</span></div>' +
+      (todo.length ? rows(todo) : '<p class="sub">Nothing waiting. Tap 💡 Idea → Reel script to write your next one.</p>'));
     var save = function () { k.save(); k.go(k.tab || 'plan') };
     var all = function (a, f) { [].forEach.call(document.querySelectorAll('[' + a + ']'), function (b) { b.onclick = function () { f(+b.getAttribute(a)) } }) };
     all('data-rr', function (i) { gate(function () { prompter(r, r.list[i], true, save) }) });
