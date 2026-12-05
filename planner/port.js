@@ -681,8 +681,8 @@
     var mo = inp('psm', 'I can add every month (AED)', S.monthly), rr = '<p class="sub">Uses your assets’ average expected return: <b>' + s.r.toFixed(1) + '% a year</b>.</p>';
     if (view === 'mile') {
       var m = until(s.nw, S.monthly, s.r, S.target), g = grow(s.nw, S.monthly, s.r, Math.max(12, m < 0 ? 120 : m + 12));
-      h += '<p class="sub">Pick a number. Get a date.</p>' + inp('pst', 'My target (AED)', S.target) + mo + rr +
-        (m < 0 ? '<p class="sub" style="color:#ff8fb0">Not reached in 100 years at this pace. Add a monthly amount.</p>' : '<div class="pt-date">' + (m ? ym(m) : 'Reached! 🎉') + '</div><div class="sub">' + (m ? away(m) : '') + ' · ' + Math.max(0, Math.min(100, s.nw / S.target * 100)).toFixed(1) + '% funded</div>') +
+      h += '<p class="sub">Pick a number. Get a date. It starts from your net worth today (AED ' + fmt(s.nw) + ': what you own minus what you owe), adds what you put in every month, and grows it at your assets\' average return.</p>' + inp('pst', 'My target (AED)', S.target) + mo + rr +
+        (!(+S.target > 0) ? '<p class="sub" style="color:#ffd23f">Type your target number above (for example AED 1,000,000 net worth) to see the month you reach it.</p>' : m < 0 ? '<p class="sub" style="color:#ff8fb0">Not reached in 100 years at this pace. Add a monthly amount.</p>' : '<div class="pt-date">' + (m ? ym(m) : 'Reached! 🎉') + '</div><div class="sub">' + (m ? away(m) : '') + ' · ' + Math.max(0, Math.min(100, s.nw / S.target * 100)).toFixed(1) + '% funded</div>') +
         line([g], ['#5aa0ff'], m >= 0 ? m : null);
     } else if (view === 'dep') {
       var need = S.price * S.dep / 100 + S.price * 0.04, md = until(s.liq, S.monthly, 2, need);
