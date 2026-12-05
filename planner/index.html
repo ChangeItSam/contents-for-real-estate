@@ -193,7 +193,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/path-data.js?v=1"></script>
 <script src="/assets/wealth-skin.js?v=7"></script>
 <script src="/assets/fx.js?v=1"></script>
-<script src="/planner/reels.js?v=9"></script>
+<script src="/planner/reels.js?v=10"></script>
 <script src="/planner/plan.js?v=4"></script>
 <script>
 (function(){
@@ -330,7 +330,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     go(t); if(!sec)return; var n=0;
     (function wait(){var c=$('sec-'+sec)||(sec.charAt(0)==='#'&&document.querySelector(sec));if(c){var el=c.closest?c.closest('section.card')||c:c;setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1600)},80);return}if(++n<60)setTimeout(wait,100)})();
   }
-  window.PLGO=goTo;window.PORTV=45;
+  window.PLGO=goTo;window.PORTV=46;
   // when a new version of the planner is published, refresh by itself the next time the app is opened
   (function(){var mine=(document.documentElement.innerHTML.match(/port\.js\?v=(\d+)/)||[])[1];
     function chk(){fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var v=(t.match(/port\.js\?v=(\d+)/)||[])[1];if(v&&mine&&v!==mine){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;location.reload()}}).catch(function(){})}
@@ -339,7 +339,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=45';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=46';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -358,7 +358,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=45';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=46';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -567,7 +567,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       $('bk').onclick=function(){go('admin')};
       $('ns').onclick=function(){post({a:'pl_admin_note',t:S.t,id:id,note:$('nt').value}).then(function(r){$('nm').textContent=r&&r.ok?'Saved ✓':'Not saved'})};
       [].forEach.call(c.querySelectorAll('[data-sa]'),function(b){b.onclick=function(){var a=b.getAttribute('data-sa'),q={a:'pl_admin_studio',t:S.t,id:id};
-        if(a==='reset')q.reset=1;else if(a==='paid'){q.acc='paid';q.until=$('stu').value}else q.acc=a;
+        if(a==='reset')q.reset=1;else if(a==='aion'||a==='aioff')q.ai=a==='aion'?'on':'off';else if(a==='paid'){q.acc='paid';q.until=$('stu').value}else q.acc=a;
         $('stm').textContent='Saving…';post(q).then(function(r){if(r&&r.ok){$('stb').outerHTML=studioBox(r.st);member(id)}else $('stm').textContent='Not saved (update the Apps Script first)'})}});
     });
   }
@@ -577,7 +577,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var nx=new Date();nx.setMonth(nx.getMonth()+1);var dflt=st.until||nx.toISOString().slice(0,10);
     return '<div class="tip" id="stb">🎬 <b>Reels Studio: '+esc(lab)+'</b>'+(st.co?'<br><span class="sub">Company: '+esc(st.co)+'</span>':'')+'<br><span class="sub">Device: '+(st.dn?esc(st.dn):'none linked yet')+'</span>'+
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm'+(st.acc==='free'?'':' ghost')+'" data-sa="free">Free</button><button class="btn sm'+(st.acc==='off'?'':' ghost')+'" data-sa="off">Remove access</button><button class="btn ghost sm" data-sa="reset">Reset device</button></div>'+
-      '<div class="row" style="gap:6px;margin-top:8px;align-items:center"><input class="in" type="date" id="stu" value="'+esc(dflt)+'" style="max-width:170px"><button class="btn sm'+(st.acc==='paid'?'':' ghost')+'" data-sa="paid">Paid until this date</button></div><div class="sub" id="stm"></div></div>';
+      '<div class="row" style="gap:6px;margin-top:8px;align-items:center"><input class="in" type="date" id="stu" value="'+esc(dflt)+'" style="max-width:170px"><button class="btn sm'+(st.acc==='paid'?'':' ghost')+'" data-sa="paid">Paid until this date</button></div>'+
+      '<div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px">💡 <b>AI script writer: '+(st.ai==='on'?'Enabled':'Off')+'</b><br><span class="sub">External paid service on their own Claude/OpenAI account. '+(st.ai==='on'?(st.aiok?'Terms accepted '+esc(String(st.aiok).slice(0,16)):'Not accepted the terms yet'):'They pay their provider, not you.')+'</span>'+
+      '<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm'+(st.ai==='on'?'':' ghost')+'" data-sa="aion">Enable</button><button class="btn sm'+(st.ai==='on'?' ghost':'')+'" data-sa="aioff">Disable</button></div></div>'+
+      '<div class="sub" id="stm"></div></div>';
   }
 
   // ---------- notifications, calendar sync, install as an app ----------

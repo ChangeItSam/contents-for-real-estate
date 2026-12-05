@@ -99,36 +99,125 @@
 
 
 
-  // ---------- idea -> reel script (Claude, via the planner's server) ----------
+  // ---------- idea -> reel script ----------
+  // Admin (Sam): opens his own Claude app with the request ready (his subscription), or the planner's server key if one is set.
+  // Members: only when Sam switches "AI writer" on for them, after they accept the external-service terms.
+  // They use their OWN Claude app / account, or their OWN API key, which stays on their device and is never sent to the planner.
+  var SYS = ['You write short-form vertical video scripts (Instagram Reels, TikTok, YouTube Shorts) that a person reads to camera on a teleprompter.',
+    'Most users are Dubai real estate agents and investors; frame property topics through what they mean for buyers and investors in Dubai and the UAE, unless the idea is clearly about something else.',
+    'Rules:',
+    '- Length: stay within the requested length at about 2.6 spoken words per second. Never longer than 3 minutes (about 450 words).',
+    '- Write the way people talk, not read: short sentences, one short line per breath, an empty line between parts. A natural "I mean", "you know" or a pause (…) now and then is fine.',
+    '- Open with a strong hook in the first 3 seconds, give real value in the middle, and end with a call to action that creates curiosity, asks the viewer\'s opinion, and asks them to save and share. The spoken CTA never asks people to comment a keyword.',
+    '- Be accurate. Do not invent statistics, prices, dates, laws or project facts. If a number is needed and was not given, write [CHECK: what to confirm] so the user fills it in.',
+    '- No guarantees of returns, no fake urgency, no misleading claims. Mention costs only briefly.',
+    '- Also write 5 different hook lines (3 to 8 seconds each) the user can record as alternative openings.',
+    'Reply with JSON only, no other text: {"title": "short title", "hooks": ["...", "...", "...", "...", "..."], "script": "the full spoken script with \\n line breaks", "notes": "one or two lines: what to show on screen or what to check"}'].join('\n');
+  var TERMS = '<div class="tip" style="font-size:13px;line-height:1.45;max-height:38vh;overflow:auto"><b>External AI service: please read</b><br>' +
+    '• The AI script writer is <b>not part of the Planner</b> and is <b>not provided or paid for by Sam Surya</b>. It connects to an outside AI service (Anthropic Claude or OpenAI) using <b>your own account or your own API key</b>.<br>' +
+    '• <b>You are solely responsible</b> for that account, its terms, and <b>all charges</b> for every script, reel or other AI use you make with it. Sam Surya has no access to your account or your payments.<br>' +
+    '• Your API key is saved <b>only on this device</b>. It is never sent to the Planner or to Sam. Remove it any time.<br>' +
+    '• AI can be wrong. Check every fact, price and date before you record or post. You are responsible for what you publish.<br>' +
+    '• Sam only sees <b>that</b> you used the writer (date, idea title), so he knows who uses the paid service.</div>';
+  var KK = 'st_aikey';
+  function getKey() { try { return JSON.parse(localStorage.getItem(KK) || 'null') } catch (e) { return null } }
+  function userMsg(o) { return 'Idea: ' + o.idea + '\nVideo type: ' + o.type + '\nLength: about ' + o.secs + ' seconds (' + Math.round(o.secs * 2.6) + ' words at most)\nLanguage: ' + o.lang + (o.who ? '\nSpeaker: ' + o.who : '') }
+  function parseOut(txt) {
+    var m = String(txt || '').match(/\{[\s\S]*\}/), o = null; try { o = m ? JSON.parse(m[0]) : null } catch (e) { o = null }
+    if (o && o.script) return { ok: true, title: String(o.title || 'New reel').slice(0, 80), hooks: (o.hooks || []).slice(0, 5).map(String), script: String(o.script).slice(0, 4000), notes: String(o.notes || '').slice(0, 500) };
+    var t = String(txt || '').trim(); if (t.length < 40) return null;
+    return { ok: true, title: 'New reel', hooks: [], script: t.slice(0, 4000), notes: '' };
+  }
+  function ownKeyCall(k, o) {
+    var u = userMsg(o);
+    if (k.p === 'openai') return fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + k.k },
+      body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: SYS }, { role: 'user', content: u }], max_tokens: 2000, temperature: 0.6 }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || r.status); return j.choices[0].message.content }) });
+    return fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': k.k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 2000, system: SYS, messages: [{ role: 'user', content: u }] }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || r.status); return j.content.map(function (c) { return c.text || '' }).join('') }) });
+  }
   function ideaBox(add) {
     var A = window.PLAPI; if (!A) return;
-    var secs = 60, type = 'Property / project';
+    var me = A.me(), adm = !!me.admin, st = me.st || {};
+    if (!adm && st.ai !== 'on') {
+      var m0 = modal('<div class="h2">💡 AI script writer</div><p class="sub">The AI script writer is a <b>paid external service</b> (Claude / OpenAI) that you pay for yourself. It is switched on per member.</p><p class="sub">To use it, contact Sam to enable it for you.</p>' +
+        '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-c>Close</button><a class="btn wa" target="_blank" rel="noopener" href="' + A.wa + encodeURIComponent('Hi Sam, please enable the AI script writer in my Reels Studio. I understand it is an external paid service on my own account.') + '">💬 Contact Sam</a></div>');
+      m0.querySelector('[data-c]').onclick = function () { m0.remove() }; return;
+    }
+    if (!adm && !st.aiok) {
+      var m1 = modal('<div class="h2">💡 Before you start</div>' + TERMS + '<label class="row" style="gap:8px;margin-top:10px;align-items:flex-start;font-size:14px"><input type="checkbox" id="tag" style="margin-top:3px"> I understand and agree. I am solely responsible for my AI account and all its payments.</label>' +
+        '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-c>Cancel</button><button class="btn" data-o disabled>Agree & continue</button></div><div class="sub" id="tam"></div>');
+      var cb = m1.querySelector('#tag'), go1 = m1.querySelector('[data-o]'); cb.onchange = function () { go1.disabled = !cb.checked };
+      m1.querySelector('[data-c]').onclick = function () { m1.remove() };
+      go1.onclick = function () { go1.disabled = true; A.post({ a: 'st_ai_ok' }).then(function (j) { if (j && j.ok) { st.aiok = j.st && j.st.aiok || 'yes'; m1.remove(); ideaBox(add) } else { go1.disabled = false; m1.querySelector('#tam').textContent = 'Could not save. Try again.' } }).catch(function () { go1.disabled = false; m1.querySelector('#tam').textContent = 'No connection. Try again.' }) };
+      return;
+    }
+    var secs = 60, type = 'Property / project', key = adm ? null : getKey();
     var m = modal('<div class="h2">💡 Idea → Reel script</div><p class="sub">Type your idea in a few words. You get a script ready for the teleprompter (up to 3 minutes) plus 5 hooks to test.</p>' +
       '<textarea class="in" id="idq" rows="4" style="min-height:110px;font:500 16px/1.45 Montserrat,system-ui,sans-serif" placeholder="e.g. Why Dubai South is the next growth corridor for families"></textarea>' +
       '<label class="lbl">Length</label><div class="row idc" style="gap:6px;flex-wrap:wrap">' + [[30, '30 s'], [60, '1 min'], [90, '1.5 min'], [120, '2 min'], [180, '3 min']].map(function (x) { return '<button class="btn sm' + (x[0] === secs ? '' : ' ghost') + '" data-sec="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' +
       '<label class="lbl">Type</label><div class="row idt" style="gap:6px;flex-wrap:wrap">' + ['Property / project', 'Market update', 'Tips & education', 'Investment', 'My story', 'Other'].map(function (x) { return '<button class="btn sm' + (x === type ? '' : ' ghost') + '" data-ty="' + x + '">' + x + '</button>' }).join('') + '</div>' +
       '<label class="lbl">Language</label><select class="sel" id="idl"><option>English</option><option>Arabic</option><option>Hindi</option><option>Urdu</option><option>Russian</option><option>Chinese</option><option>Nepali</option></select>' +
-      '<div class="grid2" style="margin-top:14px"><button class="btn ghost" data-c>Cancel</button><button class="btn" data-o>✨ Write my reel</button></div><div class="sub" id="idm" style="margin-top:8px"></div>');
+      '<div style="margin-top:14px;display:grid;gap:8px"><button class="btn" data-app>🟠 Write it in ' + (adm ? 'my' : 'my own') + ' Claude app</button>' +
+      (adm ? '<button class="btn ghost" data-srv>✨ Write here (Planner AI key)</button>' : '<button class="btn ghost" data-key>' + (key ? '✨ Write here with my ' + (key.p === 'openai' ? 'OpenAI' : 'Claude') + ' API key' : '🔑 Add my own API key (optional)') + '</button>') +
+      '<button class="btn ghost" data-c>Cancel</button></div>' + (!adm && key ? '<div class="sub" style="margin-top:6px"><a href="#" data-kx style="color:#E8CF8E">Change or remove my API key</a></div>' : '') +
+      '<div class="sub" id="idm" style="margin-top:8px"></div>' + (adm ? '' : '<p class="sub" style="font-size:11px;margin-top:8px;opacity:.8">External service on your own account. You are solely responsible for its use and payments.</p>'));
     var q = m.querySelector('#idq'); setTimeout(function () { q.focus() }, 50);
     m.querySelector('.idc').onclick = function (e) { var b = e.target.closest('[data-sec]'); if (!b) return; secs = +b.getAttribute('data-sec'); [].forEach.call(m.querySelectorAll('[data-sec]'), function (x) { x.classList.toggle('ghost', x !== b) }) };
     m.querySelector('.idt').onclick = function (e) { var b = e.target.closest('[data-ty]'); if (!b) return; type = b.getAttribute('data-ty'); [].forEach.call(m.querySelectorAll('[data-ty]'), function (x) { x.classList.toggle('ghost', x !== b) }) };
     m.querySelector('[data-c]').onclick = function () { m.remove() };
-    m.querySelector('[data-o]').onclick = function () {
-      var idea = q.value.trim(), msg = m.querySelector('#idm'), btn = this; if (idea.length < 5) { msg.textContent = 'Type your idea first.'; return }
-      btn.disabled = true; msg.textContent = '✍️ Writing your reel… (about 15–30 seconds)';
-      A.post({ a: 'st_idea', idea: idea, secs: secs, type: type, lang: m.querySelector('#idl').value }).then(function (j) {
-        btn.disabled = false;
-        if (!j || !j.ok) { msg.textContent = ({ limit: 'You have used today\'s ' + (j && j.limit) + ' reel ideas. Try again tomorrow.', nokey: 'The script writer is not switched on yet. Sam needs to add the AI key.', access: 'Register for the Studio first.', ai: 'The writer could not finish this one. Try again or reword your idea.' })[j && j.err] || 'Could not write it right now. Try again.'; return }
-        var words = j.script.split(/\s+/).filter(Boolean).length, sec = Math.round(words / 2.6);
-        m.querySelector('section').innerHTML = '<div class="h2">🎬 ' + esc(j.title) + '</div><p class="sub">~' + (sec >= 60 ? Math.floor(sec / 60) + ' min ' : '') + (sec % 60) + ' s · ' + words + ' words' + (j.left != null && j.left < 99 ? ' · ' + j.left + ' ideas left today' : '') + '</p>' +
-          '<div class="tip" style="max-height:34vh;overflow:auto;white-space:pre-line;font-size:15px;line-height:1.45">' + esc(j.script) + '</div>' +
-          '<label class="lbl">🎣 Hooks to test</label>' + j.hooks.map(function (h, i) { return '<div class="sub" style="margin:4px 0">' + (i + 1) + '. ' + esc(h) + '</div>' }).join('') +
-          (j.notes ? '<p class="sub" style="margin-top:8px">📝 ' + esc(j.notes) + '</p>' : '') + (/\[CHECK/.test(j.script) ? '<p class="sub" style="color:#ff9f43">⚠️ Fill in the [CHECK …] parts before you record.</p>' : '') +
-          '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-again>↺ Try again</button><button class="btn" data-keep>Save script ✓</button></div>';
-        m.querySelector('[data-again]').onclick = function () { m.remove(); ideaBox(add) };
-        m.querySelector('[data-keep]').onclick = function () { m.remove(); add({ id: uid(), title: j.title, text: j.script, hooks: j.hooks, st: 'draft', idea: idea }) };
-      }).catch(function () { btn.disabled = false; msg.textContent = 'No connection. Try again.' });
+    var msg = m.querySelector('#idm');
+    function opts() { var idea = q.value.trim(); if (idea.length < 5) { msg.textContent = 'Type your idea first.'; return null } return { idea: idea, secs: secs, type: type, lang: m.querySelector('#idl').value, who: me.name || '' } }
+    function show(j, o, via) {
+      if (!adm) A.post({ a: 'st_ilog', idea: o.idea, secs: o.secs, type: o.type, title: j.title, via: via }).catch(function () {});
+      var words = j.script.split(/\s+/).filter(Boolean).length, sec = Math.round(words / 2.6);
+      m.querySelector('section').innerHTML = '<div class="h2">🎬 ' + esc(j.title) + '</div><p class="sub">~' + (sec >= 60 ? Math.floor(sec / 60) + ' min ' : '') + (sec % 60) + ' s · ' + words + ' words' + (j.left != null && j.left < 99 ? ' · ' + j.left + ' ideas left today' : '') + '</p>' +
+        '<div class="tip" style="max-height:34vh;overflow:auto;white-space:pre-line;font-size:15px;line-height:1.45">' + esc(j.script) + '</div>' +
+        (j.hooks.length ? '<label class="lbl">🎣 Hooks to test</label>' + j.hooks.map(function (h, i) { return '<div class="sub" style="margin:4px 0">' + (i + 1) + '. ' + esc(h) + '</div>' }).join('') : '') +
+        (j.notes ? '<p class="sub" style="margin-top:8px">📝 ' + esc(j.notes) + '</p>' : '') + (/\[CHECK/.test(j.script) ? '<p class="sub" style="color:#ff9f43">⚠️ Fill in the [CHECK …] parts before you record.</p>' : '') +
+        '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-again>↺ Try again</button><button class="btn" data-keep>Save script ✓</button></div>';
+      m.querySelector('[data-again]').onclick = function () { m.remove(); ideaBox(add) };
+      m.querySelector('[data-keep]').onclick = function () { m.remove(); add({ id: uid(), title: j.title, text: j.script, hooks: j.hooks, st: 'draft', idea: o.idea }) };
+    }
+    // 1) own Claude app: request opens ready in Claude (and is copied), the reply is pasted back here
+    m.querySelector('[data-app]').onclick = function () {
+      var o = opts(); if (!o) return;
+      var full = SYS + '\n\n' + userMsg(o);
+      try { navigator.clipboard && navigator.clipboard.writeText(full) } catch (e) {}
+      window.open('https://claude.ai/new?q=' + encodeURIComponent(full), '_blank');
+      m.querySelector('section').innerHTML = '<div class="h2">🟠 Paste Claude\'s reply</div><p class="sub">Claude opened with your request (it is also copied: if the box in Claude is empty, just paste and send). When Claude answers, copy the whole reply and paste it here.</p>' +
+        '<textarea class="in" id="idp" rows="7" style="min-height:160px;font:500 14px/1.4 Montserrat,system-ui,sans-serif" placeholder="Paste Claude\'s reply here"></textarea>' +
+        '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-back>‹ Back</button><button class="btn" data-use>Use this script</button></div><div class="sub" id="idm2" style="margin-top:8px"></div>';
+      m.querySelector('[data-back]').onclick = function () { m.remove(); ideaBox(add) };
+      m.querySelector('[data-use]').onclick = function () { var j = parseOut(m.querySelector('#idp').value); if (!j) { m.querySelector('#idm2').textContent = 'Paste the full reply from Claude first.'; return } show(j, o, 'own Claude app') };
     };
+    // 2) admin: the planner server's key (optional)
+    var srv = m.querySelector('[data-srv]'); if (srv) srv.onclick = function () {
+      var o = opts(); if (!o) return; srv.disabled = true; msg.textContent = '✍️ Writing your reel… (about 15–30 seconds)';
+      A.post({ a: 'st_idea', idea: o.idea, secs: o.secs, type: o.type, lang: o.lang }).then(function (j) {
+        srv.disabled = false;
+        if (!j || !j.ok) { msg.textContent = j && j.err === 'nokey' ? 'No Planner AI key is set. Use "Write it in my Claude app" (it uses your Claude subscription).' : 'Could not write it right now. Try the Claude app button.'; return }
+        show(j, o, 'planner key');
+      }).catch(function () { srv.disabled = false; msg.textContent = 'No connection. Try again.' });
+    };
+    // 3) member's own API key, called straight from this device
+    var kb = m.querySelector('[data-key]'); if (kb) kb.onclick = function () {
+      if (!key) return keyBox(function () { m.remove(); ideaBox(add) });
+      var o = opts(); if (!o) return; kb.disabled = true; msg.textContent = '✍️ Writing your reel with your own key… (about 15–30 seconds)';
+      ownKeyCall(key, o).then(function (txt) { kb.disabled = false; var j = parseOut(txt); if (!j) { msg.textContent = 'The AI reply was empty. Try again.'; return } show(j, o, 'own ' + key.p + ' key') })
+        .catch(function (e) { kb.disabled = false; msg.textContent = 'Your AI account said: ' + String(e && e.message || e).slice(0, 160) + '. Check your key and billing with your provider.' });
+    };
+    var kx = m.querySelector('[data-kx]'); if (kx) kx.onclick = function (e) { e.preventDefault(); keyBox(function () { m.remove(); ideaBox(add) }) };
+  }
+  function keyBox(done) {
+    var k = getKey() || { p: 'anthropic', k: '' };
+    var m = modal('<div class="h2">🔑 My own AI key</div><p class="sub">Optional. With your own key the script is written right here. The key is saved <b>only on this device</b> and goes straight to your provider. You pay your provider directly.</p>' +
+      '<label class="lbl">Provider</label><select class="sel" id="kp"><option value="anthropic"' + (k.p === 'anthropic' ? ' selected' : '') + '>Anthropic (Claude): console.anthropic.com</option><option value="openai"' + (k.p === 'openai' ? ' selected' : '') + '>OpenAI: platform.openai.com</option></select>' +
+      '<label class="lbl">API key</label><input class="in" id="kk" type="password" autocomplete="off" placeholder="sk-…" value="' + esc(k.k) + '">' +
+      '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-rm>' + (k.k ? 'Remove key' : 'Cancel') + '</button><button class="btn" data-sv>Save on this device</button></div><div class="sub" id="km"></div>');
+    m.querySelector('[data-rm]').onclick = function () { try { localStorage.removeItem(KK) } catch (e) {} m.remove(); done() };
+    m.querySelector('[data-sv]').onclick = function () { var v = m.querySelector('#kk').value.trim(); if (!/^sk-/.test(v)) { m.querySelector('#km').textContent = 'That does not look like an API key (it starts with sk-).'; return } try { localStorage.setItem(KK, JSON.stringify({ p: m.querySelector('#kp').value, k: v })) } catch (e) {} m.remove(); done() };
   }
 
   // ---------- editor ----------

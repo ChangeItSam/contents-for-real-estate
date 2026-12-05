@@ -319,7 +319,7 @@ function doPost(e) {
     if (p.a === 'pl_save') return plSave(p);
     if (p.a === 'pl_load') return plLoad(p);
     if (/^pl_admin_(list|get|note|studio)$/.test(p.a || '')) return plAdminAct(p);
-    if (/^st_(reg|open|switch)$/.test(p.a || '')) return stAct(p);
+    if (/^st_(reg|open|switch|ai_ok|ilog)$/.test(p.a || '')) return stAct(p);
     var sh = leadsSheet();
     var digits = String(p.phone || '').replace(/[^0-9]/g, '');
     var name = String(p.name || '').trim();
@@ -806,7 +806,7 @@ var PL_TAB = 'Planner users', PL_SITE = 'https://planner.samsuryarealty.com', PL
 var PL_HEAD = ['Token (keep private)', 'Name', 'Email', 'WhatsApp', 'Level', 'Stage', 'Goal', 'Signed up', 'Last active', 'Email verified',
                'Password (scrambled)', 'Salt', 'Email code', 'Code valid until', 'Code tries', 'Admin', "Sam's note", 'Progress',
                'Data 1', 'Data 2', 'Data 3', 'Data 4', 'Data 5', 'Data 6', 'Data 7', 'Data 8', 'Calendar key', 'Last reminder',
-               'Studio', 'Studio device', 'Studio device name', 'Studio paid until', 'Studio company', 'Studio device changed'];
+               'Studio', 'Studio device', 'Studio device name', 'Studio paid until', 'Studio company', 'Studio device changed', 'Studio AI writer', 'Studio AI terms accepted'];
 // Reels Studio (teleprompter + camera) access, per member: Studio = free | paid | off (blank = not registered).
 // One device per member: the first device that opens the Studio is linked; the member can move it to a new phone
 // once every STUDIO_SWITCH_DAYS days, Sam can reset it any time from the Admin tab.
@@ -866,7 +866,7 @@ function plSession(f) {
   plEnsureTrigger();
   return { t: String(v[0]), name: String(v[1]), em: String(v[2]), ph: String(v[3]), admin: plAdmin({ v: v }), note: String(v[16] || ''), ck: ck, d: plData(v), st: stInfo(v) };
 }
-function stInfo(v) { return { acc: String(v[28] || ''), dn: String(v[30] || ''), until: stDate(v[31]), co: String(v[32] || '') }; }
+function stInfo(v) { return { acc: String(v[28] || ''), dn: String(v[30] || ''), until: stDate(v[31]), co: String(v[32] || ''), ai: String(v[34] || ''), aiok: String(v[35] || '') }; }
 function stDate(x) { if (!x) return ''; var d = x instanceof Date ? x : new Date(x); return isNaN(d) ? String(x) : Utilities.formatDate(d, 'Asia/Dubai', 'yyyy-MM-dd'); }
 function stActive(v) {
   var acc = String(v[28] || '');
@@ -889,10 +889,10 @@ var STUDIO_SYSTEM = [
   '- Also write 5 different hook lines (3 to 8 seconds each) the user can record as alternative openings.',
   'Reply with JSON only, no other text: {"title": "short title", "hooks": ["...", "...", "...", "...", "..."], "script": "the full spoken script with \\n line breaks", "notes": "one or two lines: what to show on screen or what to check"}'
 ].join('\n');
-function stIdeaSheet() { return listSheet('Studio ideas', ['Date (Dubai)', 'Token', 'Name', 'Idea', 'Length', 'Type', 'Title']); }
+function stIdeaSheet() { return listSheet('Studio ideas', ['Date (Dubai)', 'Token', 'Name', 'Idea', 'Length', 'Type', 'Title', 'Used via']); }
 function stIdea(p) {
   var f = plFindTok(p.t); if (!f) return agpOut({ ok: false, err: 'auth' });
-  var adm = plAdmin(f); if (!adm && stActive(f.v) !== 'ok') return agpOut({ ok: false, err: 'access' });
+  var adm = plAdmin(f); if (!adm) return agpOut({ ok: false, err: 'own' });   // members use their own Claude app / API key (external, their own cost)
   var idea = String(p.idea || '').trim().slice(0, 1500); if (idea.length < 5) return agpOut({ ok: false, err: 'empty' });
   var secs = Math.max(15, Math.min(180, Number(p.secs) || 60)), type = String(p.type || '').slice(0, 40), lang = String(p.lang || 'English').slice(0, 30);
   var now = plNow(), day = now.slice(0, 10), sh = stIdeaSheet(), v = sh.getDataRange().getValues(), used = 0;
@@ -921,7 +921,7 @@ function stIdea(p) {
   } catch (x) { Logger.log('studio idea ' + x); }
   var m = txt.match(/\{[\s\S]*\}/), out = null; try { out = m ? JSON.parse(m[0]) : null; } catch (x) { out = null; }
   if (!out || !out.script) return agpOut({ ok: false, err: 'ai' });
-  sh.appendRow([now, String(f.v[0]), String(f.v[1]), clean(idea), secs + ' s', clean(type), clean(String(out.title || ''))]);
+  sh.appendRow([now, String(f.v[0]), String(f.v[1]), clean(idea), secs + ' s', clean(type), clean(String(out.title || '')), 'planner key (admin)']);
   return agpOut({ ok: true, title: String(out.title || 'New reel').slice(0, 80), hooks: (out.hooks || []).slice(0, 5).map(function (h) { return String(h).slice(0, 300); }),
     script: String(out.script).slice(0, 4000), notes: String(out.notes || '').slice(0, 500), left: adm ? 99 : STUDIO_IDEAS_DAILY - used - 1 });
 }
@@ -929,6 +929,16 @@ function stIdea(p) {
 function stAct(p) {
   var f = plFindTok(p.t); if (!f) return agpOut({ ok: false, err: 'auth' });
   var v = f.v, dev = String(p.dev || '').replace(/[^\w-]/g, '').slice(0, 40), dn = clean(String(p.dn || 'Device').slice(0, 60));
+  if (p.a === 'st_ai_ok') {   // member accepted: external AI service, own account, own payments
+    if (String(v[34]) !== 'on') return agpOut({ ok: false, err: 'ai' });
+    f.sh.getRange(f.row, 36).setValue(plNow());
+    return agpOut({ ok: true, st: stInfo(f.sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0]) });
+  }
+  if (p.a === 'st_ilog') {     // log only (no keys, no script text): who used the external writer
+    if (String(v[34]) !== 'on') return agpOut({ ok: false });
+    stIdeaSheet().appendRow([plNow(), String(v[0]), String(v[1]), clean(String(p.idea || '')), (Number(p.secs) || '') + ' s', clean(p.type), clean(p.title), clean(p.via)]);
+    return agpOut({ ok: true });
+  }
   if (p.a === 'st_reg') {
     if (!String(v[28] || '')) f.sh.getRange(f.row, 29).setValue('free');
     f.sh.getRange(f.row, 33).setValue(clean(p.co));
@@ -1032,6 +1042,7 @@ function plAdminAct(p) {
     if (/^(free|paid|off|)$/.test(String(p.acc))) r.sh.getRange(id, 29).setValue(String(p.acc));
     if (p.until != null) r.sh.getRange(id, 32).setValue(String(p.until).replace(/[^0-9-]/g, '').slice(0, 10));
     if (p.reset) r.sh.getRange(id, 30, 1, 2).setValues([['', '']]);
+    if (p.ai != null) r.sh.getRange(id, 35).setValue(p.ai === 'on' ? 'on' : '');
     return agpOut({ ok: true, st: stInfo(r.sh.getRange(id, 1, 1, PL_HEAD.length).getValues()[0]) });
   }
   if (p.a === 'pl_admin_note') { r.sh.getRange(id, 17).setValue(clean(String(p.note || '').slice(0, 290))); return agpOut({ ok: true }); }
