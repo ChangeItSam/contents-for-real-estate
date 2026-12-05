@@ -1,0 +1,50 @@
+{
+ "manual": "/planner/manual.pdf",
+ "items": [
+  {
+   "id": "pl_yt",
+   "title": "Full walkthrough (start here)",
+   "yt": ""
+  },
+  {
+   "id": "pl_r1",
+   "title": "Day 1 · Why I built it",
+   "yt": ""
+  },
+  {
+   "id": "pl_r2",
+   "title": "Day 2 · Set it up in 60 seconds",
+   "yt": ""
+  },
+  {
+   "id": "pl_r3",
+   "title": "Day 3 · Write your goal and get your first 10 steps",
+   "yt": ""
+  },
+  {
+   "id": "pl_r4",
+   "title": "Day 4 · Your money, in one screen",
+   "yt": ""
+  },
+  {
+   "id": "pl_r5",
+   "title": "Day 5 · Your net worth and the date you hit your number",
+   "yt": ""
+  },
+  {
+   "id": "pl_r6",
+   "title": "Day 6 · A big goal, broken into today",
+   "yt": ""
+  },
+  {
+   "id": "pl_r7",
+   "title": "Day 7 · Five minutes a day",
+   "yt": ""
+  },
+  {
+   "id": "pl_r8",
+   "title": "Day 8 · Record your reels with a teleprompter",
+   "yt": ""
+  }
+ ]
+}

@@ -196,7 +196,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/path-data.js?v=1"></script>
 <script src="/assets/wealth-skin.js?v=9"></script>
 <script src="/assets/fx.js?v=1"></script>
-<script src="/planner/reels.js?v=19"></script>
+<script src="/planner/reels.js?v=20"></script>
+<script src="/planner/learn.js?v=1"></script>
 <script src="/planner/plan.js?v=4"></script>
 <script>
 (function(){
@@ -302,7 +303,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.addEventListener('ww-photo',function(e){if(D&&S&&S.t){D.photo=e.detail;save()}});
   function logout(){localStorage.removeItem('ww_photo');document.body.classList.remove('in');localStorage.removeItem('pl_s');localStorage.removeItem('pl_d');S=null;D=null;auth('in')}
   // ---------- navigation ----------
-  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['studio','🎬','Studio'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['port','📈','Portfolio'],['day','☀️','Routine'],['jr','✍️','Journal']];
+  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['studio','🎬','Studio'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['port','📈','Portfolio'],['day','☀️','Routine'],['jr','✍️','Journal'],['learn','🎓','Tutorial']];
   function tick(){var g=$('gtick');if(!g||!window.PLAN||!D)return;var t=PLAN.ticker(D);g.innerHTML='<span class="gtl">⏰ GOALS</span><div class="gtw">'+[0,1].map(function(){return '<span style="--gtd:'+Math.max(50,Math.round(t.length/3.5))+'s">'+esc(t)+'  •  </span>'}).join('')+'</div>';var tb=$('tabs');g.style.top=(tb&&getComputedStyle(tb).top==='0px'?tb.offsetHeight:0)+'px';g.onclick=function(){go('plan')};g.onkeydown=function(e){if(e.key==='Enter')go('plan')}}
   var MAIN=['home','plan','cal','studio'];
   function todo(k){   // what still needs doing today, shown as a dot or a line on the phone menu
@@ -329,7 +330,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var B=function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+(todo(x[0])[0]?'<b class="dot">!</b>':'')+'</button>'};
     if(innerWidth<1000){
       var TOP=['home','plan','cal','studio','day'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
-      var BO=['jr','money','port','path','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
+      var BO=['jr','money','port','path','learn','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
       $('tabs').innerHTML=top.map(B).join(''); $('tabs2').innerHTML=bot.map(B).join(''); $('tabs2').hidden=$('tabs').hidden;
     } else
     $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
@@ -337,7 +338,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call(document.querySelectorAll('#tabs button,#tabs2 button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.textContent.replace('!','').trim()+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}if(b.getAttribute('data-t')==='more'){more();return}if(window.FX)FX.open();go(b.getAttribute('data-t'))}});
   }
   var navW=innerWidth<1000;addEventListener('resize',function(){var w=innerWidth<1000;if(w!==navW){navW=w;nav()}});
-  function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;nav();var R={home:home,plan:function(){PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
+  function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;nav();var R={home:home,plan:function(){PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW)WW.set(lvl())}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   function flow(){
     if(window.FX)FX.open();
