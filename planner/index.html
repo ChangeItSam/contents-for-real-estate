@@ -459,11 +459,31 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     };
     var tdc=card('<div class="h2">📅 Today</div>'+(items.length?items.map(function(e){return '<div class="li"><span class="tx">'+(e.time?'<small>'+esc(e.time)+'</small>':'')+esc(e.title)+'</span>'+(e.done?'✅':'')+'</div>'}).join(''):'<p class="sub">Nothing planned today. <a href="#" id="ac">Plan a step →</a></p>')+
       '<div class="grid2" style="margin-top:12px"><div class="stat"><b>'+rd+'/'+rt+'</b><small>Routine done today</small></div><div class="stat"><b>🔥 '+streak()+'</b><small>Day streak</small></div></div>');
-    var hcx=document.querySelector('#app>.hcol');if(hcx)hcx.appendChild(tdc);
+    tdc.id='htoday';var hcx=document.querySelector('#app>.hcol');if(hcx)hcx.appendChild(tdc);
     var ac=$('ac'); if(ac) ac.onclick=function(e){e.preventDefault();go('cal')};
     card('<div class="h2">Need help? 🙋</div><p class="sub">I\'m here to help you reach your goal. Message me any time.</p><a class="btn wa full" target="_blank" rel="noopener" href="'+WA+encodeURIComponent('Hi Sam, I\'m on the Wealth Path Planner: '+summary())+'">💬 WhatsApp Sam</a>'+
       '<p class="sub" style="margin-top:12px;font-size:12px">Logged in as '+esc(S.em)+' · <a href="#" id="lo" style="color:#8FE9DE">Log out</a></p>');
     $('lo').onclick=function(e){e.preventDefault();logout()};
+    homeOrder();
+  }
+  // Home puts what needs doing now on top (morning: routine and today's plan; evening: SamAI wrap-up, report, journal).
+  // A card that needs an input disappears once it's done for today.
+  function homeOrder(){
+    var A=$('app'),td=today(),t=hm(),band=t<'12:00'?0:t<'17:00'?1:2,pick=function(a){return a[band]};
+    var mini=function(ic,h,sub,btn,fn,id){var c=card('<div class="row" style="gap:12px;align-items:center"><span style="font-size:30px">'+ic+'</span><div style="flex:1;min-width:0"><div class="h2" style="margin:0;font-size:17px">'+h+'</div><p class="sub" style="margin:2px 0 0">'+sub+'</p></div><button class="btn sm">'+btn+'</button></div>');c.id=id;c.querySelector('button').onclick=fn;return c};
+    var rl=(D.routine.log[td]||[]).length,rn=D.routine.items.length;
+    if(rn&&rl<rn)mini('☀️','Daily routine',rl+' of '+rn+' done today','Open',function(){go('day')},'ha-rt');
+    var j=D.journal.filter(function(x){return x.date===td})[0];if(!j||!(j.win||j.grat||j.lesson))mini('✍️','Today\'s journal','2 minutes: a win, a thank-you, a lesson','Write',function(){go('jr')},'ha-jr');
+    var pro=!(D.plan&&D.plan.pro==='employee'),eod=!!(D.plan&&D.plan.sub&&D.plan.sub[td]);
+    if(pro&&band===2&&!eod)mini('📝','End-of-day report','Leads, conversations, meetings, EOIs, deals. Submit before midnight.','Submit',function(){goTo('plan','#gsub')},'ha-eod');
+    if(window.PLAN&&PLAN.comm&&D.plan){var ck=PLAN.comm(D).ask;if(ck.length)mini('💼','Commission check',ck.slice(0,2).map(function(x){return esc(x.proj||x.dev||'deal')}).join(', ')+(ck.length>2?' +'+(ck.length-2):'')+': received yet?','Check',function(){goTo('money','#commeter')},'ha-cm')}
+    // briefing: done once you've listened to this slot's briefing; comes back with the next one
+    var bc=$('brief'),bs=slot();if(bc&&bs.i>=0&&ld('pl_bh')===td+'|'+bs.i){bc.remove();bc=null}
+    var S={'ha-eod':[0,0,98],'brief':[20,60,92],'ha-jr':[25,35,88],'ha-rt':[95,70,30],'ha-cm':[75,80,70],'hgoal':[85,75,60],'hover':[40,45,40],'hmeter':[45,50,45],'htoday':[90,72,40]};
+    var items=[].filter.call(A.children,function(e){return e.classList&&(e.classList.contains('card')||e.classList.contains('hcol'))});
+    var sc=function(e){if(S[e.id])return pick(S[e.id]);if(e.classList.contains('hcol'))return pick([90,72,50]);if(e.querySelector('.note'))return 100;if(e.querySelector('#lo'))return 0;if(e.querySelector('#hp'))return pick([88,65,50]);if(e.querySelector('#gfc'))return 42;if(e.querySelector('#bfc'))return 0;return 35};
+    var o=items.map(function(e,i){return {e:e,s:sc(e),i:i}}).sort(function(a,b){return b.s-a.s||a.i-b.i});
+    o.forEach(function(x){A.appendChild(x.e)});
   }
   // ---------- Home: the whole picture, each line opens the place where you add or fix it ----------
   function overview(){
@@ -738,7 +758,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<button class="btn full" id="bfv" style="margin-top:12px">🔊 SamAI, read it to me</button><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" id="bfc">📅 Open my day</button><button class="btn ghost sm" id="bfs">⚙️ Briefing times</button></div>'+
       '<p class="sub" style="font-size:12px;margin-top:8px">Next briefing: '+(nx?fmtT(nx)+' today':fmtT(b.s.t[0])+' tomorrow')+'</p>');
     c.id='brief'; c.className+=' full';
-    $('bfv').onclick=function(){if(talking()){hush();this.textContent='🔊 SamAI, read it to me'}else{say(b);this.textContent='⏹ Stop'}};
+    $('bfv').onclick=function(){if(talking()){hush();this.textContent='🔊 SamAI, read it to me'}else{sv('pl_bh',today()+'|'+slot().i);var sb=$('bsai');if(sb)sb.classList.remove('pulse');say(b);this.textContent='⏹ Stop'}};
     $('bfc').onclick=function(){go('cal')}; $('bfs').onclick=function(){go('notif');setTimeout(function(){var x=$('brset');if(x)x.scrollIntoView({behavior:'smooth'})},80)};
   }
   // SamAI voice: reads the briefing out loud with the phone's own voice (free, works offline on most phones)
