@@ -345,8 +345,8 @@
 
   // My retirement goal (Sam, 5 Dec 2026): retire when BOTH are true:
   // 1) recurring (passive) income covers monthly expenses, 2) net worth (own − owe) reaches My number.
-  function retire(p) {
-    var S = p.set, s = sums(p), mn = money(p), mo = +S.monthly || 0, y = (S.yld == null ? 6 : +S.yld) / 100;
+  function retire(p, xtra) {
+    var S = p.set, s = sums(p); s.nw += +xtra || 0; var mn = money(p), mo = +S.monthly || 0, y = (S.yld == null ? 6 : +S.yld) / 100;
     var out = Math.max(0, mn.out - p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0)), pas = mn.pas, T = +S.target > 0 ? +S.target : out * 12 * 25;
     var m1 = pas >= out ? 0 : (mo * y > 0 ? Math.ceil((out - pas) / (mo * y / 12)) : -1); if (m1 > 1200) m1 = -1;
     var m2 = until(s.nw, mo, s.r, T);
@@ -780,7 +780,7 @@
           inp('psby', 'I want to get there by (year)', by, 1) +
           '<div class="pt-row"><span>To reach it by ' + by + '</span><b>AED ' + fmt(needMo) + ' a month</b></div>' +
           '<p class="sub" style="margin-top:6px">Big number? Good. Now it has a date and a monthly amount. Grow your income, invest the gap, and check back every month.</p>' +
-          '<a class="btn full" href="https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, my phone-number goal is AED ' + fmt(T) + '. Can we plan my next property step?') + '" target="_blank" rel="noopener">💬 Plan my next step with Sam</a>'
+          (+S.target === T ? '<p class="sub" style="color:#3ce6d2">✅ This is your ultimate number: My number, retirement and the wheel all use it.</p>' : '<button class="btn full" id="pult" style="margin-bottom:8px">🚀 Make this my ultimate number</button>') + '<a class="btn full" href="https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, my phone-number goal is AED ' + fmt(T) + '. Can we plan my next property step?') + '" target="_blank" rel="noopener">💬 Plan my next step with Sam</a>'
           : '<p class="sub" style="color:#ffd23f">Type your mobile number to turn it into your money goal.</p>');
     } else {
       var rt = retire(p), bar = function (pc, col) { return '<div class="gmb" style="height:10px;margin:6px 0 2px"><i style="width:' + Math.round(pc * 100) + '%;background:' + col + '"></i></div>' };
@@ -801,8 +801,9 @@
     [].forEach.call(pc.querySelectorAll('[data-pv]'), function (b) { b.onclick = function () { view = b.getAttribute('data-pv'); k.go(GT) } });
     var bind = function (id, key) { var e = $(id); if (e) e.onchange = function () { S[key] = Math.max(0, +e.value || 0); k.save(); k.go(GT) } };
     bind('psm', 'monthly'); var py = $('psy'); if (py) py.onchange = function () { S.yld = Math.max(0, +py.value || 0); k.save(); k.go(GT) }; bind('pst', 'target'); bind('psby', 'pby'); var pe = $('psph'); if (pe) pe.onchange = function () { S.phone = pe.value.trim(); k.save(); k.go(GT) }; bind('psp', 'price'); bind('psd', 'dep'); bind('psx', 'expenses'); bind('psa', 'age');
+    var pu = $('pult'); if (pu) pu.onclick = function () { S.target = phoneT(S).T; k.save(); if (window.FX) FX.win('Your ultimate number is set 🚀', 'AED ' + fmt(S.target)); k.go(GT) };
     var pn = $('ppin'); if (pn) pn.onclick = function () { S.pin = view; k.save(); k.go(GT); if (window.PLCD) PLCD() };
     var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go(GT) } }
   }
-  window.PORT = { pin: function (D) { return pinInfo(D) }, cd: cdParts, ym: ym, render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) } };
+  window.PORT = { pin: function (D) { return pinInfo(D) }, retireWith: function (D, x) { return retire(init(D), x) }, phoneLeft: function (D) { var p = init(D), T = phoneT(p.set).T; return T ? Math.max(0, T - sums(p).nw) : 0 }, cd: cdParts, ym: ym, render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) } };
 })();

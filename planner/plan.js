@@ -172,7 +172,7 @@
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
         '<div class="tile"><small class="sub">Sales value</small><div style="font-size:18px;font-weight:800">AED ' + fmt(st.vol) + '</div></div><div class="tile"><small class="sub">EOIs</small><div style="font-size:18px;font-weight:800">' + st.eoi + ' <small class="sub">(' + st.won + ' won · ' + st.open + ' open · ' + st.lost + ' lost)</small></div></div></div>' +
         (p.deals.length ? p.deals.slice().sort(function (a, b) { return b.date.localeCompare(a.date) }).slice(0, 12).map(function (x) {
-          return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) : '') + '</small></span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
+          return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) + (x.rcv ? ' · ✅ received' : '') : '') + '</small>' + (x.t === 'deal' && x.comm && !x.rcv ? '<br><button class="btn sm" style="margin-top:6px" data-grv="' + x.id + '">💰 Commission received</button>' : '') + '</span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
       dc.id = 'gp-deals';
     }
     // the four lists
@@ -219,6 +219,9 @@
         else rec.price = Math.max(0, +v('gfu') || 0);
         if (!rec.proj && !rec.dev) { alert('Add the developer or project, please.'); return }
         p.deals.push(rec); var DL = p.log[d] = p.log[d] || {}; DL[type === 'deal' ? 'deals' : 'eoi'] = (DL[type === 'deal' ? 'deals' : 'eoi'] || 0) + 1;
+        // commission joins Money as money on its way, then the net worth when received
+        if (type === 'deal' && rec.comm) { D.port = D.port || { assets: [], debts: [], snaps: [], set: { monthly: (D.goal && D.goal.mo) || 0, target: 0, expenses: 10000, age: 0, extra: 0, price: 1000000, dep: 20 } }; var PS = D.port.set; PS.pending = PS.pending || []; PS.pending.push({ n: 'Commission: ' + (rec.proj || rec.dev), amt: rec.comm, deal: rec.id }) }
+        if (window.CELE) CELE.add(D, { t: type, proj: rec.proj, dev: rec.dev, beds: rec.beds, comm: rec.comm || 0, amt: rec.amt });
         if (window.FX && FX.tick) FX.tick(); save();
       };
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -228,6 +231,12 @@
     [].forEach.call(document.querySelectorAll('[data-fw]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fw')); form('deal', x) } });
     [].forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fl')); if (x) { x.st = 'lost'; save() } } });
     [].forEach.call(document.querySelectorAll('[data-fs]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fs')), d = new Date(); d.setDate(d.getDate() + 7); if (x) { x.snz = dkey(d); save() } } });
+    [].forEach.call(document.querySelectorAll('[data-grv]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-grv')); if (!x) return;
+      // move it from "money on its way" into cash you own: it now counts in your net worth and every goal
+      D.port = D.port || { assets: [], debts: [], snaps: [], set: {} }; var PS = D.port.set = D.port.set || {}; PS.pending = (PS.pending || []).filter(function (q) { return q.deal !== x.id });
+      var A = D.port.assets = D.port.assets || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0];
+      if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + (+x.comm || 0); x.rcv = dkey();
+      if (window.FX) FX.win('Commission received! 💰', 'AED ' + fmt(x.comm) + ' added to what you own'); save() } });
     [].forEach.call(document.querySelectorAll('[data-gd]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-gd')); if (!x || !confirm('Remove this ' + (x.t === 'deal' ? 'deal' : 'EOI') + '?')) return;
       var DL = p.log[x.date]; if (DL) { var kk = x.t === 'deal' ? 'deals' : 'eoi'; DL[kk] = Math.max(0, (DL[kk] || 0) - 1) }
       if (x.eoi) { var e = byId(x.eoi); if (e) { delete e.st; delete e.won } }
