@@ -302,7 +302,7 @@
     var $ = function (q) { return o.querySelector(q) }, $$ = function (q) { return o.querySelectorAll(q) };
     var w = $('.tpw'), t = $('.tpt'), v = $('video.tpv'), gcv = $('.tpg'), sp = [], toks = [];
     var y = 0, cur = 0, curF = 0, run = 0, last = 0, raf = 0, stream = null, rec = null, chunks = [], t0 = 0, talk0 = -1, talk1 = 0;
-    var actx = null, an = null, buf = null, floor = 0.01, talking = 0, lastVoice = 0, sr = null, srOn = 0, shown = -1, ears = 0, sid = 0, manual = 0;
+    var actx = null, an = null, buf = null, floor = 0.01, talking = 0, lastVoice = 0, sr = null, srOn = 0, shown = -1, ears = 0, sid = 0, manual = 0, lastSR = 0, srT0 = 0;
     var tip = function (m) { var e = $('.tptip'); e.textContent = m; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(function () { e.hidden = true }, 6000) };
     var spd = function () { $('.tps').textContent = set.mode === 'auto' ? set.speed : set.wps.toFixed(1) };
     // ---- script text (full script or one hook)
@@ -367,10 +367,10 @@
       var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
       try { sr = new R() } catch (e) { sr = null; return }
       sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
-      sr.onresult = function (e) { for (var i = e.resultIndex; i < e.results.length; i++) heard(String(e.results[i][0].transcript).split(/\s+/).map(norm).filter(Boolean), sid + ':' + i) };
+      sr.onresult = function (e) { lastSR = performance.now(); for (var i = e.resultIndex; i < e.results.length; i++) heard(String(e.results[i][0].transcript).split(/\s+/).map(norm).filter(Boolean), sid + ':' + i) };
       sr.onend = function () { if (srOn) { sid++; try { sr.start() } catch (e) {} } };
       sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { srOn = 0; set.mode = 'voice'; $('[data-a="mode"]').textContent = MODES.voice; spd(); tip('Word tracking is not allowed on this phone (turn on Dictation in Settings › General › Keyboard). Using “Moves when I talk” instead.') } };
-      sid++; uIdx = -1; srOn = 1; try { sr.start() } catch (e) { srOn = 0 }
+      sid++; uIdx = -1; srOn = 1; srT0 = performance.now(); try { sr.start() } catch (e) { srOn = 0 }
     };
     var stopSR = function () { srOn = 0; if (sr) try { sr.stop() } catch (e) {} sr = null };
     var listen = function () {
@@ -384,7 +384,8 @@
       var tk = level();
       if (set.mode === 'auto') y += set.speed * dt;
       else {
-        if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
+        var srDead = set.mode === 'words' && srOn && tk && performance.now() - Math.max(lastSR, srT0) > 4000;
+        if (set.mode === 'voice' || (set.mode === 'words' && !srOn) || srDead) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1, sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
         if (!dg) y += (ty - y) * Math.min(1, dt * 5);
@@ -680,9 +681,18 @@
       setTimeout(function () { if (v.paused && !$('.tpstart')) { var b = document.createElement('button'); b.className = 'tpstart'; b.textContent = '📷 Tap to start the camera'; b.onclick = function () { v.play(); b.remove() }; o.appendChild(b) } }, 1200);
     };
     var openCam = function () {
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: DESK ? 1920 : 1280 }, height: { ideal: DESK ? 1080 : 720 } }, audio: AU }).then(got)
-        .catch(function () { return navigator.mediaDevices.getUserMedia({ video: facing === 'user' ? true : { facingMode: facing }, audio: true }).then(got) })
-        .catch(function () { var c = $('.tpcam'); if (c) c.innerHTML = '📷 Camera or microphone is blocked.<br><small>iPhone: Settings › Safari › Camera and Microphone › Allow, then reopen the planner.</small>' });
+      var G = function (c) { return navigator.mediaDevices.getUserMedia(c) }, why = '';
+      G({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: AU }).then(got)
+        .catch(function (e) { why = e && e.name; return G({ video: facing === 'user' ? true : { facingMode: facing }, audio: true }).then(got) })
+        .catch(function (e) { why = (e && e.name) || why; return G({ video: true }).then(function (st) { got(st); tip('Microphone is blocked, so the video has no sound and words won\'t follow your voice. Allow the microphone for this site.') }) })
+        .catch(function (e) {
+          why = (e && e.name) || why; var c = $('.tpcam'); if (!c) { c = document.createElement('div'); c.className = 'tpcam'; o.appendChild(c) }
+          var mac = /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+          c.innerHTML = why === 'NotReadableError' || why === 'TrackStartError' ? '📷 The camera is busy in another app.<br><small>Close FaceTime, Zoom, Teams, Photo Booth or another browser tab using the camera, then tap below.</small><br><button class="btn sm" data-rc style="margin-top:10px">Try again</button>' :
+            why === 'NotFoundError' ? '📷 No camera found on this device.<br><button class="btn sm" data-rc style="margin-top:10px">Try again</button>' :
+            '📷 Camera or microphone is blocked.<br><small>' + (mac ? 'Click the 🔒 / camera icon in the address bar › Allow camera and microphone. Also check Mac System Settings › Privacy & Security › Camera › turn on your browser.' : 'iPhone: Settings › Safari › Camera and Microphone › Allow, then reopen the planner.') + '</small><br><button class="btn sm" data-rc style="margin-top:10px">Try again</button>';
+          var rb = c.querySelector('[data-rc]'); if (rb) rb.onclick = function () { c.textContent = '📷 Opening camera…'; openCam() };
+        });
     };
     openCam();
   }
