@@ -159,14 +159,20 @@
       var ext = /mp4/.test(type) ? 'mp4' : 'webm', name = (s.title || 'reel').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + dkey() + '_' + pad(new Date().getHours()) + pad(new Date().getMinutes()) + '.' + ext;
       var url = URL.createObjectURL(blob), d = document.createElement('div'); d.className = 'rso';
       d.innerHTML = '<section class="card" style="max-width:420px;width:100%;margin:0;text-align:center"><div class="h2">🎬 Take saved</div><video src="' + url + '" controls playsinline style="width:100%;max-height:52vh;border-radius:14px;background:#000"></video>' +
-        '<p class="sub" style="margin:8px 0">' + Math.round(blob.size / 1048576 * 10) / 10 + ' MB · ' + ext.toUpperCase() + '</p><div class="grid2"><button class="btn ghost" data-c>Retake</button><button class="btn" data-sv>💾 Save video</button></div><button class="btn ghost sm full" data-k style="margin-top:8px">Done</button></section>';
+        '<p class="sub" style="margin:8px 0">' + Math.round(blob.size / 1048576 * 10) / 10 + ' MB · ' + ext.toUpperCase() + '</p><div class="grid2"><button class="btn ghost" data-c>Retake</button><button class="btn" data-sv>📲 Save to Photos</button></div><p class="sub tpsave" style="margin-top:8px">Tap <b>Save to Photos</b>, then choose <b>Save Video</b>.</p><button class="btn ghost sm full" data-k style="margin-top:8px">Done</button></section>';
       document.body.appendChild(d);
       var dk = dkey(); r.log[dk] = (r.log[dk] || 0) + 1; if (s.st === 'idea' || s.st === 'draft') s.st = 'rec'; s.at = dk;
       d.querySelector('[data-c]').onclick = function () { d.remove(); URL.revokeObjectURL(url); y = 0; cur = 0; curF = 0; shown = -1; t.style.transform = ''; mark() };
       d.querySelector('[data-sv]').onclick = function () {
-        var f = null; try { f = new File([blob], name, { type: type }) } catch (e) {}
-        if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: s.title }).catch(function () {});
-        else { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove() }
+        var ft = type.split(';')[0] || 'video/mp4', f = null, msg = d.querySelector('.tpsave');
+        try { f = new File([blob], name, { type: ft }) } catch (e) {}
+        var dl = function () { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+          msg.innerHTML = '📁 Saved to <b>Files › Downloads</b>. To put it in Photos: open it there, tap <b>Share</b> › <b>Save Video</b>.' };
+        if (f && navigator.share && (!navigator.canShare || navigator.canShare({ files: [f] }))) {
+          msg.innerHTML = '👉 In the menu that opens, tap <b>Save Video</b> to put it in your Photos.';
+          navigator.share({ files: [f] }).then(function () { msg.innerHTML = '✅ Done. If you tapped <b>Save Video</b>, it is in your Photos.' })
+            .catch(function (e) { if (e && e.name === 'AbortError') msg.innerHTML = 'Closed. Tap <b>📲 Save to Photos</b> again and choose <b>Save Video</b>.'; else dl() });
+        } else dl();
       };
       d.querySelector('[data-k]').onclick = function () { d.remove(); close() };
     };
