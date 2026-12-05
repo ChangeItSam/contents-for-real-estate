@@ -22,7 +22,7 @@
   // then box & papers and condition. Market prices are typed by the owner: no free licensed source publishes them for automatic use.
   var WADJ = { pwb: { full: [0, 'Full set'], pap: [-0.05, 'Papers but no box'], none: [-0.12, 'No box or papers'] }, pwc: { exc: [0, 'Excellent'], new: [0.03, 'Unworn / like new'], worn: [-0.08, 'Worn, visible marks'] } };
   var DC = { card: 'Credit card', loan: 'Personal loan', car: 'Car loan', mort: 'Mortgage', other: 'Other' };
-  var CSS = '.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat b{font-size:15px}' +
+  var CSS = '.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat{min-width:0;padding:10px 8px;container-type:inline-size;overflow:hidden}.pt-tile .stat b{font-size:15px;font-size:min(15px,15cqw);white-space:nowrap;letter-spacing:-.01em}' +
     '.pt-big{font:800 34px Montserrat,system-ui,sans-serif;color:#fff;text-align:center;margin:6px 0 2px}.pt-chg{text-align:center;font-size:13px}' +
     '.pt-svg{width:100%;height:150px;display:block;margin-top:10px}.pt-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px}' +
     '.pt-tabs button{flex:none;border:1px solid rgba(243,220,151,.3);background:rgba(255,255,255,.04);color:#cfd8e8;border-radius:999px;padding:8px 12px;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}.pt-tabs button.on{background:#ffd23f;color:#0b1222;border-color:#ffd23f}' +
