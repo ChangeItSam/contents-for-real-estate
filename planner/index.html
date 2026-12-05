@@ -380,6 +380,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var lv=L[lvl()], p=P(), a=p.ans['s'+p.stage]||[], c=a.filter(okA).length, td=today(), items=D.cal.filter(function(e){return e.date===td});
     var rl=D.routine.log[td]||[], rd=rl.length, rt=D.routine.items.length;
     var first=(S.name||'').split(' ')[0];
+    briefCard();
     installCard();
     if(S.note){var nn=card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>');nn.className='full';}
     card('<div class="row" style="justify-content:space-between"><div><div class="h2">Hi '+esc(first)+' 👋</div><div class="sub">'+new Date().toDateString()+'</div></div><span class="chip">⭐ Founding member · Free</span></div>'+
@@ -622,6 +623,91 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), AND=/android/i.test(navigator.userAgent);
   var APP=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   if('serviceWorker' in navigator) navigator.serviceWorker.register('/planner/sw.js',{scope:'/planner/'}).catch(function(){});
+  // ---------- daily briefings: the Planner assistant (Sam, 5 Dec 2026: 10 am, 1 pm, 5 pm) ----------
+  function BR(){D.brief=D.brief||{on:true,times:['10:00','13:00','17:00']};return D.brief}
+  function hm(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+  function slot(){var t=BR().times.slice().sort(),n=hm(),k=-1;t.forEach(function(x,i){if(n>=x)k=i});return {i:k,t:t}}
+  function fmtT(x){var h=+x.slice(0,2),m=x.slice(3);return (h%12||12)+(m!=='00'?':'+m:'')+(h<12?' am':' pm')}
+  function briefing(){
+    var td=today(),tm=today(1),s=slot(),first=(S.name||'').split(' ')[0]||'there';
+    var all=D.cal.filter(function(e){return occurs(e,td)}).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')});
+    var dn=function(e){return e.rep?(e.dl||{})[td]:e.done}, open=all.filter(function(e){return !dn(e)}), done=all.length-open.length;
+    var nx=D.cal.filter(function(e){return occurs(e,tm)}).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')})[0];
+    var p=P(), left=10-(p.ans['s'+p.stage]||[]).filter(okA).length, step=(!p.complete&&left)?'Your next Path step: Stage '+p.stage+' · '+SN[p.stage-1]+' ('+left+' left)':'';
+    var rl=(D.routine.log[td]||[]).length, rn=D.routine.items.length, gp=window.PLAN?PLAN.pend(D):null;
+    var jr=D.journal.filter(function(x){return x.date===td})[0], jd=jr&&(jr.win||jr.grat||jr.lesson);
+    var T=function(e){return (e.time?e.time+' · ':'')+e.title}, L=[], h, tag;
+    if(s.i<=0){ tag='Morning briefing'; h='Good morning '+first+' ☀️ Here\'s your plan for today.';
+      if(D.goal&&D.goal.text) L.push(['🎯','Goal: '+D.goal.text+(D.goal.year?' by '+D.goal.year:'')]);
+      L.push(['📅',open.length?'Today: '+open.slice(0,4).map(T).join(' · '):'Nothing on your calendar today. Add your next step.']);
+      if(gp&&gp.d.n) L.push(['🏁',gp.d.n+' goal task'+(gp.d.n>1?'s':'')+' today']);
+      if(step) L.push(['🧭',step]); if(rn) L.push(['☀️','Routine: '+rn+' small things to tick off']);
+    } else if(s.i===1&&s.t.length>2){ tag='Midday check-in'; h='Halfway there, '+first+' 💪';
+      L.push(['✅',done+' of '+all.length+' tasks done today']);
+      if(open.length) L.push(['⏳','Still open: '+open.slice(0,3).map(T).join(' · ')]);
+      if(rn) L.push(['☀️','Routine: '+rl+' of '+rn+' done']); if(step) L.push(['🧭',step]);
+      if(!D.money.saved.some(function(x){return x.m===td.slice(0,7)})) L.push(['💰','Log what you saved this month']);
+    } else { tag='Evening wrap-up'; h='Let\'s close the day strong, '+first+' 🌙';
+      L.push(['✅',done+' of '+all.length+' tasks done']);
+      if(open.length) L.push(['⏳','Finish or move: '+open.slice(0,3).map(T).join(' · ')]);
+      if(rn&&rl<rn) L.push(['☀️','Routine: '+(rn-rl)+' left today']);
+      if(!jd) L.push(['✍️','2 minutes in your journal: win, gratitude, lesson']);
+      L.push(['🌅',nx?'Tomorrow first: '+T(nx):'Tomorrow is empty. Put one step on it now.']);
+    }
+    return {tag:tag,h:h,L:L,s:s};
+  }
+  function briefCard(){
+    if(!BR().on) return; var b=briefing(), nx=b.s.t[b.s.i+1];
+    var c=card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🤖 '+b.tag+'</div><span class="chip">'+fmtT(b.s.t[Math.max(0,b.s.i)])+'</span></div>'+
+      '<p class="sub" style="margin:6px 0 10px">'+esc(b.h)+'</p>'+b.L.map(function(x){return '<div class="li"><span style="font-size:20px">'+x[0]+'</span><span class="tx">'+esc(x[1])+'</span></div>'}).join('')+
+      '<button class="btn full" id="bfv" style="margin-top:12px">🔊 SamAI, read it to me</button><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" id="bfc">📅 Open my day</button><button class="btn ghost sm" id="bfs">⚙️ Briefing times</button></div>'+
+      '<p class="sub" style="font-size:12px;margin-top:8px">Next briefing: '+(nx?fmtT(nx)+' today':fmtT(b.s.t[0])+' tomorrow')+'</p>');
+    c.id='brief'; c.className+=' full';
+    $('bfv').onclick=function(){if(talking()){hush();this.textContent='🔊 SamAI, read it to me'}else{say(b);this.textContent='⏹ Stop'}};
+    $('bfc').onclick=function(){go('cal')}; $('bfs').onclick=function(){go('notif');setTimeout(function(){var x=$('brset');if(x)x.scrollIntoView({behavior:'smooth'})},80)};
+  }
+  // SamAI voice: reads the briefing out loud with the phone's own voice (free, works offline on most phones)
+  function talking(){return window.speechSynthesis&&speechSynthesis.speaking}
+  function hush(){try{speechSynthesis.cancel()}catch(e){}}
+  function samVoice(){
+    var v=(window.speechSynthesis&&speechSynthesis.getVoices())||[], pick=function(re){return v.filter(function(x){return re.test(x.name+' '+x.lang)})[0]};
+    return pick(/Daniel|Google UK English Male|en-GB.*Male|Arthur|Rishi/i)||pick(/Aaron|Fred|Google US English|Alex/i)||pick(/^en|en[-_]/i)||null;
+  }
+  function say(b){
+    if(!window.speechSynthesis){alert('Voice isn\'t supported in this browser.');return}
+    hush(); var txt=('This is Sam A I, with your '+b.tag.toLowerCase()+'. '+b.h+'. '+b.L.map(function(x){return x[1]}).join('. ')+'. '+(/Evening/.test(b.tag)?'Good night, see you tomorrow.':'Let\'s make it count.'))
+      .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,'').replace(/ · /g,', ').replace(/\b(\d{2}):(\d{2})\b/g,function(_,h,m){h=+h;return (h%12||12)+(m!=='00'?' '+m:'')+(h<12?' A M':' P M')}).replace(/\s+/g,' ').replace(/\s+\./g,'.').replace(/\.(\s*\.)+/g,'.').replace(/([!?])\./g,'$1');
+    var u=new SpeechSynthesisUtterance(txt), vo=samVoice(); if(vo){u.voice=vo;u.lang=vo.lang}else u.lang='en-GB';
+    u.rate=1; u.pitch=0.95; u.onend=function(){var x=$('bfv');if(x)x.textContent='🔊 SamAI, read it to me'}; speechSynthesis.speak(u);
+  }
+  if(window.speechSynthesis) speechSynthesis.onvoiceschanged=function(){};
+  function briefPing(){   // while the Planner is open: pop the briefing when a briefing time arrives
+    if(!D||!BR().on) return; var s=slot(), k=today()+'|'+s.i; if(s.i<0||ld('pl_bs')===k) return;
+    var at=s.t[s.i], now=hm(); sv('pl_bs',k); if(now>at.slice(0,3)+('0'+Math.min(59,+at.slice(3)+30)).slice(-2)) return; // only within 30 min of the time
+    var b=briefing(); showNote('🤖 '+b.tag,b.L.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n'));
+  }
+  setInterval(briefPing,60000);
+  function icsBrief(t){
+    var d=today().replace(/-/g,''), out='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SamSurya//Wealth Path Planner//EN\r\nX-WR-CALNAME:Wealth Path Planner briefings\r\nBEGIN:VTIMEZONE\r\nTZID:Asia/Dubai\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0400\r\nTZOFFSETTO:+0400\r\nTZNAME:+04\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n';
+    var nm=['Morning briefing','Midday check-in','Evening wrap-up'];
+    t.slice().sort().forEach(function(x,i){var n=t.length<3&&i?nm[2]:nm[Math.min(i,2)];
+      out+='BEGIN:VEVENT\r\nUID:wpp-brief-'+i+'-'+x.replace(':','')+'@samsuryarealty.com\r\nDTSTAMP:'+d+'T000000Z\r\nDTSTART;TZID=Asia/Dubai:'+d+'T'+x.replace(':','')+'00\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:🧭 Planner · '+n+'\r\nDESCRIPTION:Open your Wealth Path Planner for your '+n.toLowerCase()+': '+location.origin+'/planner/?brief=1\r\nURL:'+location.origin+'/planner/?brief=1\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:🧭 Planner · '+n+'\r\nEND:VALARM\r\nEND:VEVENT\r\n'});
+    return out+'END:VCALENDAR\r\n';
+  }
+  function briefSettings(){
+    var B=BR(), def=B.times.join(',')==='10:00,13:00,17:00';
+    var c=card('<div class="h2" id="brset">🤖 Daily briefings</div><p class="sub">SamAI, your Planner assistant, briefs you on your day out loud: the plan in the morning, a check-in at midday and a wrap-up in the evening.</p>'+
+      '<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" id="bon"'+(B.on?' checked':'')+'> Show my briefings</label>'+
+      '<div class="row" style="gap:8px;flex-wrap:wrap">'+[0,1,2].map(function(i){return '<label style="flex:1 1 100%"><span class="lbl">'+['Morning','Midday','Evening'][i]+'</span><input class="in" type="time" id="bt'+i+'" value="'+(B.times[i]||'')+'"></label>'}).join('')+'</div>'+
+      '<button class="btn full" id="bcal" style="margin-top:12px">📅 Add the reminders to my phone calendar</button>'+
+      '<p class="sub" style="font-size:12px;margin-top:6px">Your phone then pops up a reminder at each time, every day. Tap it to open your briefing. Change the times? Add them again and delete the old ones.</p><div class="msg s" id="bm"></div>');
+    $('bon').onchange=function(){B.on=this.checked;save();$('bm').textContent='Saved ✓'};
+    [0,1,2].forEach(function(i){$('bt'+i).onchange=function(){var v=[0,1,2].map(function(k){return $('bt'+k).value}).filter(Boolean);if(v.length){B.times=v;save();$('bm').textContent='Saved ✓'}}});
+    $('bcal').onclick=function(){
+      if(B.times.join(',')==='10:00,13:00,17:00'){location.href='/planner/briefings.ics';return}
+      var u='data:text/calendar;charset=utf-8,'+encodeURIComponent(icsBrief(B.times)), a=document.createElement('a'); a.href=u; a.download='Planner-briefings.ics'; document.body.appendChild(a); a.click(); a.remove();
+    };
+  }
   function alerts(){
     var a=[], td=today();
     if(S.note) a.push(['💬','Message from Sam: '+S.note]);
@@ -668,6 +754,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function notif(){
     var a=alerts();
     card('<div class="h2">🔔 Your reminders</div>'+(a.length?a.map(function(x){return '<div class="li"><span style="font-size:20px">'+x[0]+'</span><span class="tx">'+esc(x[1])+'</span></div>'}).join(''):'<p class="sub">All done for today 🎉 Great work.</p>'));
+    briefSettings();
     var N=D.notif, hrs=''; for(var h=5;h<=22;h++) hrs+='<option value="'+h+'"'+(+N.hour===h?' selected':'')+'>'+(h<12?h+' am':h===12?'12 pm':(h-12)+' pm')+'</option>';
     var e=card('<div class="h2">📧 Email reminders</div><p class="sub">Get your tasks, steps left and routine in your Gmail, so your phone pops up a reminder.</p>'+
       '<label class="lbl">How often</label><select class="sel" id="ne"><option value="daily"'+(N.email==='daily'?' selected':'')+'>Every day</option><option value="weekly"'+(N.email==='weekly'?' selected':'')+'>Once a week (Sunday)</option><option value="off"'+(N.email==='off'?' selected':'')+'>Off</option></select>'+
@@ -720,8 +807,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
   var q=new URLSearchParams(location.search);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
-  else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':'home');
-    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;S.admin=j.s.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily()}else if(j&&j.err==='auth')logout()}).catch(function(){});
+  else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':'home');if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
+    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;S.admin=j.s.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
 })();

@@ -1,0 +1,59 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SamSurya//Wealth Path Planner//EN
+X-WR-CALNAME:Wealth Path Planner briefings
+BEGIN:VTIMEZONE
+TZID:Asia/Dubai
+BEGIN:STANDARD
+DTSTART:19700101T000000
+TZOFFSETFROM:+0400
+TZOFFSETTO:+0400
+TZNAME:+04
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:wpp-brief-0-1000@samsuryarealty.com
+DTSTAMP:20261205T000000Z
+DTSTART;TZID=Asia/Dubai:20261206T100000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:🧭 Planner · Morning briefing
+DESCRIPTION:Open your Wealth Path Planner for your morning briefing: https://samsuryarealty.com/planner/?brief=1
+URL:https://samsuryarealty.com/planner/?brief=1
+BEGIN:VALARM
+TRIGGER:PT0M
+ACTION:DISPLAY
+DESCRIPTION:🧭 Planner · Morning briefing
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:wpp-brief-1-1300@samsuryarealty.com
+DTSTAMP:20261205T000000Z
+DTSTART;TZID=Asia/Dubai:20261206T130000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:🧭 Planner · Midday check-in
+DESCRIPTION:Open your Wealth Path Planner for your midday check-in: https://samsuryarealty.com/planner/?brief=1
+URL:https://samsuryarealty.com/planner/?brief=1
+BEGIN:VALARM
+TRIGGER:PT0M
+ACTION:DISPLAY
+DESCRIPTION:🧭 Planner · Midday check-in
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:wpp-brief-2-1700@samsuryarealty.com
+DTSTAMP:20261205T000000Z
+DTSTART;TZID=Asia/Dubai:20261206T170000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:🧭 Planner · Evening wrap-up
+DESCRIPTION:Open your Wealth Path Planner for your evening wrap-up: https://samsuryarealty.com/planner/?brief=1
+URL:https://samsuryarealty.com/planner/?brief=1
+BEGIN:VALARM
+TRIGGER:PT0M
+ACTION:DISPLAY
+DESCRIPTION:🧭 Planner · Evening wrap-up
+END:VALARM
+END:VEVENT
+END:VCALENDAR
