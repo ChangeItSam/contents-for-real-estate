@@ -196,8 +196,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/path-data.js?v=1"></script>
 <script src="/assets/wealth-skin.js?v=9"></script>
 <script src="/assets/fx.js?v=1"></script>
-<script src="/planner/reels.js?v=20"></script>
-<script src="/planner/learn.js?v=1"></script>
+<script src="/planner/reels.js?v=21"></script>
+<script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=4"></script>
 <script>
 (function(){
@@ -719,7 +719,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
   var q=new URLSearchParams(location.search);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
-  else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go('home');
+  else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':'home');
     post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;S.admin=j.s.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');

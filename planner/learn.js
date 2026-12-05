@@ -5,14 +5,15 @@
     var c = k.card('<div class="h2">🎓 How to use the Planner</div><p class="sub">Short videos, step by step. Start with the full walkthrough, then one short video a day.</p><div id="lrn" class="sub">Loading…</div>');
     var c2 = k.card('<div class="h2">📘 User manual (PDF)</div><p class="sub">Every screen explained, with a 10-minute quick start and a 5-minute daily routine.</p><a class="btn full" href="/planner/manual.pdf" target="_blank" rel="noopener">📥 Open the manual</a>');
     fetch('/planner/tutorials.json?v=' + Date.now()).then(function (r) { return r.json() }).then(function (j) {
+      var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
       var h = j.items.map(function (x, i) {
         var id = yid(x.yt);
         return '<div style="padding:12px 0;border-top:1px solid rgba(255,255,255,.1)"><b style="color:#fff">' + (i ? '▶ ' : '⭐ ') + k.esc(x.title) + '</b>' +
           (id ? '<div class="lv" data-y="' + id + '" style="margin-top:8px;position:relative;cursor:pointer;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000 url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg) center/cover"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:46px">▶️</span></div>'
-            : '<div class="sub" style="margin-top:4px">🎬 Coming soon</div>') + '</div>';
+            : '<div class="sub" style="margin-top:4px">🎬 Coming soon</div>') + (adm && !id ? '<button class="btn sm" data-rec="' + x.id + '" style="margin-top:6px">🎬 Record this now</button>' : '') + '</div>';
       }).join('');
       var box = c.querySelector('#lrn'); box.className = ''; box.innerHTML = h;
-      box.onclick = function (e) { var v = e.target.closest('[data-y]'); if (!v) return; v.outerHTML = '<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:8px" src="https://www.youtube-nocookie.com/embed/' + v.getAttribute('data-y') + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>' };
+      box.onclick = function (e) { var rb = e.target.closest('[data-rec]'); if (rb) { try { sessionStorage.setItem('rec_open', rb.getAttribute('data-rec')) } catch (er) {} window.PLGO && PLGO('studio'); return } var v = e.target.closest('[data-y]'); if (!v) return; v.outerHTML = '<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:8px" src="https://www.youtube-nocookie.com/embed/' + v.getAttribute('data-y') + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>' };
     }).catch(function () { c.querySelector('#lrn').textContent = 'Could not load the videos. Check your connection.' });
   }
   window.LEARN = { render: render };
