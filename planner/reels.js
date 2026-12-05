@@ -599,6 +599,7 @@
             var c = document.createElement('canvas'); c.width = pv.videoWidth; c.height = pv.videoHeight; var cx = c.getContext('2d');
             if (!c.captureStream) return no('nocap');
             var dst = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = aud; src.connect(dst);
+            if (!dst.stream.getAudioTracks().length) return no('noaudio'); try { ac.resume() } catch (e) {}
             var ms = new MediaStream(c.captureStream(30).getVideoTracks().concat(dst.stream.getAudioTracks())), out = [], mr;
             try { mr = new MediaRecorder(ms, { mimeType: type.split(';')[0].indexOf('mp4') >= 0 && MediaRecorder.isTypeSupported(type) ? type : undefined, videoBitsPerSecond: 8000000 }) } catch (e) { return no(e) }
             mr.ondataavailable = function (e) { if (e.data && e.data.size) out.push(e.data) };
@@ -645,7 +646,8 @@
       };
       document.body.appendChild(d);
       var a = Math.max(0, talk0 - 0.35), b = Math.min(dur, talk1 + 0.7);
-      if (set.trim && talk0 >= 0 && b - a > 1 && (a > 0.4 || dur - b > 0.8) && window.MediaRecorder) {
+      var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent));
+      if (!IOS && set.trim && talk0 >= 0 && b - a > 1 && (a > 0.4 || dur - b > 0.8) && window.MediaRecorder) {
         d.innerHTML = '<section class="card" style="max-width:420px;width:100%;margin:0;text-align:center"><div class="h2">✂️ Trimming the silence…</div><div class="gmb gmbig"><i style="width:0%"></i></div><p class="sub" style="margin-top:8px">Cutting ' + a.toFixed(1) + ' s at the start and ' + (dur - b).toFixed(1) + ' s at the end. This takes about ' + Math.round(b - a) + ' s.</p><button class="btn ghost sm" data-skip style="margin-top:8px">Skip, keep it as is</button></section>';
         var skip = 0; d.querySelector('[data-skip]').onclick = function () { skip = 1; show(blob, false, null) };
         trimTake(blob, type, a, b, function (p) { var i = d.querySelector('.gmb i'); if (i) i.style.width = Math.round(p * 100) + '%' })
