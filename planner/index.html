@@ -608,8 +608,19 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function bar(){
     var n=alerts().length, b=document.createElement('div');
     b.className='row'; b.style.cssText='justify-content:flex-end;gap:8px;margin:6px 16px 0';
-    b.innerHTML=(APP?'':'<button class="btn ghost sm" id="bi">📲 Get the app</button>')+'<button class="btn ghost sm" id="bsnd" data-nofx aria-label="Sounds on or off">'+(window.FX&&!FX.on()?'🔇':'🔊')+'</button><button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button>';
+    b.innerHTML=(APP?'':'<button class="btn ghost sm" id="bi">📲 Get the app</button>')+'<button class="btn ghost sm" id="bsnd" data-nofx aria-label="Sounds on or off">'+(window.FX&&!FX.on()?'🔇':'🔊')+'</button><button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button><button class="btn ghost sm" id="bme" aria-label="My account">👤 '+esc(String(S.name||'Me').split(' ')[0])+' ▾</button>';
     $('app').appendChild(b);
+    $('bme').onclick=function(e){
+      e.stopPropagation(); var old=document.getElementById('acm'); if(old){old.remove();return}
+      var m=document.createElement('div'); m.id='acm'; var r=this.getBoundingClientRect();
+      m.style.cssText='position:fixed;z-index:60;top:'+(r.bottom+6)+'px;right:'+Math.max(8,innerWidth-r.right)+'px;min-width:230px;background:#0f1d36;border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:600 14px Montserrat,system-ui,sans-serif;color:#fff';
+      m.innerHTML='<div style="padding:4px 6px 10px;border-bottom:1px solid rgba(255,255,255,.1)"><b>'+esc(S.name||'')+'</b><br><small style="color:#9FB2CF">'+esc(S.em||'')+'</small></div>'+
+        '<button class="btn ghost full sm" id="acs" style="margin-top:10px">🔄 Sign in with another account</button><button class="btn full sm" id="aco" style="margin-top:8px">🚪 Log out</button>';
+      document.body.appendChild(m);
+      var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; m.remove(); logout(); window.scrollTo(0,0) };
+      $('aco').onclick=out; $('acs').onclick=out;
+      setTimeout(function(){document.addEventListener('click',function cl(ev){if(!m.contains(ev.target)){m.remove();document.removeEventListener('click',cl)}})},0);
+    };
     $('bn').onclick=function(){go('notif')};
     $('bsnd').onclick=function(){if(window.FX)this.textContent=FX.toggle()?'🔊':'🔇'};
     var bi=$('bi'); if(bi) bi.onclick=function(){go('notif');setTimeout(function(){var x=$('inst');if(x)x.scrollIntoView({behavior:'smooth'})},80)};
