@@ -383,7 +383,7 @@
       var c = align(base, ws), top = q.length ? q[q.length - 1][0] : cur;
       if (c > top) q.push([c, performance.now()]);
     };
-    var flushQ = function () { var now = performance.now(); while (q.length && now - q[0][1] >= 500) { cur = Math.max(cur, q.shift()[0]); curF = cur } };
+    var flushQ = function () { var now = performance.now(); while (q.length && now - q[0][1] >= 250) { cur = Math.max(cur, q.shift()[0]); curF = cur } };
     var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); curF = cur; base = cur; uIdx = -2; shown = -1; mark();
       var el = sp[Math.max(0, cur - 1)]; if (el && !keepY) { y = Math.max(0, el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2); t.style.transform = 'translateY(' + (-y) + 'px)' } };
     var startSR = function () {
@@ -411,7 +411,7 @@
         if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1, sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
-        if (!dg) y += (ty - y) * Math.min(1, dt * 5);
+        if (!dg) y += (ty - y) * Math.min(1, dt * 8);
       }
       if (y < 0) y = 0; if (!dg) t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
       if (rec) $('.tprec span').textContent = Math.floor((Date.now() - t0) / 60000) + ':' + pad(Math.floor((Date.now() - t0) / 1000) % 60);
