@@ -215,7 +215,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
-<script src="/planner/plan.js?v=8"></script>
+<script src="/planner/plan.js?v=9"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -711,7 +711,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var T=function(e){return (e.time?e.time+' · ':'')+e.title}, L=[], h, tag;
     if(s.i<=0){ tag='Morning briefing'; h='Good morning '+first+' ☀️ Here\'s your plan for today.';
       if(D.goal&&D.goal.text) L.push(['🎯','Goal: '+D.goal.text+(D.goal.year?' by '+D.goal.year:'')]);
-      if(window.PLAN&&D.plan){var yd=(D.plan.log||{})[today(-1)],dl=PLAN.deals(D);if(yd)L.push(['📊','Yesterday: '+(yd.raw||0)+' leads, '+(yd.q||0)+' conversations, '+(yd.meet||0)+' meetings'+(yd.eoi?', '+yd.eoi+' EOI':'')+(yd.deals?', '+yd.deals+' deal'+(yd.deals>1?'s':''):'')]);if(dl.st.n||dl.st.eoi)L.push(['🏆','This year: '+dl.st.n+' deal'+(dl.st.n===1?'':'s')+', AED '+Math.round(dl.comm).toLocaleString('en-US')+' commission, '+dl.st.open+' EOI open'])}
+      if(window.PLAN&&D.plan){var yd=(D.plan.log||{})[today(-1)],dl=PLAN.deals(D);if(yd)L.push(['📊','Yesterday: '+(yd.raw||0)+' leads, '+(yd.q||0)+' conversations, '+(yd.meet||0)+' meetings'+(yd.eoi?', '+yd.eoi+' EOI':'')+(yd.deals?', '+yd.deals+' deal'+(yd.deals>1?'s':''):'')+(D.plan.cm||[]).filter(function(c){return yd[c.id]}).map(function(c){return ', '+yd[c.id]+' '+c.n.toLowerCase()}).join('')]);if(dl.st.n||dl.st.eoi)L.push(['🏆','This year: '+dl.st.n+' deal'+(dl.st.n===1?'':'s')+', AED '+Math.round(dl.comm).toLocaleString('en-US')+' commission, '+dl.st.open+' EOI open'])}
       L.push(['📅',open.length?'Today: '+open.slice(0,4).map(T).join(' · '):'Nothing on your calendar today. Add your next step.']);
       if(gp&&gp.d.n) L.push(['🏁',gp.d.n+' goal task'+(gp.d.n>1?'s':'')+' today']);
       if(step) L.push(['🧭',step]); if(rn) L.push(['☀️','Routine: '+rn+' small things to tick off']);

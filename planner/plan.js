@@ -39,12 +39,17 @@
     };
   }
 
+  // the user's own daily numbers (e.g. Calls made, Messages sent): {id:'c_…', n:'title', off:1 when removed}
+  function myNums(p) { return (p.cm || []).filter(function (c) { return !c.off }) }
+  function keysOf(p) { return ['raw', 'q', 'meet'].concat(myNums(p).map(function (c) { return c.id })) }
+
   // sum of the logged numbers in a period
   function sum(p, per, d) {
     d = d || new Date(); var k = keys(d)[per].slice(2), t = { raw: 0, q: 0, meet: 0, deals: 0, eoi: 0 };
     Object.keys(p.log).forEach(function (day) {
       var x = new Date(day + 'T12:00:00'), kk = keys(x)[per].slice(2); if (kk !== k) return; var L = p.log[day];
       t.raw += +L.raw || 0; t.q += +L.q || 0; t.meet += +L.meet || 0; t.deals += +L.deals || 0; t.eoi += +L.eoi || 0;
+      Object.keys(L).forEach(function (x) { if (x.indexOf('c_') === 0) t[x] = (t[x] || 0) + (+L[x] || 0) });
     });
     return t;
   }
@@ -154,16 +159,17 @@
     // today's numbers
     if (p.pro !== 'employee') {
       // today's draft: +/− change only the draft; Submit writes it over today's numbers (the last submit before midnight counts). A new day starts at 0.
-      var DR = p.draft; if (!DR || DR.date !== today) DR = p.draft = { date: today, raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 };
-      var dirty = ['raw', 'q', 'meet'].some(function (x) { return (+DR[x] || 0) !== (+L[x] || 0) }), subAt = p.sub && p.sub[today];
-      var ctr = function (key, lab, goal, wk) { return '<div class="gc"><span>' + lab + '<small>submitted today ' + (L[key] || 0) + (goal ? ' / ' + goal : '') + ' · week ' + sm.w[key] + (wk ? ' / ' + wk : '') + '</small></span><button class="btn ghost sm" data-gc="' + key + '" data-v="-1">−</button><input class="in" data-gi="' + key + '" type="number" inputmode="numeric" value="' + (DR[key] || 0) + '"><button class="btn sm" data-gc="' + key + '" data-v="1">+</button></div>' };
+      var DR = p.draft; if (!DR || DR.date !== today) DR = p.draft = { date: today, raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 }; myNums(p).forEach(function (c) { if (DR[c.id] == null) DR[c.id] = +L[c.id] || 0 });
+      var dirty = keysOf(p).some(function (x) { return (+DR[x] || 0) !== (+L[x] || 0) }), subAt = p.sub && p.sub[today];
+      var ctr = function (key, lab, goal, wk, del) { return '<div class="gc"><span>' + lab + (del ? ' <button class="x" style="font-size:12px;padding:0 4px" data-gcx="' + key + '" aria-label="Remove this number">✕</button>' : '') + '<small>submitted today ' + (L[key] || 0) + (goal ? ' / ' + goal : '') + ' · week ' + (sm.w[key] || 0) + (wk ? ' / ' + wk : '') + '</small></span><button class="btn ghost sm" data-gc="' + key + '" data-v="-1">−</button><input class="in" data-gi="' + key + '" type="number" inputmode="numeric" value="' + (DR[key] || 0) + '"><button class="btn sm" data-gc="' + key + '" data-v="1">+</button></div>' };
       var st = dealStats(p), fus = followUps(p);
       if (fus.length) {
         var fc2 = k.card('<div class="h2">⏳ Did these EOIs become deals?</div><p class="sub">Tell me what happened so your totals stay right.</p>' + fus.map(function (x) { return '<div class="li" style="flex-wrap:wrap"><span class="tx"><b>' + esc(x.proj || 'EOI') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">EOI submitted ' + x.date + ' (' + ageDays(x.date) + ' days ago)' + (x.amt ? ' · AED ' + fmt(x.amt) : '') + '</small></span><div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-fw="' + x.id + '">✅ Became a deal</button><button class="btn ghost sm" data-fl="' + x.id + '">❌ Didn\'t go ahead</button><button class="btn ghost sm" data-fs="' + x.id + '">⏰ Ask in 7 days</button></div></div>' }).join(''));
         fc2.className += ' full';
       }
       k.card('<div class="h2">✏️ Log today\'s numbers</div><p class="sub">Tap + as you go. Before bed, submit your end-of-day report: your weekly, monthly and yearly totals add up from here.</p>' +
-        ctr('raw', 'Leads received', n.d.raw, n.w.raw) + ctr('q', 'Conversations had', n.d.q, n.w.q) + ctr('meet', 'Meetings / proposals', 0, n.w.meet) +
+        ctr('raw', 'Leads received', n.d.raw, n.w.raw) + ctr('q', 'Conversations had', n.d.q, n.w.q) + ctr('meet', 'Meetings / proposals', 0, n.w.meet) + myNums(p).map(function (c) { return ctr(c.id, esc(c.n), 0, 0, 1) }).join('') +
+        '<div class="row" style="gap:6px;margin:8px 0 4px"><input class="in" id="gcmn" placeholder="Add my own number, e.g. Calls made" style="flex:1;min-width:0"><button class="btn ghost sm" id="gcma">+ Add</button></div>' +
         '<div class="gc"><span>Clients won<small>today ' + (L.deals || 0) + ' deal' + ((L.deals || 0) === 1 ? '' : 's') + (L.eoi ? ' · ' + L.eoi + ' EOI' : '') + ' · year ' + sm.y.deals + ' deal' + (sm.y.deals === 1 ? '' : 's') + ' · ' + st.open + ' EOI open</small></span></div>' +
         '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" data-gn="eoi">📝 EOI submitted</button><button class="btn sm" style="flex:1" data-gn="deal">🤝 Deal closed</button></div>' +
         '<div id="gnf"></div>' +
@@ -174,6 +180,15 @@
         (p.deals.length ? p.deals.slice().sort(function (a, b) { return b.date.localeCompare(a.date) }).slice(0, 12).map(function (x) {
           return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) + (x.rcv ? ' · ✅ received' : '') : '') + '</small>' + (x.t === 'deal' && x.comm && !x.rcv ? '<br><button class="btn sm" style="margin-top:6px" data-grv="' + x.id + '">💰 Commission received</button>' : '') + '</span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
       dc.id = 'gp-deals';
+      // my results: every number side by side, so later I can see what activity leads to a deal
+      var yr = String(new Date().getFullYear()), dsub = Object.keys(p.sub || {}).filter(function (d) { return d.indexOf(yr) === 0 }).length || 0;
+      var rows = [['raw', 'Leads received'], ['q', 'Conversations'], ['meet', 'Meetings / proposals'], ['eoi', 'EOIs'], ['deals', 'Deals']].concat(myNums(p).map(function (c) { return [c.id, esc(c.n)] }));
+      var cell = function (v) { return '<td style="text-align:right;padding:6px 4px">' + v + '</td>' };
+      var rc = k.card('<div class="h2">📊 My results</div><p class="sub">What your submitted reports add up to. Per deal = how much of each it took this year to close one deal, so you can see what really works.</p>' +
+        '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:#9fb0c8;font-size:11.5px"><td></td>' + ['Today', 'Week', 'Month', 'Year', 'Per day', 'Per deal'].map(function (h) { return '<td style="text-align:right;padding:4px">' + h + '</td>' }).join('') + '</tr>' +
+        rows.map(function (r) { var yv = sm.y[r[0]] || 0; return '<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:6px 4px;font-weight:700">' + r[1] + '</td>' + cell(+L[r[0]] || 0) + cell(sm.w[r[0]] || 0) + cell(sm.m[r[0]] || 0) + cell('<b>' + yv + '</b>') + cell(dsub ? Math.round(yv / dsub * 10) / 10 : '–') + cell(r[0] !== 'deals' && sm.y.deals ? Math.round(yv / sm.y.deals * 10) / 10 : '–') + '</tr>' }).join('') +
+        '</table></div><p class="sub" style="font-size:12px;margin-top:6px">' + dsub + ' report' + (dsub === 1 ? '' : 's') + ' submitted in ' + yr + '. Add your own numbers (calls, messages, viewings…) in Log today\'s numbers.</p>');
+      rc.id = 'gp-res';
     }
     // the four lists
     ['d', 'w', 'm', 'y'].forEach(function (per) {
@@ -241,15 +256,18 @@
       var DL = p.log[x.date]; if (DL) { var kk = x.t === 'deal' ? 'deals' : 'eoi'; DL[kk] = Math.max(0, (DL[kk] || 0) - 1) }
       if (x.eoi) { var e = byId(x.eoi); if (e) { delete e.st; delete e.won } }
       p.deals = p.deals.filter(function (y) { return y !== x }); save() } });
+    var ga = document.getElementById('gcma'), gn = document.getElementById('gcmn');
+    if (ga) { var addN = function () { var t = (gn.value || '').trim().slice(0, 40); if (!t) { gn.focus(); return } p.cm = p.cm || []; var old = p.cm.filter(function (c) { return c.n.toLowerCase() === t.toLowerCase() })[0]; if (old) delete old.off; else p.cm.push({ id: 'c_' + Date.now().toString(36), n: t }); save() }; ga.onclick = addN; gn.onkeydown = function (e) { if (e.key === 'Enter') addN() } }
+    [].forEach.call(document.querySelectorAll('[data-gcx]'), function (b) { b.onclick = function () { var c = (p.cm || []).filter(function (x) { return x.id === b.getAttribute('data-gcx') })[0]; if (c && confirm('Stop tracking "' + c.n + '"? Numbers you already submitted stay in your history.')) { c.off = 1; save() } } });
     var sb = document.getElementById('gsub');
     if (sb) sb.onclick = function () {
       [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { p.draft[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)) });
-      ['raw', 'q', 'meet'].forEach(function (x) { L[x] = +p.draft[x] || 0 });   // overwrite today's numbers with this report
+      keysOf(p).forEach(function (x) { L[x] = +p.draft[x] || 0 });   // overwrite today's numbers with this report
       L.deals = p.deals.filter(function (x) { return x.t === 'deal' && x.date === today }).length; L.eoi = p.deals.filter(function (x) { return x.t === 'eoi' && x.date === today }).length;
       p.sub = p.sub || {}; p.sub[today] = new Date().toISOString(); k.save();
       var ss = document.getElementById('gss'); if (ss) ss.textContent = '✅ Submitted at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.';
-      [].forEach.call(document.querySelectorAll('.gc small'), function (e, i) { var key = ['raw', 'q', 'meet'][i]; if (key) e.textContent = e.textContent.replace(/submitted today \d+/, 'submitted today ' + L[key]) });
-      var w = sum(p, 'w'), m = sum(p, 'm'), y = sum(p, 'y'), line = function (x) { return x.raw + ' leads · ' + x.q + ' conversations · ' + x.meet + ' meetings · ' + x.deals + ' deal' + (x.deals === 1 ? '' : 's') + (x.eoi ? ' · ' + x.eoi + ' EOI' : '') };
+      [].forEach.call(document.querySelectorAll('.gc small'), function (e, i) { var key = keysOf(p)[i]; if (key) e.textContent = e.textContent.replace(/submitted today \d+/, 'submitted today ' + L[key]) });
+      var w = sum(p, 'w'), m = sum(p, 'm'), y = sum(p, 'y'), line = function (x) { return x.raw + ' leads · ' + x.q + ' conversations · ' + x.meet + ' meetings · ' + x.deals + ' deal' + (x.deals === 1 ? '' : 's') + (x.eoi ? ' · ' + x.eoi + ' EOI' : '') + myNums(p).map(function (c) { return ' · ' + (x[c.id] || 0) + ' ' + esc(c.n).toLowerCase() }).join('') };
       document.getElementById('gsm').innerHTML = 'Report saved ✓ Added to your totals. Good night 🌙<br><b>Week:</b> ' + line(w) + '<br><b>Month:</b> ' + line(m) + '<br><b>Year:</b> ' + line(y) + ' · AED ' + fmt(commYear(p, y)) + ' commission';
       if (window.FX && FX.tick) FX.tick();
     };
