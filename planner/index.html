@@ -613,7 +613,14 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(past.length) card('<div class="h2">📖 Past entries</div>'+past.map(function(x){return '<div class="li" style="display:block"><b style="color:#F3DC97">'+esc(x.date)+'</b>'+(x.win?'<div class="tx">🏆 '+esc(x.win)+'</div>':'')+(x.grat?'<div class="tx">🙏 '+esc(x.grat)+'</div>':'')+(x.lesson?'<div class="tx">💡 '+esc(x.lesson)+'</div>':'')+'</div>'}).join(''));
   }
   // ---------- admin ----------
+  function accountCard(){
+    var c=card('<div class="h2">👤 My account</div><p class="sub" style="margin:4px 0 10px"><b style="color:#fff">'+esc(S.name||'')+'</b><br>'+esc(S.em||'')+'</p>'+
+      '<div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>');
+    var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; logout(); window.scrollTo(0,0) };
+    $('aco2').onclick=out; $('acs2').onclick=out; return c;
+  }
   function admin(){
+    accountCard();
     var c=card('<div class="h2">🛡️ Members</div><p class="sub">Loading…</p>');
     post({a:'pl_admin_list',t:S.t}).then(function(j){
       if(!j||!j.ok){c.innerHTML='<p class="sub">No admin access.</p>';return}
@@ -767,11 +774,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var td0=today(),eod=!!(D&&D.plan&&D.plan.sub&&D.plan.sub[td0]),late=hm()>='17:00',bs=slot(),heard=ld('pl_bh')===td0+'|'+bs.i,pro=!(D&&D.plan&&D.plan.pro==='employee');
     b.innerHTML='<span class="row" style="gap:6px;margin-right:auto"><button class="btn sm sai'+(bs.i>=0&&!heard&&BR().on?' pulse':'')+'" id="bsai" data-nofx aria-label="SamAI briefing">🤖 SamAI</button>'+
       (pro?'<button class="btn sm '+(eod?'ghost':late?'eodl pulse':'ghost')+'" id="beod" aria-label="End-of-day report">'+(eod?'✅ Report':'📝 Report')+'</button>':'')+'</span>'+
-      (APP?'':'<button class="btn ghost sm" id="bi">📲 Get the app</button>')+'<button class="btn ghost sm" id="bsnd" data-nofx aria-label="Sounds on or off">'+(window.FX&&!FX.on()?'🔇':'🔊')+'</button><button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button><button class="btn ghost sm" id="bme" aria-label="My account">👤 <span class="bnm">'+esc(String(S.name||'Me').split(' ')[0])+'</span> ▾</button>';
+      (APP?'':'<button class="btn ghost sm" id="bi">📲 Get the app</button>')+'<button class="btn ghost sm" id="bsnd" data-nofx aria-label="Sounds on or off">'+(window.FX&&!FX.on()?'🔇':'🔊')+'</button><button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button>';
     $('app').appendChild(b);
     $('bsai').onclick=function(){var x=this;if(talking()){hush();x.textContent='🤖 SamAI';return}sv('pl_bh',today()+'|'+slot().i);x.classList.remove('pulse');say(briefing());x.textContent='⏹ Stop';var w=setInterval(function(){if(!talking()){clearInterval(w);x.textContent='🤖 SamAI'}},500)};
     if($('beod'))$('beod').onclick=function(){go('plan');setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},500)};
-    $('bme').onclick=function(e){
+    if($('bme'))$('bme').onclick=function(e){
       e.stopPropagation(); var old=document.getElementById('acm'); if(old){old.remove();return}
       var m=document.createElement('div'); m.id='acm'; var r=this.getBoundingClientRect();
       m.style.cssText='position:fixed;z-index:60;top:'+(r.bottom+6)+'px;right:'+Math.max(8,innerWidth-r.right)+'px;min-width:230px;background:#0f1d36;border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:600 14px Montserrat,system-ui,sans-serif;color:#fff';
@@ -800,6 +807,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var a=alerts();
     card('<div class="h2">🔔 Your reminders</div>'+(a.length?a.map(function(x){return '<div class="li"><span style="font-size:20px">'+x[0]+'</span><span class="tx">'+esc(x[1])+'</span></div>'}).join(''):'<p class="sub">All done for today 🎉 Great work.</p>'));
     briefSettings();
+    if(!S.admin) accountCard();
     var N=D.notif, hrs=''; for(var h=5;h<=22;h++) hrs+='<option value="'+h+'"'+(+N.hour===h?' selected':'')+'>'+(h<12?h+' am':h===12?'12 pm':(h-12)+' pm')+'</option>';
     var e=card('<div class="h2">📧 Email reminders</div><p class="sub">Get your tasks, steps left and routine in your Gmail, so your phone pops up a reminder.</p>'+
       '<label class="lbl">How often</label><select class="sel" id="ne"><option value="daily"'+(N.email==='daily'?' selected':'')+'>Every day</option><option value="weekly"'+(N.email==='weekly'?' selected':'')+'>Once a week (Sunday)</option><option value="off"'+(N.email==='off'?' selected':'')+'>Off</option></select>'+
