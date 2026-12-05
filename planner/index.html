@@ -233,14 +233,15 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function okA(v){v=(v||'').trim();return v.length>=8&&v.split(/\s+/).length>=2}
   function savedTotal(){return D.money.saved.reduce(function(a,b){return a+(+b.amt||0)},0)}
   function summary(){var p=P(),a=p.ans['s'+p.stage]||[],c=a.filter(okA).length;return L[lvl()].n.replace('The ','')+' · Stage '+p.stage+' '+SN[p.stage-1]+' · '+c+'/10 steps · saved '+fmt(savedTotal())}
+  function jsv(t){var x=document.getElementById('jsv');if(x)x.textContent=t}
   function save(){
     logAct();
-    sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer);
+    sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer); jsv('Saving…');
     timer=setTimeout(function(){ if(!S) return;
       var p=P();
       post({a:'pl_save',t:S.t,d:JSON.stringify(D),level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}).then(function(j){
-        if(j&&j.ok){dirty=0;$('sv').textContent='Saved ✓'} else if(j&&j.err==='auth'){logout()} else $('sv').textContent='Not saved, retrying…';
-      }).catch(function(){$('sv').textContent='Offline · saved on this phone'});
+        if(j&&j.ok){dirty=0;$('sv').textContent='Saved ✓';jsv('✓ Saved')} else if(j&&j.err==='auth'){logout()} else {$('sv').textContent='Not saved, retrying…';jsv('Not saved yet, retrying…')}
+      }).catch(function(){$('sv').textContent='Offline · saved on this phone';jsv('Offline · saved on this device, will sync later')});
     },1200);
   }
   // ---------- auth ----------
@@ -535,7 +536,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var c=card('<div class="h2">✍️ Today\'s journal</div><p class="sub">Two minutes a day. It keeps you focused on your goal.</p>'+
       '<label class="lbl">🏆 My win today</label><textarea class="ta" data-f="win">'+esc(e.win)+'</textarea>'+
       '<label class="lbl">🙏 I\'m grateful for</label><textarea class="ta" data-f="grat">'+esc(e.grat)+'</textarea>'+
-      '<label class="lbl">💡 What I learned / tomorrow I will</label><textarea class="ta" data-f="lesson">'+esc(e.lesson)+'</textarea>');
+      '<label class="lbl">💡 What I learned / tomorrow I will</label><textarea class="ta" data-f="lesson">'+esc(e.lesson)+'</textarea>'+
+      '<div class="sub" id="jsv" style="margin-top:8px;color:#9fe3c8">✓ Saves automatically as you type. No button needed.</div>');
     [].forEach.call(c.querySelectorAll('[data-f]'),function(t){t.oninput=function(){e[t.getAttribute('data-f')]=t.value;save()}});
     var past=D.journal.filter(function(x){return x.date!==td&&(x.win||x.grat||x.lesson)}).slice(-30).reverse();
     if(past.length) card('<div class="h2">📖 Past entries</div>'+past.map(function(x){return '<div class="li" style="display:block"><b style="color:#F3DC97">'+esc(x.date)+'</b>'+(x.win?'<div class="tx">🏆 '+esc(x.win)+'</div>':'')+(x.grat?'<div class="tx">🙏 '+esc(x.grat)+'</div>':'')+(x.lesson?'<div class="tx">💡 '+esc(x.lesson)+'</div>':'')+'</div>'}).join(''));
