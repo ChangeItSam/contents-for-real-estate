@@ -275,7 +275,8 @@
     w.querySelector('#sbpv').onclick = function () { if (i) stepBox(i - 1, k) };
     w.querySelector('#sbnx').onclick = function () { if (i < 6) stepBox(i + 1, k); else close() };
     w.querySelector('#sbgo').onclick = function () { close(); var to = t[3];
-      if (to === 'goal' || to === 'ladder') { k.go('home'); setTimeout(function () { var e = document.getElementById('honb') || document.getElementById('hladder') || document.getElementById('hgoal'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 300) }
+      if (to === 'goal') { k.go('plan'); setTimeout(function () { var e = document.getElementById('gpgoals'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); var b = document.getElementById('gna'); if (b) b.click() }, 250) }
+      else if (to === 'ladder') { k.go('home'); setTimeout(function () { var e = document.getElementById('honb') || document.getElementById('hladder') || document.getElementById('hgoal'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 300) }
       else k.go(to) };
   }
   function strip(k) {
