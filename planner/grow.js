@@ -8,9 +8,9 @@
   function css() { if (!document.getElementById('gwcss')) { var s = document.createElement('style'); s.id = 'gwcss'; s.textContent = CSS; document.head.appendChild(s) } }
 
   // ---------- 1 · Money landed: split it now (commission received or payday) ----------
-  var PARTS = [['prop', '🏠', 'Property'], ['oth', '📈', 'Shares, crypto, business'], ['sav', '🏦', 'Savings'], ['me', '🎓', 'Invest in me'], ['fam', '👨‍👩‍👧', 'Family'], ['liv', '🧾', 'Living costs']];
+  var PARTS = [['prop', '🏠', 'Property'], ['oth', '📈', 'Shares, crypto, business'], ['sav', '🏦', 'Savings'], ['me', '🎓', 'Invest in me'], ['fam', '👨‍👩‍👧', 'Family'], ['liv', '🧾', 'Living costs'], ['fun', '🎁', 'Personal / treats']];
   var START = '2026-12-06';   // only money that lands from launch on asks to be split
-  var DEF = { prop: 40, oth: 10, sav: 10, me: 10, fam: 10, liv: 20 };
+  var DEF = { prop: 40, oth: 10, sav: 10, me: 10, fam: 10, liv: 20, fun: 0 };
   function split(D) { var f = D.port && D.port.set && D.port.set.fn && D.port.set.fn.sp; var o = {}; PARTS.forEach(function (p) { o[p[0]] = f && f[p[0]] != null ? +f[p[0]] : DEF[p[0]] }); return o }
   function income(D) { var S = (D.port && D.port.set) || {}, a = (+S.earned || 0) + (+S.otherin || 0); if (a) return a; return ((D.money && D.money.inc) || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0) }
   function queue(D) {

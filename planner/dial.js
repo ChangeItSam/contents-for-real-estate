@@ -29,7 +29,7 @@
     if (!c.avg) c.avg = avgComm(D); if (!c.mpd) c.mpd = 4; if (!c.cpm) c.cpm = 60; if (!c.wd) c.wd = 6;
     return { c: c, id: cur.id, g: cur.g };
   }
-  function useDeals(D, g) { var P = D.plan || {}; if (g.src && g.src !== 'comm') return false; return isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals))) }
+  function useDeals(D, g) { var P = D.plan || {}; if (g.src && !/^(in|comm|deals)$/.test(g.src)) return false; return isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals))) }
   function startOf(D, g) {
     var c = D.dial, key = c.gid + '|' + (g.by || g.year), sm = c.sm = c.sm || {}, d = due(g), now = new Date();
     if (c.start && c.gstart) { sm[c.gstart] = c.start; delete c.start; delete c.gstart }   // older single start → per goal

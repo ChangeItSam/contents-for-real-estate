@@ -380,7 +380,7 @@
   }
   // ---------- Wealth funnel (Sam, 6 Dec 2026): commission in at the top → split → property multiplies → my number ----------
   // Split per Sam's own rule (book ch. 27): 50% invest (40% property, 10% shares/crypto/business), 20% living, 10% savings, 10% me, 10% family.
-  var FSPL = [['prop', '🏠', 'Property', 40, '#ffd23f'], ['oth', '📈', 'Shares, crypto, business', 10, '#3ce6d2'], ['sav', '🏦', 'Savings', 10, '#5aa0ff'], ['me', '🎓', 'Invest in me', 10, '#b48cff'], ['fam', '👨‍👩‍👧', 'Family', 10, '#ff8fb0'], ['liv', '🧾', 'Living costs', 20, '#9FB2CF']];
+  var FSPL = [['prop', '🏠', 'Property', 40, '#ffd23f'], ['oth', '📈', 'Shares, crypto, business', 10, '#3ce6d2'], ['sav', '🏦', 'Savings', 10, '#5aa0ff'], ['me', '🎓', 'Invest in me', 10, '#b48cff'], ['fam', '👨‍👩‍👧', 'Family', 10, '#ff8fb0'], ['liv', '🧾', 'Living costs', 20, '#9FB2CF'], ['fun', '🎁', 'Personal / treats', 0, '#ff9f5a']];
   var LCUR = { ne: 'NPR', hi: 'INR', ur: 'PKR', ar: 'AED', en: 'AED' };
   function fnSet(D, p) {
     var S = p.set, F = S.fn = S.fn || {}, pl = D.plan || {};
