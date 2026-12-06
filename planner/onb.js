@@ -131,7 +131,7 @@
         var role = v('obj') === 'Other' ? v('obr') : v('obj');
         if (!role) { msg.textContent = 'Pick your profession (or tap Skip for now).'; return }
         p.work = v('obw') || (/Student|Housewife|Freelancer|Business owner/.test(role) ? role : ''); p.role = role; p.ind = v('obi'); p.exp = ex === '' ? null : +ex; p.city = v('obc'); p.home = v('obh'); p.pay = v('obp'); p.at = new Date().toISOString().slice(0, 10);
-        if (D.plan && (p.pay === 'salary' || p.pay === 'none') && D.plan.pro === 'realestate' && !(D.plan.deals || []).length) D.plan.pro = 'employee';
+        if (D.plan && !D.plan.proSet) delete D.plan.pro;   // Goals re-decides: agents get the agent setup, everyone else their own numbers
         k.save(); if (window.FX && FX.tick) FX.tick(); k.go('home');
       };
       c.querySelector('#obsk').onclick = function (e) { e.preventDefault(); p.skip = 1; k.save(); k.go('home') };

@@ -192,7 +192,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=11"></script>
+<script src="i18n.js?v=12"></script>
 </head>
 <body>
 <div class="wrap">
@@ -222,8 +222,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
-<script src="/planner/plan.js?v=14"></script>
-<script src="/planner/onb.js?v=5"></script>
+<script src="/planner/plan.js?v=15"></script>
+<script src="/planner/onb.js?v=6"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -496,7 +496,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var rl=(D.routine.log[td]||[]).length,rn=D.routine.items.length;
     if(rn&&rl<rn)mini('☀️','Daily routine',rl+' of '+rn+' done today','Open',function(){go('day')},'ha-rt');
     var j=D.journal.filter(function(x){return x.date===td})[0];if(!j||!(j.win||j.grat||j.lesson))mini('✍️','Today\'s journal','2 minutes: a win, a thank-you, a lesson','Write',function(){go('jr')},'ha-jr');
-    var pro=!(D.plan&&D.plan.pro==='employee'),eod=!!(D.plan&&D.plan.sub&&D.plan.sub[td]);
+    var pro=!!(D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'||(D.plan.pro==='general'&&(D.plan.cm||[]).some(function(c){return !c.off})))),eod=!!(D.plan&&D.plan.sub&&D.plan.sub[td]);
     if(pro&&band===2&&!eod)mini('📝','End-of-day report','Leads, conversations, meetings, EOIs, deals. Submit before midnight.','Submit',function(){goTo('plan','#gsub')},'ha-eod');
     if(window.PLAN&&PLAN.comm&&D.plan){var ck=PLAN.comm(D).ask;if(ck.length)mini('💼','Commission check',ck.slice(0,2).map(function(x){return esc(x.proj||x.dev||'deal')}).join(', ')+(ck.length>2?' +'+(ck.length-2):'')+': received yet?','Check',function(){goTo('money','#commeter')},'ha-cm')}
     // briefing: done once you've listened to this slot's briefing; comes back with the next one
@@ -611,7 +611,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   // ---------- money ----------
   function money(){
-    if(window.PLAN&&PLAN.commCard&&D.plan&&D.plan.pro!=='employee')PLAN.commCard(D,{card:card,save:save,go:go});
+    if(window.PLAN&&PLAN.commCard&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'))PLAN.commCard(D,{card:card,save:save,go:go});
     var M=D.money, tot=savedTotal(), inc=M.inc.reduce(function(a,b){return a+(+b.v||0)},0), exp=M.exp.reduce(function(a,b){return a+(+b.v||0)},0);
     var as=M.assets.reduce(function(a,b){return a+(+b.v||0)},0), db=M.debts.reduce(function(a,b){return a+(+b.v||0)},0);
     var c=card('<div class="h2">💰 My savings goal</div><div class="grid2"><div class="stat"><b>'+fmt(tot)+'</b><small>Saved so far</small></div><div class="stat"><b>'+(M.target?Math.min(100,Math.round(tot/M.target*100))+'%':'–')+'</b><small>of '+(M.target?fmt(M.target):'your target')+'</small></div></div>'+
@@ -871,7 +871,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function bar(){
     var n=alerts().length, b=document.createElement('div');
     b.className='row'; b.style.cssText='justify-content:flex-end;gap:6px;margin:6px 16px 0;flex-wrap:wrap';
-    var td0=today(),eod=!!(D&&D.plan&&D.plan.sub&&D.plan.sub[td0]),late=hm()>='17:00',bs=slot(),heard=ld('pl_bh')===td0+'|'+bs.i,pro=!(D&&D.plan&&D.plan.pro==='employee');
+    var td0=today(),eod=!!(D&&D.plan&&D.plan.sub&&D.plan.sub[td0]),late=hm()>='17:00',bs=slot(),heard=ld('pl_bh')===td0+'|'+bs.i,pro=!!(D&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'||(D.plan.pro==='general'&&(D.plan.cm||[]).some(function(c){return !c.off}))));
     b.innerHTML='<span class="row" style="gap:6px;margin-right:auto"><button class="btn sm sai'+(bs.i>=0&&!heard&&BR().on?' pulse':'')+'" id="bsai" data-nofx aria-label="SamAI briefing">🤖 SamAI</button>'+
       (pro?'<button class="btn sm '+(eod?'ghost':late?'eodl pulse':'ghost')+'" id="beod" aria-label="End-of-day report">'+(eod?'✅ Report':'📝 Report')+'</button>':'')+'</span>'+
       (APP?'':'<button class="btn ghost sm" id="bi">📲 Get the app</button>')+'<button class="btn ghost sm notranslate" id="blang" translate="no" aria-label="Language" title="Language">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','',''])[2]:'EN')+'</button><button class="btn ghost sm" id="bsnd" data-nofx aria-label="Sounds on or off">'+(window.FX&&!FX.on()?'🔇':'🔊')+'</button><button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button>';

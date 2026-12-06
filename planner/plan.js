@@ -13,13 +13,28 @@
   var PRO = {
     realestate: { label: 'Real estate agent (off-plan)', unit: 'deal', money: 'commission' },
     sales: { label: 'Sales / business owner', unit: 'client', money: 'revenue' },
-    employee: { label: 'Salaried: save toward my goal', unit: 'saving', money: 'savings' }
+    employee: { label: 'Salaried: save toward my goal', unit: 'saving', money: 'savings' },
+    general: { label: 'Other profession: my own numbers', unit: 'result', money: 'income' }
   };
+  // only real estate agents/brokers get Sam's agent setup; everyone else tracks their own numbers (Sam, 6 Dec 2026)
+  function isAgent(D) { var r = (D.prof && (D.prof.role + ' ' + (D.prof.ind || ''))) || ''; return /real estate|broker|realtor|property consultant|property agent/i.test(r) }
+  var SUG = [[/real estate|broker/i, ['Calls made', 'WhatsApp follow-ups', 'Viewings done']],
+    [/sales/i, ['Calls made', 'Meetings booked', 'Proposals sent', 'Sales closed']], [/business owner|self-employed/i, ['New customers', 'Sales today (AED)', 'Marketing posts', 'Leads received']],
+    [/freelanc/i, ['Pitches sent', 'Hours billed', 'Invoices sent']], [/driver|logistic/i, ['Trips done', 'Earned today (AED)', 'Fuel spent (AED)']],
+    [/marketing/i, ['Posts published', 'Leads generated', 'Hours learning']], [/student/i, ['Study hours', 'Job or internship applications', 'Pages read']],
+    [/it|software|engineer/i, ['Hours learning a skill', 'Side-project hours', 'Job applications']], [/nurse|doctor|health/i, ['Extra shifts', 'Hours studying', 'Workouts']],
+    [/teacher|education/i, ['Tutoring hours', 'Lessons prepared', 'Pages read']], [/hotel|chef|restaurant|hospitality|cabin|airline|retail|security/i, ['Extra hours or shifts', 'Tips earned (AED)', 'Hours learning']],
+    [/homemaker|housewife/i, ['AED saved on shopping', 'Home business orders', 'Hours learning']]];
+  function sugFor(D) { var r = (D.prof && (D.prof.role + ' ' + (D.prof.ind || ''))) || '', out = []; SUG.some(function (x) { if (x[0].test(r)) { out = x[1].slice(); return true } }); return out.concat(['AED saved today', 'No-spend day (1 = yes)', 'Side-income hours', 'Pages read']).filter(function (v, i, a) { return a.indexOf(v) === i }).slice(0, 7) }
 
   function init(D) {
     var p = D.plan = D.plan || {};
-    if (!p.pro) p.pro = 'realestate';
-    if (p.target == null) p.target = 600000;
+    var busy = (p.deals || []).length || Object.keys(p.sub || {}).length || (p.cm || []).length;
+    if (!p.pro) p.pro = isAgent(D) ? 'realestate' : 'general';
+    else if (p.pro === 'realestate' && !p.proSet && !busy && !isAgent(D)) { p.pro = 'general'; if (p.target === 600000) p.target = 0 }
+    else if (p.pro === 'general' && !p.proSet && isAgent(D)) { p.pro = 'realestate'; if (!p.target) p.target = 600000 }
+    if (p.target == null) p.target = p.pro === 'realestate' ? 600000 : 0;
+    if (p.pro === 'general' && p.target === 600000 && !busy && !p.set) p.target = 0;
     if (p.perDeal == null) p.perDeal = 25000;
     if (!p.r) p.r = { raw: 800, q: 40, m: 4 };
     if (!p.days) p.days = 6;
@@ -41,7 +56,7 @@
 
   // the user's own daily numbers (e.g. Calls made, Messages sent): {id:'c_…', n:'title', off:1 when removed}
   function myNums(p) { return (p.cm || []).filter(function (c) { return !c.off }) }
-  function keysOf(p) { return ['raw', 'q', 'meet'].concat(myNums(p).map(function (c) { return c.id })) }
+  function keysOf(p) { return (p.pro === 'general' ? [] : ['raw', 'q', 'meet']).concat(myNums(p).map(function (c) { return c.id })) }
 
   // sum of the logged numbers in a period
   function sum(p, per, d) {
@@ -199,6 +214,13 @@
       T.w = [['k_meet', 'Send ' + n.w.meet + ' proposals', 'meet'], ['w_ref', 'Ask 2 happy clients for a referral'], ['w_rev', 'Weekly review: pipeline and next week']];
       T.m = [['k_deal', 'Win ' + n.m.deals + ' client' + (n.m.deals > 1 ? 's' : '') + ' (AED ' + fmt(p.target / 12) + ')', 'deals'], ['m_inv', 'Invoice and collect every payment'], ['m_truth', 'Check Moment of Truth: money in vs out']];
       T.y = [['k_yd', 'Win ' + n.N + ' clients: AED ' + fmt(p.target), 'deals'], ['y_q1', 'Q1 review'], ['y_q2', 'Q2 review'], ['y_q3', 'Q3 review'], ['y_next', 'December: set next year\'s target']];
+    } else if (p.pro === 'general') {
+      var cm = myNums(p);
+      T.d = cm.length ? [['d_eod', 'Log today\'s numbers and submit your end-of-day report']] : [['d_num', 'Add the numbers you want to track (Log today\'s numbers)']];
+      T.d.push(['d_one', 'Do one thing today that moves you toward your goal']);
+      T.w = [['w_rev', 'Weekly review: what moved me closer to my goal?'], ['w_learn', 'Learn one new money or career skill this week']];
+      T.m = [['m_ladder', 'Read my goal ladder: hit a rung? Move it up'], ['m_truth', 'Check Moment of Truth: money in vs out'], ['m_port', 'Update Portfolio values']];
+      T.y = [['y_q1', 'Q1 review'], ['y_q2', 'Q2 review'], ['y_q3', 'Q3 review'], ['y_next', 'December: set next year\'s target']];
     } else {
       T.d = [['d_log', 'Log today\'s spending'], ['d_no', 'One no-spend choice today']];
       T.w = [['w_cook', 'Cook at home 5 days'], ['w_rev', 'Weekly money check']];
@@ -236,9 +258,9 @@
     var p = init(D), n = nums(p), K = keys(), T = tasks(D, p), sm = { d: sum(p, 'd'), w: sum(p, 'w'), m: sum(p, 'm'), y: sum(p, 'y') }, today = dkey(), L = p.log[today] = p.log[today] || {};
     var pd = pend(D), PR = PRO[p.pro];
     var meter = function (per) { var x = pd[per], pc = x.of ? Math.round((x.of - x.n) / x.of * 100) : 0; return '<button class="gm" data-gs="' + per + '"><b>' + PER[per][2] + ' ' + PER[per][0] + '</b><span class="gmb"><i style="width:' + pc + '%"></i></span><small>' + (x.n ? x.n + ' pending' : '✅ all done') + ' · ' + (x.of - x.n) + '/' + x.of + '</small></button>' };
-    var cy = commYear(p, sm.y), cpc = Math.min(100, Math.round(cy / p.target * 100));
+    var cy = commYear(p, sm.y), cpc = p.target ? Math.min(100, Math.round(cy / p.target * 100)) : 0;
     if (window.PLFLOW) { var fc = k.card('<div class="h2">🗺️ My goal flowchart</div><p class="sub">Map the steps from where you are to your goal, box by box, and see the whole path at once.</p><button class="btn full" id="gpfl">Open my goal flowchart ›</button>'); fc.querySelector('#gpfl').onclick = function () { window.PLFLOW() }; }
-    k.card('<div class="h2">🎯 Goal Meter</div><p class="sub">' + (p.pro === 'realestate' ? 'Your year: AED ' + fmt(p.target) + ' commission = <b>' + n.N + ' deals</b>. Your funnel: ' + p.r.raw + ' raw leads → ' + p.r.q + ' qualified → ' + p.r.m + ' meetings → 1 deal.' : 'Your year target: AED ' + fmt(p.target) + '.') + '</p>' +
+    k.card('<div class="h2">🎯 Goal Meter</div><p class="sub">' + (p.pro === 'realestate' ? 'Your year: AED ' + fmt(p.target) + ' commission = <b>' + n.N + ' deals</b>. Your funnel: ' + p.r.raw + ' raw leads → ' + p.r.q + ' qualified → ' + p.r.m + ' meetings → 1 deal.' : (p.target ? 'Your year target: AED ' + fmt(p.target) + '.' : 'Set your yearly income goal in ⚙️ My numbers below.')) + '</p>' +
       '<div style="margin:10px 0 4px;font-weight:800">' + (p.pro === 'realestate' ? 'Commission this year' : 'Earned this year') + ': AED ' + fmt(cy) + ' of ' + fmt(p.target) + ' (' + cpc + '%)</div><div class="gmb gmbig"><i style="width:' + cpc + '%"></i></div>' +
       '<div class="gmg">' + ['d', 'w', 'm', 'y'].map(meter).join('') + '</div>');
     // today's numbers
@@ -248,17 +270,23 @@
       var dirty = keysOf(p).some(function (x) { return (+DR[x] || 0) !== (+L[x] || 0) }), subAt = p.sub && p.sub[today];
       var ctr = function (key, lab, goal, wk, del) { return '<div class="gc" id="gc_' + key + '"><span>' + lab + (del ? ' <button class="x" style="font-size:12px;padding:0 4px" data-gcx="' + key + '" aria-label="Remove this number">✕</button>' : '') + '<small>submitted today ' + (L[key] || 0) + (goal ? ' / ' + goal : '') + ' · week ' + (sm.w[key] || 0) + (wk ? ' / ' + wk : '') + '</small></span><button class="btn ghost sm" data-gc="' + key + '" data-v="-1">−</button><input class="in" data-gi="' + key + '" type="number" inputmode="numeric" value="' + (DR[key] || 0) + '"><button class="btn sm" data-gc="' + key + '" data-v="1">+</button></div>' };
       var st = dealStats(p), fus = followUps(p);
-      if (fus.length) {
+      if (fus.length && p.pro !== 'general') {
         var fc2 = k.card('<div class="h2">⏳ Did these EOIs become deals?</div><p class="sub">Tell me what happened so your totals stay right.</p>' + fus.map(function (x) { return '<div class="li" style="flex-wrap:wrap"><span class="tx"><b>' + esc(x.proj || 'EOI') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">EOI submitted ' + x.date + ' (' + ageDays(x.date) + ' days ago)' + (x.amt ? ' · AED ' + fmt(x.amt) : '') + '</small></span><div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-fw="' + x.id + '">✅ Became a deal</button><button class="btn ghost sm" data-fl="' + x.id + '">❌ Didn\'t go ahead</button><button class="btn ghost sm" data-fs="' + x.id + '">⏰ Ask in 7 days</button></div></div>' }).join(''));
         fc2.className += ' full';
       }
-      k.card('<div class="h2">✏️ Log today\'s numbers</div><p class="sub">Tap + as you go. Before bed, submit your end-of-day report: your weekly, monthly and yearly totals add up from here.</p>' +
+      if (p.pro === 'general') k.card('<div class="h2">✏️ Log today\'s numbers</div><p class="sub">Track the numbers that move <b>you</b> toward your goal. Add a title, tap + as you go, and submit before bed: your weekly, monthly and yearly totals add up from here.</p>' +
+        myNums(p).map(function (c) { return ctr(c.id, esc(c.n), 0, 0, 1) }).join('') + (myNums(p).length ? '' : '<p class="sub" style="color:#ffd23f">No numbers yet. Pick a suggestion or type your own.</p>') +
+        '<div class="lbl" style="margin-top:8px">Suggested for ' + esc((D.prof && D.prof.role) || 'you') + '</div><div class="ob-ch" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + sugFor(D).filter(function (t) { return !myNums(p).some(function (c) { return c.n.toLowerCase() === t.toLowerCase() }) }).map(function (t) { return '<button class="btn ghost sm" data-gsug="' + esc(t) + '" style="padding:6px 10px;font-size:12.5px">+ ' + esc(t) + '</button>' }).join('') + '</div>' +
+        '<div class="row" style="gap:6px;margin:8px 0 4px"><input class="in" id="gcmn" placeholder="My own number, e.g. Calls made" style="flex:1;min-width:0"><button class="btn ghost sm" id="gcma">+ Add</button></div>' +
+        (myNums(p).length ? '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><p class="sub" id="gss" style="font-size:12px;margin-top:6px">' + (dirty ? '⚠️ Changes not submitted yet. Submit to count them.' : subAt ? '✅ Submitted at ' + new Date(subAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.' : 'Not submitted today yet.') + '</p><div class="msg s" id="gsm"></div>' : '')).id = 'gp-log';
+      else k.card('<div class="h2">✏️ Log today\'s numbers</div><p class="sub">Tap + as you go. Before bed, submit your end-of-day report: your weekly, monthly and yearly totals add up from here.</p>' +
         ctr('raw', 'Leads received', n.d.raw, n.w.raw) + ctr('q', 'Conversations had', n.d.q, n.w.q) + ctr('meet', 'Meetings / proposals', 0, n.w.meet) + myNums(p).map(function (c) { return ctr(c.id, esc(c.n), 0, 0, 1) }).join('') +
         '<div class="row" style="gap:6px;margin:8px 0 4px"><input class="in" id="gcmn" placeholder="Add my own number, e.g. Calls made" style="flex:1;min-width:0"><button class="btn ghost sm" id="gcma">+ Add</button></div>' +
         '<div class="gc" id="gc_deals"><span>Clients won<small>today ' + (L.deals || 0) + ' deal' + ((L.deals || 0) === 1 ? '' : 's') + (L.eoi ? ' · ' + L.eoi + ' EOI' : '') + ' · year ' + sm.y.deals + ' deal' + (sm.y.deals === 1 ? '' : 's') + ' · ' + st.open + ' EOI open</small></span></div>' +
         '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" data-gn="eoi">📝 EOI submitted</button><button class="btn sm" style="flex:1" data-gn="deal">🤝 Deal closed</button></div>' +
         '<div id="gnf"></div>' +
         '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><p class="sub" id="gss" style="font-size:12px;margin-top:6px">' + (dirty ? '⚠️ Changes not submitted yet. Submit to count them.' : subAt ? '✅ Submitted at ' + new Date(subAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.' : 'Not submitted today yet.') + '</p><div class="msg s" id="gsm"></div>');
+      if (p.pro !== 'general') {
       var dc = k.card('<div class="h2">🏆 My EOIs & deals · ' + new Date().getFullYear() + '</div>' +
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
         '<div class="tile"><small class="sub">Sales value</small><div style="font-size:18px;font-weight:800">AED ' + fmt(st.vol) + '</div></div><div class="tile"><small class="sub">EOIs</small><div style="font-size:18px;font-weight:800">' + st.eoi + ' <small class="sub">(' + st.won + ' won · ' + st.open + ' open · ' + st.lost + ' lost)</small></div></div></div>' +
@@ -274,6 +302,7 @@
         rows.map(function (r) { var yv = sm.y[r[0]] || 0; return '<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:6px 4px;font-weight:700">' + r[1] + '</td>' + cell(+L[r[0]] || 0) + cell(sm.w[r[0]] || 0) + cell(sm.m[r[0]] || 0) + cell('<b>' + yv + '</b>') + cell(dsub ? Math.round(yv / dsub * 10) / 10 : '–') + cell(r[0] !== 'deals' && sm.y.deals ? Math.round(yv / sm.y.deals * 10) / 10 : '–') + '</tr>' }).join('') +
         '</table></div><p class="sub" style="font-size:12px;margin-top:6px">' + dsub + ' report' + (dsub === 1 ? '' : 's') + ' submitted in ' + yr1 + '. Add your own numbers (calls, messages, viewings…) in Log today\'s numbers.</p>');
       rc.id = 'gp-res';
+      }
     }
     // the four lists
     ['d', 'w', 'm', 'y'].forEach(function (per) {
@@ -292,7 +321,7 @@
       '<label class="lbl" for="gpp">My work</label><select class="sel" id="gpp">' + Object.keys(PRO).map(function (x) { return '<option value="' + x + '"' + (x === p.pro ? ' selected' : '') + '>' + PRO[x].label + '</option>' }).join('') + '</select>' +
       '<div class="grid2"><div><label class="lbl" for="gpt">Yearly ' + PR.money + ' target (AED)</label><input class="in" id="gpt" type="number" value="' + p.target + '"></div><div><label class="lbl" for="gpc">' + (p.pro === 'realestate' ? 'My commission per deal (AED)' : 'Value per ' + PR.unit + ' (AED)') + '</label><input class="in" id="gpc" type="number" value="' + p.perDeal + '"></div></div>' +
       '<button class="btn ghost sm full" id="gpsug" style="margin-top:8px">💡 Work out my target from my money goals</button><p class="sub" id="gpsx" style="margin-top:6px"></p>' +
-      (p.pro !== 'employee' ? '<div class="lbl" style="margin-top:12px">My funnel: what it takes to get 1 ' + PR.unit + '</div><div class="grid2"><div><label class="lbl" for="gpr">' + (p.pro === 'realestate' ? 'Raw leads' : 'Leads') + '</label><input class="in" id="gpr" type="number" value="' + p.r.raw + '"></div><div><label class="lbl" for="gpq">' + (p.pro === 'realestate' ? 'Qualified leads' : 'Conversations') + '</label><input class="in" id="gpq" type="number" value="' + p.r.q + '"></div></div><div class="grid2"><div><label class="lbl" for="gpm">' + (p.pro === 'realestate' ? 'Meetings' : 'Proposals') + '</label><input class="in" id="gpm" type="number" value="' + p.r.m + '"></div><div><label class="lbl" for="gpw">Working days a week</label><input class="in" id="gpw" type="number" min="1" max="7" value="' + p.days + '"></div></div>' : '') +
+      (p.pro === 'realestate' || p.pro === 'sales' ? '<div class="lbl" style="margin-top:12px">My funnel: what it takes to get 1 ' + PR.unit + '</div><div class="grid2"><div><label class="lbl" for="gpr">' + (p.pro === 'realestate' ? 'Raw leads' : 'Leads') + '</label><input class="in" id="gpr" type="number" value="' + p.r.raw + '"></div><div><label class="lbl" for="gpq">' + (p.pro === 'realestate' ? 'Qualified leads' : 'Conversations') + '</label><input class="in" id="gpq" type="number" value="' + p.r.q + '"></div></div><div class="grid2"><div><label class="lbl" for="gpm">' + (p.pro === 'realestate' ? 'Meetings' : 'Proposals') + '</label><input class="in" id="gpm" type="number" value="' + p.r.m + '"></div><div><label class="lbl" for="gpw">Working days a week</label><input class="in" id="gpw" type="number" min="1" max="7" value="' + p.days + '"></div></div>' : '') +
       '<div class="grid2" style="margin-top:6px"><div><label class="lbl" for="gps">Save toward goals each month (AED)</label><input class="in" id="gps" type="number" value="' + (p.save || '') + '" placeholder="from your money meter"></div><div style="display:flex;align-items:flex-end"><button class="btn full" id="gpok">Save my numbers</button></div></div>' +
       (hidden ? '<p class="sub" style="margin-top:10px">' + hidden + ' task' + (hidden > 1 ? 's' : '') + ' hidden. <a href="#" id="gpun" style="color:#3ce6d2">Show them again</a></p>' : '') + '</details>');
 
@@ -342,6 +371,7 @@
     var ga = document.getElementById('gcma'), gn = document.getElementById('gcmn');
     if (ga) { var addN = function () { var t = (gn.value || '').trim().slice(0, 40); if (!t) { gn.focus(); return } p.cm = p.cm || []; var old = p.cm.filter(function (c) { return c.n.toLowerCase() === t.toLowerCase() })[0]; if (old) delete old.off; else p.cm.push({ id: 'c_' + Date.now().toString(36), n: t }); save() }; ga.onclick = addN; gn.onkeydown = function (e) { if (e.key === 'Enter') addN() } }
     [].forEach.call(document.querySelectorAll('[data-gcx]'), function (b) { b.onclick = function () { var c = (p.cm || []).filter(function (x) { return x.id === b.getAttribute('data-gcx') })[0]; if (c && confirm('Stop tracking "' + c.n + '"? Numbers you already submitted stay in your history.')) { c.off = 1; save() } } });
+    [].forEach.call(document.querySelectorAll('[data-gsug]'), function (b) { b.onclick = function () { var gi = document.getElementById('gcmn'), ga2 = document.getElementById('gcma'); if (gi && ga2) { gi.value = b.getAttribute('data-gsug'); ga2.click() } } });
     var sb = document.getElementById('gsub');
     if (sb) sb.onclick = function () {
       [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { p.draft[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)) });
@@ -350,12 +380,12 @@
       p.sub = p.sub || {}; p.sub[today] = new Date().toISOString(); k.save();
       var ss = document.getElementById('gss'); if (ss) ss.textContent = '✅ Submitted at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.';
       [].forEach.call(document.querySelectorAll('.gc small'), function (e, i) { var key = keysOf(p)[i]; if (key) e.textContent = e.textContent.replace(/submitted today \d+/, 'submitted today ' + L[key]) });
-      var w = sum(p, 'w'), m = sum(p, 'm'), y = sum(p, 'y'), line = function (x) { return x.raw + ' leads · ' + x.q + ' conversations · ' + x.meet + ' meetings · ' + x.deals + ' deal' + (x.deals === 1 ? '' : 's') + (x.eoi ? ' · ' + x.eoi + ' EOI' : '') + myNums(p).map(function (c) { return ' · ' + (x[c.id] || 0) + ' ' + esc(c.n).toLowerCase() }).join('') };
-      document.getElementById('gsm').innerHTML = 'Report saved ✓ Added to your totals. Good night 🌙<br><b>Week:</b> ' + line(w) + '<br><b>Month:</b> ' + line(m) + '<br><b>Year:</b> ' + line(y) + ' · AED ' + fmt(commYear(p, y)) + ' commission';
+      var w = sum(p, 'w'), m = sum(p, 'm'), y = sum(p, 'y'), line = function (x) { if (p.pro === 'general') return myNums(p).map(function (c) { return (x[c.id] || 0) + ' ' + esc(c.n).toLowerCase() }).join(' · '); return x.raw + ' leads · ' + x.q + ' conversations · ' + x.meet + ' meetings · ' + x.deals + ' deal' + (x.deals === 1 ? '' : 's') + (x.eoi ? ' · ' + x.eoi + ' EOI' : '') + myNums(p).map(function (c) { return ' · ' + (x[c.id] || 0) + ' ' + esc(c.n).toLowerCase() }).join('') };
+      document.getElementById('gsm').innerHTML = 'Report saved ✓ Added to your totals. Good night 🌙<br><b>Week:</b> ' + line(w) + '<br><b>Month:</b> ' + line(m) + '<br><b>Year:</b> ' + line(y) + (p.pro === 'general' ? '' : ' · AED ' + fmt(commYear(p, y)) + ' commission');
       if (window.FX && FX.tick) FX.tick();
     };
     var $ = function (id) { return document.getElementById(id) };
-    $('gpp').onchange = function () { p.pro = $('gpp').value; save() };
+    $('gpp').onchange = function () { p.pro = $('gpp').value; p.proSet = 1; if (p.pro === 'realestate' && !p.target) p.target = 600000; save() };
     $('gpok').onclick = function () {
       p.target = Math.max(1, +$('gpt').value || p.target); p.perDeal = Math.max(1, +$('gpc').value || p.perDeal); p.save = Math.max(0, +$('gps').value || 0);
       if ($('gpr')) { p.r = { raw: Math.max(1, +$('gpr').value || 1), q: Math.max(1, +$('gpq').value || 1), m: Math.max(1, +$('gpm').value || 1) }; p.days = Math.min(7, Math.max(1, +$('gpw').value || 6)) }
