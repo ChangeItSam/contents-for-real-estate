@@ -269,16 +269,27 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function summary(){var p=P(),a=p.ans['s'+p.stage]||[],c=a.filter(okA).length;return L[lvl()].n.replace('The ','')+' · Stage '+p.stage+' '+SN[p.stage-1]+' · '+c+'/10 steps · saved '+fmt(savedTotal())}
   function jsv(t){var x=document.getElementById('jsv');if(x)x.textContent=t}
   window.PLTAB=function(){return tab};
+  // 3-way merge: base = last copy both devices agreed on, a = this device, b = server
+  window.PLMERGE=function(base,a,b){var J=JSON.stringify;function m(o,x,y){if(J(x)===J(o))return y;if(J(y)===J(o)||y===undefined)return x;if(x===undefined)return o===undefined?y:undefined;
+    if(Array.isArray(x)&&Array.isArray(y)&&x.concat(y).every(function(i){return i&&typeof i==='object'&&i.id!=null})){var ob={},xb={},yb={},out=[],seen={};(Array.isArray(o)?o:[]).forEach(function(i){ob[i.id]=i});x.forEach(function(i){xb[i.id]=i});y.forEach(function(i){yb[i.id]=i});
+      y.concat(x).forEach(function(i){var k=i.id;if(seen[k])return;seen[k]=1;var r=m(ob[k],xb[k],yb[k]);if(r!==undefined)out.push(r)});return out}
+    if(x&&y&&typeof x==='object'&&typeof y==='object'&&!Array.isArray(x)&&!Array.isArray(y)){var r={},ks={};Object.keys(x).concat(Object.keys(y)).forEach(function(k){if(ks[k])return;ks[k]=1;var v=m(o&&typeof o==='object'?o[k]:undefined,x[k],y[k]);if(v!==undefined)r[k]=v});return r}
+    if(Array.isArray(x)&&Array.isArray(y)){var u=y.slice();x.forEach(function(i){if(!u.some(function(z){return J(z)===J(i)}))u.push(i)});return u}
+    return x}
+    return m(base,a,b)};
   function save(){
     logAct();if(window.DIAL&&!window.__dk){window.__dk=1;setTimeout(function(){window.__dk=0;try{DIAL.dock(D,{card:card,save:save,go:go})}catch(e){}},60)}
     sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer); jsv('Saving…');
     timer=setTimeout(function(){ if(!S) return;
       var p=P();
       post({a:'pl_load',t:S.t}).catch(function(){return null}).then(function(sj){
-        var srv=sj&&sj.ok&&sj.s&&sj.s.d; if(srv&&srv.v&&(+srv._at||0)>(+window.__base||0)&&(+srv._at||0)>0&&JSON.stringify(srv)!==JSON.stringify(D)){ D=srv;sv('pl_d',D);window.__base=+D._at||0;dirty=0;$('sv').textContent='Updated from your other device';showNote('🔄 Updated from your other device','Your latest changes from another phone or computer are here. If you just changed something, please do it once more.');refresh();return null }
-        D._at=Date.now();sv('pl_d',D);
-        return post({a:'pl_save',t:S.t,d:JSON.stringify(D),level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}) }).then(function(j){ if(j===null)return;
-        if(j&&j.ok){dirty=0;window.__base=+D._at||0;$('sv').textContent='Saved ✓';jsv('✓ Saved')} else if(j&&j.err==='auth'){logout()} else {$('sv').textContent='Not saved, retrying…';jsv('Not saved yet, retrying…')}
+        var srv=sj&&sj.ok&&sj.s&&sj.s.d, mine=Math.max(+window.__base||0,+window.__sent||0);
+        // only a newer save from ANOTHER device counts (not this device's own save still on its way); then merge both, never drop what was just added here
+        if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)){ try{D=PLMERGE(window.__baseD?JSON.parse(window.__baseD):null,D,srv)}catch(e){} showNote('🔄 Synced with your other device','Changes from your other phone or computer were added to what you just did here.') }
+        D._at=Date.now();window.__sent=D._at;sv('pl_d',D);var sent=JSON.stringify(D);window.__pend=sent;
+        return post({a:'pl_save',t:S.t,d:sent,level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}) }).then(function(j){ if(j===null)return;
+        if(j&&j.ok&&window.__pend){window.__baseD=window.__pend}
+        if(j&&j.ok){dirty=0;window.__base=Math.max(+window.__base||0,+window.__sent||0);$('sv').textContent='Saved ✓';jsv('✓ Saved')} else if(j&&j.err==='auth'){logout()} else {$('sv').textContent='Not saved, retrying…';jsv('Not saved yet, retrying…')}
       }).catch(function(){$('sv').textContent='Offline · saved on this phone';jsv('Offline · saved on this device, will sync later')});
     },1200);
   }
@@ -350,7 +361,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function start(s){
     S={t:s.t,name:s.name,em:s.em,ph:s.ph,admin:s.admin,note:s.note,ck:s.ck,st:s.st}; sv('pl_s',S); window.PLADMIN=!!s.admin;
     var server=s.d&&s.d.v?s.d:null, local=ld('pl_d');
-    D=server||local||blank(); window.__base=+(D&&D._at)||0; if(!server) save(); sv('pl_d',D); if(D.photo&&window.WW&&WW.photo) WW.photo(D.photo);
+    D=server||local||blank(); window.__base=+(D&&D._at)||0; window.__baseD=server?JSON.stringify(server):window.__baseD; if(!server) save(); sv('pl_d',D); if(D.photo&&window.WW&&WW.photo) WW.photo(D.photo);
     history.replaceState(null,'',location.pathname);
     $('auth').hidden=true; $('app').hidden=false; $('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(tab); daily();
   }
@@ -1012,11 +1023,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   var q=new URLSearchParams(location.search);
   // every phone and computer shows the same data: when the app comes back to the front (or every 2 minutes) it fetches the latest save
   function refresh(){if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
-  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;refresh()}).catch(function(){})}
+  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});addEventListener('focus',pull);setInterval(function(){if(document.visibilityState==='visible')pull()},120000);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
   else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':q.get('eod')?'plan':'home');if(q.get('eod'))setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},900);if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
-    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
+    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
 })();
