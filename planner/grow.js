@@ -15,7 +15,7 @@
   function income(D) { var S = (D.port && D.port.set) || {}, a = (+S.earned || 0) + (+S.otherin || 0); if (a) return a; return ((D.money && D.money.inc) || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0) }
   function queue(D) {
     var G = D.grow = D.grow || {}, done = G.split || {}, snz = G.snz || {}, q = [], today = td();
-    ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t === 'deal' && x.rcv && x.rcv >= START && !done['c_' + x.id]) q.push({ id: 'c_' + x.id, src: 'comm', amt: +x.rcvAmt || +x.comm || 0, label: 'Commission received · ' + (x.proj || x.dev || 'deal'), at: x.rcv }) });
+    ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t !== 'deal') return; var P = x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : []); P.forEach(function (pt, i) { var id = 'c_' + x.id + (x.parts && i ? '_' + i : ''); if (pt.d >= START && !done[id]) q.push({ id: id, src: 'comm', amt: +pt.amt || 0, label: (x.rcv && i === P.length - 1 && P.length > 1 ? 'Last part of commission · ' : P.length > 1 || !x.rcv ? 'Part of commission · ' : 'Commission received · ') + (x.proj || x.dev || 'deal'), at: pt.d }) }) });
     var pd = +G.payday || 0, inc = income(D), k = 'p_' + ym();
     if (pd && inc && +today.slice(8, 10) >= pd && !done[k]) q.push({ id: k, src: 'pay', amt: inc, label: 'Payday · ' + new Date().toLocaleString('en-US', { month: 'long' }), at: today });
     return q.filter(function (x) { return x.amt > 0 && snz[x.id] !== today });

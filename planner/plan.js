@@ -101,12 +101,24 @@
   function nextRem(x, from) { for (var k = 1; k <= 3; k++) { var m = addMo(x.date, k); if (m > from) return m } return addDy(from, 15) }
   function commOpen(p) { return p.deals.filter(function (x) { return x.t === 'deal' && !x.rcv }) }
   function commAsk(p) { var td = dkey(); return commOpen(p).filter(function (x) { return (x.nr || addMo(x.date, 1)) <= td }) }
+  // commission can come in parts: each part is counted and celebrated, reminders go on until it is fully paid (Sam, 6 Dec 2026)
+  function parts(x) { return x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0, proof: x.proof }] : []) }
+  function paid(x) { return parts(x).reduce(function (t, q) { return t + (+q.amt || 0) }, 0) }
+  function left(x) { return Math.max(0, (+x.comm || 0) - paid(x)) }
+  function setPending(D, x) { var PS = D.port && D.port.set; if (!PS) return; PS.pending = (PS.pending || []).filter(function (q) { return q.deal !== x.id }); if (!x.rcv && left(x) > 0) PS.pending.push({ n: 'Commission: ' + (x.proj || x.dev || 'deal'), amt: left(x), deal: x.id }) }
   function rcvComm(D, x, amt, when) {
-    amt = Math.max(0, +amt || +x.comm || 0); when = when || dkey();
-    D.port = D.port || { assets: [], debts: [], snaps: [], set: {} }; var PS = D.port.set = D.port.set || {}; PS.pending = (PS.pending || []).filter(function (q) { return q.deal !== x.id });
+    amt = Math.max(0, +amt || left(x) || +x.comm || 0); when = when || dkey();
+    D.port = D.port || { assets: [], debts: [], snaps: [], set: {} }; D.port.set = D.port.set || {};
     var A = D.port.assets = D.port.assets || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0];
-    if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + amt; x.rcv = when; x.rcvAmt = amt;
-    if (window.FX) FX.win('Commission received! 💰', 'AED ' + fmt(amt) + ' · ' + (x.proj || x.dev || 'deal'));
+    if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + amt;
+    x.parts = parts(x).concat([{ d: when, amt: amt, proof: x.proof }]); var pd = paid(x);
+    if (!+x.comm || pd >= +x.comm) { x.rcv = when; x.rcvAmt = pd; if (window.FX) FX.win(x.parts.length > 1 ? 'Commission fully paid! 💰🏆' : 'Commission received! 💰', 'AED ' + fmt(amt) + ' · ' + (x.proj || x.dev || 'deal')) }
+    else { delete x.rcv; x.rcvAmt = pd; x.nr = addDy(dkey(), 15); if (window.FX) FX.win('Part payment received! 💰', 'AED ' + fmt(amt) + ' in · AED ' + fmt(left(x)) + ' still to come. I\'ll keep reminding you.') }
+    setPending(D, x);
+  }
+  function undoPart(D, x) {
+    var P = parts(x); if (!P.length) return; var last = P[P.length - 1], A = (D.port && D.port.assets) || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0];
+    if (acc) acc.v = Math.max(0, (+acc.v || 0) - (+last.amt || 0)); x.parts = P.slice(0, -1); delete x.rcv; x.rcvAmt = paid(x); if (!x.parts.length) { delete x.parts; delete x.rcvAmt; delete x.proof } setPending(D, x);
   }
 
   // proof first: how it came in, then confirm; only then it counts (and the party poppers)
@@ -136,8 +148,8 @@
   function proofTxt(x) { var f = x.proof; if (!f) return ''; return f.how === 'cash' ? 'cash' : f.how === 'cheque' ? 'cheque #' + esc(f.chq) + ' · ' + esc(f.bank) : 'bank transfer · ' + esc(f.bank) }
   function commStats(p) {
     var td = dkey(), ym = td.slice(0, 7), nm = addMo(ym + '-01', 1).slice(0, 7), yr0 = td.slice(0, 4), ds = p.deals.filter(function (x) { return x.t === 'deal' });
-    var got = function (f) { return ds.filter(function (x) { return x.rcv && f(x.rcv) }).reduce(function (a, x) { return a + (+x.rcvAmt || +x.comm || 0) }, 0) };
-    var due = function (f) { return ds.filter(function (x) { return !x.rcv && f(commDue(x)) }).reduce(function (a, x) { return a + (+x.comm || 0) }, 0) };
+    var got = function (f) { return ds.reduce(function (a, x) { return a + parts(x).filter(function (q) { return f(q.d) }).reduce(function (t, q) { return t + (+q.amt || 0) }, 0) }, 0) };
+    var due = function (f) { return ds.filter(function (x) { return !x.rcv && f(commDue(x)) }).reduce(function (a, x) { return a + left(x) }, 0) };
     var mt = +p.commT || Math.round((+p.target || 0) / 12);
     return { mt: mt, yt: +p.target || mt * 12, month: got(function (d) { return d.slice(0, 7) === ym }), year: got(function (d) { return d.slice(0, 4) === yr0 }),
       thisDue: due(function (d) { return d.slice(0, 7) <= ym }), next: due(function (d) { return d.slice(0, 7) === nm }), pend: due(function () { return true }),
@@ -160,10 +172,10 @@
       (ds.length ? ds.map(function (x) {
         var due = commDue(x), late = !x.rcv && due < td, hot = ask.indexOf(x.id) >= 0;
         return '<div class="li" style="flex-wrap:wrap' + (hot ? ';background:rgba(255,210,63,.08);border-radius:10px' : '') + '"><span style="font-size:20px">' + (x.rcv ? '✅' : late ? '⏰' : '⏳') + '</span><span class="tx"><b>' + esc(x.proj || x.dev || 'Deal') + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') +
-          '<br><small class="sub">Deal ' + x.date + ' · commission <b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b> · ' + (x.rcv ? 'received ' + x.rcv + (x.rcvAmt && x.rcvAmt !== +x.comm ? ' (AED ' + fmt(x.rcvAmt) + ')' : '') + (x.proof ? ' · ' + proofTxt(x) : '') : (late ? '<b style="color:#ff8fa3">late, expected ' + due + '</b>' : 'expected ' + due)) + '</small></span>' +
-          (x.rcv ? '<button class="x" data-cun="' + x.id + '" title="Undo received" aria-label="Undo received">↺</button>' :
+          '<br><small class="sub">Deal ' + x.date + ' · commission <b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b> · ' + (x.rcv ? 'fully received ' + x.rcv + (parts(x).length > 1 ? ' in ' + parts(x).length + ' parts' : '') + (x.proof ? ' · ' + proofTxt(x) : '') : (paid(x) ? '<b style="color:#3ce6a0">AED ' + fmt(paid(x)) + ' in</b> · <b style="color:#ffd23f">AED ' + fmt(left(x)) + ' to come</b> · ' : '') + (late ? '<b style="color:#ff8fa3">late, expected ' + due + '</b>' : 'expected ' + due)) + (parts(x).length ? '<br>' + parts(x).map(function (q) { return '💰 ' + q.d + ': AED ' + fmt(q.amt) }).join(' · ') : '') + '</small></span>' +
+          (x.rcv ? '<button class="x" data-cun="' + x.id + '" title="Undo the last payment" aria-label="Undo the last payment">↺</button>' :
           '<div class="row" style="gap:6px;width:100%;margin-top:6px;flex-wrap:wrap"><input class="in" type="number" inputmode="numeric" data-cam="' + x.id + '" placeholder="Commission AED" value="' + (x.comm || '') + '" style="flex:1;min-width:110px"><input class="in" type="date" data-cdu="' + x.id + '" value="' + due + '" style="flex:1;min-width:130px" title="When I expect it"></div>' +
-          '<div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-crv="' + x.id + '">💰 Received</button>' + (hot ? '<button class="btn ghost sm" data-cwt="' + x.id + '">⏳ Not yet, remind me</button>' : '') + '</div>') + '</div>' }).join('') :
+          '<div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-crv="' + x.id + '">💰 ' + (paid(x) ? 'Next part received' : 'Received') + '</button>' + (paid(x) ? '<button class="btn ghost sm" data-cun="' + x.id + '">↺ Undo last part</button>' : '') + (hot ? '<button class="btn ghost sm" data-cwt="' + x.id + '">⏳ Not yet, remind me</button>' : '') + '</div>') + '</div>' }).join('') :
         '<p class="sub">No deals yet. Record each closed deal (this year\'s too) and its commission here.</p>') +
       '<button class="btn ghost full" id="cadd">🤝 Record a closed deal</button>');
     c.id = 'commeter';
@@ -173,7 +185,7 @@
     q('[data-cdu]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-cdu')); if (x && e.value) { x.due = e.value; sv() } } });
     q('[data-crv]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-crv')); if (x) rcvForm(D, x, sv) } });
     q('[data-cwt]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cwt')); if (x) { x.nr = nextRem(x, dkey()); sv() } } });
-    q('[data-cun]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cun')); if (!x || !confirm('Mark this commission as not received yet?')) return; var A = (D.port && D.port.assets) || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0]; if (acc) acc.v = Math.max(0, (+acc.v || 0) - (+x.rcvAmt || +x.comm || 0)); delete x.rcv; delete x.rcvAmt; delete x.proof; if (x.comm && D.port && D.port.set) { D.port.set.pending = D.port.set.pending || []; D.port.set.pending.push({ n: 'Commission: ' + (x.proj || x.dev), amt: x.comm, deal: x.id }) } sv() } });
+    q('[data-cun]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cun')); if (!x || !confirm('Undo the last payment of this commission?')) return; undoPart(D, x); sv() } });
     document.getElementById('cadd').onclick = function () { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) b.click() }, 300) };
     return c;
   }

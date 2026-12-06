@@ -442,7 +442,7 @@
     var cv = function (v) { return v * R }, big = function (v) { v = cv(v); var a = Math.abs(v); return cur + ' ' + (a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(a >= 1e8 ? 0 : 1) + 'M' : a >= 1e4 ? Math.round(v / 1e3) + 'K' : Math.round(v).toLocaleString('en-US')) };
     var full = function (v) { return cur + ' ' + Math.round(cv(v)).toLocaleString('en-US') };
     var rows = sm.rows, now = rows[0], yE = Math.max(sm.y0 + 1, +F.yr || 2030), last = rows[Math.min(rows.length - 1, yE - sm.y0 + 1)];
-    var pl = D.plan || {}, got = (pl.deals || []).filter(function (x) { return x.t === 'deal' && x.rcv && String(x.rcv).slice(0, 4) === String(sm.y0) }).reduce(function (a, x) { return a + (+x.rcvAmt || +x.comm || 0) }, 0);
+    var pl = D.plan || {}, got = (pl.deals || []).filter(function (x) { return x.t === 'deal' }).reduce(function (a, x) { return a + (x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : [])).filter(function (q) { return String(q.d).slice(0, 4) === String(sm.y0) }).reduce(function (t, q) { return t + (+q.amt || 0) }, 0) }, 0);
     var sp = F.sp, tot = FSPL.reduce(function (a, x) { return a + (+sp[x[0]] || 0) }, 0);
     // layers: widths (% of card) narrowing down the funnel
     var L0 = [], add = function (cls, html) { L0.push([cls, html]) };
