@@ -287,5 +287,39 @@
   CSS += '.ob-strip{margin:8px 16px 0}.ob-sl{color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin:0 2px 6px}.ob-sr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}.ob-sr::-webkit-scrollbar{display:none}.ob-sr button{flex:0 0 auto;border:1px solid rgba(243,220,151,.4);background:rgba(255,210,63,.08);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;border-radius:20px;padding:8px 12px;cursor:pointer;white-space:nowrap}.ob-sr button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#0b1222;font-size:11px;margin-right:4px}.ob-sr button:hover{border-color:#ffd23f}.ob-sbx>div{max-width:460px}';
   function retest(k) { RT = true; TA = {}; TI = 0; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
   function editProfile(k) { EP = true; RT = false; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
-  window.ONB = { editProfile: editProfile, retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  // ---------- My goals: any number of goals, each Personal or Professional ----------
+  function goalsList(D) { return D.goals = D.goals || [] }
+  function goals(D, k) {
+    css(); var L = goalsList(D), yr = new Date().getFullYear(), main = D.goal && String(D.goal.text || '').trim() ? { id: 'main', type: D.goal.type || ltype(D), text: D.goal.text, by: String(D.goal.year || ''), main: 1 } : null;
+    var all = (main ? [main] : []).concat(L), sec = function (t, lab) { var g = all.filter(function (x) { return x.type === t }); return '<div class="lbl" style="margin-top:12px">' + lab + ' · ' + g.filter(function (x) { return !x.done }).length + '</div>' + (g.length ? g.map(function (x) {
+      return '<div class="pt-row" style="align-items:center"><span style="' + (x.done ? 'opacity:.55;text-decoration:line-through' : '') + '"><b style="color:#fff" class="notranslate">' + esc(x.text) + '</b>' + (x.main ? ' <small style="color:#ffd23f">⭐ main goal</small>' : '') + '<br><small class="sub">' + (x.by ? 'By ' + esc(x.by) : '') + (x.amt ? ' · AED ' + Number(x.amt).toLocaleString('en-US') : '') + '</small></span>' +
+        (x.main ? '' : '<span style="flex:none;display:flex;gap:6px"><button class="btn ghost sm" data-gd="' + x.id + '" title="Done">' + (x.done ? '↺' : '✓') + '</button><button class="btn ghost sm" data-gx="' + x.id + '" title="Delete">✕</button></span>') + '</div>' }).join('') : '<p class="sub" style="font-size:12.5px">None yet.</p>') };
+    var c = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🎯 My goals</div><button class="btn sm" id="gna">➕ Add a new goal</button></div><p class="sub">Your personal and professional goals in one place. Each one: what you want, a number and a date.</p>' + sec('per', '🏠 Personal') + sec('pro', '💼 Professional'));
+    c.id = 'gpgoals';
+    c.querySelector('#gna').onclick = function () { addGoal(D, k) };
+    [].forEach.call(c.querySelectorAll('[data-gd]'), function (b) { b.onclick = function () { var g = L.filter(function (x) { return x.id === b.getAttribute('data-gd') })[0]; if (!g) return; g.done = g.done ? 0 : new Date().toISOString().slice(0, 10); k.save(); if (g.done && window.FX && FX.win) FX.win('Goal reached 🏆', g.text); k.go('plan') } });
+    [].forEach.call(c.querySelectorAll('[data-gx]'), function (b) { b.onclick = function () { if (!confirm('Delete this goal?')) return; D.goals = L.filter(function (x) { return x.id !== b.getAttribute('data-gx') }); k.save(); k.go('plan') } });
+    return c;
+  }
+  function addGoal(D, k) {
+    css(); var tp = null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
+    m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">➕ A new goal</h2><p class="sub" style="text-align:center">First: is it about your life or your work?</p>' +
+      '<div class="ob-ch" style="display:flex;gap:8px;margin:10px 0"><button type="button" data-nt="per" style="flex:1;padding:14px 8px">🏠 Personal<br><small style="font-weight:600;opacity:.8">home, family, health, savings</small></button><button type="button" data-nt="pro" style="flex:1;padding:14px 8px">💼 Professional<br><small style="font-weight:600;opacity:.8">career, sales, team, business</small></button></div>' +
+      '<div id="ngf" style="display:none"><label class="lbl" for="ngt">My goal</label><input class="in" id="ngt" autocomplete="off" placeholder="">' +
+      '<div class="grid2"><div><label class="lbl" for="ngy">By (year)</label><select class="sel" id="ngy">' + [0, 1, 2, 3, 5, 10].map(function (d) { return '<option value="' + (yr + d) + '"' + (d === 1 ? ' selected' : '') + '>' + (yr + d) + '</option>' }).join('') + '</select></div><div><label class="lbl" for="nga">Amount (AED, optional)</label><input class="in" id="nga" inputmode="numeric" autocomplete="off" placeholder="e.g. 50000"></div></div>' +
+      '<div class="ob-tip" style="margin-top:8px">💡 What you want + a number + a date. Then plan the first step on your calendar today.</div><button class="btn full" id="ngs" style="margin-top:10px">Save my goal →</button><div class="sub" id="ngm" style="text-align:center"></div></div>' +
+      '<div style="text-align:center;margin-top:10px"><a href="#" id="ngc" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
+    document.body.appendChild(m);
+    var EXN = { per: 'e.g. Save AED 50,000 for a deposit', pro: 'e.g. Become head of sales' };
+    [].forEach.call(m.querySelectorAll('[data-nt]'), function (b) { b.onclick = function () { tp = b.getAttribute('data-nt'); [].forEach.call(m.querySelectorAll('[data-nt]'), function (x) { x.classList.toggle('on', x === b) }); m.querySelector('#ngf').style.display = ''; var t = m.querySelector('#ngt'); t.placeholder = EXN[tp]; t.focus() } });
+    m.querySelector('#ngc').onclick = function (e) { e.preventDefault(); m.remove() };
+    m.querySelector('#ngs').onclick = function () {
+      var t = m.querySelector('#ngt').value.trim(), a = +String(m.querySelector('#nga').value).replace(/[^\d.]/g, '') || 0;
+      if (t.length < 4) { m.querySelector('#ngm').textContent = 'Write your goal first.'; return }
+      goalsList(D).push({ id: 'g' + Date.now().toString(36), type: tp, text: t.slice(0, 120), by: m.querySelector('#ngy').value, amt: a || undefined, at: new Date().toISOString().slice(0, 10) });
+      k.save(); m.remove(); if (window.FX && FX.win) FX.win('New goal written ✍️', t); k.go('plan');
+      setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
+    };
+  }
+  window.ONB = { goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
