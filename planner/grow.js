@@ -312,5 +312,18 @@
     return c;
   }
 
-  window.GROW = { reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  // ---------- 7 · Connections: the evening journal also closes today's steps and the challenge day ----------
+  function jrLink(D, k) {
+    css(); var t = td(), cal = (D.cal || []).filter(function (e) { return e.date && e.date <= t && !e.done && !e.rep }).slice(0, 6), G = D.grow = D.grow || {}, C = chalOf(), ch = (G.ch || {})[ym()];
+    if (!cal.length && !(ch && !(ch.days || {})[t])) return null;
+    var c = k.card('<div class="h2">✅ Also done today?</div><p class="sub">Tick what you finished. It counts in Calendar, your Sunday review and your report card.</p>' +
+      cal.map(function (e) { return '<label class="li" style="cursor:pointer"><input type="checkbox" data-gjc="' + esc(e.id) + '" style="width:20px;height:20px;margin-right:8px"><span class="tx">' + esc(e.title) + (e.date < t ? '<br><small class="sub" style="color:#ffd23f">from ' + esc(e.date) + '</small>' : '') + '</span></label>' }).join('') +
+      (ch && !(ch.days || {})[t] ? '<label class="li" style="cursor:pointer"><input type="checkbox" data-gjh="1" style="width:20px;height:20px;margin-right:8px"><span class="tx">' + C[1] + ' Challenge: ' + esc(C[2]) + '</span></label>' : ''));
+    c.id = 'gwjl';
+    [].forEach.call(c.querySelectorAll('[data-gjc]'), function (b) { b.onchange = function () { var e = (D.cal || []).filter(function (x) { return x.id === b.getAttribute('data-gjc') })[0]; if (e) { e.done = b.checked; k.save(); if (b.checked && window.FX && FX.tick) FX.tick() } } });
+    var h = c.querySelector('[data-gjh]'); if (h) h.onchange = function () { ch.days = ch.days || {}; if (h.checked) ch.days[t] = 1; else delete ch.days[t]; k.save(); if (h.checked && window.FX && FX.tick) FX.tick() };
+    return c;
+  }
+
+  window.GROW = { jrLink: jrLink, reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();

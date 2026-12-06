@@ -192,7 +192,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=16"></script>
+<script src="i18n.js?v=30"></script>
 </head>
 <body>
 <div class="wrap">
@@ -224,7 +224,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=17"></script>
 <script src="/planner/onb.js?v=16"></script>
-<script src="/planner/grow.js?v=8"></script>
+<script src="/planner/grow.js?v=9"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -374,7 +374,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call(document.querySelectorAll('#tabs button,#tabs2 button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.textContent.replace('!','').trim()+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}if(b.getAttribute('data-t')==='more'){more();return}if(window.FX)FX.open();go(b.getAttribute('data-t'))}});
   }
   var navW=innerWidth<1000;addEventListener('resize',function(){var w=innerWidth<1000;if(w!==navW){navW=w;nav()}});
-  function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}nav();var R={home:home,plan:function(){PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:jr,admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun()}
+  function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}nav();var R={home:home,plan:function(){PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:function(){jr();if(window.GROW&&GROW.jrLink)GROW.jrLink(D,{card:card,save:save,go:go})},admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun()}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   window.PLFLOW=function(){flow()};
   function flow(){
