@@ -199,7 +199,7 @@
   var MOT = ['Small steps every day beat big plans once a year.', 'You don\'t rise to your goals, you fall to your habits. Do the hour.', 'Discipline is choosing what you want most over what you want now.', 'Done today is better than perfect someday.', 'Winners are ordinary people with extraordinary consistency.', 'One more call. One more step. That\'s how it\'s won.', 'The goal is written. Now the work writes the result.'];
   var STY = { steady: { n: '🙂 Steady', s: 'a daily power hour, weekly and monthly check-ins', h: [] }, coach: { n: '🔥 Coach', s: '+ 3 check-ins a day', h: ['09:30', '13:30', '17:30'] }, beast: { n: '🚀 Beast mode', s: '+ a check-in every hour, 9 am to 6 pm', h: ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'] } };
   function autoText(g) {
-    var kd = (g.coach && g.coach.kind) || kind(g), P = PRE[kd] || PRE.gen, sp = split(g), has = +g.amt > 0 && !(kd === 'award' && !(g.coach && g.coach.ans && +g.coach.ans.last)) && !(kd === 'lead' && !(g.coach && g.coach.ans && +g.coach.ans.team)), L = {};
+    var kd = (g.coach && g.coach.kind) || kind(g), P = PRE[kd] || PRE.gen, sp = split(g), has = +g.amt > 0 && !(kd === 'lead' && !(g.coach && g.coach.ans && +g.coach.ans.team)), L = {};
     levels(g).forEach(function (l) { var t = P[l] || PRE.gen[l], v = sp.per[l]; L[l] = has && v ? t[0].replace('{n}', share(g, l, v).replace(/&amp;/g, '&')) : t[1] });
     return L;
   }
