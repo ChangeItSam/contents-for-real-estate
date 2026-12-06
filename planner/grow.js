@@ -125,5 +125,42 @@
     return c;
   }
 
-  window.GROW = { school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  // ---------- 3 · Sunday review: 5 minutes, the real week, then next week's 3 steps into Calendar ----------
+  function days7() { var o = []; for (var i = 0; i < 7; i++) { var d = new Date(); d.setDate(d.getDate() - i); o.push(d.toISOString().slice(0, 10)) } return o }
+  function weekKey() { var d = new Date(); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10) }   // this week's Sunday
+  function weekStats(D) {
+    var W = days7(), rl = (D.routine && D.routine.log) || {}, jr = D.journal || [], sub = (D.plan && D.plan.sub) || {}, G = D.grow || {};
+    return { rt: W.filter(function (d) { return (rl[d] || []).length }).length, jr: jr.filter(function (j) { return W.indexOf(j.date) >= 0 && (j.win || j.grat || j.lesson) }).length,
+      eod: W.filter(function (d) { return sub[d] }).length, sav: ((D.money && D.money.saved) || []).filter(function (x) { return x.m === ym() }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0),
+      spl: (G.log || []).filter(function (l) { return W.indexOf(l.at) >= 0 }).length, cal: ((D.cal || []).filter(function (e) { return W.indexOf(e.date) >= 0 && e.done }).length),
+      wins: jr.filter(function (j) { return W.indexOf(j.date) >= 0 && j.win }).map(function (j) { return j.win }) };
+  }
+  var RV = { i: 0, v: {} };
+  function reviewDue(D) { var dw = new Date().getDay(), G = D.grow || {}; return (dw === 0 || dw === 1 || window.__gwrev) && !((G.rev || {})[weekKey()]) }
+  function review(D, k) {
+    if (!reviewDue(D)) return null; css(); if (window.ONB && ONB.css) ONB.css();
+    var st = weekStats(D), G = D.grow = D.grow || {}, v = RV.v, i = RV.i;
+    var h = '<div class="h2">🗓️ Sunday review · 5 minutes</div><div class="ob-bar"><i style="width:' + (i / 4 * 100) + '%"></i></div><div class="ob-qn" style="margin-top:6px">Step ' + (i + 1) + ' of 4</div>';
+    if (i === 0) h += '<div class="ob-qq">Your week in numbers</div><div class="gw-parts">' + [['☀️', 'Routine days', st.rt + ' / 7'], ['✍️', 'Journal days', st.jr + ' / 7'], ['📝', 'End-of-day reports', st.eod + ' / 7'], ['📅', 'Calendar steps done', st.cal], ['🏦', 'Saved this month', 'AED ' + fmt(st.sav)], ['💸', 'Money split this week', st.spl]].map(function (x) { return '<div><small>' + x[0] + ' ' + x[1] + '</small><b>' + x[2] + '</b></div>' }).join('') + '</div>' +
+      '<p class="sub">' + (st.rt + st.jr + st.eod >= 10 ? '🔥 Strong week. Keep the streak.' : st.rt + st.jr + st.eod >= 4 ? '👍 A start. Next week, one more day of each.' : '🌱 A quiet week. That\'s fine: the next 7 days are a fresh page.') + '</p>';
+    else if (i === 1) h += '<div class="ob-qq">🏆 Your biggest win this week</div>' + (st.wins.length ? '<p class="sub">From your journal: ' + st.wins.slice(0, 3).map(esc).join(' · ') + '</p>' : '') + '<input class="in" id="gwr" value="' + esc(v.win || st.wins[0] || '') + '" placeholder="Even a small one counts">';
+    else if (i === 2) h += '<div class="ob-qq">🧱 What got in the way?</div><p class="sub">Name it, and next week you can plan around it.</p><input class="in" id="gwr" value="' + esc(v.block || '') + '" placeholder="e.g. Too tired after work, spent on eating out">';
+    else h += '<div class="ob-qq">🎯 Next week\'s 3 steps</div><p class="sub">Small and specific. They go into your Calendar for Monday, Tuesday and Wednesday.</p>' + [0, 1, 2].map(function (n) { return '<input class="in" data-gwn="' + n + '" style="margin-top:6px" value="' + esc((v.next || [])[n] || '') + '" placeholder="Step ' + (n + 1) + '">' }).join('');
+    h += '<div class="row" style="gap:8px;margin-top:12px">' + (i ? '<button class="btn ghost sm" style="flex:1" id="gwrb">‹ Back</button>' : '') + '<button class="btn" style="flex:2" id="gwrn">' + (i < 3 ? 'Next ›' : '✅ Save my week') + '</button></div><div class="sw" style="text-align:center;margin-top:6px"><a href="#" id="gwrs" style="color:#9FB2CF">Skip this week</a></div>';
+    var c = k.card(h); c.id = 'hreview';
+    var keep = function () { var e = c.querySelector('#gwr'); if (e) { if (i === 1) v.win = e.value.trim(); if (i === 2) v.block = e.value.trim() } var ns = c.querySelectorAll('[data-gwn]'); if (ns.length) v.next = [].map.call(ns, function (x) { return x.value.trim() }) };
+    var b = c.querySelector('#gwrb'); if (b) b.onclick = function () { keep(); RV.i--; k.go('home') };
+    c.querySelector('#gwrn').onclick = function () {
+      keep(); if (i < 3) { RV.i++; k.go('home'); return }
+      var nx = (v.next || []).filter(Boolean); G.rev = G.rev || {}; G.rev[weekKey()] = { at: td(), win: v.win || '', block: v.block || '', next: nx, st: { rt: st.rt, jr: st.jr, eod: st.eod } };
+      var mon = new Date(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7));
+      D.cal = D.cal || []; nx.forEach(function (t, n) { var d = new Date(mon); d.setDate(d.getDate() + n); D.cal.push({ id: 'rv' + Date.now().toString(36) + n, date: d.toISOString().slice(0, 10), time: '', title: t, done: false }) });
+      if (v.win) { D.journal = D.journal || []; var j = D.journal.filter(function (x) { return x.date === td() })[0]; if (!j) { j = { date: td(), win: '', grat: '', lesson: '' }; D.journal.push(j) } if (!j.win) j.win = v.win }
+      RV = { i: 0, v: {} }; k.save(); if (window.FX && FX.win) FX.win('Week reviewed 🗓️', nx.length + ' steps planned for next week'); k.go('home');
+    };
+    c.querySelector('#gwrs').onclick = function (e) { e.preventDefault(); G.rev = G.rev || {}; G.rev[weekKey()] = { at: td(), skip: 1 }; k.save(); c.remove() };
+    return c;
+  }
+
+  window.GROW = { review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();

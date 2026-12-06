@@ -224,7 +224,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=17"></script>
 <script src="/planner/onb.js?v=16"></script>
-<script src="/planner/grow.js?v=2"></script>
+<script src="/planner/grow.js?v=3"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -457,6 +457,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(window.ONB)ONB.card(D,{card:card,save:save,go:go,S:S});
     if(window.ONB&&ONB.why)ONB.why(D,{card:card,save:save});
     if(window.GROW)GROW.splitCard(D,{card:card,save:save,go:go});
+    if(window.GROW&&GROW.review)GROW.review(D,{card:card,save:save,go:go});
     if(window.ONB&&!window.__obw){window.__obw=1;setTimeout(function(){ONB.welcome(D,{S:S})},900)}
     if(S.note){var nn=card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>');nn.className='full';}
     card('<div class="row" style="justify-content:space-between"><div><div class="h2">Hi '+esc(first)+' 👋</div><div class="sub">'+new Date().toDateString()+'</div></div><span class="chip">⭐ Founding member · Free</span></div>'+
@@ -504,7 +505,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(window.PLAN&&PLAN.comm&&D.plan){var ck=PLAN.comm(D).ask;if(ck.length)mini('💼','Commission check',ck.slice(0,2).map(function(x){return esc(x.proj||x.dev||'deal')}).join(', ')+(ck.length>2?' +'+(ck.length-2):'')+': received yet?','Check',function(){goTo('money','#commeter')},'ha-cm')}
     // briefing: done once you've listened to this slot's briefing; comes back with the next one
     var bc=$('brief'),bs=slot();if(bc&&bs.i>=0&&ld('pl_bh')===td+'|'+bs.i){bc.remove();bc=null}
-    var S={'hsplit':[97,97,97],'honb':[99,99,99],'hladder':[55,50,45],'hwhy':[12,12,12],'ha-eod':[0,0,98],'brief':[20,60,92],'ha-jr':[25,35,88],'ha-rt':[95,70,30],'ha-cm':[75,80,70],'hgoal':[85,75,60],'hover':[40,45,40],'hmeter':[45,50,45],'htoday':[90,72,40]};
+    var S={'hsplit':[97,97,97],'hreview':[96,94,96],'honb':[99,99,99],'hladder':[55,50,45],'hwhy':[12,12,12],'ha-eod':[0,0,98],'brief':[20,60,92],'ha-jr':[25,35,88],'ha-rt':[95,70,30],'ha-cm':[75,80,70],'hgoal':[85,75,60],'hover':[40,45,40],'hmeter':[45,50,45],'htoday':[90,72,40]};
     var items=[].filter.call(A.children,function(e){return e.classList&&(e.classList.contains('card')||e.classList.contains('hcol'))});
     var sc=function(e){if(S[e.id])return pick(S[e.id]);if(e.classList.contains('hcol'))return pick([90,72,50]);if(e.querySelector('.note'))return 100;if(e.querySelector('#lo'))return 0;if(e.querySelector('#hp'))return pick([88,65,50]);if(e.querySelector('#gfc'))return 42;if(e.querySelector('#bfc'))return 0;return 35};
     var o=items.map(function(e,i){return {e:e,s:sc(e),i:i}}).sort(function(a,b){return b.s-a.s||a.i-b.i});
