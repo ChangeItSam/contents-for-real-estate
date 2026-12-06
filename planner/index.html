@@ -169,7 +169,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 @media (min-width:1000px){body.in .wrap>#gtick{grid-column:1/-1;grid-row:2;border:1px solid rgba(243,220,151,.35);border-radius:16px;margin:10px 0 6px;box-shadow:0 6px 24px rgba(0,0,0,.25)}body.in .wrap>.hero{grid-row:3/span 40;top:120px}body.in .wrap>.hero{position:sticky!important;top:132px!important;max-height:calc(100vh - 142px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}body.in .wrap>.hero::-webkit-scrollbar{display:none}body.in .wrap>#app,body.in .wrap>#auth{grid-row-start:3}body.in .wrap>.fine{grid-row-start:43}}
 #gtick{border-radius:0}@media (min-width:1000px){body.in #gtick{border-radius:16px}}
 @media (max-width:999px){html.shell{height:100%;overflow:hidden}html.shell body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;box-sizing:border-box}html.shell .tabs{transform:translateZ(0)}html.shell body.in #gtick{position:relative;top:auto}html.shell .secbar{top:0}html.kb #tabs2{display:none!important}html,body{overscroll-behavior:none}}
-@keyframes pls{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.75)}50%{box-shadow:0 0 0 8px rgba(255,210,63,0)}}.pulse{animation:pls 1.6s infinite}.eodl{background:#ff5d7a!important;color:#fff!important;border-color:#ff5d7a!important}.bdot{display:inline-block;margin-left:4px;min-width:16px;height:16px;border-radius:9px;background:#fff;color:#ff5d7a;font:900 11px/16px Montserrat,system-ui,sans-serif;text-align:center}@media (max-width:999px){#bsai,#beod,#bsnd,#bn,#bme,#bi{padding:7px 10px!important;font-size:13px!important}}@media (max-width:430px){#bme .bnm{display:none}}.sai{background:linear-gradient(135deg,#3ce6d2,#1e5bd8)!important;color:#fff!important;border:0!important}
+@keyframes pls{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.75)}50%{box-shadow:0 0 0 8px rgba(255,210,63,0)}}.pulse{animation:pls 1.6s infinite}.eodl{background:#ff5d7a!important;color:#fff!important;border-color:#ff5d7a!important}.bdot{display:inline-block;margin-left:4px;min-width:16px;height:16px;border-radius:9px;background:#fff;color:#ff5d7a;font:900 11px/16px Montserrat,system-ui,sans-serif;text-align:center}@media (max-width:999px){#bsai,#beod,#bsnd,#bn,#bi,#blang{padding:7px 9px!important;font-size:13px!important}#bme{width:34px!important;height:34px!important;font-size:13px!important}}@media (max-width:440px){#beod .bl{display:none}}@media (max-width:430px){#bme .bnm{display:none}}.sai{background:linear-gradient(135deg,#3ce6d2,#1e5bd8)!important;color:#fff!important;border:0!important}
 .ww .wwcd{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none;z-index:2}.ww .wwcd svg{width:100%;height:100%;overflow:visible}.ww .wwcd .c0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:4}.ww .wwcd .c1{fill:none;stroke:#3ce6d2;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(60,230,210,.8))}.ww .wwcd text{pointer-events:auto;cursor:pointer}.ww .wwcd .tt{font:900 12.6px Montserrat,system-ui,sans-serif;letter-spacing:.12em;fill:#F3DC97}.ww .wwcd .tb{font:800 15px ui-monospace,Menlo,monospace;letter-spacing:0;fill:#3ce6d2}
 .pt-row{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)}
 </style>
@@ -340,7 +340,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     }catch(e){}
     return '';
   }
-  function tick(){var g=$('gtick');if(!g||!window.PLAN||!D)return;var t=PLAN.ticker(D),ng=nextGoal();if(ng)t=ng+'   •   '+t;g.innerHTML='<span class="gtl">⏰ GOALS</span><div class="gtw">'+[0,1].map(function(){return '<span style="--gtd:'+Math.max(50,Math.round(t.length/3.5))+'s">'+esc(t)+'  •  </span>'}).join('')+'</div>';var tb=$('tabs');g.style.top=(tb&&getComputedStyle(tb).top==='0px'?tb.offsetHeight:0)+'px';g.onclick=function(){go('plan')};g.onkeydown=function(e){if(e.key==='Enter')go('plan')}}
+  function tick(){var g=$('gtick');if(!g||!window.PLAN||!D)return;var t=PLAN.ticker(D),ng=nextGoal();if(ng)t=ng+'   •   '+t;g.innerHTML='<span class="gtl">⏰ GOALS</span><div class="gtw">'+[0,1].map(function(){return '<span style="--gtd:'+Math.max(50,Math.round(t.length/3.5))+'s">'+esc(t)+'  •  </span>'}).join('')+'</div>';var tb=$('tabs');g.style.top=(tb&&getComputedStyle(tb).top==='0px'&&getComputedStyle(g).position!=='relative'?tb.offsetHeight:0)+'px';g.onclick=function(){go('plan')};g.onkeydown=function(e){if(e.key==='Enter')go('plan')}}
   var MAIN=['home','plan','cal','studio'];
   function todo(k){   // what still needs doing today, shown as a dot or a line on the phone menu
     try{ if(!D) return '';
@@ -421,12 +421,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=70';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=71';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=70';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=71';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -444,7 +444,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=70';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=71';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -472,7 +472,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=70';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=71';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -885,10 +885,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function bar(){
     var n=alerts().length, b=document.createElement('div');
-    b.className='row'; b.style.cssText='justify-content:flex-end;gap:6px;margin:6px 16px 0;flex-wrap:wrap';
+    b.className='row'; b.style.cssText='justify-content:flex-end;gap:5px;margin:6px 12px 0;flex-wrap:wrap';
     var td0=today(),eod=!!(D&&D.plan&&D.plan.sub&&D.plan.sub[td0]),late=hm()>='17:00',bs=slot(),heard=ld('pl_bh')===td0+'|'+bs.i,pro=!!(D&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'||(D.plan.pro==='general'&&(D.plan.cm||[]).some(function(c){return !c.off}))));
     b.innerHTML='<span class="row" style="gap:6px;margin-right:auto"><button class="btn sm sai'+(bs.i>=0&&!heard&&BR().on?' pulse':'')+'" id="bsai" data-nofx aria-label="SamAI briefing">🤖 SamAI</button>'+
-      (pro?'<button class="btn sm '+(eod?'ghost':late?'eodl pulse':'ghost')+'" id="beod" aria-label="End-of-day report">'+(eod?'✅ Report':'📝 Report')+'</button>':'')+'</span>'+
+      (pro?'<button class="btn sm '+(eod?'ghost':late?'eodl pulse':'ghost')+'" id="beod" aria-label="End-of-day report">'+(eod?'✅<span class="bl"> Report</span>':'📝<span class="bl"> Report</span>')+'</button>':'')+'</span>'+
       (APP?'':'<button class="btn ghost sm" id="bi" title="Get the app">📲 App</button>')+'<button class="btn ghost sm notranslate" id="blang" translate="no" aria-label="Language" title="Language">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','',''])[2]:'EN')+'</button><button class="btn ghost sm" id="bsnd" data-nofx aria-label="Sounds on or off">'+(window.FX&&!FX.on()?'🔇':'🔊')+'</button><button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button><button class="btn ghost sm" id="bme" aria-label="My account: sign out or switch" title="My account" style="width:38px;height:38px;padding:0!important;border-radius:50%;font-weight:900">'+esc(((S&&S.name)||'?').trim().charAt(0).toUpperCase()||'👤')+'</button>';
     $('app').appendChild(b);
     if(tab==='plan'&&window.ONB&&ONB.strip){var bts=ONB.strip({go:go});$('app').appendChild(bts);if(window.HSCROLL)HSCROLL(bts.querySelector('.ob-sr'))}
