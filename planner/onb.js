@@ -204,12 +204,26 @@
     return c;
   }
   // ---------- the goal ladder: one rung at a time, each with its lesson ----------
+  var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  function rungBy(r, t) {
+    var x = String(t || '').toLowerCase(), now = new Date(), y = (x.match(/\b(20\d\d)\b/) || [])[1], mm = x.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/), pad = function (n) { return (n < 9 ? '0' : '') + (n + 1) };
+    if (y) return y + '-' + pad(mm ? MON[mm[1]] : 11);
+    var add = { m: 0, y: 0, '3': 36, '5': 60, '10': 120 }[r] || 12, d = new Date(now.getFullYear(), now.getMonth() + add, 1);
+    if (r === 'y') return now.getFullYear() + (now.getMonth() === 11 ? 1 : 0) + '-12';
+    return d.getFullYear() + '-' + pad(d.getMonth());
+  }
+  function rungNum(t) {
+    var x = String(t || '').toLowerCase().replace(/,/g, ''), m = x.match(/(\d+(?:\.\d+)?)\s*(k|m|million|thousand)?\b/g) || [], best = 0;
+    m.forEach(function (q) { var n = parseFloat(q), u = (q.match(/(k|m|million|thousand)$/) || [])[1]; if (u === 'k' || u === 'thousand') n *= 1e3; if (u === 'm' || u === 'million') n *= 1e6; if (/^20\d\d$/.test(q.trim())) return; if (n > best) best = n });
+    return best >= 100 ? best : 0;
+  }
+  function rungGoal(D, r) { var id = ((lad(D)._g) || {})[r]; return id ? goalsList(D).filter(function (g) { return g.id === id })[0] : null }
   function ladderHTML(D, edit) {
     var l = lad(D), nx = -1; RUNGS.forEach(function (r, i) { if (nx < 0 && !String(l[r[0]] || '').trim()) nx = i }); if (edit != null) nx = edit;
     var tp = ltab(D), EX = LEX[tp];
     var h = '<div class="ob-lad">' + RUNGS.map(function (r, i) {
       var v = String(l[r[0]] || '').trim(), on = i === nx;
-      return '<div class="ob-r' + (v && !on ? ' ok' : '') + (on ? ' on' : '') + '"><i>' + r[1] + '</i><div style="flex:1;min-width:0"><b>' + r[2].toUpperCase() + '</b>' + (v && !on ? '<span class="notranslate">' + esc(v) + '</span><span style="display:flex;gap:12px;flex-wrap:wrap"><a href="#" data-obe="' + i + '" style="color:#3ce6d2;font:700 12px Montserrat,system-ui,sans-serif">✏️ Edit</a><a href="#" data-obm="' + i + '" style="color:#F3DC97;font:700 12px Montserrat,system-ui,sans-serif">↔ Move to ' + (ltab(D) === 'pro' ? '🏠 Personal' : '💼 Professional') + '</a><a href="#" data-obd="' + i + '" style="color:#ff8fb0;font:700 12px Montserrat,system-ui,sans-serif">🗑 Delete</a></span>' : on ? '' : '<em>' + r[3] + '</em>') +
+      return '<div class="ob-r' + (v && !on ? ' ok' : '') + (on ? ' on' : '') + '"><i>' + r[1] + '</i><div style="flex:1;min-width:0"><b>' + r[2].toUpperCase() + '</b>' + (v && !on ? '<span class="notranslate">' + esc(v) + '</span><span style="display:flex;gap:12px;flex-wrap:wrap"><a href="#" data-obe="' + i + '" style="color:#3ce6d2;font:700 12px Montserrat,system-ui,sans-serif">✏️ Edit</a><a href="#" data-obm="' + i + '" style="color:#F3DC97;font:700 12px Montserrat,system-ui,sans-serif">↔ Move to ' + (ltab(D) === 'pro' ? '🏠 Personal' : '💼 Professional') + '</a><a href="#" data-obd="' + i + '" style="color:#ff8fb0;font:700 12px Montserrat,system-ui,sans-serif">🗑 Delete</a></span>' + (function () { var g = rungGoal(D, r[0]); if (g) { var pc = +g.amt ? Math.min(100, Math.round((+g.got || 0) / g.amt * 100)) : null; return '<span style="display:block;margin-top:4px;font:700 12px Montserrat,system-ui,sans-serif;color:#3ce6d2">✅ Planned in My goals' + (pc != null ? ' · ' + pc + '%' : '') + ' · <a href="#" data-obg="1" style="color:#3ce6d2">Open ›</a></span>' } return '<a href="#" data-obp="' + i + '" style="display:inline-block;margin-top:4px;color:#ffd23f;font:800 12px Montserrat,system-ui,sans-serif">✨ Make it a goal with a plan</a>' })() : on ? '' : '<em>' + r[3] + '</em>') +
         (on ? '<span style="font-size:13.5px">' + r[3] + '</span><div class="ob-tip">🎓 ' + r[4] + '<br><b>Examples:</b> ' + EX[i].map(esc).join(' · ') + '</div><input class="in" id="obl" value="' + esc(v) + '" placeholder="' + esc(EX[i][0]) + '"><button class="btn full" id="obls" style="margin-top:8px" data-k="' + r[0] + '">' + (i < 4 ? 'Save and go to “' + RUNGS[i + 1][2].toLowerCase() + '” →' : 'Save my ladder 🏁') + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
     return h;
@@ -222,10 +236,17 @@
     [].forEach.call(c.querySelectorAll('[data-obe]'), function (a) { a.onclick = function (e) { e.preventDefault(); window.__obe = +a.getAttribute('data-obe'); k.go('home') } });
     var other = function () { return ltab(D) !== ltype(D) ? (D.ladder = D.ladder || {}) : (D.ladder2 = D.ladder2 || {}) };
     var back = function () { k.go('home'); setTimeout(function () { var x = document.getElementById('hladder'); if (x) x.scrollIntoView({ block: 'start' }) }, 60) };
-    [].forEach.call(c.querySelectorAll('[data-obd]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obd')][0]; if (!confirm('Delete this rung?')) return; delete lad(D)[r]; k.save(); back() } });
+    [].forEach.call(c.querySelectorAll('[data-obd]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obd')][0]; if (!confirm('Delete this rung? (A goal made from it stays in My goals.)')) return; delete lad(D)[r]; if (lad(D)._g) delete lad(D)._g[r]; k.save(); back() } });
     [].forEach.call(c.querySelectorAll('[data-obm]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obm')][0], L = lad(D), O = other(), v = L[r];
       if (String(O[r] || '').trim() && !confirm('The other ladder already has “' + O[r] + '” here. Swap the two?')) return;
-      var t = O[r]; O[r] = v; if (String(t || '').trim()) L[r] = t; else delete L[r]; k.save(); back() } });
+      var t = O[r]; O[r] = v; if (String(t || '').trim()) L[r] = t; else delete L[r];
+      var gl = (L._g || {})[r], go2 = (O._g || {})[r]; O._g = O._g || {}; L._g = L._g || {}; if (gl) O._g[r] = gl; else delete O._g[r]; if (go2) L._g[r] = go2; else delete L._g[r];
+      goalsList(D).forEach(function (g) { if (g.id === gl) g.type = ltab(D) === 'pro' ? 'per' : 'pro'; if (g.id === go2) g.type = ltab(D) }); k.save(); back() } });
+    [].forEach.call(c.querySelectorAll('[data-obg]'), function (a) { a.onclick = function (e) { e.preventDefault(); k.go('plan'); setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 120) } });
+    [].forEach.call(c.querySelectorAll('[data-obp]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obp')][0], L = lad(D), t = String(L[r] || '').trim(); if (!t) return;
+      var g = { id: 'g' + Date.now().toString(36), typeSet: 1, type: ltab(D), text: t.slice(0, 120), by: rungBy(r, t), amt: rungNum(t) || undefined, unit: 'AED', at: new Date().toISOString().slice(0, 10), rung: r };
+      goalsList(D).push(g); (L._g = L._g || {})[r] = g.id; var n = window.GPLAN ? GPLAN.autoPlan(D, g, null) : 0; k.save();
+      if (window.FX && FX.win) FX.win('Rung planned ✨', n + ' steps and reminders on your calendar'); back() } });
     var sw = c.querySelector('[data-obsw]'); if (sw) sw.onclick = function (e) { e.preventDefault(); if (!confirm('Swap everything between your Personal and Professional ladders?')) return; var a1 = D.ladder || {}; D.ladder = D.ladder2 || {}; D.ladder2 = a1; k.save(); back() };
   }
   function ladderCard(D, k) {
