@@ -192,7 +192,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 </head>
 <body>
 <div class="wrap">
@@ -223,7 +223,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=13"></script>
-<script src="/planner/onb.js?v=2"></script>
+<script src="/planner/onb.js?v=4"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -454,6 +454,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     briefCard();
     installCard();
     if(window.ONB)ONB.card(D,{card:card,save:save,go:go,S:S});
+    if(window.ONB&&!window.__obw){window.__obw=1;setTimeout(function(){ONB.welcome(D,{S:S})},900)}
     if(S.note){var nn=card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>');nn.className='full';}
     card('<div class="row" style="justify-content:space-between"><div><div class="h2">Hi '+esc(first)+' 👋</div><div class="sub">'+new Date().toDateString()+'</div></div><span class="chip">⭐ Founding member · Free</span></div>'+
       '<div class="row" style="margin-top:14px"><div class="ring2" style="background:conic-gradient(#ffd23f '+(c*36)+'deg,rgba(255,255,255,.08) 0)"><div class="ring2" style="width:88px;height:88px;background:#0b1222;font-size:20px">'+c+'/10</div></div>'+

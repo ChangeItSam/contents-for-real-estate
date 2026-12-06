@@ -8,12 +8,22 @@
     '.ob-lad{position:relative;margin-top:8px}.ob-r{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-left:3px solid rgba(243,220,151,.25);margin-left:10px}.ob-r.ok{border-left-color:#3ce6d2}.ob-r.on{border-left-color:#ffd23f;background:rgba(255,210,63,.06);border-radius:0 12px 12px 0}.ob-r i{font-style:normal;font-size:20px;flex:none}.ob-r b{display:block;color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.05em}.ob-r span{display:block;color:#fff;font:700 14.5px/1.35 Montserrat,system-ui,sans-serif}.ob-r em{display:block;font-style:normal;color:#9FB2CF;font:600 12px/1.4 Montserrat,system-ui,sans-serif}' +
     '.ob-tip{border:1px solid rgba(60,230,210,.35);border-radius:14px;padding:10px 12px;margin:8px 0;background:rgba(60,230,210,.06);color:#d8f7f2;font:600 13px/1.5 Montserrat,system-ui,sans-serif}.ob-tip b{color:#3ce6d2}';
   CSS += '.ob-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ob-ch button{border:1px solid rgba(243,220,151,.35);background:rgba(255,255,255,.05);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;border-radius:20px;padding:8px 12px;cursor:pointer}.ob-ch button.on{background:#ffd23f;color:#0b1222;border-color:#ffd23f}';
+  CSS += '.ob-q,.ob-res{margin-top:12px}.ob-qn{color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.ob-qq{color:#fff;font:900 20px/1.3 Montserrat,system-ui,sans-serif;margin:10px 0}.ob-o{display:block;width:100%;text-align:left;margin-top:8px;padding:13px 14px;border-radius:14px;border:1px solid rgba(243,220,151,.3);background:rgba(255,255,255,.05);color:#fff;font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer;transition:transform .15s}.ob-o:hover,.ob-o.on{border-color:#ffd23f;background:rgba(255,210,63,.12);transform:translateX(3px)}.ob-res{text-align:center}.ob-lv{font:900 28px Montserrat,system-ui,sans-serif;color:#ffd23f;text-shadow:0 0 18px rgba(255,210,63,.5);margin:4px 0}' +
+    '.ob-wel{position:fixed;inset:0;z-index:90;background:rgba(5,10,22,.78);display:flex;align-items:center;justify-content:center;padding:18px}.ob-wel>div{max-width:440px;width:100%;background:#0d1a31;border:1px solid rgba(243,220,151,.5);border-radius:22px;padding:22px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}.ob-wel h2{color:#fff;font:900 22px Montserrat,system-ui,sans-serif;margin:8px 0}.ob-wel ol{text-align:left;color:#cfe0f5;font:700 14px/1.9 Montserrat,system-ui,sans-serif;margin:10px 0 14px 20px;padding:0}';
   var RUNGS = [
     ['m', '📅', 'This month', 'One small win you control, by the end of this month.', 'Make it a number and a date. Small is fine: small wins build the habit.', ['Save AED 2,000 this month', 'Make 100 calls and book 5 meetings', 'Clear my smallest credit card']],
     ['y', '🗓️', 'This year', 'What must be true by 31 December?', 'Your monthly goal × 12, plus one stretch. This is the goal your daily steps serve.', ['AED 30,000 saved for a property deposit', 'Close 12 deals, AED 300,000 commission', 'Pay off my car loan']],
     ['3', '🚀', 'In 3 years', 'A big step that changes your life.', 'Pick a milestone you can see: a property, a business, a debt-free life. The Planner turns it into a date.', ['Own my first off-plan apartment', 'AED 250,000 invested and growing', 'Start my own agency or side business']],
     ['5', '🏘️', 'In 5 years', 'Your money starts working for you.', 'Think income, not only savings: rent, dividends, a business that pays you.', ['2 properties, rent pays half my expenses', 'Net worth AED 2 million', 'Kids’ school fees covered by passive income']],
     ['10', '🏁', 'In 10 years', 'Your freedom picture: your number.', 'Recurring income pays all your family’s expenses, and your net worth reaches your number. Put it in 🏁 My number and watch the countdown.', ['Passive income pays all family expenses', 'My number: AED 10 million', 'Retire my parents and travel twice a year']]];
+  var WQ = [
+    { k: 'lv', q: 'Where are you today?', o: [[0, '💭 I have a dream, but no plan or savings yet'], [1, '🎯 I save a little, but I haven\'t really decided'], [2, '💰 I\'m saving seriously for my first property'], [3, '🏠 I own 1 property (or I\'m paying for it)'], [4, '🏗️ I own 2 properties'], [5, '📈 I own 3 to 5 properties'], [6, '🌴 My rent covers a big part of my living costs'], [7, '👑 I\'m financially free and thinking of my family\'s future']] },
+    { k: 'goal', q: 'What\'s your goal?', o: [['Own my first home', '🏡 Own my first home'], ['Own my first investment property', '🔑 Own my first investment property'], ['Build a portfolio of several properties', '🏢 Build a portfolio of several properties'], ['Rent that covers my living costs', '🌴 Rent that covers my living costs'], ['Secure my family\'s future', '👑 Secure my family\'s future']] },
+    { k: 'yrs', q: 'By when do you want to reach it?', o: [[1, 'Within 1 year'], [3, 'In 3 years'], [5, 'In 5 years'], [10, 'In 10 years or more']] },
+    { k: 'mo', q: 'How much can you put towards it each month?', o: [[1500, 'Under AED 3,000'], [5000, 'AED 3,000 to 7,000'], [11000, 'AED 7,000 to 15,000'], [22000, 'AED 15,000 to 30,000'], [40000, 'More than AED 30,000']] },
+    { k: 'pg', q: 'How far along are you on your next step?', o: [[1, 'Just starting'], [2, 'Some progress'], [3, 'About halfway'], [4, 'Nearly there'], [5, 'Done, ready for the next level']] }];
+  var TA = null, TI = 0;
+  function testDone(D) { if (D.wt) return true; try { if (localStorage.getItem('wt_res')) return true } catch (e) {} if (D.goal && +D.goal.lv > 0) return true; var P = D.path || {}; return Object.keys(P).some(function (k) { return (P[k].stage || 1) > 1 || Object.keys(P[k].ans || {}).length || P[k].complete }) }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function css() { if (!document.getElementById('obcss')) { var s = document.createElement('style'); s.id = 'obcss'; s.textContent = CSS; document.head.appendChild(s) } }
   function prof(D) { return D.prof = D.prof || {} }
@@ -21,7 +31,7 @@
   function profDone(D) { var p = prof(D); return !!p.role || !!p.skip }
   function goalDone(D) { return !!(D.goal && String(D.goal.text || '').trim().length >= 4) }
   function ladN(D) { var l = lad(D); return RUNGS.filter(function (r) { return String(l[r[0]] || '').trim() }).length }
-  function stepNow(D) { return !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 ? 3 : 4 }
+  function stepNow(D) { return !testDone(D) ? 0 : !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 ? 3 : 4 }
 
   // ---------- CV reading: in the browser only, nothing is uploaded ----------
   function loadJS(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s) }) }
@@ -59,15 +69,21 @@
 
   // ---------- the Getting started card ----------
   function card(D, k) {
-    css(); var st = stepNow(D), p = prof(D), l = lad(D), n = ladN(D), pct = Math.round(((profDone(D) ? 1 : 0) + (goalDone(D) ? 1 : 0) + n / 5) / 3 * 100);
+    css(); var st = stepNow(D), p = prof(D), l = lad(D), n = ladN(D), pct = Math.round(((testDone(D) ? 1 : 0) + (profDone(D) ? 1 : 0) + (goalDone(D) ? 1 : 0) + n / 5) / 4 * 100);
     if (st === 4) return ladderCard(D, k, true);
     var first = String((k.S && k.S.name) || '').split(' ')[0];
     var row = function (i, h, sub) { return '<div class="ob-st' + (i < st ? ' ok' : i === st ? ' on' : '') + '"><span class="ob-n">' + (i < st ? '✓' : i) + '</span><div><b>' + h + '</b><small>' + sub + '</small></div></div>' };
-    var h = '<div class="h2">🧭 Getting started' + (first ? ', ' + esc(first) : '') + '</div><p class="sub">Three short steps. They take about 5 minutes and make every number in your Planner about you.</p><div class="ob-bar"><i style="width:' + pct + '%"></i></div><div class="sub">' + pct + '% done</div>' +
+    var h = '<div class="h2">🧭 Getting started' + (first ? ', ' + esc(first) : '') + '</div><p class="sub">Four short steps, about 5 minutes. They put you on your wheel and make every number in your Planner about you.</p><div class="ob-bar"><i style="width:' + pct + '%"></i></div><div class="sub">' + pct + '% done</div>' +
+      row(0, 'Find where I stand', '5 quick taps: your level on the Wealth Path wheel and your stage.').replace('<span class="ob-n">0</span>', '<span class="ob-n">★</span>') +
       row(1, 'Complete my profile', 'Where you work and what you do, so tips and examples fit you.') +
       row(2, 'Write my first goal', 'One sentence: what you want, and by when.') +
       row(3, 'Build my goal ladder', 'This month → this year → 3 years → 5 years → 10 years' + (n ? ' · ' + n + ' of 5' : ''));
-    if (st === 1) h += '<div style="margin-top:12px"><label class="ob-cv">📄 Upload my CV to fill this in<br><small style="color:#9FB2CF;font:600 12px Montserrat,system-ui,sans-serif">PDF, Word or text. It is read on your phone only and never uploaded.</small><input type="file" id="obcv" accept=".pdf,.docx,.txt"></label><div class="sub" id="obcvm" style="text-align:center"></div>' +
+    if (st === 0) {
+      var A = TA = TA || {}, done = TI >= WQ.length, Lv = window.WP ? WP.levels : null, SN = window.WP ? WP.stages : [];
+      if (!done) { var x = WQ[TI]; h += '<div class="ob-q"><div class="ob-qn">Question ' + (TI + 1) + ' of ' + WQ.length + '</div><div class="ob-bar"><i style="width:' + (TI / WQ.length * 100) + '%"></i></div><div class="ob-qq">' + x.q + '</div>' + x.o.map(function (o) { return '<button class="ob-o' + (A[x.k] === o[0] ? ' on' : '') + '" data-wq="' + esc(o[0]) + '">' + esc(o[1]) + '</button>' }).join('') + (TI ? '<a href="#" id="obqb" class="sub" style="display:inline-block;margin-top:8px">← Back</a>' : '') + '</div>' }
+      else { var lv = Lv && Lv[A.lv], s0 = Math.min(5, Math.max(1, A.pg || 1)); h += '<div class="ob-res"><div style="font-size:44px">' + (lv ? lv.ic : '🧭') + '</div><div class="ob-qn">You are here</div><div class="ob-lv">' + esc(lv ? lv.n : '') + '</div><div class="ob-qn" style="color:#3ce6d2">Level ' + (A.lv + 1) + ' of 8 · Stage ' + s0 + ' of 5' + (SN[s0 - 1] ? ' · ' + esc(SN[s0 - 1]) : '') + '</div>' + (lv && lv.goal ? '<p class="sub" style="margin-top:8px"><b>Your level goal:</b> ' + esc(lv.goal) + '</p>' : '') + '<p class="sub">Your goal: <b>' + esc(A.goal) + '</b> by ' + (new Date().getFullYear() + (+A.yrs || 3)) + '</p><button class="btn full" id="obts">Put me on my wheel →</button><a href="#" id="obtr" class="sub" style="display:inline-block;margin-top:8px">↺ Answer again</a></div>' }
+    }
+    else     if (st === 1) h += '<div style="margin-top:12px"><label class="ob-cv">📄 Upload my CV to fill this in<br><small style="color:#9FB2CF;font:600 12px Montserrat,system-ui,sans-serif">PDF, Word or text. It is read on your phone only and never uploaded.</small><input type="file" id="obcv" accept=".pdf,.docx,.txt"></label><div class="sub" id="obcvm" style="text-align:center"></div>' +
       '<label class="lbl" for="obw">Where I work (company, optional)</label><input class="in" id="obw" value="' + esc(p.work || '') + '" placeholder="e.g. Emaar, my own business">' +
       '<label class="lbl" for="obj">My profession</label><select class="sel" id="obj"><option value="">Tap to choose…</option>' + JOBS.map(function (x) { return '<option value="' + x + '"' + (jobOf(p.role) === x ? ' selected' : '') + '>' + x + '</option>' }).join('') + '</select>' +
       '<input class="in" id="obr" value="' + esc(p.role && jobOf(p.role) === 'Other' ? p.role : '') + '" placeholder="Type your job title" style="margin-top:6px;' + (jobOf(p.role) === 'Other' ? '' : 'display:none') + '">' +
@@ -79,6 +95,19 @@
     else if (st === 2) h += '<div class="ob-tip">💡 <b>How to write a goal that works:</b> what you want + a number + a date. “Own a 1-bedroom in JVC by 2029” beats “be rich”.</div><label class="lbl" for="obg">My first goal</label><input class="in" id="obg" value="' + esc((D.goal && D.goal.text) || '') + '" placeholder="e.g. Own my first property in Dubai">' +
       '<label class="lbl" for="oby">By (year)</label><input class="in" id="oby" type="number" value="' + esc((D.goal && D.goal.year) || new Date().getFullYear() + 3) + '"><button class="btn full" id="obgs" style="margin-top:12px">Save my goal →</button>';
     var c = k.card(h); c.id = 'honb'; c.className += ' full';
+    if (st === 0) {
+      [].forEach.call(c.querySelectorAll('[data-wq]'), function (b) { b.onclick = function () { var x = WQ[TI], v = b.getAttribute('data-wq'); TA[x.k] = isNaN(+v) ? v : +v; if (x.k === 'lv' && window.WW && WW.set) WW.set(TA.lv); TI++; if (window.FX && FX.tick) FX.tick(); k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e && e.getBoundingClientRect().top < 60) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 60) } });
+      var bk = c.querySelector('#obqb'); if (bk) bk.onclick = function (e) { e.preventDefault(); TI = Math.max(0, TI - 1); k.go('home') };
+      var tr = c.querySelector('#obtr'); if (tr) tr.onclick = function (e) { e.preventDefault(); TA = {}; TI = 0; k.go('home') };
+      var ts = c.querySelector('#obts'); if (ts) ts.onclick = function () {
+        var A = TA, lv = Math.max(0, Math.min(7, +A.lv || 0)), s0 = Math.min(5, Math.max(1, A.pg || 1)), key = window.WP && WP.levels[lv] ? WP.levels[lv].k : null;
+        D.goal.lv = lv; if (!String(D.goal.text || '').trim()) D.goal.text = A.goal || ''; D.goal.year = new Date().getFullYear() + (+A.yrs || 3); if (!D.goal.mo) D.goal.mo = +A.mo || 0;
+        D.path = D.path || {}; if (key) { var pp = D.path[key] = D.path[key] || { stage: 1, ans: {}, done: {} }; pp.stage = Math.max(pp.stage || 1, s0) }
+        D.wt = { lv: lv, stage: s0, goal: A.goal, yrs: A.yrs, mo: A.mo, at: new Date().toISOString().slice(0, 10), src: 'planner' };
+        try { localStorage.setItem('wt_res', JSON.stringify({ lv: lv, stage: s0, goal: A.goal, year: D.goal.year, mo: A.mo })) } catch (e) {}
+        TA = null; TI = 0; k.save(); if (window.WW && WW.set) WW.set(lv); if (window.FX && FX.win) FX.win('You are on your wheel 🧭', (window.WP ? WP.levels[lv].n : '') + ' · Stage ' + s0); k.go('home');
+      };
+    }
     if (st === 1) {
       var fi = c.querySelector('#obcv'), msg = c.querySelector('#obcvm');
       fi.onchange = function () {
@@ -108,7 +137,7 @@
       c.querySelector('#obsk').onclick = function (e) { e.preventDefault(); p.skip = 1; k.save(); k.go('home') };
     } else if (st === 2) {
       c.querySelector('#obgs').onclick = function () { var t = c.querySelector('#obg').value.trim(); if (t.length < 4) return; D.goal.text = t; D.goal.year = +c.querySelector('#oby').value || D.goal.year; k.save(); if (window.FX && FX.win) FX.win('Your first goal is written ✍️', t); k.go('home') };
-    } else ladderInto(D, k, c);
+    } else if (st === 3) ladderInto(D, k, c);
     return c;
   }
   // ---------- the goal ladder: one rung at a time, each with its lesson ----------
@@ -137,5 +166,15 @@
   }
   var LESSONS = ['Break this month’s goal into 4 weekly steps and put them in 📅 Calendar.', 'Add what you earn and spend in 💰 Money: your monthly goal needs a monthly number.', 'Put everything you own and owe in 📈 Portfolio. Your 3-year goal starts from your net worth today.', 'Open 🔮 Future: your wealth funnel shows if your 5- and 10-year goals add up.', 'Do your ☀️ routine and ✍️ journal every day this week. Habits move the ladder, not wishes.', 'On the 1st of each month, read your ladder. Hit a rung? Move it up and celebrate.'];
   function lesson(D) { var i = Math.floor((Date.now() - new Date((lad(D).at || new Date().toISOString().slice(0, 10)) + 'T00:00:00')) / 6048e5); return LESSONS[Math.max(0, Math.min(LESSONS.length - 1, i))] }
-  window.ONB = { card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  // first landing: a welcome sheet until the Planner is set up (once a day, 'Later' closes it)
+  function welcome(D, k) {
+    css(); var st = stepNow(D), td = new Date().toISOString().slice(0, 10); try { if (st >= 4 || localStorage.getItem('pl_welc') === td) return } catch (e) { return }
+    var first = String((k.S && k.S.name) || '').split(' ')[0], w = document.createElement('div'); w.className = 'ob-wel';
+    w.innerHTML = '<div><div style="font-size:46px">🧭</div><h2>Welcome' + (first ? ', ' + esc(first) : '') + ' 👋</h2><p class="sub">Let\'s set up your Wealth Path Planner. It takes about 5 minutes:</p><ol>' + ['Find where you stand (5 taps)', 'Tell us about you (or upload your CV)', 'Write your first goal', 'Build your goal ladder: month → 10 years'].map(function (t, i) { return '<li' + (i < st ? ' style="opacity:.5;text-decoration:line-through"' : '') + '>' + t + '</li>' }).join('') + '</ol><button class="btn full" id="obw1">' + (st ? 'Continue where I left off →' : 'Let\'s start →') + '</button><a href="#" id="obw2" class="sub" style="display:inline-block;margin-top:10px">Later</a></div>';
+    document.body.appendChild(w);
+    var close = function () { try { localStorage.setItem('pl_welc', td) } catch (e) {} w.remove() };
+    w.querySelector('#obw1').onclick = function () { close(); var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
+    w.querySelector('#obw2').onclick = function (e) { e.preventDefault(); close() };
+  }
+  window.ONB = { welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
