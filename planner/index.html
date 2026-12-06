@@ -223,7 +223,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=17"></script>
-<script src="/planner/onb.js?v=14"></script>
+<script src="/planner/onb.js?v=15"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -877,6 +877,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       (pro?'<button class="btn sm '+(eod?'ghost':late?'eodl pulse':'ghost')+'" id="beod" aria-label="End-of-day report">'+(eod?'✅ Report':'📝 Report')+'</button>':'')+'</span>'+
       (APP?'':'<button class="btn ghost sm" id="bi">📲 Get the app</button>')+'<button class="btn ghost sm notranslate" id="blang" translate="no" aria-label="Language" title="Language">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','',''])[2]:'EN')+'</button><button class="btn ghost sm" id="bsnd" data-nofx aria-label="Sounds on or off">'+(window.FX&&!FX.on()?'🔇':'🔊')+'</button><button class="btn sm" id="bn">🔔'+(n?' '+n:'')+'</button>';
     $('app').appendChild(b);
+    if(tab==='home'&&window.ONB&&ONB.strip){var bts=ONB.strip({go:go});$('app').appendChild(bts);if(window.HSCROLL)HSCROLL(bts.querySelector('.ob-sr'))}
     $('bsai').onclick=function(){var x=this;if(talking()){hush();x.textContent='🤖 SamAI';return}sv('pl_bh',today()+'|'+slot().i);x.classList.remove('pulse');say(briefing());x.textContent='⏹ Stop';var w=setInterval(function(){if(!talking()){clearInterval(w);x.textContent='🤖 SamAI'}},500)};
     if($('beod'))$('beod').onclick=function(){go('plan');setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},500)};
     if($('bme'))$('bme').onclick=function(e){

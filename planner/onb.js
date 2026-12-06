@@ -240,5 +240,35 @@
     c.querySelector('#whyok').onclick = function () { seen(); c.remove() };
     return c;
   }
-  window.ONB = { why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  // the 7 steps as a scrolling strip under the top buttons on Home; each opens a box that teaches it (Sam, 6 Dec 2026)
+  var BTX = [
+    ['Be exact. Not "be rich" but what, how much and by when. A clear goal pulls you; a vague wish never does.', 'Example: "Own a 1-bedroom in JVC worth AED 900,000 by December 2029."', 'Write my goal', 'goal'],
+    ['Write it on paper or in your Planner. A written goal becomes real: you see it every day and your mind starts working on it. Write it in the present tense, as if it is already true.', 'Example: "I own my first property in Dubai."', 'Open my goal ladder', 'ladder'],
+    ['Give it a date. A deadline creates urgency. Big goal? Set smaller deadlines on the way: this month, this year, 3, 5 and 10 years. Missed one? Set a new date and keep going.', 'Your Future tab turns your goal into a live countdown.', 'See my countdown', 'future'],
+    ['List everything you will need to do: tasks, skills to learn, people to meet, money to save, obstacles to clear. Keep adding to the list as you think of more.', 'Add each one as your own task in Goals.', 'Add my tasks', 'plan'],
+    ['Organise the list into a plan: what comes first (order) and what matters most (priority). A list becomes a plan when you know the next step.', 'Map it box by box in your goal flowchart, and put dates in Calendar.', 'Plan it in Calendar', 'cal'],
+    ['Take action right away. Do the first step today, even a small one. Waiting for the perfect moment is how goals die.', 'One call, one saving, one page: start now.', 'Add today\'s step', 'cal'],
+    ['Do something every day, 365 days a year, that moves you toward your goal. Small daily steps add up to big results.', 'Your routine, daily tasks and end-of-day report keep the streak going.', 'Open my routine', 'day']];
+  function stepBox(i, k) {
+    css(); var old = document.querySelector('.ob-sbx'); if (old) old.remove();
+    var x = BT[i], t = BTX[i], w = document.createElement('div'); w.className = 'ob-wel ob-sbx';
+    w.innerHTML = '<div style="text-align:left"><button class="ob-vx" style="position:static;float:right" aria-label="Close">✕</button><div class="ob-qn">Brian Tracy Goal Formula · step ' + (i + 1) + ' of 7</div><h2 style="text-align:left">' + x[0] + ' ' + x[1] + '</h2><p class="sub" style="line-height:1.6">' + t[0] + '</p><div class="ob-tip">' + t[1] + '</div>' +
+      '<button class="btn full" id="sbgo">' + t[2] + ' →</button><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" id="sbpv"' + (i ? '' : ' disabled') + '>‹ Back</button><a class="btn ghost sm" data-btv="1" href="' + BTV + '" style="flex:1;text-align:center">▶ Watch</a><button class="btn ghost sm" style="flex:1" id="sbnx">' + (i < 6 ? 'Next ›' : 'Done ✓') + '</button></div></div>';
+    document.body.appendChild(w);
+    var close = function () { w.remove() };
+    w.querySelector('.ob-vx').onclick = close; w.onclick = function (e) { if (e.target === w) close() };
+    w.querySelector('#sbpv').onclick = function () { if (i) stepBox(i - 1, k) };
+    w.querySelector('#sbnx').onclick = function () { if (i < 6) stepBox(i + 1, k); else close() };
+    w.querySelector('#sbgo').onclick = function () { close(); var to = t[3];
+      if (to === 'goal' || to === 'ladder') { k.go('home'); setTimeout(function () { var e = document.getElementById('honb') || document.getElementById('hladder') || document.getElementById('hgoal'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 300) }
+      else k.go(to) };
+  }
+  function strip(k) {
+    css(); var d = document.createElement('div'); d.className = 'ob-strip';
+    d.innerHTML = '<div class="ob-sl">🏆 Brian Tracy Goal Formula</div><div class="ob-sr">' + BT.map(function (x, i) { return '<button data-bts="' + i + '"><b>' + (i + 1) + '</b> ' + x[0] + ' ' + x[1] + '</button>' }).join('') + '</div>';
+    [].forEach.call(d.querySelectorAll('[data-bts]'), function (b) { b.onclick = function () { stepBox(+b.getAttribute('data-bts'), k) } });
+    return d;
+  }
+  CSS += '.ob-strip{margin:8px 16px 0}.ob-sl{color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin:0 2px 6px}.ob-sr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}.ob-sr::-webkit-scrollbar{display:none}.ob-sr button{flex:0 0 auto;border:1px solid rgba(243,220,151,.4);background:rgba(255,210,63,.08);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;border-radius:20px;padding:8px 12px;cursor:pointer;white-space:nowrap}.ob-sr button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#0b1222;font-size:11px;margin-right:4px}.ob-sr button:hover{border-color:#ffd23f}.ob-sbx>div{max-width:460px}';
+  window.ONB = { strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
