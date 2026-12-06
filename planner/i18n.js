@@ -131,30 +131,82 @@
   }
   function walk(root) {
     if (!IX || !root) return;
-    if (root.nodeType === 3) { if (!(root.parentNode && root.parentNode.getAttribute && root.parentNode.getAttribute('data-i18n') !== null)) trText(root); return }
+    if (root.nodeType === 3) { if (DONE.has(root)) return; if (!(root.parentNode && root.parentNode.getAttribute && root.parentNode.getAttribute('data-i18n') !== null)) { var par = root.parentNode; trText(root); if (root.isConnected) liveText(root) } return }
     if (root.nodeType !== 1 || root.getAttribute('data-i18n') !== null || /^(SCRIPT|STYLE|TEXTAREA|svg)$/i.test(root.nodeName)) return;
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), a = [], x;
     while ((x = w.nextNode())) { var pe = x.parentNode; if (pe && !(pe.closest && pe.closest('[data-i18n],script,style,textarea,svg'))) a.push(x) }
     a.forEach(trText);
+    var w2 = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), b2 = [], y;
+    while ((y = w2.nextNode())) b2.push(y);
+    b2.forEach(liveText);
+    if (root.querySelectorAll) [].forEach.call(root.querySelectorAll('[placeholder],[title],[aria-label]'), liveAttr);
     [].forEach.call(root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],[title]') : [], function (e) {
       ['placeholder', 'aria-label', 'title'].forEach(function (k) { var v = e.getAttribute(k), t = v && D[v.trim().toLowerCase()]; if (t) e.setAttribute(k, t) });
     });
   }
 
-  // Google's live translator for everything the dictionary doesn't cover
+  // Live translation for everything the dictionary doesn't cover (descriptions, tasks, tips, your own text).
+  // Results are kept on this phone, so each sentence is fetched once.
+  var CK = 'pl_tr_' + L, CACHE = {};
+  try { CACHE = JSON.parse(localStorage.getItem(CK) || '{}') } catch (e) {}
+  var DONE = new WeakSet(), WANT = {}, wantN = 0, timer = 0, saveT = 0;
+  function persist() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(CK, JSON.stringify(CACHE)) } catch (e) { CACHE = {}; } }, 800) }
   function cookie(v) {
     var host = location.hostname, base = host.split('.').slice(-2).join('.');
-    [';path=/', ';path=/;domain=' + host, ';path=/;domain=.' + base].forEach(function (d) {
-      document.cookie = 'googtrans=' + (v ? v : '') + d + (v ? '' : ';expires=Thu, 01 Jan 1970 00:00:00 GMT');
+    [';path=/', ';path=/;domain=' + host, ';path=/;domain=.' + base].forEach(function (d) { document.cookie = 'googtrans=' + d + ';expires=Thu, 01 Jan 1970 00:00:00 GMT' });
+  }
+  function worth(t) { return t && /\p{L}{2}/u.test(t) && t.length < 600 && !/^(SamAI|AED|EOI|EOIs|BRN|DLD|SamSurya|Sam Surya Tamang|@\S+)$/i.test(t) }
+  function applyNode(n, src) {
+    var tr = CACHE[src]; if (!tr || !n.isConnected) return false;
+    var v = n.nodeValue, m = v.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (m[2] !== src) return false;
+    DONE.add(n); n.nodeValue = m[1] + tr + m[3]; n.__trv = n.nodeValue; return true;
+  }
+  function liveText(n) {
+    if (DONE.has(n)) return;
+    var p = n.parentNode; if (!p || !p.closest || p.closest('[data-i18n],.notranslate,[translate=no],script,style,textarea,svg,code')) return;
+    var src = n.nodeValue.trim(); if (!worth(src)) return;
+    if (CACHE[src]) { applyNode(n, src); return }
+    (WANT[src] = WANT[src] || []).push(n); wantN++; schedule();
+  }
+  function liveAttr(e) {
+    ['placeholder', 'title', 'aria-label'].forEach(function (k) {
+      var v = e.getAttribute(k); if (!v || e.getAttribute('data-tr-' + k) === v) return; var src = v.trim(); if (!worth(src)) return;
+      if (CACHE[src]) { e.setAttribute(k, CACHE[src]); e.setAttribute('data-tr-' + k, CACHE[src]); return }
+      (WANT[src] = WANT[src] || []).push({ el: e, k: k }); wantN++; schedule();
     });
   }
-  function google() {
-    var css = document.createElement('style');
-    css.textContent = '.goog-te-banner-frame,.goog-te-balloon-frame,#goog-gt-tt,.goog-te-spinner-pos,.skiptranslate>iframe,iframe.skiptranslate,body>.skiptranslate{display:none!important;visibility:hidden!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}font{background:transparent!important;box-shadow:none!important}#gte{display:none}';
-    document.head.appendChild(css);
-    var d = document.createElement('div'); d.id = 'gte'; (document.body || document.documentElement).appendChild(d);
-    window.gteInit = function () { try { new google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'ar,hi,ur,ne', autoDisplay: false }, 'gte') } catch (e) {} };
-    var s = document.createElement('script'); s.src = 'https://translate.google.com/translate_a/element.js?cb=gteInit'; s.async = true; document.head.appendChild(s);
+  function schedule() { clearTimeout(timer); timer = setTimeout(flush, 180) }
+  function get(url) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.json() }) }
+  function fetchBatch(list) {
+    var q = list.map(function (x) { return x.replace(/\n/g, ' ') }).join('\n');
+    var u1 = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + L + '&dt=t&q=' + encodeURIComponent(q);
+    return get(u1).then(function (d) { return (d[0] || []).map(function (x) { return x[0] || '' }).join('').split('\n') })
+      .catch(function () {
+        var u2 = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=' + L + '&q=' + encodeURIComponent(q);
+        return get(u2).then(function (d) { var t = Array.isArray(d) ? (Array.isArray(d[0]) ? d[0][0] : d[0]) : (d.sentences || []).map(function (x) { return x.trans || '' }).join(''); return String(t || '').split('\n') });
+      });
+  }
+  function flush() {
+    var keys = Object.keys(WANT); if (!keys.length) return;
+    var batches = [], cur = [], len = 0;
+    keys.forEach(function (k) { var l = encodeURIComponent(k).length + 3; if (cur.length && (len + l > 1700 || cur.length >= 40)) { batches.push(cur); cur = []; len = 0 } cur.push(k); len += l });
+    if (cur.length) batches.push(cur);
+    var want = WANT; WANT = {}; wantN = 0;
+    batches.forEach(function (b, bi) {
+      setTimeout(function () {
+        fetchBatch(b).then(function (out) {
+          if (out.length !== b.length) { // split went wrong: translate one by one
+            b.forEach(function (k) { fetchBatch([k]).then(function (o) { done1(k, o.join(' ')) }).catch(function () {}) }); return;
+          }
+          b.forEach(function (k, i) { done1(k, out[i]) });
+        }).catch(function () {});
+      }, bi * 120);
+    });
+    function done1(k, t) {
+      t = (t || '').trim(); if (!t) return; CACHE[k] = t; persist();
+      (want[k] || []).forEach(function (x) { if (x.nodeType === 3) applyNode(x, k); else if (x.el && x.el.getAttribute(x.k) && x.el.getAttribute(x.k).trim() === k) { x.el.setAttribute(x.k, t); x.el.setAttribute('data-tr-' + x.k, t) } });
+    }
   }
 
   if (L === 'en') cookie(null); else cookie('/en/' + L);
@@ -171,10 +223,9 @@
     walk(document.body);
     var q = [], busy = false;
     new MutationObserver(function (ms) {
-      ms.forEach(function (m) { if (m.type === 'childList') [].forEach.call(m.addedNodes, function (n) { q.push(n) }); else if (m.type === 'characterData') q.push(m.target) });
+      ms.forEach(function (m) { if (m.type === 'childList') [].forEach.call(m.addedNodes, function (n) { q.push(n) }); else if (m.type === 'characterData' && m.target.__trv !== m.target.nodeValue) { DONE.delete(m.target); q.push(m.target) } });
       if (!busy) { busy = true; (window.queueMicrotask || setTimeout)(function () { var a = q; q = []; busy = false; a.forEach(function (n) { if (n.isConnected) walk(n) }) }) }
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
-    google();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
@@ -188,7 +239,7 @@
       o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
       o.innerHTML = '<div class="card" style="max-width:360px;width:100%;margin:0"><div class="h2">🌐 Language · اللغة · भाषा</div><p class="sub">Choose the language for the whole Planner.</p>' +
         LANGS.map(function (x) { return '<button class="btn ' + (x[0] === L ? '' : 'ghost ') + 'full" data-l="' + x[0] + '" style="margin-top:8px;justify-content:space-between;display:flex"><span>' + x[1] + '</span><span>' + (x[0] === L ? '✓' : '') + '</span></button>' }).join('') +
-        '<p class="sub" style="font-size:12px;margin-top:10px">Menus and headings are translated by us; the rest is translated automatically and may not be perfect.</p><button class="btn ghost full" data-x style="margin-top:6px">Close</button></div>';
+        '<p class="sub" style="font-size:12px;margin-top:10px">Menus and headings are translated by us; the rest is translated automatically (needs internet the first time) and may not be perfect.</p><button class="btn ghost full" data-x style="margin-top:6px">Close</button></div>';
       document.body.appendChild(o);
       o.onclick = function (e) { var b = e.target.closest('[data-l],[data-x]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return } if (b) { var l = b.getAttribute('data-l'); if (l === L) o.remove(); else PLLANG.set(l) } };
     }
