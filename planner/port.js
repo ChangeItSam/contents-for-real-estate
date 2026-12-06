@@ -734,7 +734,7 @@
       var gcard = card(h);
       $('gad').onclick = function () { var n = $('gn').value.trim(), a = +$('ga').value; if (!n || !a) return; S.goals.push({ n: n, amt: a, by: $('gb').value || def }); k.save(); k.go(GT) };
       $('pad').onclick = function () { var n = $('pn').value.trim(), a = +$('pa').value; if (!n || !a) return; S.pending.push({ n: n, amt: a }); k.save(); k.go(GT) };
-      [].forEach.call(gcard.querySelectorAll('[data-gx]'), function (e) { e.onclick = function () { S.goals.splice(+e.getAttribute('data-gx'), 1); k.save(); k.go(GT) } });
+      [].forEach.call(gcard.querySelectorAll('[data-gx]'), function (e) { e.onclick = function () { var g0 = S.goals[+e.getAttribute('data-gx')]; if (g0 && g0.id) { var t0 = new Date().toISOString().slice(0, 10); D.cal = (D.cal || []).filter(function (c) { return !(c.gid === g0.id && (c.rep || (!c.done && c.date >= t0))) }) } S.goals.splice(+e.getAttribute('data-gx'), 1); k.save(); k.go(GT) } });
       [].forEach.call(gcard.querySelectorAll('[data-px]'), function (e) { e.onclick = function () { S.pending.splice(+e.getAttribute('data-px'), 1); k.save(); k.go(GT) } });
       [].forEach.call(gcard.querySelectorAll('[data-pr]'), function (e) { e.onclick = function () { var x = S.pending.splice(+e.getAttribute('data-pr'), 1)[0]; p.assets.push({ n: x.n + ' (received)', cat: 'bank', v: x.amt, r: DEF.bank }); put() } });
     })();

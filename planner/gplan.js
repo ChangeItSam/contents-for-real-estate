@@ -51,7 +51,19 @@
     return null;
   }
   var SRCN = { comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth' };
+  // money goals from Portfolio join My goals: cash in the bank plus money coming in is shared out by deadline, earliest first
+  function portGoals(D) {
+    var S = (D.port && D.port.set) || {}, G = S.goals || [];
+    G.forEach(function (g, i) { if (!g.id) g.id = 'pg' + Date.now().toString(36) + i; g.text = g.n; g.unit = 'AED'; g.type = g.type || 'per'; g.port = 1; if (!g.at) g.at = td() });
+    return G;
+  }
+  function ready(D) {
+    var A = (D.port && D.port.assets) || [], S = (D.port && D.port.set) || {}, cash = A.filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0), pend = (S.pending || []).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
+    return { cash: cash, pend: pend, all: cash + pend };
+  }
+  function alloc(D) { var r = ready(D).all, o = {}; portGoals(D).filter(function (g) { return +g.amt > 0 }).slice().sort(function (a, b) { return String(a.by || '9999').localeCompare(String(b.by || '9999')) }).forEach(function (g) { var x = Math.min(+g.amt, r); o[g.id] = x; r -= x }); return o }
   function track(D, g) {
+    if (g.port) { var al = alloc(D); return { got: al[g.id] || 0, auto: true, src: 'ready', from: 'cash in the bank + money coming in' } }
     var s = src(g), st = startOf(g), en = due(g).toISOString().slice(0, 10), inR = function (d) { d = String(d || '').slice(0, 10); return d >= st && d <= en }, got = null, P = (D.plan || {}), A = ((D.port && D.port.assets) || []);
     if (s === 'comm' || s === 'deals') { var ds = (P.deals || []).filter(function (x) { return x.t === 'deal' && inR(x.date) }); got = s === 'comm' ? ds.reduce(function (t, x) { return t + (+x.comm || 0) }, 0) : ds.length }
     else if (s === 'leads' || s === 'meet' || s === 'calls') { var key = { leads: 'raw', meet: 'meet', calls: 'q' }[s]; got = Object.keys(P.log || {}).filter(inR).reduce(function (t, d) { return t + (+(P.log[d] || {})[key] || 0) }, 0) }
@@ -114,7 +126,7 @@
     g.got = (+g.got || 0) + v; (g.log = g.log || []).push({ d: td(), v: v }); k.save(); if (+g.amt && g.got >= +g.amt && window.FX && FX.win) FX.win('Target reached 🏆', g.text); else if (window.FX && FX.tick) FX.tick();
   }
   // ---------- Home: the system asks you to break goals down, and to plan each new week ----------
-  function open(D) { var L = (D.goals || []).filter(function (x) { return !x.done }); if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.unshift(D.goal); return L }
+  function open(D) { var L = (D.goals || []).filter(function (x) { return !x.done }).concat(portGoals(D).filter(function (x) { return x.plan })); if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.unshift(D.goal); return L }
   // every month the Planner re-plans by itself: numbers follow your progress, the next months go on the calendar
   function refresh(D, k) { var n = 0; open(D).forEach(function (g) { var P = g.plan; if (P && P.upd && (new Date() - new Date(P.upd + 'T00:00:00')) > 28 * 864e5) { autoPlan(D, g); n++ } }); if (n && k) k.save(); return n }
   function nudge(D, k) {
@@ -273,5 +285,5 @@
     c.id = 'hgtoday'; return c;
   }
   function briefLines(D) { return open(D).filter(function (g) { return g.plan && g.plan.L }).slice(0, 3).map(function (g) { var dl = Math.max(0, Math.ceil((due(g) - new Date()) / 864e5)); return ['🎯', g.text + ': today, ' + (g.plan.L.d || 'one step') + '. ' + dl + ' days left.'] }) }
-  window.GPLAN = { track: track, parseTarget: parseTarget, pace: pace, src: src, refresh: refresh, autoPlan: autoPlan, clearCal: clearCal, today: today, briefLines: briefLines, STY: STY, coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
+  window.GPLAN = { portGoals: portGoals, ready: ready, track: track, parseTarget: parseTarget, pace: pace, src: src, refresh: refresh, autoPlan: autoPlan, clearCal: clearCal, today: today, briefLines: briefLines, STY: STY, coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
 })();
