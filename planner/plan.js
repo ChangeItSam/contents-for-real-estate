@@ -44,7 +44,9 @@
     if (!p.pro) p.pro = isAgent(D) ? 'realestate' : 'general';
     else if (p.pro === 'realestate' && !p.proSet && !busy && !isAgent(D)) { p.pro = 'general'; if (p.target === 600000) p.target = 0 }
     else if (p.pro === 'general' && !p.proSet && isAgent(D)) { p.pro = 'realestate'; if (!p.target) p.target = 600000 }
-    if (p.target == null) p.target = p.pro === 'realestate' ? 600000 : 0;
+    if (p.target == null) p.target = p.pro === 'realestate' && window.PLADMIN ? 600000 : 0;
+    // members start fresh: Sam's own 600K target is never their default (Sam, 6 Dec 2026)
+    if (!window.PLADMIN && !p.set && !busy && p.target === 600000) p.target = 0;
     if (p.pro === 'general' && p.target === 600000 && !busy && !p.set) p.target = 0;
     if (p.perDeal == null) p.perDeal = 25000;
     if (!p.r) p.r = { raw: 800, q: 40, m: 4 };
@@ -187,12 +189,13 @@
     var perMo = p.save || 0;
     var T = { d: [], w: [], m: [], y: [] };
     if (p.pro === 'realestate') {
+      var me = !!window.PLADMIN;
       T.d = [
         ['k_raw', 'Bring in ' + n.d.raw + ' new raw leads (reels, ads, referrals, portals, networking)', 'raw'],
         ['k_q', 'Qualify ' + n.d.q + ' leads: budget, timeline, cash or mortgage, decision maker', 'q'],
         ['d_call', 'Call every new lead within 1 hour'],
         ['d_fu', 'Follow up 10 warm leads on WhatsApp (hot, warm, nurture)'],
-        ['d_post', 'Post today\'s reels (9:00 and 18:00) and answer comments and DMs'],
+        [me ? 'd_post' : 'd_post2', me ? 'Post today\'s reels (9:00 and 18:00) and answer comments and DMs' : 'Post today\'s content (reel, story or status) and answer comments and DMs'],
         ['d_send', 'Send a project video or deck to each new qualified lead'],
         ['d_crm', 'Update the lead sheet before you close the day']
       ];
@@ -202,7 +205,7 @@
         ['w_pick', 'Pick the 3 projects you pitch this week: brochure, payment plan, floor plans ready'],
         ['w_site', 'Visit 1 developer or site for fresh inventory and launch offers'],
         ['w_ref', 'Ask 2 past clients for a referral'],
-        ['w_long', 'Friday: long YouTube video and reel out'],
+        [me ? 'w_long' : 'w_long2', me ? 'Friday: long YouTube video and reel out' : 'Post one longer video or market update this week'],
         ['w_rev', 'Sunday review: pipeline hot / warm / nurture, plan next week']
       ];
       T.m = [
@@ -217,7 +220,7 @@
         ['y_q1', 'Q1 review (end of March): on pace? adjust the plan'],
         ['y_q2', 'Q2 review (end of June)'],
         ['y_q3', 'Q3 review (end of September)'],
-        ['y_lic', 'Renew broker card, trade licence and media permit on time'],
+        ['y_lic', me ? 'Renew broker card, trade licence and media permit on time' : 'Renew your broker card and licences on time'],
         ['y_next', 'December: set next year\'s target']
       ];
     } else if (p.pro === 'sales') {
@@ -238,6 +241,7 @@
       T.m = [['m_pay', 'Payday: move savings first'], ['m_subs', 'Cancel one unused subscription'], ['m_truth', 'Check Moment of Truth: money in vs out']];
       T.y = [['y_q1', 'Q1 review'], ['y_q2', 'Q2 review'], ['y_q3', 'Q3 review'], ['y_next', 'December: set next year\'s target']];
     }
+    if ((p.pro === 'realestate' || p.pro === 'sales') && !p.target) ['d', 'w', 'm', 'y'].forEach(function (per) { T[per] = T[per].filter(function (t) { return !t[2] }) }), T.d.unshift(['d_set', 'Set my yearly ' + (p.pro === 'sales' ? 'sales' : 'commission') + ' target in ⚙️ My numbers']);
     // money tasks for everyone
     if (perMo) { T.w.push(['w_save', 'Move AED ' + fmt(perMo * 12 / 52) + ' to your goal savings']); T.m.push(['m_save', 'Save AED ' + fmt(perMo) + ' toward your money goals']) }
     if (pay) T.m.push(['m_debt', 'Pay AED ' + fmt(pay) + ' toward debts on time']);
@@ -271,7 +275,7 @@
     var meter = function (per) { var x = pd[per], pc = x.of ? Math.round((x.of - x.n) / x.of * 100) : 0; return '<button class="gm" data-gs="' + per + '"><b>' + PER[per][2] + ' ' + PER[per][0] + '</b><span class="gmb"><i style="width:' + pc + '%"></i></span><small>' + (x.n ? x.n + ' pending' : '✅ all done') + ' · ' + (x.of - x.n) + '/' + x.of + '</small></button>' };
     var cy = commYear(p, sm.y), cpc = p.target ? Math.min(100, Math.round(cy / p.target * 100)) : 0;
     if (window.PLFLOW) { var fc = k.card('<div class="h2">🗺️ My goal flowchart</div><p class="sub">Map the steps from where you are to your goal, box by box, and see the whole path at once.</p><button class="btn full" id="gpfl">Open my goal flowchart ›</button>'); fc.querySelector('#gpfl').onclick = function () { window.PLFLOW() }; }
-    k.card('<div class="h2">🎯 Goal Meter</div><p class="sub">' + (p.pro === 'realestate' ? 'Your year: AED ' + fmt(p.target) + ' commission = <b>' + n.N + ' deals</b>. Your funnel: ' + p.r.raw + ' raw leads → ' + p.r.q + ' qualified → ' + p.r.m + ' meetings → 1 deal.' : (p.target ? 'Your year target: AED ' + fmt(p.target) + '.' : 'Set your yearly income goal in ⚙️ My numbers below.')) + '</p>' +
+    k.card('<div class="h2">🎯 Goal Meter</div><p class="sub">' + (p.pro === 'realestate' && !p.target ? 'Set your yearly commission target in ⚙️ My numbers below: the Planner works out how many deals, meetings and leads it takes.' : p.pro === 'realestate' ? 'Your year: AED ' + fmt(p.target) + ' commission = <b>' + n.N + ' deals</b>. Your funnel: ' + p.r.raw + ' raw leads → ' + p.r.q + ' qualified → ' + p.r.m + ' meetings → 1 deal.' : (p.target ? 'Your year target: AED ' + fmt(p.target) + '.' : 'Set your yearly income goal in ⚙️ My numbers below.')) + '</p>' +
       '<div style="margin:10px 0 4px;font-weight:800">' + (p.pro === 'realestate' ? 'Commission this year' : 'Earned this year') + ': AED ' + fmt(cy) + ' of ' + fmt(p.target) + ' (' + cpc + '%)</div><div class="gmb gmbig"><i style="width:' + cpc + '%"></i></div>' +
       '<div class="gmg">' + ['d', 'w', 'm', 'y'].map(meter).join('') + '</div>');
     // today's numbers

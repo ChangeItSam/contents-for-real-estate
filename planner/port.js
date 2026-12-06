@@ -384,7 +384,10 @@
   var LCUR = { ne: 'NPR', hi: 'INR', ur: 'PKR', ar: 'AED', en: 'AED' };
   function fnSet(D, p) {
     var S = p.set, F = S.fn = S.fn || {}, pl = D.plan || {};
-    if (F.inc == null) F.inc = +pl.target || (+S.earned || 0) * 12 || 300000;
+    // each member starts from their own income; only agents start from their commission target (Sam, 6 Dec 2026)
+    var ag = pl.pro === 'realestate' || pl.pro === 'sales', mi = ((D.money && D.money.inc) || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0), own = ((+S.earned || 0) + (+S.otherin || 0)) * 12 || mi * 12;
+    if (F.inc == null || (!F.incSet && !ag && F.inc === 600000)) F.inc = ag ? (+pl.target || own) : own;
+    if (!F.incSet && !F.inc && own) F.inc = own;
     if (F.ig == null) F.ig = 10; if (F.pa == null) F.pa = 7; if (F.ry == null) F.ry = 6; if (F.or == null) F.or = 10; if (F.sr == null) F.sr = 3;
     if (F.up == null) F.up = 1200000; if (F.yr == null) F.yr = 2030; if (F.pp == null) F.pp = 40;
     F.sp = F.sp || {}; FSPL.forEach(function (x) { if (F.sp[x[0]] == null) F.sp[x[0]] = x[3] });
@@ -443,7 +446,8 @@
     var sp = F.sp, tot = FSPL.reduce(function (a, x) { return a + (+sp[x[0]] || 0) }, 0);
     // layers: widths (% of card) narrowing down the funnel
     var L0 = [], add = function (cls, html) { L0.push([cls, html]) };
-    add('fn-rim', '<small>💸 Commission coming in · ' + sm.y0 + '</small><b>' + full(F.inc) + ' a year</b><span>' + full(got) + ' received so far this year · ' + Math.round(F.inc ? got / F.inc * 100 : 0) + '%</span>' + (F.ol !== false && rows[2] && rows[2].ol > 0 ? '<span style="color:#3ce6d2">🚀 + online income ' + big(rows[2].ol / 12) + '/mo next year</span>' : ''));
+    var AG = D.plan && (D.plan.pro === 'realestate' || D.plan.pro === 'sales');
+    add('fn-rim', '<small>💸 ' + (AG ? 'Commission coming in' : 'Income coming in') + ' · ' + sm.y0 + '</small>' + (F.inc ? '<b>' + full(F.inc) + ' a year</b>' : '<b style="font-size:16px">Add your yearly ' + (AG ? 'commission' : 'income') + ' ⚙️</b>') + (AG ? '<span>' + full(got) + ' received so far this year · ' + Math.round(F.inc ? got / F.inc * 100 : 0) + '%</span>' : '<span>' + (F.inc ? 'from your income in Money and Portfolio' : 'Tap ⚙️ My strategy and numbers below') + '</span>') + (F.ol !== false && rows[2] && rows[2].ol > 0 ? '<span style="color:#3ce6d2">🚀 + online income ' + big(rows[2].ol / 12) + '/mo next year</span>' : ''));
     add('fn-spl', '<small>Every dirham is split the moment it lands</small><div class="fn-chips">' + FSPL.map(function (x) { return '<i style="border-color:' + x[4] + '"><em style="color:' + x[4] + '">' + (+sp[x[0]] || 0) + '%</em> ' + x[1] + ' ' + x[2] + '<br><u>' + big(F.inc * (+sp[x[0]] || 0) / 100) + '</u></i>' }).join('') + '</div><span style="color:#ffd23f">50% to investing: 40% property, 10% shares, crypto and business</span>');
     add('fn-now', '<small>📍 You are here · ' + sm.y0 + '</small><b>' + big(now.nw) + '</b><span>net worth today · 🏠 ' + now.u + ' propert' + (now.u === 1 ? 'y' : 'ies') + '</span><span>passive income ' + big(now.rent / 12) + '/mo</span>');
     for (var y = sm.y0 + 1; y <= yE; y++) {
@@ -459,7 +463,7 @@
         : '<span>Not reached in 60 years with this plan. Raise income or the property share.</span>') +
       '<div class="gmb" style="height:8px;margin:6px auto 0;width:80%"><i style="width:' + (pc * 100).toFixed(2) + '%;background:#ffd23f"></i></div><span>' + (pc * 100).toFixed(pc < 0.01 ? 3 : 1) + '% there</span>';
     var n = L0.length, W = function (i) { return 100 - (100 - 62) * i / n };
-    var html = '<div class="fn"><div class="h2" style="text-align:center">🌪️ My wealth funnel</div><p class="sub" style="text-align:center">Commission goes in at the top. 50% is invested, rent and growth are put back in, and your property count multiplies all the way down to your number.</p><div class="fn-f">' +
+    var html = '<div class="fn"><div class="h2" style="text-align:center">🌪️ My wealth funnel</div><p class="sub" style="text-align:center">' + (D.plan && (D.plan.pro === 'realestate' || D.plan.pro === 'sales') ? 'Commission' : 'Your income') + ' goes in at the top. 50% is invested, rent and growth are put back in, and your property count multiplies all the way down to your number.</p><div class="fn-f">' +
       '<div class="fn-drop" aria-hidden="true"><i>🪙</i><i>💵</i><i>🏠</i><i>🪙</i><i>💵</i></div>' +
       L0.map(function (l, i) { var a = W(i), b = W(i + 1), d = (a - b) / 2 / a * 100; return '<div class="fn-l ' + l[0] + '" style="width:' + a + '%;clip-path:polygon(0 0,100% 0,' + (100 - d) + '% 100%,' + d + '% 100%);padding-left:' + (d + 3) + '%;padding-right:' + (d + 3) + '%">' + l[1] + '</div>' }).join('') +
       '<div class="fn-sp">' + spout + '</div></div>' +
@@ -467,7 +471,7 @@
       '<div class="fn-sum"><div><small>Worth in ' + yE + '</small><b>' + big(last.nw) + '</b></div><div><small>Properties in ' + yE + '</small><b>🏠 ' + last.u + '</b></div><div><small>Passive income in ' + yE + '</small><b>' + big(last.rent / 12) + '/mo</b></div></div>' +
       '<details class="fn-set"' + (window.__fnopen ? ' open' : '') + '><summary>⚙️ My strategy and numbers</summary>' +
       '<label class="lbl" for="fncur">Show money in</label><select class="sel" id="fncur">' + ['AED', 'USD', 'EUR', 'GBP', 'INR', 'NPR', 'PKR', 'SAR', 'PHP', 'BDT', 'CNY'].map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + c + '</option>' }).join('') + '</select>' +
-      '<label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fnol"' + (F.ol !== false ? ' checked' : '') + '> Add my online income (🚀 in Money) to the funnel</label>' + '<label class="lbl" for="fninc">My yearly income / commission (' + cur + ')</label><input class="in" id="fninc" type="number" value="' + Math.round(cv(F.inc)) + '">' +
+      '<label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fnol"' + (F.ol !== false ? ' checked' : '') + '> Add my online income (🚀 in Money) to the funnel</label>' + '<label class="lbl" for="fninc">' + (D.plan && (D.plan.pro === 'realestate' || D.plan.pro === 'sales') ? 'My yearly commission' : 'My yearly income') + ' (' + cur + ')</label><input class="in" id="fninc" type="number" value="' + Math.round(cv(F.inc)) + '">' +
       '<div class="grid2"><div><label class="lbl" for="fnig">Income grows % a year</label><input class="in" id="fnig" type="number" step="0.5" value="' + F.ig + '"></div><div><label class="lbl" for="fnyr">Show the years up to</label><input class="in" id="fnyr" type="number" value="' + yE + '"></div></div>' +
       '<div class="lbl" style="margin-top:10px">How every payment is split (must add up to 100%)</div><div class="grid2">' + FSPL.map(function (x) { return '<div><label class="lbl" for="fns_' + x[0] + '">' + x[1] + ' ' + x[2] + ' %</label><input class="in" id="fns_' + x[0] + '" data-fns="' + x[0] + '" type="number" value="' + (+sp[x[0]] || 0) + '"></div>' }).join('') + '</div>' +
       '<div class="grid2"><div><label class="lbl" for="fnpa">Property growth % a year</label><input class="in" id="fnpa" type="number" step="0.5" value="' + F.pa + '"></div><div><label class="lbl" for="fnry">Net rent % a year</label><input class="in" id="fnry" type="number" step="0.5" value="' + F.ry + '"></div>' +
@@ -480,7 +484,7 @@
       '<p class="sub" style="margin-top:8px;font-size:12px">A projection for planning only, not financial advice. Growth, rent and income are never guaranteed.</p></div>';
     var c = k.card(html); c.className += ' full';
     var setN = function (id, fn) { var e = c.querySelector('#' + id); if (e) e.onchange = function () { fn(+e.value || 0); window.__fnopen = 1; k.save(); k.go(GT) } };
-    setN('fninc', function (v) { F.inc = Math.max(0, v / R) }); setN('fnig', function (v) { F.ig = v }); setN('fnyr', function (v) { F.yr = Math.max(sm.y0 + 1, Math.min(sm.y0 + 30, Math.round(v))) });
+    setN('fninc', function (v) { F.inc = Math.max(0, v / R); F.incSet = 1 }); setN('fnig', function (v) { F.ig = v }); setN('fnyr', function (v) { F.yr = Math.max(sm.y0 + 1, Math.min(sm.y0 + 30, Math.round(v))) });
     setN('fnpa', function (v) { F.pa = v }); setN('fnry', function (v) { F.ry = Math.max(0, v) }); setN('fnor', function (v) { F.or = v }); setN('fnsr', function (v) { F.sr = Math.max(0, v) }); setN('fnup', function (v) { F.up = Math.max(10000, v / R) }); setN('fnpp', function (v) { F.pp = Math.max(10, Math.min(100, v)) });
     [].forEach.call(c.querySelectorAll('[data-fns]'), function (e) { e.onchange = function () { F.sp[e.getAttribute('data-fns')] = Math.max(0, Math.min(100, +e.value || 0)); window.__fnopen = 1; k.save(); k.go(GT) } });
     [].forEach.call(c.querySelectorAll('[data-fa]'), function (e) { e.onchange = function () { var q = e.getAttribute('data-fa').split('|'), a = p.assets[+q[0]], v = +e.value || 0; if (q[1] === 'g') { a.r = v; if (a.land) a.land.g = v } else { var pl = fnPlan(a, F, sm.y0); a.fp = { ry: pl.ry, rs: pl.rs, sy: pl.sy }; a.fp[q[1]] = q[1] === 'ry' ? Math.max(0, v) : v } window.__fnopen = 1; k.save(); k.go(GT) } });
