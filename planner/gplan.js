@@ -107,7 +107,7 @@
     m.querySelector('#gpzh').onchange = re; m.querySelector('#gpzw').onchange = re;
     m.querySelector('#gpzc').onclick = function (e) { e.preventDefault(); m.remove(); if (done) done(false) };
     m.querySelector('#gpzs').onclick = function () {
-      [].forEach.call(m.querySelectorAll('[data-gl]'), function (i) { L[i.getAttribute('data-gl')] = i.value.trim().slice(0, 120) });
+      var AT = autoText(g); [].forEach.call(m.querySelectorAll('[data-gl]'), function (i) { var l = i.getAttribute('data-gl'); L[l] = i.value.trim().slice(0, 120) || AT[l] || '' });   // an empty box gets the Planner's own step
       P.hpd = +m.querySelector('#gpzh').value; P.wd = +m.querySelector('#gpzw').value; P.hr = m.querySelector('#gpzt').value || ''; P.wk = planWk(); P.at = P.at || td(); P.upd = td();
       P.auto = 0; autoCal(D, g); k.save(); m.remove(); if (window.FX && FX.win) FX.win('Your goal is broken down 🧩', 'This week\'s steps are on your calendar'); if (done) done(true);
     };

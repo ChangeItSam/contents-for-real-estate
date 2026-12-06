@@ -326,7 +326,8 @@
   function report(D, m) {
     var ds = monthDays(m), n = ds.length || 1, rl = (D.routine && D.routine.log) || {}, jr = D.journal || [], ud = D.useDays || {}, G = D.grow || {};
     var inc = income(D), tgt = +(D.goal && D.goal.mo) || Math.round(inc * 0.1), sv = ((D.money && D.money.saved) || []).filter(function (x) { return x.m === m }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
-    var cal = (D.cal || []).filter(function (e) { return e.date && e.date.slice(0, 7) === m }), cd = cal.filter(function (e) { return e.done }).length;
+    var occ = function (e, d) { if (e.date === d) return true; if (!e.rep || d < e.date || (e.until && d > e.until)) return false; if (e.rep === 'd') return true; if (e.rep === 'w') return new Date(d + 'T12:00:00').getDay() === new Date(e.date + 'T12:00:00').getDay(); return false };
+    var cal = [], cd = 0; (D.cal || []).forEach(function (e) { if (!e.date) return; ds.forEach(function (d) { if (occ(e, d)) { cal.push(e); if (e.rep ? (e.dl || {})[d] : e.done) cd++ } }) });   // repeating steps count once per day they are due
     var ch = (G.ch || {})[m], chd = ch ? Object.keys(ch.days || {}).length : 0, sch = Object.keys(G.school || {}).filter(function (k) { return (G.school[k].pass || '').slice(0, 7) === m }).length;
     var R = [['🏦', 'Saving', tgt ? Math.min(100, sv / tgt * 100) : (sv ? 100 : 0), 'AED ' + fmt(sv) + (tgt ? ' of AED ' + fmt(tgt) : ''), 'Save on payday first: split it the moment it lands.'],
       ['☀️', 'Habits', ds.filter(function (d) { return (rl[d] || []).length }).length / n * 100, ds.filter(function (d) { return (rl[d] || []).length }).length + ' of ' + n + ' routine days', 'Tick one routine item every morning, even on busy days.'],
