@@ -55,8 +55,8 @@
     pro: [['Make 100 calls and book 5 meetings', 'Close 1 deal', 'Finish one course'], ['Close 12 deals, AED 300,000 commission', 'Get promoted to team leader', 'Earn AED 20,000 a month'], ['Start my own agency or business', 'Become head of sales', 'Top 10 in my company'], ['A team of 10 working with me', 'My business earns AED 1 million a year', 'Known as the expert in my field'], ['My business runs without me', 'A company worth AED 10 million', 'Mentor 100 people']] };
   function profDone(D) { var p = prof(D); return !!p.role || !!p.skip }
   function goalDone(D) { return !!(D.goal && String(D.goal.text || '').trim().length >= 4) }
-  function ladN(D) { var l = D.ladder = D.ladder || {}; return RUNGS.filter(function (r) { return String(l[r[0]] || '').trim() }).length }
-  function stepNow(D) { return !testDone(D) ? 0 : !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 ? 3 : 4 }
+  function ladN(D) { var cnt = function (l) { return RUNGS.filter(function (r) { return String((l || {})[r[0]] || '').trim() }).length }; D.ladder = D.ladder || {}; var n = Math.max(cnt(D.ladder), cnt(D.ladder2)); if (n >= 5) D.ladDone = 1; return n }
+  function stepNow(D) { return !testDone(D) ? 0 : !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 && !D.ladDone ? 3 : 4 }
 
   // ---------- CV reading: in the browser only, nothing is uploaded ----------
   function loadJS(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s) }) }
@@ -209,7 +209,7 @@
     var tp = ltab(D), EX = LEX[tp];
     var h = '<div class="ob-lad">' + RUNGS.map(function (r, i) {
       var v = String(l[r[0]] || '').trim(), on = i === nx;
-      return '<div class="ob-r' + (v && !on ? ' ok' : '') + (on ? ' on' : '') + '"><i>' + r[1] + '</i><div style="flex:1;min-width:0"><b>' + r[2].toUpperCase() + '</b>' + (v && !on ? '<span class="notranslate">' + esc(v) + '</span><a href="#" data-obe="' + i + '" style="color:#3ce6d2;font:700 12px Montserrat,system-ui,sans-serif">✏️ Edit</a>' : on ? '' : '<em>' + r[3] + '</em>') +
+      return '<div class="ob-r' + (v && !on ? ' ok' : '') + (on ? ' on' : '') + '"><i>' + r[1] + '</i><div style="flex:1;min-width:0"><b>' + r[2].toUpperCase() + '</b>' + (v && !on ? '<span class="notranslate">' + esc(v) + '</span><span style="display:flex;gap:12px;flex-wrap:wrap"><a href="#" data-obe="' + i + '" style="color:#3ce6d2;font:700 12px Montserrat,system-ui,sans-serif">✏️ Edit</a><a href="#" data-obm="' + i + '" style="color:#F3DC97;font:700 12px Montserrat,system-ui,sans-serif">↔ Move to ' + (ltab(D) === 'pro' ? '🏠 Personal' : '💼 Professional') + '</a><a href="#" data-obd="' + i + '" style="color:#ff8fb0;font:700 12px Montserrat,system-ui,sans-serif">🗑 Delete</a></span>' : on ? '' : '<em>' + r[3] + '</em>') +
         (on ? '<span style="font-size:13.5px">' + r[3] + '</span><div class="ob-tip">🎓 ' + r[4] + '<br><b>Examples:</b> ' + EX[i].map(esc).join(' · ') + '</div><input class="in" id="obl" value="' + esc(v) + '" placeholder="' + esc(EX[i][0]) + '"><button class="btn full" id="obls" style="margin-top:8px" data-k="' + r[0] + '">' + (i < 4 ? 'Save and go to “' + RUNGS[i + 1][2].toLowerCase() + '” →' : 'Save my ladder 🏁') + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
     return h;
@@ -220,12 +220,20 @@
   function wire(D, k, c) {
     var b = c.querySelector('#obls'); if (b) { var inp = c.querySelector('#obl'); inp.onkeydown = function (e) { if (e.key === 'Enter') b.click() }; b.onclick = function () { var v = inp.value.trim(); if (v.length < 3) { inp.focus(); return } var l = lad(D), was = ladN(D); l[b.getAttribute('data-k')] = v; l.at = new Date().toISOString().slice(0, 10); k.save(); if (ladN(D) === 5 && was < 5 && window.FX && FX.win) FX.win('Your goal ladder is ready 🪜', 'Month → year → 3 → 5 → 10 years'); else if (window.FX && FX.tick) FX.tick(); k.go('home') } }
     [].forEach.call(c.querySelectorAll('[data-obe]'), function (a) { a.onclick = function (e) { e.preventDefault(); window.__obe = +a.getAttribute('data-obe'); k.go('home') } });
+    var other = function () { return ltab(D) !== ltype(D) ? (D.ladder = D.ladder || {}) : (D.ladder2 = D.ladder2 || {}) };
+    var back = function () { k.go('home'); setTimeout(function () { var x = document.getElementById('hladder'); if (x) x.scrollIntoView({ block: 'start' }) }, 60) };
+    [].forEach.call(c.querySelectorAll('[data-obd]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obd')][0]; if (!confirm('Delete this rung?')) return; delete lad(D)[r]; k.save(); back() } });
+    [].forEach.call(c.querySelectorAll('[data-obm]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obm')][0], L = lad(D), O = other(), v = L[r];
+      if (String(O[r] || '').trim() && !confirm('The other ladder already has “' + O[r] + '” here. Swap the two?')) return;
+      var t = O[r]; O[r] = v; if (String(t || '').trim()) L[r] = t; else delete L[r]; k.save(); back() } });
+    var sw = c.querySelector('[data-obsw]'); if (sw) sw.onclick = function (e) { e.preventDefault(); if (!confirm('Swap everything between your Personal and Professional ladders?')) return; var a1 = D.ladder || {}; D.ladder = D.ladder2 || {}; D.ladder2 = a1; k.save(); back() };
   }
   function ladderCard(D, k) {
     css(); var e = window.__obe; window.__obe = null;
     var tp = ltab(D), tn = function (t) { var o = t === ltype(D) ? D.ladder : D.ladder2; return RUNGS.filter(function (r) { return String((o || {})[r[0]] || '').trim() }).length };
     var c = k.card('<div class="h2">🪜 My goal ladders</div><p class="sub">Two ladders: your life and your work. Every rung holds up the next one. Check them each month and move them up when you hit them.</p>' +
-      '<div class="ob-ch" style="display:flex;gap:6px;margin:10px 0">' + [['per', '🏠 Personal'], ['pro', '💼 Professional']].map(function (x) { return '<button type="button" data-lt="' + x[0] + '" class="' + (tp === x[0] ? 'on' : '') + '" style="flex:1">' + x[1] + ' · ' + tn(x[0]) + '/5</button>' }).join('') + '</div>' + ladderHTML(D, e != null ? e : null) +
+      '<div class="ob-ch" style="display:flex;gap:6px;margin:10px 0">' + [['per', '🏠 Personal'], ['pro', '💼 Professional']].map(function (x) { return '<button type="button" data-lt="' + x[0] + '" class="' + (tp === x[0] ? 'on' : '') + '" style="flex:1">' + x[1] + ' · ' + tn(x[0]) + '/5</button>' }).join('') + '</div>' +
+      '<div style="text-align:right;margin:-4px 0 6px"><a href="#" data-obsw="1" style="color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif">⇄ Swap the two ladders</a></div>' + ladderHTML(D, e != null ? e : null) +
       '<div class="ob-tip" style="margin-top:10px">🎓 <b>Next lesson:</b> ' + lesson(D) + '</div>');
     c.id = 'hladder'; wire(D, k, c);
     [].forEach.call(c.querySelectorAll('[data-lt]'), function (b) { b.onclick = function () { LT = b.getAttribute('data-lt'); k.go('home'); setTimeout(function () { var x = document.getElementById('hladder'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) } });
