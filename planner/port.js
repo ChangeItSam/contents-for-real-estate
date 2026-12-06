@@ -399,7 +399,7 @@
     var EP = PB, NB = 0, OB = 0, SB = 0, D0 = s.d, rows = [{ y: y0, inc: 0, nw: s.nw, pb: PB, u: nU, rent: PB * F.ry / 100 }], hit = -1, free = -1, out = money(p).out;
     var mo0 = new Date().getMonth(), part = (12 - mo0) / 12;
     for (var t = 1; t <= 60; t++) {
-      var f = t === 1 ? part : 1, I = F.inc * Math.pow(1 + F.ig / 100, t - 1) * f;
+      var f = t === 1 ? part : 1, OL = F.ol !== false && window.PLAN && PLAN.olYear ? Math.max(0, PLAN.olYear(D, y0 + t - 1)) * (t === 1 ? part : 1) : 0, I = F.inc * Math.pow(1 + F.ig / 100, t - 1) * f + OL;
       var EPn = EP * (1 + F.pa / 100 * f); NB = NB * (1 + (F.pa + F.ry) / 100 * f) + EP * F.ry / 100 * f + I * sp.prop / 100; EP = EPn; PB = EP + NB;
       OB = OB * (1 + F.or / 100 * f) + I * sp.oth / 100;
       SB = SB * (1 + F.sr / 100 * f) + I * sp.sav / 100;
@@ -408,7 +408,7 @@
       var prev = rows[rows.length - 1];
       if (hit < 0 && nw >= T) { var m1 = t === 1 ? 0 : (12 - mo0) + 12 * (t - 2), m2 = (12 - mo0) + 12 * (t - 1), fr = prev.nw < T && nw > prev.nw ? (T - prev.nw) / (nw - prev.nw) : 0; hit = m1 + fr * (m2 - m1) }
       if (free < 0 && out > 0 && rent / 12 >= out) free = y0 + t - 1;
-      rows.push({ yy: y0 + t, inc: I, nw: nw, pb: PB, ob: OB, sb: SB, u: u, rent: rent });
+      rows.push({ yy: y0 + t, ol: OL, inc: I, nw: nw, pb: PB, ob: OB, sb: SB, u: u, rent: rent });
     }
     // rows[t] is the end of calendar year y0+t-1 (t=1 → end of this year)
     rows.forEach(function (r, i) { r.y = y0 + Math.max(0, i - 1) });
@@ -426,7 +426,7 @@
     var sp = F.sp, tot = FSPL.reduce(function (a, x) { return a + (+sp[x[0]] || 0) }, 0);
     // layers: widths (% of card) narrowing down the funnel
     var L0 = [], add = function (cls, html) { L0.push([cls, html]) };
-    add('fn-rim', '<small>💸 Commission coming in · ' + sm.y0 + '</small><b>' + full(F.inc) + ' a year</b><span>' + full(got) + ' received so far this year · ' + Math.round(F.inc ? got / F.inc * 100 : 0) + '%</span>');
+    add('fn-rim', '<small>💸 Commission coming in · ' + sm.y0 + '</small><b>' + full(F.inc) + ' a year</b><span>' + full(got) + ' received so far this year · ' + Math.round(F.inc ? got / F.inc * 100 : 0) + '%</span>' + (F.ol !== false && rows[2] && rows[2].ol > 0 ? '<span style="color:#3ce6d2">🚀 + online income ' + big(rows[2].ol / 12) + '/mo next year</span>' : ''));
     add('fn-spl', '<small>Every dirham is split the moment it lands</small><div class="fn-chips">' + FSPL.map(function (x) { return '<i style="border-color:' + x[4] + '"><em style="color:' + x[4] + '">' + (+sp[x[0]] || 0) + '%</em> ' + x[1] + ' ' + x[2] + '<br><u>' + big(F.inc * (+sp[x[0]] || 0) / 100) + '</u></i>' }).join('') + '</div><span style="color:#ffd23f">50% to investing: 40% property, 10% shares, crypto and business</span>');
     add('fn-now', '<small>📍 You are here · ' + sm.y0 + '</small><b>' + big(now.nw) + '</b><span>net worth today · 🏠 ' + now.u + ' propert' + (now.u === 1 ? 'y' : 'ies') + '</span>');
     for (var y = sm.y0 + 1; y <= yE; y++) {
@@ -449,7 +449,7 @@
       '<div class="fn-sum"><div><small>Worth in ' + yE + '</small><b>' + big(last.nw) + '</b></div><div><small>Properties in ' + yE + '</small><b>🏠 ' + last.u + '</b></div><div><small>Rent in ' + yE + '</small><b>' + big(last.rent / 12) + '/mo</b></div></div>' +
       '<details class="fn-set"' + (window.__fnopen ? ' open' : '') + '><summary>⚙️ My strategy and numbers</summary>' +
       '<label class="lbl" for="fncur">Show money in</label><select class="sel" id="fncur">' + ['AED', 'USD', 'EUR', 'GBP', 'INR', 'NPR', 'PKR', 'SAR', 'PHP', 'BDT', 'CNY'].map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + c + '</option>' }).join('') + '</select>' +
-      '<label class="lbl" for="fninc">My yearly income / commission (' + cur + ')</label><input class="in" id="fninc" type="number" value="' + Math.round(cv(F.inc)) + '">' +
+      '<label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fnol"' + (F.ol !== false ? ' checked' : '') + '> Add my online income (🚀 in Money) to the funnel</label>' + '<label class="lbl" for="fninc">My yearly income / commission (' + cur + ')</label><input class="in" id="fninc" type="number" value="' + Math.round(cv(F.inc)) + '">' +
       '<div class="grid2"><div><label class="lbl" for="fnig">Income grows % a year</label><input class="in" id="fnig" type="number" step="0.5" value="' + F.ig + '"></div><div><label class="lbl" for="fnyr">Show the years up to</label><input class="in" id="fnyr" type="number" value="' + yE + '"></div></div>' +
       '<div class="lbl" style="margin-top:10px">How every payment is split (must add up to 100%)</div><div class="grid2">' + FSPL.map(function (x) { return '<div><label class="lbl" for="fns_' + x[0] + '">' + x[1] + ' ' + x[2] + ' %</label><input class="in" id="fns_' + x[0] + '" data-fns="' + x[0] + '" type="number" value="' + (+sp[x[0]] || 0) + '"></div>' }).join('') + '</div>' +
       '<div class="grid2"><div><label class="lbl" for="fnpa">Property growth % a year</label><input class="in" id="fnpa" type="number" step="0.5" value="' + F.pa + '"></div><div><label class="lbl" for="fnry">Net rent % a year</label><input class="in" id="fnry" type="number" step="0.5" value="' + F.ry + '"></div>' +
@@ -464,6 +464,7 @@
     setN('fninc', function (v) { F.inc = Math.max(0, v / R) }); setN('fnig', function (v) { F.ig = v }); setN('fnyr', function (v) { F.yr = Math.max(sm.y0 + 1, Math.min(sm.y0 + 30, Math.round(v))) });
     setN('fnpa', function (v) { F.pa = v }); setN('fnry', function (v) { F.ry = Math.max(0, v) }); setN('fnor', function (v) { F.or = v }); setN('fnsr', function (v) { F.sr = Math.max(0, v) }); setN('fnup', function (v) { F.up = Math.max(10000, v / R) }); setN('fnpp', function (v) { F.pp = Math.max(10, Math.min(100, v)) });
     [].forEach.call(c.querySelectorAll('[data-fns]'), function (e) { e.onchange = function () { F.sp[e.getAttribute('data-fns')] = Math.max(0, Math.min(100, +e.value || 0)); window.__fnopen = 1; k.save(); k.go(GT) } });
+    c.querySelector('#fnol').onchange = function () { F.ol = this.checked; window.__fnopen = 1; k.save(); k.go(GT) };
     var cs = c.querySelector('#fncur'); cs.onchange = function () { F.cur = cs.value; window.__fnopen = 1; k.save(); if (!FX) fxRate(function () { k.go(GT) }); else k.go(GT) };
     c.querySelector('#fnrst').onclick = function () { F.sp = {}; FSPL.forEach(function (x) { F.sp[x[0]] = x[3] }); window.__fnopen = 1; k.save(); k.go(GT) };
     c.querySelector('#fnpin').onclick = function () { S.pin = 'fun'; k.save(); k.go(GT); if (window.PLCD) PLCD() };

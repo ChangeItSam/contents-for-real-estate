@@ -384,6 +384,63 @@
     return ['d', 'w', 'm', 'y'].map(function (per) { var x = o[per]; return PER[per][2] + ' ' + PER[per][1] + ': ' + (x.n ? x.n + ' pending' + (x.list[0] ? ' (' + x.list[0].replace(/<[^>]+>/g, '') + ')' : '') : 'all done ✅') }).join('   •   ');
   }
 
+  // ---------- My online income (Sam, 6 Dec 2026): subscription sites as passive income, projected month by month ----------
+  var OLSEED = [{ n: 'Wealth Path Planner', price: 20, launch: '', s6: 100, g: 10, cap: 1000, cost: 300 }, { n: 'DealPro Agent', price: 49, launch: '', s6: 20, g: 8, cap: 200, cost: 200 }];
+  var OLIDEAS = [
+    ['🏢', 'Landlord Desk', 'Small landlords: rent cheques, Ejari and service-charge reminders, tenant documents, yearly yield report', 'AED 19/mo'],
+    ['🏗️', 'Off-Plan Tracker', 'Buyers: every instalment date, escrow receipts, construction updates, handover and snagging checklist', 'AED 15/mo'],
+    ['🪪', 'Family Docs Vault', 'Expiry alerts for Emirates ID, visa, passport, car, trade licence and Golden Visa for the whole family', 'AED 10/mo'],
+    ['🏖️', 'Holiday Home Host', 'Short-let owners: permit renewals, nightly-price helper, cleaning schedule, monthly profit report', 'AED 49/mo'],
+    ['🎬', 'Agent Content Kit', 'Agents: ready daily posts, reel scripts, hooks and market updates in their own branding', 'AED 99/mo'],
+    ['🧭', 'Move to Dubai', 'Newcomers: cost-of-living planner, area matcher, school and commute finder, first-90-days checklist', 'AED 29/mo'],
+    ['🏡', 'Home Back Home', 'Expats: FX alerts, savings plan and checklist to buy land or a house back in Nepal, India or Pakistan', 'AED 15/mo'],
+    ['💳', 'Mortgage Ready', 'Buyers: debt-burden and eligibility check, documents list, credit-score tips, bank-ready file', 'AED 19/mo']];
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+  var OLCSS = '.ol-r{border:1px solid rgba(243,220,151,.22);border-radius:14px;padding:10px;margin-top:10px;background:rgba(255,255,255,.03)}.ol-h{display:flex;align-items:center;gap:8px}.ol-h b{flex:1;min-width:0;font:900 15px Montserrat,system-ui,sans-serif;color:#fff}.ol-h span{color:#ffd23f;font:800 12px Montserrat,system-ui,sans-serif;white-space:nowrap}.ol-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.ol-t{grid-template-columns:repeat(4,minmax(0,1fr))}.ol-g div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px;text-align:center;min-width:0}.ol-g small{display:block;color:#9FB2CF;font:700 10.5px/1.25 Montserrat,system-ui,sans-serif}.ol-g b{display:block;font:900 13.5px Montserrat,system-ui,sans-serif;color:#3ce6d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ol-e{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.ol-e label{display:block;color:#9FB2CF;font:700 10.5px/1.25 Montserrat,system-ui,sans-serif}.ol-e input{display:block;width:100%;box-sizing:border-box;margin-top:2px;background:#0b1222;border:1px solid rgba(243,220,151,.3);border-radius:8px;color:#fff;padding:6px;font:700 13px Montserrat,system-ui,sans-serif}.ol-i{margin-top:12px}.ol-i summary{cursor:pointer;font:800 14px Montserrat,system-ui,sans-serif;color:#F3DC97;padding:6px 0}';
+  function olInit(D, admin) {
+    if (!document.getElementById('olcss')) { var st = document.createElement('style'); st.id = 'olcss'; st.textContent = OLCSS; document.head.appendChild(st) }
+    var o = D.online = D.online || {}; if (!o.st) { o.st = admin ? JSON.parse(JSON.stringify(OLSEED)) : []; o.st.forEach(function (x) { x.launch = x.launch || nextMo() }) }
+    if (o.fee == null) o.fee = 5; if (!o.ideas) o.ideas = admin ? OLIDEAS.map(function (x) { return { ic: x[0], n: x[1], d: x[2], pr: x[3] } }) : [];
+    return o;
+  }
+  function nextMo() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 7) }
+  function moDiff(a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)) }
+  // subscribers in a given month: straight line to the 6-month number, then growth % a month up to the cap
+  function olSubs(x, ym) { var m = moDiff(x.launch || nextMo(), ym) + 1; if (m <= 0) return 0; var s6 = +x.s6 || 0, cap = +x.cap || 1e9; if (m <= 6) return Math.min(cap, s6 * m / 6); return Math.min(cap, s6 * Math.pow(1 + (+x.g || 0) / 100, m - 6)) }
+  function olNet(o, x, ym) { var sb = olSubs(x, ym); return sb ? sb * (+x.price || 0) * (1 - (o.fee || 0) / 100) - (+x.cost || 0) : 0 }
+  function olMonth(D, ym) { var o = D.online; if (!o || !o.st) return 0; return o.st.reduce(function (a, x) { return a + olNet(o, x, ym) }, 0) }
+  function olYear(D, y) { var t = 0; for (var m = 1; m <= 12; m++) t += olMonth(D, y + '-' + (m < 10 ? '0' : '') + m); return t }
+  function addYM(ym, n) { var d = new Date(ym + '-15'); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 7) }
+  function olCard(D, k) {
+    var o = olInit(D, k.admin), f = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, ym0 = new Date().toISOString().slice(0, 7);
+    var ex = ((D.port && D.port.set && +D.port.set.expenses) || 0) || (D.money && D.money.exp || []).reduce(function (a, b) { return a + (+b.v || 0) }, 0);
+    var pts = [0, 6, 12, 24, 36].map(function (n) { var y = addYM(ym0, n); return { n: n, ym: y, v: olMonth(D, y) } });
+    var rows = o.st.map(function (x, i) {
+      var s12 = olSubs(x, addYM(ym0, 12)), capAt = -1; for (var n = 0; n < 120; n++) if (olSubs(x, addYM(ym0, n)) >= (+x.cap || 1e9) - 0.5) { capAt = n; break }
+      return '<div class="ol-r"><div class="ol-h"><b>' + esc(x.n) + '</b><span>AED ' + f(x.price) + '/mo · from ' + (x.launch || '') + '</span><button class="x" data-olx="' + i + '" aria-label="Remove">✕</button></div>' +
+        '<div class="ol-g"><div><small>Subscribers in 12 months</small><b>' + f(s12) + '</b></div><div><small>Earns a month then</small><b>AED ' + f(olNet(o, x, addYM(ym0, 12))) + '</b></div><div><small>Reaches ' + f(x.cap) + '</small><b>' + (capAt < 0 ? 'later' : capAt === 0 ? 'now' : addYM(ym0, capAt)) + '</b></div></div>' +
+        '<div class="ol-e"><label>Price<input data-ol="' + i + '|price" type="number" value="' + x.price + '"></label><label>Start (month)<input data-ol="' + i + '|launch" type="month" value="' + (x.launch || '') + '"></label><label>Subscribers at 6 months<input data-ol="' + i + '|s6" type="number" value="' + x.s6 + '"></label><label>Then grow % a month<input data-ol="' + i + '|g" type="number" value="' + x.g + '"></label><label>Up to (max)<input data-ol="' + i + '|cap" type="number" value="' + x.cap + '"></label><label>Running costs a month<input data-ol="' + i + '|cost" type="number" value="' + (x.cost || 0) + '"></label></div></div>';
+    }).join('');
+    var top = pts[4].v, cov = ex ? Math.round(top / ex * 100) : 0;
+    var h = '<div class="h2">🚀 My online income</div><p class="sub">Small monthly subscriptions that keep paying you. Each site starts slowly, then grows a set % a month up to its limit. What it earns joins your wealth funnel and gets the same split.</p>' +
+      (o.st.length ? '<div class="ol-g ol-t">' + pts.slice(1).map(function (p) { return '<div><small>' + (p.n < 12 ? 'In ' + p.n + ' months' : 'In ' + p.n / 12 + ' year' + (p.n > 12 ? 's' : '')) + '</small><b>AED ' + (p.v >= 1e4 ? (p.v / 1e3).toFixed(p.v >= 1e5 ? 0 : 1) + 'K' : f(p.v)) + '</b><small>a month</small></div>' }).join('') + '</div>' +
+        (ex ? '<div class="gmb" style="height:10px;margin:8px 0 2px"><i style="width:' + Math.min(100, cov) + '%;background:#3ce6d2"></i></div><div class="sub">In 3 years this pays <b>' + cov + '%</b> of your monthly expenses (AED ' + f(ex) + ')</div>' : '') : '<p class="sub">Add a site, app or online service you run, or plan to run.</p>') +
+      rows +
+      '<div class="grid2" style="margin-top:10px"><input class="in" id="oln" placeholder="Site or app name"><input class="in" id="olp" type="number" placeholder="Price a month (AED)"></div><button class="btn ghost full" id="ola">+ Add an income stream</button>' +
+      '<label class="lbl" for="olf">Payment and app-store fees %</label><input class="in" id="olf" type="number" step="0.5" value="' + o.fee + '">' +
+      '<details class="ol-i"><summary>💡 Future income ideas (' + o.ideas.length + ')</summary>' + o.ideas.map(function (x, i) { return '<div class="ol-r"><div class="ol-h"><b>' + esc(x.ic || '💡') + ' ' + esc(x.n) + '</b><span>' + esc(x.pr || '') + '</span><button class="x" data-oix="' + i + '" aria-label="Remove">✕</button></div><div class="sub">' + esc(x.d || '') + '</div><button class="btn ghost" data-oit="' + i + '" style="margin-top:6px;padding:6px 10px;font-size:12px">▶ Start it: add as a stream</button></div>' }).join('') +
+      '<div class="grid2" style="margin-top:8px"><input class="in" id="oin" placeholder="New idea"><button class="btn" id="oia">+ Save idea</button></div></details>' +
+      '<p class="sub" style="font-size:12px;margin-top:8px">Estimates for planning only. Subscribers and growth are never guaranteed, and some people cancel every month.</p>';
+    var c = k.card(h), q = function (s) { return c.querySelectorAll(s) }, done = function () { k.save(); k.go('money') };
+    [].forEach.call(q('[data-ol]'), function (e) { e.onchange = function () { var a = e.getAttribute('data-ol').split('|'), x = o.st[+a[0]]; x[a[1]] = a[1] === 'launch' ? e.value : Math.max(0, +e.value || 0); done() } });
+    [].forEach.call(q('[data-olx]'), function (b) { b.onclick = function () { o.st.splice(+b.getAttribute('data-olx'), 1); done() } });
+    [].forEach.call(q('[data-oix]'), function (b) { b.onclick = function () { o.ideas.splice(+b.getAttribute('data-oix'), 1); done() } });
+    [].forEach.call(q('[data-oit]'), function (b) { b.onclick = function () { var x = o.ideas[+b.getAttribute('data-oit')]; o.st.push({ n: x.n, price: parseFloat(String(x.pr).replace(/[^\d.]/g, '')) || 19, launch: addYM(ym0, 6), s6: 50, g: 8, cap: 500, cost: 200 }); done() } });
+    c.querySelector('#ola').onclick = function () { var n = c.querySelector('#oln').value.trim(), p = +c.querySelector('#olp').value; if (!n || !p) return; o.st.push({ n: n, price: p, launch: nextMo(), s6: 50, g: 8, cap: 500, cost: 0 }); done() };
+    c.querySelector('#olf').onchange = function () { o.fee = Math.max(0, Math.min(50, +this.value || 0)); done() };
+    c.querySelector('#oia').onclick = function () { var n = c.querySelector('#oin').value.trim(); if (!n) return; o.ideas.push({ ic: '💡', n: n, d: '', pr: '' }); done() };
+    var dt = c.querySelector('details'); dt.open = !!window.__olopen; dt.ontoggle = function () { window.__olopen = dt.open ? 1 : 0 };
+  }
   window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
-    commCard: commCard, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
+    commCard: commCard, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
 })();
