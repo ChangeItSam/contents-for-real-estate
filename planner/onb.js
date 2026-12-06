@@ -218,6 +218,16 @@
     w.querySelector('#obw2').onclick = function (e) { e.preventDefault(); close() };
   }
   // its own Home card: the formula and Sam's note, always there (Sam, 6 Dec 2026)
-  function why(D, k) { css(); var c = k.card('<div class="h2">🏆 How to reach any goal</div><p class="sub">The method your Planner is built on, and why Sam made it.</p>' + btHTML(false).replace('<details class="ob-bt">', '<details class="ob-bt" open>') + whyHTML()); c.id = 'hwhy'; return c }
+  // comes back every 7 days until the goals are written and the member is on the way (a week of logged days), then once a month
+  function onWay(D) { var r = Object.keys((D.routine && D.routine.log) || {}).length, e = Object.keys((D.plan && D.plan.sub) || {}).length, j = (D.journal || []).length; return stepNow(D) >= 4 && (r + e + j) >= 7 }
+  function whyDue(D) { if (!D.whyAt) return true; var days = (Date.now() - new Date(D.whyAt + 'T00:00:00')) / 864e5; return days >= (onWay(D) ? 30 : 7) }
+  function why(D, k) {
+    if (!whyDue(D)) return null; css(); var every = onWay(D) ? 'next month' : 'next week';
+    var c = k.card('<div class="h2">🏆 How to reach any goal</div><p class="sub">The method your Planner is built on, and why Sam made it. Worth a look again: it comes back ' + every + '.</p>' + btHTML(false).replace('<details class="ob-bt">', '<details class="ob-bt" open>') + whyHTML() + '<button class="btn ghost full" id="whyok" style="margin-top:10px">✓ Got it, remind me ' + every + '</button>'); c.id = 'hwhy';
+    var seen = function () { D.whyAt = new Date().toISOString().slice(0, 10); if (k.save) k.save() };
+    var a = c.querySelector('a[href*="youtube"]'); if (a) a.addEventListener('click', function () { seen() });
+    c.querySelector('#whyok').onclick = function () { seen(); c.remove() };
+    return c;
+  }
   window.ONB = { why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
