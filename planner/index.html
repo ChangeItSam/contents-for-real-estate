@@ -192,7 +192,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=10"></script>
+<script src="i18n.js?v=11"></script>
 </head>
 <body>
 <div class="wrap">
@@ -222,8 +222,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
-<script src="/planner/plan.js?v=13"></script>
-<script src="/planner/onb.js?v=4"></script>
+<script src="/planner/plan.js?v=14"></script>
+<script src="/planner/onb.js?v=5"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -780,6 +780,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [/send me|send sam|tell sam/i,'Send to Sam',function(t){open(WA+encodeURIComponent('Hi Sam, about this step: "'+t+'"\nMy answer: '),'_blank')}],
     [/end-of-day|eod report|submit (your|my) report/i,'Submit',function(){goTo('plan','#gsub')}],
     [/commission/i,'Check',function(){goTo('money','#commeter')}],
+    [/new leads|raw leads|leads? (today|received)/i,'Log',function(){goTo('plan','#gc_raw')}],
+    [/real conversations|conversations? (had|today)/i,'Log',function(){goTo('plan','#gc_q')}],
+    [/meetings?|proposals?/i,'Log',function(){goTo('plan','#gc_meet')}],
+    [/close \d+ deals?|deals? (closed|today)|\beoi/i,'Log',function(){goTo('plan','#gc_deals')}],
     [/rent-focused|growth-focused|keep or flip|flip/i,'Take the test',function(){open('/keep-or-flip/','_blank')}],
     [/stress test|10 factors/i,'Take it',function(){open('/checklist/','_blank')}],
     [/launch price|resale/i,'Learn',function(){open('/off-plan-resale/','_blank')}],
