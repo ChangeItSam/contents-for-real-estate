@@ -125,7 +125,6 @@
       '<button class="btn full" id="obsv" style="margin-top:12px">Save my profile →</button><div class="sw" style="text-align:center;margin-top:6px"><a href="#" id="obsk" style="color:#9FB2CF">Skip for now</a></div></div>';
     else if (st === 2) h += btHTML(true) + '<div class="ob-tip">💡 <b>How to write a goal that works:</b> what you want + a number + a date. “Own a 1-bedroom in JVC by 2029” beats “be rich”.</div><label class="lbl" for="obg">My first goal</label><input class="in" id="obg" value="' + esc((D.goal && D.goal.text) || '') + '" placeholder="e.g. Own my first property in Dubai">' +
       '<label class="lbl" for="oby">By (year)</label><input class="in" id="oby" type="number" value="' + esc((D.goal && D.goal.year) || new Date().getFullYear() + 3) + '"><button class="btn full" id="obgs" style="margin-top:12px">Save my goal →</button>';
-    h += (st !== 2 ? btHTML(false) : '') + whyHTML();
     var c = k.card(h); c.id = 'honb'; c.className += ' full';
     if (st === 0) {
       [].forEach.call(c.querySelectorAll('[data-wq]'), function (b) { b.onclick = function () { var x = WQ[TI], v = b.getAttribute('data-wq'); TA[x.k] = isNaN(+v) ? v : +v; if (x.k === 'lv' && window.WW && WW.set) WW.set(TA.lv); TI++; if (window.FX && FX.tick) FX.tick(); k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e && e.getBoundingClientRect().top < 60) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 60) } });
@@ -203,7 +202,7 @@
   function ladderCard(D, k) {
     css(); var e = window.__obe; window.__obe = null;
     var c = k.card('<div class="h2">🪜 My goal ladder</div><p class="sub">Every rung holds up the next one. Check it each month and move it up when you hit it.</p>' + ladderHTML(D, e != null ? e : null) +
-      '<div class="ob-tip" style="margin-top:10px">🎓 <b>Next lesson:</b> ' + lesson(D) + '</div>' + btHTML(false) + whyHTML());
+      '<div class="ob-tip" style="margin-top:10px">🎓 <b>Next lesson:</b> ' + lesson(D) + '</div>');
     c.id = 'hladder'; wire(D, k, c); return c;
   }
   var LESSONS = ['Break this month’s goal into 4 weekly steps and put them in 📅 Calendar.', 'Add what you earn and spend in 💰 Money: your monthly goal needs a monthly number.', 'Put everything you own and owe in 📈 Portfolio. Your 3-year goal starts from your net worth today.', 'Open 🔮 Future: your wealth funnel shows if your 5- and 10-year goals add up.', 'Do your ☀️ routine and ✍️ journal every day this week. Habits move the ladder, not wishes.', 'On the 1st of each month, read your ladder. Hit a rung? Move it up and celebrate.'];
@@ -218,5 +217,7 @@
     w.querySelector('#obw1').onclick = function () { close(); var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
     w.querySelector('#obw2').onclick = function (e) { e.preventDefault(); close() };
   }
-  window.ONB = { welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  // its own Home card: the formula and Sam's note, always there (Sam, 6 Dec 2026)
+  function why(D, k) { css(); var c = k.card('<div class="h2">🏆 How to reach any goal</div><p class="sub">The method your Planner is built on, and why Sam made it.</p>' + btHTML(false).replace('<details class="ob-bt">', '<details class="ob-bt" open>') + whyHTML()); c.id = 'hwhy'; return c }
+  window.ONB = { why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
