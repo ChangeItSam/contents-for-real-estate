@@ -1,0 +1,142 @@
+// Goal dial (Sam, 7 Dec 2026): the first goal broken into targets — deals a month, meetings a week, calls a day —
+// from the member's own numbers (commission per deal, meetings per deal, calls per meeting). It stays on screen
+// as a glowing watch, fills up from what they log, and moves to the next goal once one is reached.
+(function () {
+  var MIN = 'pl_dialmin';
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+  function ld(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }   // local date, not UTC (Dubai is 4 hours ahead)
+  function td(o) { var d = new Date(); if (o) d.setDate(d.getDate() + o); return ld(d) }
+  function f(n) { n = +n || 0; return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 100 ? Math.round(n).toLocaleString('en-US') : n >= 10 ? Math.round(n) + '' : (Math.round(n * 10) / 10) + '' }
+  function A(n) { return 'AED ' + Math.round(+n || 0).toLocaleString('en-US') }
+  function due(g) { var b = String(g.by || g.year || ''); if (/^\d{4}-\d{2}$/.test(b)) return new Date(+b.slice(0, 4), +b.slice(5, 7), 0); if (/^\d{4}$/.test(b)) return new Date(+b, 11, 31); var d = new Date(); d.setFullYear(d.getFullYear() + 1); return d }
+  function wkKey(d) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ld(x) }
+  function goals(D) {
+    var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.push({ id: 'main', g: D.goal });
+    (D.goals || []).forEach(function (g) { if (!g.done) L.push({ id: g.id, g: g }) });
+    return L.filter(function (x) { return +x.g.amt > 0 });
+  }
+  function isComm(g) { return window.GPLAN && GPLAN.src ? GPLAN.src(g) === 'comm' : /commission/i.test(g.text || '') }
+  function avgComm(D) { var ds = ((D.plan || {}).deals || []).filter(function (x) { return x.t === 'deal' && +x.comm > 0 }); return ds.length ? Math.round(ds.reduce(function (t, x) { return t + +x.comm }, 0) / ds.length) : 50000 }
+  function cfg(D) {
+    var c = D.dial = D.dial || {}, G = goals(D), cur = G.filter(function (x) { return x.id === c.gid })[0];
+    if (!cur) { cur = G.filter(function (x) { return isComm(x.g) })[0] || G[0]; if (cur) c.gid = cur.id }
+    if (!cur) return null;
+    if (!c.avg) c.avg = avgComm(D); if (!c.mpd) c.mpd = 4; if (!c.cpm) c.cpm = 60; if (!c.wd) c.wd = 6;
+    return { c: c, id: cur.id, g: cur.g };
+  }
+  function startOf(D, g) {
+    var c = D.dial, d = due(g), now = new Date();
+    if (c.start && c.gstart === (c.gid + '|' + (g.by || g.year))) return c.start;
+    var s = d.getFullYear() > now.getFullYear() && (d - now) > 300 * 864e5 ? d.getFullYear() + '-01' : ld(now).slice(0, 7);   // a goal for next year counts from 1 January
+    c.start = s; c.gstart = c.gid + '|' + (g.by || g.year); return s;
+  }
+  function logVal(D, day, key) { var P = D.plan || {}, L = ((P.log || {})[day] || {})[key] || 0, dr = P.draft && P.draft.date === day ? +P.draft[key] || 0 : 0; return Math.max(+L || 0, dr) }
+  function calc(D) {
+    var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), s0 = new Date(st + '-01T00:00:00'), now = new Date();
+    var days = Math.max(1, Math.round((end - s0) / 864e5) + 1), months = Math.max(1, (end.getFullYear() - s0.getFullYear()) * 12 + end.getMonth() - s0.getMonth() + 1), weeks = days / 7, wdays = days * c.wd / 7;
+    var ym = td().slice(0, 7), wk = wkKey(), today = td(), P = D.plan || {}, started = now >= s0, R = { g: g, gid: x.id, c: c, T: T, st: st, end: end, started: started, startsIn: Math.ceil((s0 - now) / 864e5) };
+    if (isComm(g)) {
+      var deals = Math.max(1, Math.ceil(T / Math.max(1, c.avg))), meets = deals * c.mpd, calls = meets * c.cpm;
+      var got = (P.deals || []).filter(function (d) { return d.t === 'deal' && d.date >= st + '-01' && d.date <= ld(end) }).reduce(function (t, d) { return t + (+d.comm || 0) }, 0);
+      var mDeals = (P.deals || []).filter(function (d) { return d.t === 'deal' && String(d.date).slice(0, 7) === ym }).length;
+      var wMeet = 0; for (var i = 0; i < 7; i++) { var dd = new Date(wk + 'T12:00:00'); dd.setDate(dd.getDate() + i); var k2 = ld(dd); if (k2 > today) break; wMeet += logVal(D, k2, 'meet') }
+      var tCalls = logVal(D, today, 'q');
+      R.mode = 'comm'; R.need = { deals: deals, meets: meets, calls: calls };
+      R.rows = [
+        { k: 'goal', ic: '🏆', lab: 'My first goal', t: A(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: got, of: T, show: A(got) + ' of ' + A(T), col: '#F3C448' },
+        { k: 'm', ic: '📅', lab: 'This month', t: f(deals / months) + ' deal' + (deals / months > 1.05 ? 's' : '') + ' (' + deals + ' in ' + months + ' months)', v: mDeals, of: Math.max(1, Math.round(deals / months * 10) / 10), show: mDeals + ' of ' + f(deals / months) + ' deals', col: '#FFD23F' },
+        { k: 'w', ic: '🗓️', lab: 'This week', t: f(meets / weeks) + ' meetings (' + c.mpd + ' meetings = 1 deal)', v: wMeet, of: Math.max(0.1, meets / weeks), show: wMeet + ' of ' + f(meets / weeks) + ' meetings', col: '#3CE6D2' },
+        { k: 'd', ic: '📞', lab: 'Today', t: f(calls / wdays) + ' calls (' + c.cpm + ' calls = 1 meeting)', v: tCalls, of: Math.max(1, Math.ceil(calls / wdays)), show: tCalls + ' of ' + Math.ceil(calls / wdays) + ' calls', col: '#7CF29C' }];
+    } else {
+      var tr = window.GPLAN && GPLAN.track ? GPLAN.track(D, g) : { got: +g.got || 0 }, left = Math.max(0, T - tr.got);
+      R.mode = 'amt'; var u = g.unit || 'AED', fmtU = function (n) { return u === 'AED' ? A(n) : f(n) + ' ' + u };
+      R.rows = [
+        { k: 'goal', ic: '🏆', lab: 'My first goal', t: fmtU(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: tr.got, of: T, show: fmtU(tr.got) + ' of ' + fmtU(T), col: '#F3C448' },
+        { k: 'm', ic: '📅', lab: 'Each month', t: fmtU(left / months), v: null, of: 0, show: fmtU(left / months) + ' a month', col: '#FFD23F' },
+        { k: 'w', ic: '🗓️', lab: 'Each week', t: fmtU(left / weeks), v: null, of: 0, show: fmtU(left / weeks) + ' a week', col: '#3CE6D2' },
+        { k: 'd', ic: '☀️', lab: 'Each working day', t: fmtU(left / wdays), v: null, of: 0, show: fmtU(left / wdays) + ' a day', col: '#7CF29C' }];
+    }
+    R.rows.forEach(function (r) { r.pct = r.of && r.v != null ? Math.min(100, Math.round(r.v / r.of * 100)) : null });
+    return R;
+  }
+  // the watch: four glowing rings, outside in = goal, month, week, today
+  function watch(R, size) {
+    var cx = size / 2, sw = size * 0.065, gap = sw * 1.45, h = '';
+    R.rows.forEach(function (r, i) { var rad = cx - sw / 2 - 4 - i * gap, C = 2 * Math.PI * rad, p = r.pct == null ? 0 : r.pct;
+      h += '<circle cx="' + cx + '" cy="' + cx + '" r="' + rad + '" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="' + sw + '"/>' +
+        '<circle cx="' + cx + '" cy="' + cx + '" r="' + rad + '" fill="none" stroke="' + r.col + '" stroke-width="' + sw + '" stroke-linecap="' + (p ? 'round' : 'butt') + '" stroke-dasharray="' + (C * p / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + cx + ' ' + cx + ')" style="filter:drop-shadow(0 0 ' + (sw * 0.6) + 'px ' + r.col + ')"/>' });
+    var g0 = R.rows[0];
+    return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" class="gd-svg">' + h + '<text x="' + cx + '" y="' + (cx - size * 0.01) + '" text-anchor="middle" fill="#fff" font-family="Montserrat,system-ui" font-weight="900" font-size="' + (size * 0.15) + '">' + (g0.pct || 0) + '%</text><text x="' + cx + '" y="' + (cx + size * 0.11) + '" text-anchor="middle" fill="#F3DC97" font-family="Montserrat,system-ui" font-weight="700" font-size="' + (size * 0.065) + '">' + esc(f(g0.v)) + ' / ' + esc(f(g0.of)) + '</text></svg>';
+  }
+  function css() {
+    if (document.getElementById('gd-css')) return; var s = document.createElement('style'); s.id = 'gd-css';
+    s.textContent = '#gdial{position:fixed;z-index:60;right:14px;bottom:14px;width:318px;background:radial-gradient(120% 140% at 20% 0%,rgba(40,70,130,.96),rgba(7,16,34,.97));border:1px solid rgba(243,220,151,.55);border-radius:22px;box-shadow:0 0 0 1px rgba(255,210,63,.15),0 10px 40px rgba(0,0,0,.55),0 0 28px rgba(255,210,63,.18);color:#E8EEF7;font:600 12.5px/1.35 Montserrat,system-ui,sans-serif;padding:12px 14px;animation:gdglow 3.2s ease-in-out infinite}' +
+      '@keyframes gdglow{0%,100%{box-shadow:0 0 0 1px rgba(255,210,63,.15),0 10px 40px rgba(0,0,0,.55),0 0 22px rgba(255,210,63,.14)}50%{box-shadow:0 0 0 1px rgba(255,210,63,.3),0 10px 40px rgba(0,0,0,.55),0 0 38px rgba(255,210,63,.32)}}' +
+      '#gdial .gd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}#gdial .gd-h b{color:#F3DC97;font-size:12px;letter-spacing:.06em;text-transform:uppercase}#gdial .gd-h button{background:none;border:0;color:#9FB2CF;font:800 14px Montserrat;cursor:pointer;padding:2px 6px}' +
+      '#gdial .gd-b{display:flex;gap:12px;align-items:center}#gdial .gd-r{flex:1;min-width:0}#gdial .gd-row{margin:3px 0}#gdial .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;box-shadow:0 0 8px currentColor}#gdial .gd-row small{display:block;color:#AFC0D8;font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#gdial .gd-row b{color:#fff}#gdial .gd-pc{float:right;font-weight:900}#gdial.min{width:auto;max-width:calc(100vw - 28px);padding:8px 12px;cursor:pointer}#gdial.min .gd-full{display:none}#gdial:not(.min) .gd-mini{display:none}#gdial .gd-mini{display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden}#gdial .gd-mini span{font-weight:800}' +
+      '@media (max-width:999px){#gdial{left:8px;right:8px;width:auto;border-radius:18px}#gdial:not(.min){max-height:70vh;overflow:auto}}' +
+      '.gd-card .gd-grid{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gd-card .gd-eq{font:700 13.5px/1.6 Montserrat,system-ui,sans-serif;color:#D5DDEA;flex:1;min-width:230px}.gd-card .gd-eq b{color:#fff}.gd-card .gd-bar{height:7px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:3px 0 8px}.gd-card .gd-bar i{display:block;height:100%;border-radius:6px}';
+    document.head.appendChild(s);
+  }
+  function rowsHTML(R, big) {
+    return R.rows.map(function (r) { return '<div class="gd-row"><i style="color:' + r.col + ';background:' + r.col + '"></i><b>' + r.ic + ' ' + esc(r.lab) + '</b>' + (r.pct != null ? '<span class="gd-pc" style="color:' + r.col + '">' + r.pct + '%</span>' : '') + '<small>' + esc(r.show) + '</small>' + (big ? '<div class="gd-bar"><i style="width:' + (r.pct || 0) + '%;background:' + r.col + ';box-shadow:0 0 10px ' + r.col + '"></i></div>' : '') + '</div>' }).join('');
+  }
+  // the dock: always on screen (bottom right on a computer, above the bottom menu on a phone)
+  function dock(D, k) {
+    css(); var R = calc(D), el = document.getElementById('gdial');
+    if (!R || !document.body.classList.contains('in')) { if (el) el.remove(); document.body.style.paddingBottom = ''; return }
+    if (!el) { el = document.createElement('div'); el.id = 'gdial'; document.body.appendChild(el) }
+    var min = localStorage.getItem(MIN); min = min == null ? innerWidth < 1000 : min === '1'; el.classList.toggle('min', min);
+    var g0 = R.rows[0];
+    el.innerHTML = '<div class="gd-mini" title="Tap to open my goal dial">' + watch(R, 40) + '<span style="color:#F3DC97">' + g0.pct + '%</span>' + R.rows.slice(1).map(function (r) { return '<span style="color:' + r.col + '">' + r.ic + ' ' + (r.v != null ? r.v + '/' + f(r.of) : esc(r.show.split(' a ')[0])) + '</span>' }).join('') + '</div>' +
+      '<div class="gd-full"><div class="gd-h"><b>⌚ My goal dial</b><span><button data-gdset title="My numbers">⚙️</button><button data-gdmin title="Make it small">–</button></span></div>' +
+      '<div style="font-weight:800;color:#fff;margin-bottom:6px" class="notranslate">' + esc(R.g.text) + '</div>' +
+      (R.started ? '' : '<div style="color:#3ce6d2;font-weight:700;margin-bottom:6px">🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + R.startsIn + ' days to warm up</div>') +
+      '<div class="gd-b">' + watch(R, 118) + '<div class="gd-r">' + rowsHTML(R, false) + '</div></div></div>';
+    el.onclick = function (e) { if (el.classList.contains('min')) { localStorage.setItem(MIN, '0'); dock(D, k) } };
+    var mb = el.querySelector('[data-gdmin]'); if (mb) mb.onclick = function (e) { e.stopPropagation(); localStorage.setItem(MIN, '1'); dock(D, k) };
+    var sb = el.querySelector('[data-gdset]'); if (sb) sb.onclick = function (e) { e.stopPropagation(); setup(D, k) };
+    // on a phone it sits just above the bottom menu, and the page leaves room for it
+    if (innerWidth < 1000) { var t2 = document.getElementById('tabs2'), h2 = t2 && !t2.hidden ? t2.offsetHeight : 0; el.style.bottom = (h2 + 8) + 'px'; document.body.style.paddingBottom = (el.offsetHeight + 14) + 'px' } else { el.style.bottom = ''; document.body.style.paddingBottom = '' }
+    won(D, k, R);
+  }
+  // the same dial in full, at the end of every page, just before the footer
+  function panel(D, k) {
+    var R = calc(D); if (!R) return null; css();
+    var c = R.c, eq = R.mode === 'comm' ? '🏆 <b>' + A(R.T) + '</b> ÷ ' + A(c.avg) + ' a deal = <b>' + R.need.deals + ' deals</b><br>📅 ' + R.need.deals + ' deals = <b>' + R.rows[1].t + '</b><br>🤝 × ' + c.mpd + ' meetings a deal = <b>' + R.need.meets + ' meetings</b> · ' + R.rows[2].t.split(' (')[0] + ' a week<br>📞 × ' + c.cpm + ' calls a meeting = <b>' + R.need.calls.toLocaleString('en-US') + ' calls</b> · ' + R.rows[3].t.split(' (')[0] + ' a working day'
+      : '🏆 <b>' + esc(R.rows[0].t) + '</b><br>' + R.rows.slice(1).map(function (r) { return r.ic + ' ' + esc(r.lab) + ': <b>' + esc(r.show) + '</b>' }).join('<br>');
+    var el = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">⌚ My goal dial</div><button class="btn ghost sm" data-gdset2>⚙️ My numbers</button></div><p class="sub notranslate" style="color:#fff;font-weight:800">' + esc(R.g.text) + '</p>' +
+      (R.started ? '' : '<p class="sub" style="color:#3ce6d2">🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' }) + '. Use the ' + R.startsIn + ' days before to build your pipeline.</p>') +
+      '<div class="gd-grid">' + watch(R, 170) + '<div class="gd-eq">' + eq + '</div></div><div style="margin-top:10px">' + rowsHTML(R, true) + '</div>' +
+      '<p class="sub" style="font-size:12px">' + (R.mode === 'comm' ? 'Fills up by itself: deals from Goals → My EOIs & deals, meetings and calls from Log today\'s numbers (calls = conversations had).' : 'Fills up by itself from where this goal is counted.') + ' When this goal is reached, the next one takes its place.</p>');
+    el.classList.add('gd-card'); el.id = 'gdpanel';
+    el.querySelector('[data-gdset2]').onclick = function () { setup(D, k) };
+    return el;
+  }
+  function won(D, k, R) {
+    if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
+    D.dial.won = R.gid; var nx = goals(D).filter(function (x) { return x.id !== R.gid })[0];
+    if (window.FX && FX.win) FX.win('First goal reached! 🏆', nx ? 'Next up on your dial: ' + nx.g.text : 'Set your next goal in Goals');
+    if (nx) { D.dial.gid = nx.id; delete D.dial.start } if (k && k.save) k.save();
+  }
+  // the member's own numbers: which goal, commission per deal, meetings per deal, calls per meeting
+  function setup(D, k, after) {
+    css(); var x = cfg(D), c = D.dial || {}, G = goals(D), m = document.createElement('div'); m.className = 'ob-wel';
+    if (!G.length) { if (window.FX && FX.win) FX.win('Add a goal with a number first', 'Goals → My goals → Add a new goal'); return }
+    m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">⌚ My goal dial</h2><p class="sub" style="text-align:center">Your goal, broken into deals, meetings and calls with your own numbers.</p>' +
+      '<label class="lbl" for="gdg">My first goal</label><select class="sel" id="gdg">' + G.map(function (y) { return '<option value="' + y.id + '"' + (y.id === c.gid ? ' selected' : '') + '>' + esc(y.g.text) + ' · ' + A(y.g.amt) + '</option>' }).join('') + '</select>' +
+      '<label class="lbl" for="gda">Average commission per deal (AED)</label><input class="in" id="gda" inputmode="numeric" value="' + (c.avg || '') + '">' +
+      '<div class="grid2"><div><label class="lbl" for="gdm">Meetings to close 1 deal</label><input class="in" id="gdm" inputmode="numeric" value="' + (c.mpd || 4) + '"></div><div><label class="lbl" for="gdc">Calls to get 1 meeting</label><input class="in" id="gdc" inputmode="numeric" value="' + (c.cpm || 60) + '"></div></div>' +
+      '<div class="grid2"><div><label class="lbl" for="gdw">Working days a week</label><select class="sel" id="gdw">' + [5, 6, 7].map(function (w) { return '<option' + ((c.wd || 6) === w ? ' selected' : '') + '>' + w + '</option>' }).join('') + '</select></div><div><label class="lbl" for="gds">Start counting from</label><input class="in" type="month" id="gds" value="' + esc(c.start || '') + '"></div></div>' +
+      '<div class="ob-tip" id="gdpv" style="margin-top:10px"></div><button class="btn full" id="gdsv" style="margin-top:10px">Save my dial →</button><div style="text-align:center;margin-top:8px"><a href="#" id="gdcx" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
+    document.body.appendChild(m);
+    var rd = function () { return { gid: m.querySelector('#gdg').value, avg: +String(m.querySelector('#gda').value).replace(/[^\d]/g, '') || 0, mpd: Math.max(1, +m.querySelector('#gdm').value || 1), cpm: Math.max(1, +m.querySelector('#gdc').value || 1), wd: +m.querySelector('#gdw').value || 6, start: m.querySelector('#gds').value } };
+    var pv = function () { var v = rd(), g = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g, T = +g.amt; if (!isComm(g)) { m.querySelector('#gdpv').textContent = 'This goal isn\'t a commission goal, so the dial splits its amount by month, week and day.'; return } var dl = Math.max(1, Math.ceil(T / Math.max(1, v.avg))), mt = dl * v.mpd, cl = mt * v.cpm; m.querySelector('#gdpv').innerHTML = '📐 ' + A(T) + ' ÷ ' + A(v.avg) + ' = <b>' + dl + ' deals</b> → × ' + v.mpd + ' = <b>' + mt + ' meetings</b> → × ' + v.cpm + ' = <b>' + cl.toLocaleString('en-US') + ' calls</b>' };
+    [].forEach.call(m.querySelectorAll('input,select'), function (e) { e.oninput = pv; e.onchange = pv }); pv();
+    m.querySelector('#gdcx').onclick = function (e) { e.preventDefault(); m.remove() };
+    m.querySelector('#gdsv').onclick = function () { var v = rd(), d = D.dial = D.dial || {}; if (d.gid !== v.gid) delete d.won; d.gid = v.gid; d.avg = v.avg || avgComm(D); d.mpd = v.mpd; d.cpm = v.cpm; d.wd = v.wd; if (v.start) { d.start = v.start; var gg = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g; d.gstart = d.gid + '|' + (gg.by || gg.year) } else delete d.start;
+      if (k && k.save) k.save(); m.remove(); localStorage.setItem(MIN, '0'); if (window.FX && FX.tick) FX.tick(); if (after) after(); else if (k && k.go) k.go(window.PLTAB ? PLTAB() : 'home') };
+  }
+  window.DIAL = { dock: dock, panel: panel, setup: setup, calc: calc };
+})();

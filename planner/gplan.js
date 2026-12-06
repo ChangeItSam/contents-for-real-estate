@@ -3,8 +3,9 @@
 // A goal further out → per year first, then the same. Numbers split by the time left; tasks go on the calendar.
 (function () {
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
-  function td(o) { var d = new Date(); if (o) d.setDate(d.getDate() + o); return d.toISOString().slice(0, 10) }
-  function wkKey(d) { d = d ? new Date(d + 'T00:00:00') : new Date(); var x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10) }
+  function ld(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }   // local date, not UTC (Dubai is 4 hours ahead)
+  function td(o) { var d = new Date(); if (o) d.setDate(d.getDate() + o); return ld(d) }
+  function wkKey(d) { d = d ? new Date(d + 'T00:00:00') : new Date(); var x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ld(x) }
   function fmtN(n) { n = +n || 0; return n >= 100 ? Math.round(n).toLocaleString('en-US') : n >= 10 ? (Math.round(n * 10) / 10).toLocaleString('en-US') : (Math.round(n * 100) / 100).toLocaleString('en-US') }
   var PN = { y: 'years', q: 'quarters', m: 'months', w: 'weeks', d: 'working days', h: 'power hours' };
   function share(g, l, n) { if ((g.unit || 'AED') === 'AED' || n >= 1 || !n) return num(g, n); return '1 ' + esc(String(g.unit).replace(/s$/, '')) + ' every ' + fmtN(1 / n) + ' ' + PN[l] }
@@ -64,7 +65,7 @@
   function alloc(D) { var r = ready(D).all, o = {}; portGoals(D).filter(function (g) { return +g.amt > 0 }).slice().sort(function (a, b) { return String(a.by || '9999').localeCompare(String(b.by || '9999')) }).forEach(function (g) { var x = Math.min(+g.amt, r); o[g.id] = x; r -= x }); return o }
   function track(D, g) {
     if (g.port) { var al = alloc(D); return { got: al[g.id] || 0, auto: true, src: 'ready', from: 'cash in the bank + money coming in' } }
-    var s = src(g), st = startOf(g), en = due(g).toISOString().slice(0, 10), inR = function (d) { d = String(d || '').slice(0, 10); return d >= st && d <= en }, got = null, P = (D.plan || {}), A = ((D.port && D.port.assets) || []);
+    var s = src(g), st = startOf(g), en = ld(due(g)), inR = function (d) { d = String(d || '').slice(0, 10); return d >= st && d <= en }, got = null, P = (D.plan || {}), A = ((D.port && D.port.assets) || []);
     if (s === 'comm' || s === 'deals') { var ds = (P.deals || []).filter(function (x) { return x.t === 'deal' && inR(x.date) }); got = s === 'comm' ? ds.reduce(function (t, x) { return t + (+x.comm || 0) }, 0) : ds.length }
     else if (s === 'leads' || s === 'meet' || s === 'calls') { var key = { leads: 'raw', meet: 'meet', calls: 'q' }[s]; got = Object.keys(P.log || {}).filter(inR).reduce(function (t, d) { return t + (+(P.log[d] || {})[key] || 0) }, 0) }
     else if (s === 'propN') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).length;
@@ -79,7 +80,7 @@
     return { got: got, auto: tr.auto, from: tr.from, pct: Math.min(100, Math.round(got / t * 100)), exp: exp, ok: got >= exp * 0.95, gap: Math.max(0, exp - got), fresh: (now - a) < 7 * 864e5 };
   }
   // the next 7 days from today (planning on a Sunday covers the coming week)
-  function weekDays() { var o = [], d = new Date(); for (var i = 0; i < 7; i++) { var x = new Date(d); x.setDate(d.getDate() + i); o.push(x.toISOString().slice(0, 10)) } return o }
+  function weekDays() { var o = [], d = new Date(); for (var i = 0; i < 7; i++) { var x = new Date(d); x.setDate(d.getDate() + i); o.push(ld(x)) } return o }
   function planWk() { var d = new Date(); return d.getDay() === 0 ? wkKey(td(1)) : wkKey() }
   // the plan goes on the calendar: this week's daily power hour, plus the week and month task today
   function toCal(D, g) {
@@ -252,14 +253,14 @@
     levels(g).forEach(function (l) { var t = P[l] || PRE.gen[l], v = sp.per[l]; L[l] = has && v ? t[0].replace('{n}', share(g, l, v).replace(/&amp;/g, '&')) : t[1] });
     return L;
   }
-  function addDays(d, n) { var x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
+  function addDays(d, n) { var x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return ld(x) }
   function autoCal(D, g) {
-    var P = g.plan, L = P.L || {}, gid = g.id || 'main', short = String(g.text || '').slice(0, 38), today = td(), end = due(g).toISOString().slice(0, 10), st = STY[P.style] || STY.steady, n = 0;
+    var P = g.plan, L = P.L || {}, gid = g.id || 'main', short = String(g.text || '').slice(0, 38), today = td(), end = ld(due(g)), st = STY[P.style] || STY.steady, n = 0;
     D.cal = (D.cal || []).filter(function (e) { return !(e.gid === gid && (e.rep || (!e.done && e.date >= today))) });
     var add = function (date, time, title, rep) { if (date > end) return; n++; var e = { id: 'gp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: date, time: time || '', title: title, done: false, gid: gid }; if (rep) { e.rep = rep; e.until = end; e.dl = {} } D.cal.push(e) };
     add(today, P.hr || '07:00', '⏱ Power hour · ' + short + ': ' + (L.h || L.d || ''), 'd');
     st.h.forEach(function (h, i) { add(today, h, '💪 ' + short + ': ' + (L.d || 'one step now') + ' · ' + MOT[i % MOT.length], 'd') });
-    var mon = new Date(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7)); add(mon.toISOString().slice(0, 10), '08:00', '🗓️ Week plan · ' + short + ': ' + (L.w || ''), 'w');
+    var mon = new Date(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7)); add(ld(mon), '08:00', '🗓️ Week plan · ' + short + ': ' + (L.w || ''), 'w');
     var d0 = new Date(), first = function (y, m) { y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + (m < 9 ? '0' : '') + (m + 1) + '-01' };   // the next 3 months and 2 quarters; the plan refreshes itself every month
     for (var i = 1; i <= 3 && L.m; i++) add(first(d0.getFullYear(), d0.getMonth() + i), '08:30', '📅 Month check · ' + short + ': ' + L.m);
     if (L.q) for (var j = 1; j <= 2; j++) add(first(d0.getFullYear(), Math.floor(d0.getMonth() / 3) * 3 + j * 3), '09:00', '📊 Quarter review · ' + short + ': ' + L.q);
