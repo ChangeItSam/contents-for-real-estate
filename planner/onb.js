@@ -291,34 +291,51 @@
   // ---------- My goals: any number of goals, each Personal or Professional ----------
   function goalsList(D) { return D.goals = D.goals || [] }
   function goals(D, k) {
-    css(); var L = goalsList(D), yr = new Date().getFullYear(), main = D.goal && String(D.goal.text || '').trim() ? { id: 'main', type: D.goal.type || ltype(D), text: D.goal.text, by: String(D.goal.year || ''), main: 1 } : null;
-    var all = (main ? [main] : []).concat(L), sec = function (t, lab) { var g = all.filter(function (x) { return x.type === t }); return '<div class="lbl" style="margin-top:12px">' + lab + ' · ' + g.filter(function (x) { return !x.done }).length + '</div>' + (g.length ? g.map(function (x) {
-      return '<div class="pt-row" style="align-items:center"><span style="' + (x.done ? 'opacity:.55;text-decoration:line-through' : '') + '"><b style="color:#fff" class="notranslate">' + esc(x.text) + '</b>' + (x.main ? ' <small style="color:#ffd23f">⭐ main goal</small>' : '') + '<br><small class="sub">' + (x.by ? 'By ' + esc(x.by) : '') + (x.amt ? ' · AED ' + Number(x.amt).toLocaleString('en-US') : '') + '</small></span>' +
-        (x.main ? '' : '<span style="flex:none;display:flex;gap:6px"><button class="btn ghost sm" data-gd="' + x.id + '" title="Done">' + (x.done ? '↺' : '✓') + '</button><button class="btn ghost sm" data-gx="' + x.id + '" title="Delete">✕</button></span>') + '</div>' }).join('') : '<p class="sub" style="font-size:12.5px">None yet.</p>') };
-    var c = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🎯 My goals</div><button class="btn sm" id="gna">➕ Add a new goal</button></div><p class="sub">Your personal and professional goals in one place. Each one: what you want, a number and a date.</p>' + sec('per', '🏠 Personal') + sec('pro', '💼 Professional'));
+    css(); var L = goalsList(D), main = D.goal && String(D.goal.text || '').trim() ? { id: 'main', type: D.goal.type || ltype(D), text: D.goal.text, by: String(D.goal.year || ''), amt: D.goal.amt, done: D.goal.done, main: 1 } : null;
+    var all = (main ? [main] : []).concat(L);
+    var row = function (x) {
+      return '<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div style="' + (x.done ? 'opacity:.7' : '') + '"><b style="color:#fff' + (x.done ? ';text-decoration:line-through' : '') + '" class="notranslate">' + esc(x.text) + '</b>' + (x.main ? ' <small style="color:#ffd23f">⭐ main goal</small>' : '') + '<br><small class="sub">' + (x.type === 'pro' ? '💼 Professional' : '🏠 Personal') + (x.by ? ' · By ' + esc(x.by) : '') + (x.amt ? ' · AED ' + Number(x.amt).toLocaleString('en-US') : '') + (x.done ? ' · 🏆 Achieved ' + esc(String(x.done)) : '') + '</small></div>' +
+        '<div class="row" style="gap:6px;margin-top:8px">' + (x.done ? '<button class="btn ghost sm" style="flex:1" data-mgd="' + x.id + '">↺ Not yet</button>' : '<button class="btn sm" style="flex:1" data-mgd="' + x.id + '">🏆 Achieved</button><button class="btn ghost sm" style="flex:1" data-mge="' + x.id + '">✏️ Edit</button>') + '<button class="btn ghost sm" style="flex:1" data-mgx="' + x.id + '">🗑 Delete</button></div></div>' };
+    var sec = function (t, lab) { var g = all.filter(function (x) { return x.type === t && !x.done }); return '<div class="lbl" style="margin-top:12px">' + lab + ' · ' + g.length + '</div>' + (g.length ? g.map(row).join('') : '<p class="sub" style="font-size:12.5px">None yet.</p>') };
+    var dn = all.filter(function (x) { return x.done });
+    var c = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🎯 My goals</div><button class="btn sm" id="gna">➕ Add a new goal</button></div><p class="sub">Your personal and professional goals in one place. Each one: what you want, a number and a date.</p>' + sec('per', '🏠 Personal') + sec('pro', '💼 Professional') +
+      (dn.length ? '<div class="lbl" style="margin-top:14px">🏆 Achieved · ' + dn.length + '</div>' + dn.map(row).join('') : ''));
     c.id = 'gpgoals';
+    var find = function (id) { return id === 'main' ? main : L.filter(function (x) { return x.id === id })[0] };
     c.querySelector('#gna').onclick = function () { addGoal(D, k) };
-    [].forEach.call(c.querySelectorAll('[data-gd]'), function (b) { b.onclick = function () { var g = L.filter(function (x) { return x.id === b.getAttribute('data-gd') })[0]; if (!g) return; g.done = g.done ? 0 : new Date().toISOString().slice(0, 10); k.save(); if (g.done && window.FX && FX.win) FX.win('Goal reached 🏆', g.text); k.go('plan') } });
-    [].forEach.call(c.querySelectorAll('[data-gx]'), function (b) { b.onclick = function () { if (!confirm('Delete this goal?')) return; D.goals = L.filter(function (x) { return x.id !== b.getAttribute('data-gx') }); k.save(); k.go('plan') } });
+    [].forEach.call(c.querySelectorAll('[data-mge]'), function (b) { b.onclick = function () { addGoal(D, k, find(b.getAttribute('data-mge'))) } });
+    [].forEach.call(c.querySelectorAll('[data-mgd]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-mgd'), g = id === 'main' ? D.goal : find(id); if (!g) return; g.done = g.done ? 0 : new Date().toISOString().slice(0, 10); k.save(); if (g.done && window.FX && FX.win) FX.win('Goal achieved 🏆', g.text); k.go('plan') } });
+    [].forEach.call(c.querySelectorAll('[data-mgx]'), function (b) { b.onclick = function () {
+      var id = b.getAttribute('data-mgx'); if (!confirm('Delete this goal?')) return;
+      if (id === 'main') { var nx = L.filter(function (x) { return !x.done })[0] || L[0];
+        if (nx) { D.goal.text = nx.text; D.goal.year = +nx.by || D.goal.year; D.goal.type = nx.type; D.goal.amt = nx.amt; D.goal.done = nx.done || 0; D.goals = L.filter(function (x) { return x !== nx }) }
+        else { D.goal.text = ''; D.goal.done = 0; D.goal.amt = undefined } }
+      else D.goals = L.filter(function (x) { return x.id !== id });
+      k.save(); k.go('plan') } });
     return c;
   }
-  function addGoal(D, k) {
-    css(); var tp = null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
-    m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">➕ A new goal</h2><p class="sub" style="text-align:center">First: is it about your life or your work?</p>' +
-      '<div class="ob-ch" style="display:flex;gap:8px;margin:10px 0"><button type="button" data-nt="per" style="flex:1;padding:14px 8px">🏠 Personal<br><small style="font-weight:600;opacity:.8">home, family, health, savings</small></button><button type="button" data-nt="pro" style="flex:1;padding:14px 8px">💼 Professional<br><small style="font-weight:600;opacity:.8">career, sales, team, business</small></button></div>' +
-      '<div id="ngf" style="display:none"><label class="lbl" for="ngt">My goal</label><input class="in" id="ngt" autocomplete="off" placeholder="">' +
-      '<div class="grid2"><div><label class="lbl" for="ngy">By (year)</label><select class="sel" id="ngy">' + [0, 1, 2, 3, 5, 10].map(function (d) { return '<option value="' + (yr + d) + '"' + (d === 1 ? ' selected' : '') + '>' + (yr + d) + '</option>' }).join('') + '</select></div><div><label class="lbl" for="nga">Amount (AED, optional)</label><input class="in" id="nga" inputmode="numeric" autocomplete="off" placeholder="e.g. 50000"></div></div>' +
+  function addGoal(D, k, ed) {
+    css(); var tp = ed ? ed.type : null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
+    var yrs = [0, 1, 2, 3, 5, 10].map(function (d) { return yr + d }); if (ed && +ed.by && yrs.indexOf(+ed.by) < 0) yrs.push(+ed.by); yrs.sort();
+    var selY = ed && +ed.by ? +ed.by : yr + 1;
+    m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">' + (ed ? '✏️ Edit my goal' : '➕ A new goal') + '</h2><p class="sub" style="text-align:center">' + (ed ? 'Change anything and save.' : 'First: is it about your life or your work?') + '</p>' +
+      '<div class="ob-ch" style="display:flex;gap:8px;margin:10px 0"><button type="button" data-nt="per" class="' + (tp === 'per' ? 'on' : '') + '" style="flex:1;padding:14px 8px">🏠 Personal<br><small style="font-weight:600;opacity:.8">home, family, health, savings</small></button><button type="button" data-nt="pro" class="' + (tp === 'pro' ? 'on' : '') + '" style="flex:1;padding:14px 8px">💼 Professional<br><small style="font-weight:600;opacity:.8">career, sales, team, business</small></button></div>' +
+      '<div id="ngf" style="' + (tp ? '' : 'display:none') + '"><label class="lbl" for="ngt">My goal</label><input class="in" id="ngt" autocomplete="off" value="' + esc(ed ? ed.text : '') + '">' +
+      '<div class="grid2"><div><label class="lbl" for="ngy">By (year)</label><select class="sel" id="ngy">' + yrs.map(function (y) { return '<option value="' + y + '"' + (y === selY ? ' selected' : '') + '>' + y + '</option>' }).join('') + '</select></div><div><label class="lbl" for="nga">Amount (AED, optional)</label><input class="in" id="nga" inputmode="numeric" autocomplete="off" placeholder="e.g. 50000" value="' + (ed && ed.amt ? ed.amt : '') + '"></div></div>' +
       '<div class="ob-tip" style="margin-top:8px">💡 What you want + a number + a date. Then plan the first step on your calendar today.</div><button class="btn full" id="ngs" style="margin-top:10px">Save my goal →</button><div class="sub" id="ngm" style="text-align:center"></div></div>' +
       '<div style="text-align:center;margin-top:10px"><a href="#" id="ngc" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     document.body.appendChild(m);
     var EXN = { per: 'e.g. Save AED 50,000 for a deposit', pro: 'e.g. Become head of sales' };
+    if (tp) m.querySelector('#ngt').placeholder = EXN[tp];
     [].forEach.call(m.querySelectorAll('[data-nt]'), function (b) { b.onclick = function () { tp = b.getAttribute('data-nt'); [].forEach.call(m.querySelectorAll('[data-nt]'), function (x) { x.classList.toggle('on', x === b) }); m.querySelector('#ngf').style.display = ''; var t = m.querySelector('#ngt'); t.placeholder = EXN[tp]; t.focus() } });
     m.querySelector('#ngc').onclick = function (e) { e.preventDefault(); m.remove() };
     m.querySelector('#ngs').onclick = function () {
-      var t = m.querySelector('#ngt').value.trim(), a = +String(m.querySelector('#nga').value).replace(/[^\d.]/g, '') || 0;
+      var t = m.querySelector('#ngt').value.trim().slice(0, 120), a = +String(m.querySelector('#nga').value).replace(/[^\d.]/g, '') || 0, y = m.querySelector('#ngy').value;
       if (t.length < 4) { m.querySelector('#ngm').textContent = 'Write your goal first.'; return }
-      goalsList(D).push({ id: 'g' + Date.now().toString(36), type: tp, text: t.slice(0, 120), by: m.querySelector('#ngy').value, amt: a || undefined, at: new Date().toISOString().slice(0, 10) });
-      k.save(); m.remove(); if (window.FX && FX.win) FX.win('New goal written ✍️', t); k.go('plan');
+      if (ed && ed.main) { D.goal.text = t; D.goal.year = +y; D.goal.type = tp; D.goal.amt = a || undefined }
+      else if (ed) { var g = goalsList(D).filter(function (x) { return x.id === ed.id })[0]; if (g) { g.text = t; g.by = y; g.type = tp; g.amt = a || undefined } }
+      else goalsList(D).push({ id: 'g' + Date.now().toString(36), type: tp, text: t, by: y, amt: a || undefined, at: new Date().toISOString().slice(0, 10) });
+      k.save(); m.remove(); if (!ed && window.FX && FX.win) FX.win('New goal written ✍️', t); else if (window.FX && FX.tick) FX.tick(); k.go('plan');
       setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
     };
   }
