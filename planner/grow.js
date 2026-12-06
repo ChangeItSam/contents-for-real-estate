@@ -259,8 +259,66 @@
     var c2 = k.card(h2); c2.id = 'gwbuddy';
     c2.querySelector('#gbs').onclick = function () { B.n = c2.querySelector('#gbn').value.trim().slice(0, 30); B.p = c2.querySelector('#gbp').value.replace(/[^\d+]/g, '').slice(0, 16); k.save(); k.go('plan') };
     var ws = c2.querySelector('#gws'); ws.onclick = function () { var w = c2.querySelector('#gwin').value.trim(); if (!w) { ws.removeAttribute('href'); return false } ws.href = 'https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, my win this week from the Wealth Path Planner: ' + w + '. You can share it with my first name: yes / no'); return true };
+    community(D, k, c, c2, C, m);
     return [c, c2];
   }
+
+  // ---------- shared server (Cloudflare D1): live challenge count, wins wall, buddy finder ----------
+  var PLS = '/api/pl/';
+  function uid(D) { var G = D.grow = D.grow || {}; if (!G.uid) { var a = '', ch = 'abcdefghijkmnpqrstuvwxyz23456789'; for (var i = 0; i < 16; i++) a += ch[Math.floor(Math.random() * ch.length)]; G.uid = a } return G.uid }
+  function me() { return (window.PLAPI && PLAPI.me()) || {} }
+  function jget(u) { return fetch(PLS + u, { cache: 'no-store' }).then(function (r) { return r.json() }).catch(function () { return null }) }
+  function jpost(u, o) { return fetch(PLS + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json() }).catch(function () { return null }) }
+  function chSync(D, m, today) { var ch = ((D.grow || {}).ch || {})[m]; if (!ch) return; jpost('ch', { uid: uid(D), ym: m, cid: ch.id, days: Object.keys(ch.days || {}).length, today: today ? 1 : 0, last: Object.keys(ch.days || {}).sort().pop() || '', name: String(me().name || '').split(' ')[0] }) }
+  function community(D, k, c, c2, C, m) {
+    var G = D.grow, first = String(me().name || '').split(' ')[0];
+    // live count on the challenge card
+    var lc = document.createElement('div'); lc.className = 'sub'; lc.style.cssText = 'margin-top:8px;color:#3ce6d2;font-weight:700'; c.appendChild(lc);
+    var show = function (j) { if (j && j.ok && j.joined) lc.textContent = '👥 ' + j.joined + ' member' + (j.joined > 1 ? 's' : '') + ' in this challenge · ' + (j.today || 0) + ' ticked today' + (j.done ? ' · ' + j.done + ' at 20+ days' : '') };
+    if (G.ch && G.ch[m] && G.chS !== m + ':' + Object.keys(G.ch[m].days || {}).length) { G.chS = m + ':' + Object.keys(G.ch[m].days || {}).length; var tdy = !!(G.ch[m].days || {})[td()]; jpost('ch', { uid: uid(D), ym: m, cid: G.ch[m].id, days: Object.keys(G.ch[m].days || {}).length, today: tdy ? 1 : 0, name: first }).then(show); k.save() }
+    else jget('ch?ym=' + m).then(show);
+    // post a win to the wall
+    var wr = document.createElement('div'); wr.innerHTML = '<button class="btn ghost full sm" id="gwwall" style="margin-top:6px">🏆 Post my win on the wins wall</button><div class="sub" id="gwwm" style="text-align:center"></div>';
+    var ws = c2.querySelector('#gws'); ws.parentNode.insertBefore(wr, ws.nextSibling);
+    c2.querySelector('#gwwall').onclick = function () { var w = c2.querySelector('#gwin').value.trim(), mm = c2.querySelector('#gwwm'); if (w.length < 3) { mm.textContent = 'Write your win first.'; return } mm.textContent = 'Sending…';
+      jpost('wins', { uid: uid(D), name: first, text: w }).then(function (j) { mm.textContent = j && j.ok ? '✅ Sent. It goes on the wall once Sam approves it (first name only).' : j && j.err === 'limit' ? 'You already shared 3 wins today. Try tomorrow.' : 'Couldn\'t send right now. Try again later.'; k.save() }) };
+    // buddy finder
+    var on = !!G.bListed, p = D.prof || {}, lvN = window.WP && WP.levels ? WP.levels : [];
+    var bf = document.createElement('div'); bf.innerHTML = '<div class="lbl" style="margin-top:14px">🔎 Find a buddy in the Planner</div><p class="sub" style="font-size:12px">Members who want a buddy. Only first name, level and goal are shown. Sam introduces you on WhatsApp.</p>' +
+      '<button class="btn ' + (on ? 'ghost' : '') + ' full sm" id="gblist">' + (on ? '✅ I\'m listed · tap to remove me' : '🙋 List me: I want a buddy') + '</button><div id="gbfl" style="margin-top:6px"></div>';
+    var bs = c2.querySelector('#gbs'); bs.parentNode.insertBefore(bf, (c2.querySelector('#gbw') || bs).nextSibling);
+    var lvl = Math.max(0, Math.min(7, +(D.goal && D.goal.lv) || 0));
+    c2.querySelector('#gblist').onclick = function () { G.bListed = !on; k.save(); jpost('buddy', G.bListed ? { uid: uid(D), name: first, lv: lvl, goal: (D.goal && D.goal.text) || '', job: p.role || '', em: me().em || '' } : { uid: uid(D), off: 1 }).then(function () { k.go('plan') }) };
+    jget('buddy').then(function (j) {
+      var L = ((j && j.buddies) || []).filter(function (b) { return b.uid !== G.uid }).slice(0, 12), box = c2.querySelector('#gbfl'); if (!box) return;
+      if (!L.length) { box.innerHTML = '<p class="sub" style="font-size:12px">No one listed yet. List yourself and Sam will match you.</p>'; return }
+      box.innerHTML = L.map(function (b) { var lv = lvN[b.lv] || {}; return '<div class="pt-row"><span><b style="color:#fff">' + esc(b.name || 'Member') + '</b> · ' + (lv.ic || '') + ' ' + esc(lv.n || '') + (b.job ? ' · ' + esc(b.job) : '') + (b.goal ? '<br><small class="sub">🎯 ' + esc(b.goal) + '</small>' : '') + '</span><a class="btn ghost sm" target="_blank" rel="noopener" style="flex:none;align-self:center" href="https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, please connect me with ' + (b.name || 'a member') + ' (Planner id ' + b.uid + ') as my accountability buddy. I\'m ' + (me().name || '') + ' (' + (me().em || '') + ').') + '">🤝 Ask Sam</a></div>' }).join('');
+    });
+    // wins wall
+    jget('wins').then(function (j) {
+      var W = (j && j.wins) || []; if (!W.length) return;
+      var c3 = k.card('<div class="h2">🏆 Wins wall</div><p class="sub">Real wins from Planner members. Yours can be next.</p>' + W.slice(0, 10).map(function (w) { return '<div class="pt-row"><span>🎉 <b style="color:#fff">' + esc(w.name || 'A member') + '</b>: ' + esc(w.text) + '</span><small class="sub" style="flex:none">' + esc(String(w.at || '').slice(5, 10)) + '</small></div>' }).join(''));
+      c3.id = 'gwwall2';
+    });
+  }
+  // admin: community overview, approve wins, buddy requests
+  function adminCommunity(k) {
+    var t = me().t; if (!t) return; css();
+    var c = k.card('<div class="h2">🌐 Community (shared server)</div><p class="sub">Loading…</p>');
+    Promise.all([jget('admin?t=' + encodeURIComponent(t)), jget('wins?all=1&t=' + encodeURIComponent(t)), jget('buddy?all=1&t=' + encodeURIComponent(t))]).then(function (r) {
+      var a = r[0], w = (r[1] && r[1].wins) || [], b = (r[2] && r[2].buddies) || [];
+      if (!a || !a.ok) { c.innerHTML = '<div class="h2">🌐 Community</div><p class="sub">' + (a && a.err === 'no-db' ? 'The shared database isn\'t connected yet.' : 'Couldn\'t load. Try again in a minute.') + '</p>'; return }
+      var lvN = window.WP && WP.levels ? WP.levels : [];
+      c.innerHTML = '<div class="h2">🌐 Community (shared server)</div>' +
+        '<div class="gmg"><div class="gm">🔥 ' + (a.ch.joined || 0) + '<small>in this month\'s challenge · ' + (a.ch.today || 0) + ' ticked today</small></div><div class="gm">🏆 ' + (a.wins.live || 0) + '<small>wins on the wall · ' + (a.wins.pending || 0) + ' waiting</small></div><div class="gm">🤝 ' + (a.buddies.n || 0) + '<small>members want a buddy</small></div></div>' +
+        (a.top && a.top.length ? '<div class="lbl" style="margin-top:12px">Challenge leaders</div>' + a.top.map(function (x) { return '<div class="pt-row"><span>' + esc(x.name || 'Member') + '</span><b>' + x.days + ' days</b></div>' }).join('') : '') +
+        '<div class="lbl" style="margin-top:12px">Wins to approve</div>' + (w.filter(function (x) { return !x.ok }).map(function (x) { return '<div class="pt-row"><span><b style="color:#fff">' + esc(x.name) + '</b>: ' + esc(x.text) + '</span><span style="flex:none"><button class="btn sm" data-wa="' + x.id + '">✓</button> <button class="btn ghost sm" data-wd="' + x.id + '">✕</button></span></div>' }).join('') || '<p class="sub">Nothing waiting.</p>') +
+        '<div class="lbl" style="margin-top:12px">Want a buddy</div>' + (b.map(function (x) { var lv = lvN[x.lv] || {}; return '<div class="pt-row"><span><b style="color:#fff">' + esc(x.name) + '</b> · ' + (lv.ic || '') + ' ' + esc(lv.n || '') + (x.job ? ' · ' + esc(x.job) : '') + '<br><small class="sub">' + esc(x.em || '') + ' · id ' + esc(x.uid) + (x.goal ? ' · 🎯 ' + esc(x.goal) : '') + '</small></span></div>' }).join('') || '<p class="sub">No one listed yet.</p>');
+      [].forEach.call(c.querySelectorAll('[data-wa],[data-wd]'), function (bt) { bt.onclick = function () { var ap = bt.hasAttribute('data-wa'); jpost('wins', { act: ap ? 'approve' : 'delete', id: +(bt.getAttribute('data-wa') || bt.getAttribute('data-wd')), t: t }).then(function () { k.go('admin') }) } });
+    });
+    return c;
+  }
+
 
   // ---------- 6 · Like a teacher: monthly report card, and SamAI answers from your own numbers ----------
   function grade(p) { return p >= 90 ? 'A+' : p >= 75 ? 'A' : p >= 60 ? 'B' : p >= 40 ? 'C' : p >= 20 ? 'D' : 'E' }
@@ -325,5 +383,5 @@
     return c;
   }
 
-  window.GROW = { jrLink: jrLink, reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  window.GROW = { adminCommunity: adminCommunity, jrLink: jrLink, reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();
