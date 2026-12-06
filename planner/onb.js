@@ -333,11 +333,12 @@
     css(); var tp = ed ? ed.type : null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
     var yrs = [0, 1, 2, 3, 5, 10].map(function (d) { return yr + d }); if (ed && +ed.by && yrs.indexOf(+ed.by) < 0) yrs.push(+ed.by); yrs.sort();
     var gp0 = ed ? (ed.main ? D.goal.plan : (goalsList(D).filter(function (x) { return x.id === ed.id })[0] || {}).plan) : null, sty = (gp0 && gp0.style) || 'steady', phr = (gp0 && gp0.hr) || '07:00';
-    var ymNow = new Date().toISOString().slice(0, 7), selB = ed && ed.by ? String(ed.by) : String(yr);
+    var ymNow = new Date().toISOString().slice(0, 7), selB = ed && ed.by ? String(ed.by) : (yr + 1) + '-' + ymNow.slice(5, 7);
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">' + (ed ? '✏️ Edit my goal' : '➕ A new goal') + '</h2><p class="sub" style="text-align:center">' + (ed ? 'Change anything and save.' : 'First: is it about your life or your work?') + '</p>' +
       '<div class="ob-ch" style="display:flex;gap:8px;margin:10px 0"><button type="button" data-nt="per" class="' + (tp === 'per' ? 'on' : '') + '" style="flex:1;padding:14px 8px">🏠 Personal<br><small style="font-weight:600;opacity:.8">home, family, health, savings</small></button><button type="button" data-nt="pro" class="' + (tp === 'pro' ? 'on' : '') + '" style="flex:1;padding:14px 8px">💼 Professional<br><small style="font-weight:600;opacity:.8">career, sales, team, business</small></button></div>' +
       '<div id="ngf" style="' + (tp ? '' : 'display:none') + '"><label class="lbl" for="ngt">My goal</label><input class="in" id="ngt" autocomplete="off" value="' + esc(ed ? ed.text : '') + '">' +
-      '<label class="lbl" for="ngy">By when</label><select class="sel" id="ngy"><option value="' + ymNow + '"' + (selB === ymNow ? ' selected' : '') + '>This month (' + new Date().toLocaleString('en-US', { month: 'long' }) + ')</option>' + yrs.map(function (y) { return '<option value="' + y + '"' + (String(y) === selB ? ' selected' : '') + '>' + (y === yr ? 'This year (' + y + ')' : y) + '</option>' }).join('') + '</select>' +
+      '<label class="lbl" for="ngy">By when (month and year)</label><input class="in" type="month" id="ngy" min="' + ymNow + '" value="' + esc(/^\d{4}$/.test(selB) ? selB + '-12' : selB) + '">' +
+      '<div class="ob-ch" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + [['0', 'This month'], ['6', '6 months'], ['12', '1 year'], ['36', '3 years'], ['60', '5 years'], ['120', '10 years']].map(function (x) { return '<button type="button" data-nqm="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div><div class="sub" id="ngdl" style="color:#3ce6d2;font-weight:700"></div>' +
       '<div class="grid2"><div><label class="lbl" for="nga">Target number (optional)</label><input class="in" id="nga" inputmode="decimal" autocomplete="off" placeholder="e.g. 50000 or 12" value="' + (ed && ed.amt ? ed.amt : '') + '"></div><div><label class="lbl" for="ngu">Counted in</label><input class="in" id="ngu" autocomplete="off" list="ngul" value="' + esc((ed && ed.unit) || 'AED') + '"><datalist id="ngul"><option value="AED"><option value="deals"><option value="clients"><option value="meetings"><option value="calls"><option value="kg"><option value="books"><option value="hours"></datalist></div></div>' +
       '<label class="lbl">How should I push you?</label><div class="ob-ch" style="display:flex;flex-direction:column;gap:6px;margin:6px 0">' + (window.GPLAN ? Object.keys(GPLAN.STY).map(function (k2) { var st = GPLAN.STY[k2]; return '<button type="button" data-nsy="' + k2 + '" class="' + (k2 === sty ? 'on' : '') + '" style="text-align:left">' + st.n + ' <small style="font-weight:600;opacity:.8">· ' + st.s + '</small></button>' }).join('') : '') + '</div>' +
       '<label class="lbl" for="nghr">My power hour starts at</label><input class="in" type="time" id="nghr" value="' + esc(phr) + '">' +
@@ -348,11 +349,14 @@
     if (tp) m.querySelector('#ngt').placeholder = EXN[tp];
     [].forEach.call(m.querySelectorAll('[data-nt]'), function (b) { b.onclick = function () { tp = b.getAttribute('data-nt'); [].forEach.call(m.querySelectorAll('[data-nt]'), function (x) { x.classList.toggle('on', x === b) }); m.querySelector('#ngf').style.display = ''; var t = m.querySelector('#ngt'); t.placeholder = EXN[tp]; t.focus() } });
     m.querySelector('#ngc').onclick = function (e) { e.preventDefault(); m.remove() };
+    var dl = function () { var v = m.querySelector('#ngy').value, e = /^\d{4}-\d{2}$/.test(v) ? new Date(+v.slice(0, 4), +v.slice(5, 7), 0) : null, o = m.querySelector('#ngdl'); if (!e) { o.textContent = ''; return } var dd = Math.max(1, Math.ceil((e - new Date()) / 864e5)); o.textContent = '= ' + dd.toLocaleString('en-US') + ' days · about ' + Math.round(dd / 7) + ' weeks · ' + Math.max(1, Math.round(dd / 30.4)) + ' months · ' + Math.round(dd * 6 / 7).toLocaleString('en-US') + ' working days' };
+    m.querySelector('#ngy').oninput = dl; m.querySelector('#ngy').onchange = dl; dl();
+    [].forEach.call(m.querySelectorAll('[data-nqm]'), function (b) { b.onclick = function () { var d = new Date(), n = +b.getAttribute('data-nqm'); d.setDate(1); d.setMonth(d.getMonth() + n); m.querySelector('#ngy').value = d.toISOString().slice(0, 7); dl() } });
     [].forEach.call(m.querySelectorAll('[data-nsy]'), function (b) { b.onclick = function () { sty = b.getAttribute('data-nsy'); [].forEach.call(m.querySelectorAll('[data-nsy]'), function (x) { x.classList.toggle('on', x === b) }) } });
     m.querySelector('#ngs').onclick = function () {
-      var t = m.querySelector('#ngt').value.trim().slice(0, 120), a = +String(m.querySelector('#nga').value).replace(/[^\d.]/g, '') || 0, y = m.querySelector('#ngy').value; var un = (m.querySelector('#ngu').value || 'AED').trim().slice(0, 16) || 'AED';
+      var t = m.querySelector('#ngt').value.trim().slice(0, 120), a = +String(m.querySelector('#nga').value).replace(/[^\d.]/g, '') || 0, y = m.querySelector('#ngy').value; var un = (m.querySelector('#ngu').value || 'AED').trim().slice(0, 16) || 'AED'; if (!/^\d{4}-\d{2}$/.test(y)) { m.querySelector('#ngm').textContent = 'Pick the month and year you want it done by.'; return }
       if (t.length < 4) { m.querySelector('#ngm').textContent = 'Write your goal first.'; return }
-      if (ed && ed.main) { D.goal.text = t; D.goal.year = +String(y).slice(0, 4); if (/-/.test(y)) D.goal.by = y; else delete D.goal.by; D.goal.type = tp; D.goal.amt = a || undefined; D.goal.unit = un }
+      if (ed && ed.main) { D.goal.text = t; D.goal.year = +String(y).slice(0, 4); D.goal.by = y; D.goal.type = tp; D.goal.amt = a || undefined; D.goal.unit = un }
       else if (ed) { var g = goalsList(D).filter(function (x) { return x.id === ed.id })[0]; if (g) { g.text = t; g.by = y; g.type = tp; g.amt = a || undefined; g.unit = un } }
       else { var ng = { id: 'g' + Date.now().toString(36), type: tp, text: t, by: y, amt: a || undefined, unit: un, at: new Date().toISOString().slice(0, 10) }; goalsList(D).push(ng) }
       var tg = ng || (ed && ed.main ? D.goal : ed ? goalsList(D).filter(function (x) { return x.id === ed.id })[0] : null), hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
@@ -361,5 +365,12 @@
       setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
     };
   }
-  window.ONB = { goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  function fromFlow(D, ng, k) {
+    var e = new Date(); e.setDate(e.getDate() + (+ng.days || 45)); var by = e.toISOString().slice(0, 7), nm = String(ng.name || '').trim(), same = function (t) { return String(t || '').trim().toLowerCase() === nm.toLowerCase() };
+    var g = D.goal && same(D.goal.text) ? D.goal : goalsList(D).filter(function (x) { return x.flow || same(x.text) }).filter(function (x) { return same(x.text) })[0];
+    if (!g) { g = { id: 'g' + Date.now().toString(36), type: /realestate|sales|freelance/.test(ng.pro) ? 'pro' : 'per', text: nm, at: new Date().toISOString().slice(0, 10) }; goalsList(D).push(g) }
+    g.amt = +ng.amt || g.amt; g.unit = 'AED'; g.flow = 1; if (g === D.goal) { D.goal.by = by; D.goal.year = +by.slice(0, 4) } else g.by = by;
+    if (window.GPLAN) GPLAN.autoPlan(D, g, null); k.save();
+  }
+  window.ONB = { fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();

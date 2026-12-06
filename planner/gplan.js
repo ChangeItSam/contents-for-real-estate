@@ -179,7 +179,7 @@
       D.flow = D.flow || { goals: [], cur: 0 }; D.flow.goals = D.flow.goals || []; D.flow.goals.push(ng); D.flow.cur = D.flow.goals.length - 1; g.flow = 1; k.save();
       if (window.PLFLOW) PLFLOW();
     };
-    if (window.FLOW) go(); else { var sc = document.createElement('script'); sc.src = '/planner/flow.js?v=4'; sc.onload = go; document.head.appendChild(sc) }
+    if (window.FLOW) go(); else { var sc = document.createElement('script'); sc.src = '/planner/flow.js?v=5'; sc.onload = go; document.head.appendChild(sc) }
   }
   function coachHTML(g) {
     var c = g.coach; if (!c || !c.stages) return '';

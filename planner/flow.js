@@ -46,11 +46,15 @@
       { l: 'Improvements', m: 'ratio', per: 1, sh: 'dia', u: 'fixes', t: ['Make {n} improvements'] },
       { l: 'Results', m: 'result', sh: 'box', t: ['Result achieved and recorded'] }] }
   };
+  // the board's rows: weeks for goals up to ~3 months, months up to 3 years, quarters beyond (Sam, 6 Dec 2026)
+  function PU(g) { var d = +g.days || 45; return d <= 91 ? { n: 'Week', l: 'week', d: 7, max: 13 } : d <= 1100 ? { n: 'Month', l: 'month', d: 30.4, max: 36 } : { n: 'Quarter', l: 'quarter', d: 91.3, max: 40 } }
+  function rowsN(g) { var u = PU(g); return Math.max(1, Math.min(u.max, Math.round(g.days / u.d) || 1)) }
+  function per(g, s) { var u = PU(g); return u.l === 'week' ? s : String(s).replace(/this week/g, 'this ' + u.l).replace(/ a week/g, ' a ' + u.l).replace(/per week/g, 'per ' + u.l).replace(/\bWeek\b/g, u.n).replace(/\bweeks\b/g, u.l + 's') }
   var SHARE = function (g) { return g.cols.some(function (c) { return c.m === 'share' }) };
   function val(g, r) { return g.pro === 'realestate' ? r.price * r.n * g.cp / 100 * g.sh / 100 : r.value * r.n }
   function tot(g) { return g.rows.reduce(function (s, r) { return s + val(g, r) }, 0) }
   function plan(g) {
-    var t = T[g.pro] || T.custom, W = Math.max(1, Math.min(12, Math.ceil(g.days / 7.5)));
+    var t = T[g.pro] || T.custom, W = rowsN(g);
     g.cols = JSON.parse(JSON.stringify(t.cols)); g.rows = []; g.done = {}; g.extra = {};
     if (g.pro === 'realestate') {
       for (var i = 0; i < W; i++) { var x = t.rows[i % t.rows.length]; g.rows.push({ label: x[0], price: x[1], n: x[2], notes: x[3] }) }
@@ -69,7 +73,7 @@
   }
   // Members fill in their own numbers: sample stages and tasks, every number left blank until they type it.
   function blank(g) {
-    var t = T[g.pro] || T.custom, W = Math.max(1, Math.min(12, Math.ceil(g.days / 7)));
+    var t = T[g.pro] || T.custom, W = rowsN(g);
     g.own = 1; g.done = {}; g.extra = {};
     g.cols = t.cols.map(function (c) { return c.m === 'result' ? { l: c.l, m: 'result', sh: c.sh, t: c.t.slice() } : { l: c.l, m: 'wk', sh: c.sh, u: c.u, t: c.t.slice() } });
     g.rows = []; for (var i = 0; i < W; i++) g.rows.push({ label: t.result, n: null, value: null, c: g.cols.map(function () { return null }) });
@@ -86,7 +90,7 @@
   }
   function tasks(g, ci, r) {
     var c = g.cols[ci], n = cnt(g, c, r, ci);
-    return (c.t || []).map(function (s) { return s.replace(/\{n\}/g, fmt(n)).replace(/\{d\}/g, fmt(Math.ceil(n / 7))).replace(/\{r\}/g, r.n).replace(/\{v\}/g, fmt(val(g, r))).replace(/\{notes\}/g, r.notes || '') });
+    return (c.t || []).map(function (s) { return per(g, s).replace(/\{n\}/g, fmt(n)).replace(/\{d\}/g, fmt(Math.ceil(n / Math.round(PU(g).d)))).replace(/\{r\}/g, r.n).replace(/\{v\}/g, fmt(val(g, r))).replace(/\{notes\}/g, r.notes || '') });
   }
   var CSS = '.fl{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 70% 0%,#123264,#07142A 60%);color:#EAF0FA;font:14px/1.45 Inter,Montserrat,system-ui,sans-serif;overflow:hidden;text-align:left}' +
     '.fl *{box-sizing:border-box}.fl button,.fl input,.fl select,.fl textarea{font:inherit;color:inherit}' +
@@ -131,7 +135,7 @@
       var h = '<h2>' + (isNew ? 'Your goal' : 'Edit goal') + '</h2><p class="m">Pick your profession and your goal: the board breaks it into weeks, stages and small tasks. You can change every part after.</p>' +
         '<div class="fg"><label for="fpn">Goal</label><input id="fpn" maxlength="70" value="' + esc(g ? g.name : (opts.name || 'My goal')) + '"></div>' +
         '<div class="fg"><label for="fpp">Profession</label><select id="fpp">' + Object.keys(T).filter(function (k) { return opts.admin || k !== 'realestate' }).map(function (k) { return '<option value="' + k + '"' + (k === pro ? ' selected' : '') + '>' + T[k].label + '</option>' }).join('') + '</select></div>' +
-        '<div class="g2"><div class="fg"><label for="fpa">Target (AED)</label><input id="fpa" type="number" min="1000" value="' + (g ? g.amt : (opts.amt || 1000000)) + '"></div><div class="fg"><label for="fpd">Days</label><input id="fpd" type="number" min="7" max="365" value="' + (g ? g.days : 45) + '"></div></div>' +
+        '<div class="g2"><div class="fg"><label for="fpa">Target (AED)</label><input id="fpa" type="number" min="1000" value="' + (g ? g.amt : (opts.amt || 1000000)) + '"></div><div class="fg"><label for="fpd">Days</label><input id="fpd" type="number" min="7" max="3650" value="' + (g ? g.days : (opts.days || 45)) + '"></div></div>' +
         '<div class="g2" id="fpre"><div class="fg"><label for="fpc">Commission %</label><input id="fpc" type="number" step="0.5" value="' + (g ? g.cp || 4 : 4) + '"></div><div class="fg"><label for="fps">Your share %</label><input id="fps" type="number" step="5" value="' + (g ? g.sh || 60 : 60) + '"></div></div>' +
         '<div class="fg" id="fpvw"><label for="fpv">Average value of one <span id="fpu"></span> (AED)</label><input id="fpv" type="number" min="1" value="' + (g && g.value ? g.value : '') + '"></div>' +
         '<button class="b y" id="fpgo" style="width:100%;margin-top:8px">' + (opts.admin ? 'Break it down →' : 'Next: my numbers →') + '</button>' + (g ? '<p class="nt">This starts the goal again: weeks, stages and ticks are reset.</p>' : (opts.admin ? '' : '<p class="nt">Next you’ll see sample stages and tasks for your profession. Change them to fit you, and type your own numbers.</p>'));
@@ -140,10 +144,10 @@
       function sync() { var p = q('fpp').value, t = T[p]; q('fpre').style.display = p === 'realestate' ? '' : 'none'; q('fpvw').style.display = !opts.admin || p === 'realestate' || SHARE({ cols: t.cols }) ? 'none' : ''; q('fpu').textContent = t.result; if (!q('fpv').value || !g || g.pro !== p) q('fpv').value = t.value || '' }
       q('fpp').onchange = sync; sync();
       q('fpgo').onclick = function () {
-        var ng = { name: q('fpn').value.trim() || 'My goal', pro: q('fpp').value, amt: Math.max(1000, +q('fpa').value || 1e6), days: Math.max(7, Math.min(365, +q('fpd').value || 45)), cp: +q('fpc').value || 4, sh: +q('fps').value || 60, value: +q('fpv').value || 0 };
+        var ng = { name: q('fpn').value.trim() || 'My goal', pro: q('fpp').value, amt: Math.max(1000, +q('fpa').value || 1e6), days: Math.max(7, Math.min(3650, +q('fpd').value || 45)), cp: +q('fpc').value || 4, sh: +q('fps').value || 60, value: +q('fpv').value || 0 };
         if (opts.admin) plan(ng); else blank(ng);
         if (isNew || !g) { data.goals.push(ng); data.cur = data.goals.length - 1 } else data.goals[data.cur] = ng;
-        put(); sel = null; closeDr(); bar(); draw(); if (ng.own) nums(ng);
+        put(); sel = null; closeDr(); bar(); draw(); if (ng.own) nums(ng); if (opts.onGoal) try { opts.onGoal(ng) } catch (e) {}
       };
       if (g) wireStages(g);
     }
@@ -205,13 +209,13 @@
     }
     function nodeTasks(k) {
       var g = G(), p = k.split(':'), l = [], t = '', m = '';
-      if (p[0] === 'c') { var c = g.cols[+p[1]], r = g.rows[+p[2]]; t = 'Week ' + (+p[2] + 1) + ' · ' + c.l; var n = cnt(g, c, r, +p[1]);
+      if (p[0] === 'c') { var c = g.cols[+p[1]], r = g.rows[+p[2]]; t = PU(g).n + ' ' + (+p[2] + 1) + ' · ' + c.l; var n = cnt(g, c, r, +p[1]);
         m = c.m === 'result' ? r.n + ' × ' + r.label + ' = AED ' + fmt(val(g, r)) + (g.pro === 'realestate' ? ' (AED ' + aed(r.price) + '+ at ' + g.cp + '%, your ' + g.sh + '%)' : '') : c.m === 'list' ? (r.notes || 'Add the projects in the week settings below.') : fmt(n) + ' ' + (c.u || '') + ' this week.';
         if (c.sh === 'dia' && +p[1] > 0) { var pv = g.cols[+p[1] - 1], nx = g.cols[+p[1] + 1], re2 = g.pro === 'realestate' && +p[1] === 1;
           m += ' Decision: Yes, ' + fmt(n) + ' ' + (c.u || '') + ' reached → go on to ' + (nx ? nx.l : 'the next step') + '. No → go back to ' + pv.l + (re2 ? ' and bring in 800 more raw leads (100 raw ≈ 5 qualified), until you have ' + fmt(n) + ' qualified.' : ' and repeat until you reach ' + fmt(n) + '.') }
         l = tasks(g, +p[1], r) }
-      else if (p[0] === 'sec') { var a = +p[1] * g.secSize, rs = g.rows.slice(a, a + g.secSize); t = (g.secNames || [])[+p[1]] || 'Section ' + String.fromCharCode(65 + +p[1]); m = 'AED ' + fmt(rs.reduce(function (s, r) { return s + val(g, r) }, 0)) + ' from weeks ' + (a + 1) + '–' + (a + rs.length) + '.'; l = rs.map(function (r, j) { return 'Week ' + (a + j + 1) + ': ' + r.n + ' × ' + r.label + ' = AED ' + fmt(val(g, r)) }) }
-      else if (p[0] === 'res') { t = g.name; m = 'Plan total AED ' + fmt(tot(g)) + ' against a target of AED ' + fmt(g.amt) + '.'; l = g.rows.map(function (r, j) { return 'Week ' + (j + 1) + ' done' }) }
+      else if (p[0] === 'sec') { var a = +p[1] * g.secSize, rs = g.rows.slice(a, a + g.secSize); t = (g.secNames || [])[+p[1]] || 'Section ' + String.fromCharCode(65 + +p[1]); m = 'AED ' + fmt(rs.reduce(function (s, r) { return s + val(g, r) }, 0)) + ' from ' + PU(g).l + 's ' + (a + 1) + '–' + (a + rs.length) + '.'; l = rs.map(function (r, j) { return PU(g).n + ' ' + (a + j + 1) + ': ' + r.n + ' × ' + r.label + ' = AED ' + fmt(val(g, r)) }) }
+      else if (p[0] === 'res') { t = g.name; m = 'Plan total AED ' + fmt(tot(g)) + ' against a target of AED ' + fmt(g.amt) + '.'; l = g.rows.map(function (r, j) { return PU(g).n + ' ' + (j + 1) + ' done' }) }
       else { t = 'Totals'; m = g.cols.map(function (c, ci) { return fmt(g.rows.reduce(function (s, r) { return s + cnt(g, c, r, ci) }, 0)) + ' ' + (c.m === 'result' ? (T[g.pro] || T.custom).result + 's' : c.u || '') }).join(' · '); l = ['Review this board every Sunday evening', 'Move unfinished tasks to next week'] }
       return { t: t, m: m, l: l.concat((g.extra || {})[k] || []) };
     }
@@ -248,7 +252,7 @@
       var node = function (k, cls, X, Y, w, hh, inner) { var p = pc(k); return '<div class="n ' + cls + (p[1] && p[0] === p[1] ? ' ok' : '') + (keyRel(k) ? ' hi' : '') + '" tabindex="0" data-k="' + k + '" style="left:' + X + 'px;top:' + Y + 'px;width:' + w + 'px;height:' + hh + 'px">' + (cls === 'dm' ? '<i></i>' : '') + inner + (p[0] ? '<span class="ck">' + p[0] + '/' + p[1] + '</span>' : '') + '</div>' };
       g.rows.forEach(function (r, ri) {
         var y = TOP + ri * RH + 10;
-        h += '<div class="wk" style="left:0;top:' + (y + 30) + 'px;width:' + (X0 - 20) + 'px">Week ' + (ri + 1) + '</div>';
+        h += '<div class="wk" style="left:0;top:' + (y + 30) + 'px;width:' + (X0 - 20) + 'px">' + PU(g).n + ' ' + (ri + 1) + '</div>';
         C.forEach(function (c, ci) {
           var n = cnt(g, c, r, ci), dm = c.sh === 'dia', inner;
           if (c.m === 'result') inner = '<b>' + r.n + ' × ' + esc(r.label) + '</b><small><span style="color:#F3DC97">AED ' + fmt(val(g, r)) + '</span></small>';
