@@ -46,10 +46,16 @@
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function css() { if (!document.getElementById('obcss')) { var s = document.createElement('style'); s.id = 'obcss'; s.textContent = CSS; document.head.appendChild(s) } }
   function prof(D) { return D.prof = D.prof || {} }
-  function lad(D) { return D.ladder = D.ladder || {} }
+  // two goal ladders: personal and professional. D.ladder is the first one (its type in D.ladT), D.ladder2 the other.
+  var LT = null;
+  function ltype(D) { if (!D.ladT) { var py = prof(D).pay; D.ladT = (D.goal && D.goal.type) || (/manager|director|ceo|founder|head of|executive|owner|lawyer|doctor|engineer|accountant|banker|consultant|real estate|broker|realtor|marketing|hr\b|it \/ software/i.test(prof(D).role || '') || py === 'comm' || py === 'both' || py === 'biz' ? 'pro' : 'per') } return D.ladT }
+  function ltab(D) { return LT || ltype(D) }
+  function lad(D) { if (ltab(D) !== ltype(D)) return D.ladder2 = D.ladder2 || {}; return D.ladder = D.ladder || {} }
+  var LEX = { per: [['Save AED 1,000 this month', 'Walk 30 minutes, 5 days a week', 'Read one book'], ['AED 30,000 saved for a deposit', 'Pay off my car loan', 'A family trip home'], ['Own my first apartment', 'Debt-free', 'Kids in a good school'], ['2 properties, rent pays half my expenses', 'Net worth AED 2 million', 'Buy a home for my parents'], ['Passive income pays all family expenses', 'My number: AED 10 million', 'Retire my parents']],
+    pro: [['Make 100 calls and book 5 meetings', 'Close 1 deal', 'Finish one course'], ['Close 12 deals, AED 300,000 commission', 'Get promoted to team leader', 'Earn AED 20,000 a month'], ['Start my own agency or business', 'Become head of sales', 'Top 10 in my company'], ['A team of 10 working with me', 'My business earns AED 1 million a year', 'Known as the expert in my field'], ['My business runs without me', 'A company worth AED 10 million', 'Mentor 100 people']] };
   function profDone(D) { var p = prof(D); return !!p.role || !!p.skip }
   function goalDone(D) { return !!(D.goal && String(D.goal.text || '').trim().length >= 4) }
-  function ladN(D) { var l = lad(D); return RUNGS.filter(function (r) { return String(l[r[0]] || '').trim() }).length }
+  function ladN(D) { var l = D.ladder = D.ladder || {}; return RUNGS.filter(function (r) { return String(l[r[0]] || '').trim() }).length }
   function stepNow(D) { return !testDone(D) ? 0 : !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 ? 3 : 4 }
 
   // ---------- CV reading: in the browser only, nothing is uploaded ----------
@@ -136,7 +142,7 @@
       '<div class="grid2"><div><label class="lbl" for="obc">City I live in</label><input class="in" id="obc" value="' + esc(p.city || '') + '" placeholder="e.g. Dubai"></div><div><label class="lbl" for="obh">Home country</label><input class="in" id="obh" value="' + esc(p.home || '') + '" placeholder="e.g. Nepal"></div></div>' +
       '<label class="lbl" for="obp">How I get paid</label><select class="sel" id="obp">' + [['salary', 'Monthly salary'], ['comm', 'Commission (agent, sales)'], ['both', 'Salary + commission'], ['biz', 'My own business'], ['none', 'Not earning right now']].map(function (x) { return '<option value="' + x[0] + '"' + (p.pay === x[0] ? ' selected' : '') + '>' + x[1] + '</option>' }).join('') + '</select>' +
       '<button class="btn full" id="obsv" style="margin-top:12px">Save my profile →</button><div class="sw" style="text-align:center;margin-top:6px"><a href="#" id="obsk" style="color:#9FB2CF">Skip for now</a></div></div>';
-    else if (st === 2) h += btHTML(true) + '<div class="ob-tip">💡 <b>How to write a goal that works:</b> what you want + a number + a date. “Own a 1-bedroom in JVC by 2029” beats “be rich”.</div><label class="lbl" for="obg">My first goal</label><input class="in" id="obg" value="' + esc((D.goal && D.goal.text) || '') + '" placeholder="e.g. Own my first property in Dubai">' +
+    else if (st === 2) h += btHTML(true) + '<div class="ob-tip">💡 <b>How to write a goal that works:</b> what you want + a number + a date. “Own a 1-bedroom in JVC by 2029” beats “be rich”.</div><label class="lbl">My first goal is</label><div class="ob-ch" style="display:flex;gap:6px;margin:6px 0">' + [['per', '🏠 Personal'], ['pro', '💼 Professional']].map(function (x) { return '<button type="button" data-gt="' + x[0] + '" class="' + (ltype(D) === x[0] ? 'on' : '') + '" style="flex:1">' + x[1] + '</button>' }).join('') + '</div><label class="lbl" for="obg">My first goal</label><input class="in" id="obg" value="' + esc((D.goal && D.goal.text) || '') + '" placeholder="e.g. Own my first property in Dubai">' +
       '<label class="lbl" for="oby">By (year)</label><input class="in" id="oby" type="number" value="' + esc((D.goal && D.goal.year) || new Date().getFullYear() + 3) + '"><button class="btn full" id="obgs" style="margin-top:12px">Save my goal →</button>';
     if (EP) h = h.replace(/^[\s\S]*?(<div style="margin-top:12px"><label class="ob-cv">)/, '<div class="h2">✏️ Edit my profile</div><p class="sub">Change anything and save. Your tips and examples follow your profile.</p>$1');
     var c = k.card(h); c.id = 'honb'; c.className += ' full';
@@ -192,6 +198,7 @@
       };
       c.querySelector('#obsk').onclick = function (e) { e.preventDefault(); if (EP) { EP = false; k.go('home'); return } p.skip = 1; k.save(); k.go('home') };
     } else if (st === 2) {
+      [].forEach.call(c.querySelectorAll('[data-gt]'), function (b) { b.onclick = function () { var t = b.getAttribute('data-gt'); if (!String(D.ladder && D.ladder.m || '').trim()) D.ladT = t; D.goal.type = t; [].forEach.call(c.querySelectorAll('[data-gt]'), function (x) { x.classList.toggle('on', x === b) }) } });
       c.querySelector('#obgs').onclick = function () { var t = c.querySelector('#obg').value.trim(); if (t.length < 4) return; D.goal.text = t; D.goal.year = +c.querySelector('#oby').value || D.goal.year; k.save(); if (window.FX && FX.win) FX.win('Your first goal is written ✍️', t); k.go('home') };
     } else if (st === 3) ladderInto(D, k, c);
     return c;
@@ -199,11 +206,11 @@
   // ---------- the goal ladder: one rung at a time, each with its lesson ----------
   function ladderHTML(D, edit) {
     var l = lad(D), nx = -1; RUNGS.forEach(function (r, i) { if (nx < 0 && !String(l[r[0]] || '').trim()) nx = i }); if (edit != null) nx = edit;
-    var pay = prof(D).pay, ag = pay === 'comm' || pay === 'both';
+    var tp = ltab(D), EX = LEX[tp];
     var h = '<div class="ob-lad">' + RUNGS.map(function (r, i) {
       var v = String(l[r[0]] || '').trim(), on = i === nx;
       return '<div class="ob-r' + (v && !on ? ' ok' : '') + (on ? ' on' : '') + '"><i>' + r[1] + '</i><div style="flex:1;min-width:0"><b>' + r[2].toUpperCase() + '</b>' + (v && !on ? '<span class="notranslate">' + esc(v) + '</span><a href="#" data-obe="' + i + '" style="color:#3ce6d2;font:700 12px Montserrat,system-ui,sans-serif">✏️ Edit</a>' : on ? '' : '<em>' + r[3] + '</em>') +
-        (on ? '<span style="font-size:13.5px">' + r[3] + '</span><div class="ob-tip">🎓 ' + r[4] + '<br><b>Examples:</b> ' + (ag && i < 2 ? [r[5][1], r[5][0]] : r[5]).map(esc).join(' · ') + '</div><input class="in" id="obl" value="' + esc(v) + '" placeholder="' + esc(r[5][0]) + '"><button class="btn full" id="obls" style="margin-top:8px" data-k="' + r[0] + '">' + (i < 4 ? 'Save and go to “' + RUNGS[i + 1][2].toLowerCase() + '” →' : 'Save my ladder 🏁') + '</button>' : '') + '</div></div>';
+        (on ? '<span style="font-size:13.5px">' + r[3] + '</span><div class="ob-tip">🎓 ' + r[4] + '<br><b>Examples:</b> ' + EX[i].map(esc).join(' · ') + '</div><input class="in" id="obl" value="' + esc(v) + '" placeholder="' + esc(EX[i][0]) + '"><button class="btn full" id="obls" style="margin-top:8px" data-k="' + r[0] + '">' + (i < 4 ? 'Save and go to “' + RUNGS[i + 1][2].toLowerCase() + '” →' : 'Save my ladder 🏁') + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
     return h;
   }
@@ -216,9 +223,13 @@
   }
   function ladderCard(D, k) {
     css(); var e = window.__obe; window.__obe = null;
-    var c = k.card('<div class="h2">🪜 My goal ladder</div><p class="sub">Every rung holds up the next one. Check it each month and move it up when you hit it.</p>' + ladderHTML(D, e != null ? e : null) +
+    var tp = ltab(D), tn = function (t) { var o = t === ltype(D) ? D.ladder : D.ladder2; return RUNGS.filter(function (r) { return String((o || {})[r[0]] || '').trim() }).length };
+    var c = k.card('<div class="h2">🪜 My goal ladders</div><p class="sub">Two ladders: your life and your work. Every rung holds up the next one. Check them each month and move them up when you hit them.</p>' +
+      '<div class="ob-ch" style="display:flex;gap:6px;margin:10px 0">' + [['per', '🏠 Personal'], ['pro', '💼 Professional']].map(function (x) { return '<button type="button" data-lt="' + x[0] + '" class="' + (tp === x[0] ? 'on' : '') + '" style="flex:1">' + x[1] + ' · ' + tn(x[0]) + '/5</button>' }).join('') + '</div>' + ladderHTML(D, e != null ? e : null) +
       '<div class="ob-tip" style="margin-top:10px">🎓 <b>Next lesson:</b> ' + lesson(D) + '</div>');
-    c.id = 'hladder'; wire(D, k, c); return c;
+    c.id = 'hladder'; wire(D, k, c);
+    [].forEach.call(c.querySelectorAll('[data-lt]'), function (b) { b.onclick = function () { LT = b.getAttribute('data-lt'); k.go('home'); setTimeout(function () { var x = document.getElementById('hladder'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) } });
+    return c;
   }
   var LESSONS = ['Break this month’s goal into 4 weekly steps and put them in 📅 Calendar.', 'Add what you earn and spend in 💰 Money: your monthly goal needs a monthly number.', 'Put everything you own and owe in 📈 Portfolio. Your 3-year goal starts from your net worth today.', 'Open 🔮 Future: your wealth funnel shows if your 5- and 10-year goals add up.', 'Do your ☀️ routine and ✍️ journal every day this week. Habits move the ladder, not wishes.', 'On the 1st of each month, read your ladder. Hit a rung? Move it up and celebrate.'];
   function lesson(D) { var i = Math.floor((Date.now() - new Date((lad(D).at || new Date().toISOString().slice(0, 10)) + 'T00:00:00')) / 6048e5); return LESSONS[Math.max(0, Math.min(LESSONS.length - 1, i))] }
