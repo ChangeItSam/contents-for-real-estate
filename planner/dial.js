@@ -18,25 +18,30 @@
   }
   function isComm(g) { return window.GPLAN && GPLAN.src ? GPLAN.src(g) === 'comm' : /commission/i.test(g.text || '') }
   function avgComm(D) { var ds = ((D.plan || {}).deals || []).filter(function (x) { return x.t === 'deal' && +x.comm > 0 }); return ds.length ? Math.round(ds.reduce(function (t, x) { return t + +x.comm }, 0) / ds.length) : 50000 }
+  // which goal is on the dial: the earliest one; goals ending in the same year take turns, a week each (or every other day) — Sam, 7 Dec 2026
+  function rotSet(G) { if (!G.length) return []; var y = due(G[0].g).getFullYear(); return G.filter(function (x) { return due(x.g).getFullYear() === y }) }
   function cfg(D) {
     var c = D.dial = D.dial || {}, G = goals(D), cur = c.pin ? G.filter(function (x) { return x.id === c.gid })[0] : null;
-    if (!cur) { cur = G[0]; if (cur && c.gid !== cur.id) { c.gid = cur.id; delete c.start; delete c.won } }   // the earliest goal, unless the member pinned another
+    if (!cur) { var RS = rotSet(G), rot = c.rot || 'w', n = Math.floor((new Date(td() + 'T12:00:00') - new Date(2024, 0, 1, 12)) / 864e5), idx = rot === 'd' ? n : Math.floor(n / 7);
+      cur = rot !== 'off' && RS.length > 1 ? RS[idx % RS.length] : G[0]; c.turns = RS.length > 1 && rot !== 'off' ? RS.length : 0;
+      if (cur && c.gid !== cur.id) { c.gid = cur.id; delete c.won } }
     if (!cur) return null;
     if (!c.avg) c.avg = avgComm(D); if (!c.mpd) c.mpd = 4; if (!c.cpm) c.cpm = 60; if (!c.wd) c.wd = 6;
     return { c: c, id: cur.id, g: cur.g };
   }
+  function useDeals(D, g) { var P = D.plan || {}; return isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals))) }
   function startOf(D, g) {
-    var c = D.dial, d = due(g), now = new Date();
-    if (c.start && c.gstart === (c.gid + '|' + (g.by || g.year))) return c.start;
-    var s = d.getFullYear() > now.getFullYear() && (d - now) > 300 * 864e5 ? d.getFullYear() + '-01' : ld(now).slice(0, 7);   // a goal for next year counts from 1 January
-    c.start = s; c.gstart = c.gid + '|' + (g.by || g.year); return s;
+    var c = D.dial, key = c.gid + '|' + (g.by || g.year), sm = c.sm = c.sm || {}, d = due(g), now = new Date();
+    if (c.start && c.gstart) { sm[c.gstart] = c.start; delete c.start; delete c.gstart }   // older single start → per goal
+    if (sm[key]) return sm[key];
+    return d.getFullYear() > now.getFullYear() && (d - now) > 300 * 864e5 ? d.getFullYear() + '-01' : ld(now).slice(0, 7);   // a goal for next year counts from 1 January
   }
   function logVal(D, day, key) { var P = D.plan || {}, L = ((P.log || {})[day] || {})[key] || 0, dr = P.draft && P.draft.date === day ? +P.draft[key] || 0 : 0; return Math.max(+L || 0, dr) }
   function calc(D) {
     var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), s0 = new Date(st + '-01T00:00:00'), now = new Date();
     var days = Math.max(1, Math.round((end - s0) / 864e5) + 1), months = Math.max(1, (end.getFullYear() - s0.getFullYear()) * 12 + end.getMonth() - s0.getMonth() + 1), weeks = days / 7, wdays = days * c.wd / 7;
     var ym = td().slice(0, 7), wk = wkKey(), today = td(), P = D.plan || {}, started = now >= s0, R = { g: g, gid: x.id, c: c, T: T, st: st, end: end, started: started, startsIn: Math.ceil((s0 - now) / 864e5) };
-    var reDeal = isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals)));   // money goals for agents: broken into deals, meetings and calls (Sam, 7 Dec 2026)
+    var reDeal = useDeals(D, g);   // money goals for agents: broken into deals, meetings and calls (Sam, 7 Dec 2026)
     if (reDeal) {
       // his own chain: amount a month ÷ his average deal = deals a month; × meetings a deal; × calls a meeting
       var mAmt = T / months, dM = Math.max(1, Math.ceil(mAmt / Math.max(1, c.avg))), mM = dM * c.mpd, mW = Math.max(1, Math.ceil(mM * 12 / 52)), cW = mW * c.cpm, cD = Math.ceil(cW / c.wd);
@@ -101,7 +106,7 @@
     var LB2 = function (l, sh) { return '<span class="gd-l">' + l + '</span><span class="gd-s">' + sh + '</span>' }, LBM = R.mode === 'comm' ? [LB2('🏆 Goal', '🏆 Goal'), LB2('📅 Deals this month', '📅 Deals/mo'), LB2('🗓️ Meetings this week', '🗓️ Meet/wk'), LB2('📞 Calls today', '📞 Calls/day')] : ['🏆 Goal', '📅 Month', '🗓️ Week', '☀️ Day'], unitM = R.mode === 'comm' ? ['', 'deals', 'meetings', 'calls'] : [];
     el.innerHTML = '<div class="gd-mini" title="Tap to open my goal dial">' + watch(R, 52) + R.rows.map(function (r, i) { var big = i === 0 ? (g0.pct || 0) + '%' : r.v != null ? r.v + ' / ' + f(r.of) : esc(r.show.split(' a ')[0]), left = r.v != null && r.of ? Math.max(0, Math.ceil(r.of - r.v)) : null, sub = i === 0 ? esc(A(r.v || 0).replace('AED ', '') + ' of ' + A(r.of).replace('AED ', '')) : left == null ? '' : left ? LB2(left + ' ' + unitM[i] + ' pending', left + ' pending') : '✅ done';
       return '<div class="gd-mb" style="box-shadow:inset 0 -2px 0 ' + r.col + '"><small>' + LBM[i] + '</small><strong style="color:' + r.col + '">' + big + '</strong>' + (sub ? '<em' + (i === 0 || !left ? ' style="color:#AFC0D8"' : '') + '>' + sub + '</em>' : '') + '</div>' }).join('') + '<span class="gd-up">⌃</span></div>' +
-      '<div class="gd-full">' + watch(R, innerWidth < 1000 ? 70 : 86) + '<div class="gd-t"><b>⌚ My earliest goal</b><span class="notranslate">' + esc(R.g.text) + '</span>' + (R.started ? '<em>' + Math.max(0, Math.ceil((R.end - new Date()) / 864e5)) + ' days left</em>' : '<em>🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + R.startsIn + ' days to warm up</em>') + '</div><div class="gd-rows">' + rowsHTML(R, true) + '</div><span style="display:flex;flex-direction:column"><button class="gd-btn" data-gdset title="My numbers">⚙️</button><button class="gd-btn" data-gdmin title="Make it small">⌄</button></span></div>';
+      '<div class="gd-full">' + watch(R, innerWidth < 1000 ? 70 : 86) + '<div class="gd-t"><b>⌚ ' + (R.c.turns && !R.c.pin ? (R.c.rot === 'd' ? 'Today\'s goal' : 'This week\'s goal') + ' · ' + R.c.turns + ' take turns' : R.c.pin ? 'My goal' : 'My earliest goal') + '</b><span class="notranslate">' + esc(R.g.text) + '</span>' + (R.started ? '<em>' + Math.max(0, Math.ceil((R.end - new Date()) / 864e5)) + ' days left</em>' : '<em>🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + R.startsIn + ' days to warm up</em>') + '</div><div class="gd-rows">' + rowsHTML(R, true) + '</div><span style="display:flex;flex-direction:column"><button class="gd-btn" data-gdset title="My numbers">⚙️</button><button class="gd-btn" data-gdmin title="Make it small">⌄</button></span></div>';
     el.onclick = function (e) { if (el.classList.contains('min')) { localStorage.setItem(MIN, '0'); dock(D, k) } };
     var mb = el.querySelector('[data-gdmin]'); if (mb) mb.onclick = function (e) { e.stopPropagation(); localStorage.setItem(MIN, '1'); dock(D, k) };
     var sb = el.querySelector('[data-gdset]'); if (sb) sb.onclick = function (e) { e.stopPropagation(); setup(D, k) };
@@ -135,16 +140,17 @@
     if (!G.length) { if (window.FX && FX.win) FX.win('Add a goal with a number first', 'Goals → My goals → Add a new goal'); return }
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">⌚ My goal dial</h2><p class="sub" style="text-align:center">Your goal, broken into deals, meetings and calls with your own numbers.</p>' +
       '<label class="lbl" for="gdg">Goal on my dial</label><select class="sel" id="gdg"><option value=""' + (c.pin ? '' : ' selected') + '>⏱ My earliest goal (automatic)</option>' + G.map(function (y) { return '<option value="' + y.id + '"' + (c.pin && y.id === c.gid ? ' selected' : '') + '>' + esc(y.g.text) + ' · ' + A(y.g.amt) + '</option>' }).join('') + '</select>' +
+      '<label class="lbl" for="gdr">Goals ending in the same year</label><select class="sel" id="gdr">' + [['w', '🔁 Take turns: one week each'], ['d', '🔁 Take turns: every other day'], ['off', '⏱ Earliest only']].map(function (o) { return '<option value="' + o[0] + '"' + ((c.rot || 'w') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>' }).join('') + '</select>' +
       '<label class="lbl" for="gda">Average commission per deal (AED)</label><input class="in" id="gda" inputmode="numeric" value="' + (c.avg || '') + '">' +
       '<div class="grid2"><div><label class="lbl" for="gdm">Meetings to close 1 deal</label><input class="in" id="gdm" inputmode="numeric" value="' + (c.mpd || 4) + '"></div><div><label class="lbl" for="gdc">Calls to get 1 meeting</label><input class="in" id="gdc" inputmode="numeric" value="' + (c.cpm || 60) + '"></div></div>' +
-      '<div class="grid2"><div><label class="lbl" for="gdw">Working days a week</label><select class="sel" id="gdw">' + [5, 6, 7].map(function (w) { return '<option' + ((c.wd || 6) === w ? ' selected' : '') + '>' + w + '</option>' }).join('') + '</select></div><div><label class="lbl" for="gds">Start counting from</label><input class="in" type="month" id="gds" value="' + esc(c.start || '') + '"></div></div>' +
+      '<div class="grid2"><div><label class="lbl" for="gdw">Working days a week</label><select class="sel" id="gdw">' + [5, 6, 7].map(function (w) { return '<option' + ((c.wd || 6) === w ? ' selected' : '') + '>' + w + '</option>' }).join('') + '</select></div><div><label class="lbl" for="gds">Start counting from</label><input class="in" type="month" id="gds" value="' + esc((c.sm || {})[c.gid + '|' + ((x && (x.g.by || x.g.year)) || '')] || '') + '"></div></div>' +
       '<div class="ob-tip" id="gdpv" style="margin-top:10px"></div><button class="btn full" id="gdsv" style="margin-top:10px">Save my dial →</button><div style="text-align:center;margin-top:8px"><a href="#" id="gdcx" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     document.body.appendChild(m);
-    var rd = function () { return { gid: m.querySelector('#gdg').value, avg: +String(m.querySelector('#gda').value).replace(/[^\d]/g, '') || 0, mpd: Math.max(1, +m.querySelector('#gdm').value || 1), cpm: Math.max(1, +m.querySelector('#gdc').value || 1), wd: +m.querySelector('#gdw').value || 6, start: m.querySelector('#gds').value } };
-    var pv = function () { var v = rd(), g = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g, T = +g.amt; if (!isComm(g)) { m.querySelector('#gdpv').textContent = 'This goal isn\'t a commission goal, so the dial splits its amount by month, week and day.'; return } var dl = Math.max(1, Math.ceil(T / Math.max(1, v.avg))), mt = dl * v.mpd, cl = mt * v.cpm; m.querySelector('#gdpv').innerHTML = '📐 ' + A(T) + ' ÷ ' + A(v.avg) + ' = <b>' + dl + ' deals</b> → × ' + v.mpd + ' = <b>' + mt + ' meetings</b> → × ' + v.cpm + ' = <b>' + cl.toLocaleString('en-US') + ' calls</b>' };
+    var rd = function () { return { gid: m.querySelector('#gdg').value, avg: +String(m.querySelector('#gda').value).replace(/[^\d]/g, '') || 0, mpd: Math.max(1, +m.querySelector('#gdm').value || 1), cpm: Math.max(1, +m.querySelector('#gdc').value || 1), wd: +m.querySelector('#gdw').value || 6, rot: m.querySelector('#gdr').value, start: m.querySelector('#gds').value } };
+    var pv = function () { var v = rd(), g = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g, T = +g.amt; if (!useDeals(D, g)) { m.querySelector('#gdpv').textContent = 'This goal isn\'t a commission goal, so the dial splits its amount by month, week and day.'; return } var dl = Math.max(1, Math.ceil(T / Math.max(1, v.avg))), mt = dl * v.mpd, cl = mt * v.cpm; m.querySelector('#gdpv').innerHTML = '📐 ' + A(T) + ' ÷ ' + A(v.avg) + ' = <b>' + dl + ' deals</b> → × ' + v.mpd + ' = <b>' + mt + ' meetings</b> → × ' + v.cpm + ' = <b>' + cl.toLocaleString('en-US') + ' calls</b>' };
     [].forEach.call(m.querySelectorAll('input,select'), function (e) { e.oninput = pv; e.onchange = pv }); pv();
     m.querySelector('#gdcx').onclick = function (e) { e.preventDefault(); m.remove() };
-    m.querySelector('#gdsv').onclick = function () { var v = rd(), d = D.dial = D.dial || {}; d.pin = v.gid ? 1 : 0; if (!v.gid) v.gid = G[0].id; if (d.gid !== v.gid) delete d.won; d.gid = v.gid; d.avg = v.avg || avgComm(D); d.mpd = v.mpd; d.cpm = v.cpm; d.wd = v.wd; if (v.start) { d.start = v.start; var gg = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g; d.gstart = d.gid + '|' + (gg.by || gg.year) } else delete d.start;
+    m.querySelector('#gdsv').onclick = function () { var v = rd(), d = D.dial = D.dial || {}; d.pin = v.gid ? 1 : 0; if (!v.gid) v.gid = G[0].id; if (d.gid !== v.gid) delete d.won; d.gid = v.gid; d.avg = v.avg || avgComm(D); d.mpd = v.mpd; d.cpm = v.cpm; d.wd = v.wd; d.rot = v.rot; var gg = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g, sk = d.gid + '|' + (gg.by || gg.year); d.sm = d.sm || {}; if (v.start) d.sm[sk] = v.start; else delete d.sm[sk];
       if (k && k.save) k.save(); m.remove(); localStorage.setItem(MIN, '0'); if (window.FX && FX.tick) FX.tick(); if (after) after(); else if (k && k.go) k.go(window.PLTAB ? PLTAB() : 'home') };
   }
   window.DIAL = { dock: dock, panel: panel, setup: setup, calc: calc };
