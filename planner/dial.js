@@ -29,7 +29,7 @@
     if (!c.avg) c.avg = avgComm(D); if (!c.mpd) c.mpd = 4; if (!c.cpm) c.cpm = 60; if (!c.wd) c.wd = 6;
     return { c: c, id: cur.id, g: cur.g };
   }
-  function useDeals(D, g) { var P = D.plan || {}; return isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals))) }
+  function useDeals(D, g) { var P = D.plan || {}; if (g.src && g.src !== 'comm') return false; return isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals))) }
   function startOf(D, g) {
     var c = D.dial, key = c.gid + '|' + (g.by || g.year), sm = c.sm = c.sm || {}, d = due(g), now = new Date();
     if (c.start && c.gstart) { sm[c.gstart] = c.start; delete c.start; delete c.gstart }   // older single start → per goal
@@ -46,7 +46,7 @@
       // his own chain: amount a month ÷ his average deal = deals a month; × meetings a deal; × calls a meeting
       var mAmt = T / months, dM = Math.max(1, Math.ceil(mAmt / Math.max(1, c.avg))), mM = dM * c.mpd, mW = Math.max(1, Math.ceil(mM * 12 / 52)), cW = mW * c.cpm, cD = Math.ceil(cW / c.wd);
       var deals = dM * months, meets = mM * months, calls = cW * Math.ceil(weeks);
-      var got = (P.deals || []).filter(function (d) { return d.t === 'deal' && d.date >= st + '-01' && d.date <= ld(end) }).reduce(function (t, d) { return t + (+d.comm || 0) }, 0);
+      var got = window.GPLAN && GPLAN.src && GPLAN.track && GPLAN.src(g) !== 'comm' ? GPLAN.track(D, g).got : (P.deals || []).filter(function (d) { return d.t === 'deal' && d.date >= st + '-01' && d.date <= ld(end) }).reduce(function (t, d) { return t + (+d.comm || 0) }, 0);
       var mDeals = (P.deals || []).filter(function (d) { return d.t === 'deal' && String(d.date).slice(0, 7) === ym }).length;
       var wMeet = 0; for (var i = 0; i < 7; i++) { var dd = new Date(wk + 'T12:00:00'); dd.setDate(dd.getDate() + i); var k2 = ld(dd); if (k2 > today) break; wMeet += logVal(D, k2, 'meet') }
       var tCalls = logVal(D, today, 'q'), pend = function (n, of, w) { var l = Math.max(0, of - n); return n + ' done · ' + (l ? '<b class="gd-pend">' + l + ' ' + w + ' pending</b>' : '✅ done') };

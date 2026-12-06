@@ -36,8 +36,9 @@
     if (cnt) { var un = { propert: 'properties', deal: 'deals', client: 'clients', meeting: 'meetings', lead: 'leads', call: 'calls', book: 'books', course: 'courses', kg: 'kg' }[cnt[2]]; return { amt: +cnt[1], unit: un } }
     return { amt: 0, unit: 'AED' };
   }
-  function startOf(g) { var a = String(g.from || g.at || td()); return a.slice(0, 4) + '-01-01' }   // goals count from 1 January of the year they were set
+  function startOf(g) { var a = String(g.from || g.at || ''); return /^\d{4}-\d{2}-\d{2}/.test(a) ? a.slice(0, 10) : td().slice(0, 4) + '-01-01' }   // the goal's time frame starts the day it was set (Sam, 7 Dec 2026)
   function src(g) {
+    if (g.src) return g.src === 'man' ? null : g.src;   // the member chose where progress comes from
     var t = String(g.text || '').toLowerCase(), u = String(g.unit || 'AED').toLowerCase();
     if (/^\s*(aed\s*)?[\d,.\s]+(k|m|million)?\s*(aed)?\s*$/.test(t)) return g.type === 'pro' ? 'comm' : 'nw';   // a bare number: net worth on the personal ladder, commission on the professional one
     if (/commission|commision/.test(t) && u === 'aed') return 'comm';
@@ -49,9 +50,10 @@
     if (/save|saving|deposit|saved/.test(t) && u === 'aed') return 'save';
     if (/net worth|my number|worth|million/.test(t) && u === 'aed') return 'nw';
     if (/sales|earn|income|revenue/.test(t) && u === 'aed' && g.type === 'pro') return 'comm';
+    if (u === 'aed' && +g.amt > 0) return 'in';   // any other money goal: all money coming in within its time frame
     return null;
   }
-  var SRCN = { comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth' };
+  var SRCN = { in: 'all money coming in (commission received + other income)', man: 'I log it myself', comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth' };
   // money goals from Portfolio join My goals: cash in the bank plus money coming in is shared out by deadline, earliest first
   function portGoals(D) {
     var S = (D.port && D.port.set) || {}, G = S.goals || [];
@@ -63,11 +65,22 @@
     return { cash: cash, pend: pend, all: cash + pend };
   }
   function alloc(D) { var r = ready(D).all, o = {}; portGoals(D).filter(function (g) { return +g.amt > 0 }).slice().sort(function (a, b) { return String(a.by || '9999').localeCompare(String(b.by || '9999')) }).forEach(function (g) { var x = Math.min(+g.amt, r); o[g.id] = x; r -= x }); return o }
+  // all money coming in between two dates: commission actually received (every part payment, by its date) + other monthly income and rent for each month passed
+  function moneyIn(D, st, en) {
+    var P = D.plan || {}, S = (D.port && D.port.set) || {}, today = td(), to = en < today ? en : today, rec = 0;
+    (P.deals || []).forEach(function (x) { if (x.t !== 'deal') return; (x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : [])).forEach(function (q) { var d = String(q.d || '').slice(0, 10); if (d >= st && d <= to) rec += +q.amt || 0 }) });
+    var agent = P.pro === 'realestate' || P.pro === 'sales' || (D.prof || {}).pay === 'comm' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')), pas = 0;
+    try { if (window.PORT && PORT.money) pas = +PORT.money(D).pas || 0 } catch (e) {}
+    var mo = (agent ? 0 : +S.earned || 0) + (+S.otherin || 0); if (!mo && !agent) mo = ((D.money && D.money.inc) || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0); mo += pas;
+    var a = new Date(st + 'T00:00:00'), b = new Date(to + 'T00:00:00'), months = Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0));
+    return Math.round(rec + mo * months);
+  }
   function track(D, g) {
     if (g.port) { var al = alloc(D); return { got: al[g.id] || 0, auto: true, src: 'ready', from: 'cash in the bank + money coming in' } }
     var s = src(g), st = startOf(g), en = ld(due(g)), inR = function (d) { d = String(d || '').slice(0, 10); return d >= st && d <= en }, got = null, P = (D.plan || {}), A = ((D.port && D.port.assets) || []);
     if (s === 'comm' || s === 'deals') { var ds = (P.deals || []).filter(function (x) { return x.t === 'deal' && inR(x.date) }); got = s === 'comm' ? ds.reduce(function (t, x) { return t + (+x.comm || 0) }, 0) : ds.length }
     else if (s === 'leads' || s === 'meet' || s === 'calls') { var key = { leads: 'raw', meet: 'meet', calls: 'q' }[s]; got = Object.keys(P.log || {}).filter(inR).reduce(function (t, d) { return t + (+(P.log[d] || {})[key] || 0) }, 0) }
+    else if (s === 'in') got = moneyIn(D, st, en);
     else if (s === 'propN') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).length;
     else if (s === 'propV') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
     else if (s === 'save') got = ((D.money && D.money.saved) || []).filter(function (x) { return String(x.m || '') + '-01' >= st }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
@@ -116,7 +129,7 @@
   // ---------- on each goal in My goals ----------
   function summary(g, D) {
     var P = g.plan, h = '', pc = pace(g, D);
-    if (pc) h += '<div class="gmb" style="margin-top:6px"><i style="width:' + pc.pct + '%"></i></div><small class="sub">' + num(g, pc.got) + ' of ' + num(g, +g.amt) + ' · ' + pc.pct + '% · ' + (pc.got >= +g.amt ? '<span style="color:#3ce6d2">🏆 target reached</span>' : pc.fresh && !pc.ok ? '<span style="color:#9FB2CF">🌱 just started</span>' : pc.ok ? '<span style="color:#3ce6d2">✅ on track</span>' : '<span style="color:#ff8fb0">behind by ' + num(g, pc.gap) + '</span>') + '</small>' + (pc.auto ? '<div class="sub" style="font-size:11.5px">🔗 Counted automatically from ' + pc.from + '</div>' : '');
+    if (pc) h += '<div class="gmb" style="margin-top:6px"><i style="width:' + pc.pct + '%"></i></div><small class="sub">' + num(g, pc.got) + ' of ' + num(g, +g.amt) + ' · ' + pc.pct + '% · ' + (pc.got >= +g.amt ? '<span style="color:#3ce6d2">🏆 target reached</span>' : pc.fresh && !pc.ok ? '<span style="color:#9FB2CF">🌱 just started</span>' : pc.ok ? '<span style="color:#3ce6d2">✅ on track</span>' : '<span style="color:#ff8fb0">behind by ' + num(g, pc.gap) + '</span>') + '</small>' + '<div class="sub" style="font-size:11.5px">💰 Source of funds: <b style="color:#F3DC97">' + (pc.auto ? pc.from : 'I log it myself (➕ Log progress)') + '</b></div>';
     if (P && P.L) { var L = P.L, lv = levels(g).filter(function (l) { return L[l] }); if (lv.length) h += '<div style="margin-top:6px;font:600 12.5px/1.45 Montserrat,system-ui,sans-serif;color:#C9D3E3">' + lv.slice(-3).map(function (l) { return LV[l][0] + ' <b style="color:#fff">' + LV[l][2].replace('in my ', '') + ':</b> <span class="notranslate">' + esc(L[l]) + '</span>' }).join('<br>') + '</div>' }
     h += coachHTML(g);
     if (!P) h += '<div class="sub" style="color:#ffd23f;margin-top:6px">🧩 Not broken down yet</div>'; else if (P.wk !== wkKey() && P.wk !== planWk()) h += '<div class="sub" style="color:#ffd23f;margin-top:6px">🗓️ Plan this week\'s steps</div>';
