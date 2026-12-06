@@ -115,7 +115,7 @@
     ['YOU', 'أنت', 'आप', 'آپ', 'तपाईं']
   ];
   var IX = { ar: 1, hi: 2, ur: 3, ne: 4 }[L];
-  if (L !== 'en' && !(window.PL_DICT && window.PL_DICT[L])) { try { document.write('<script src="lang/' + L + '.js?v=6"><\/script>') } catch (e) {} }
+  if (L !== 'en' && !(window.PL_DICT && window.PL_DICT[L])) { try { document.write('<script src="lang/' + L + '.js?v=7"><\/script>') } catch (e) {} }
   var UNAME = ''; try { UNAME = ((JSON.parse(localStorage.getItem('pl_s') || '{}').name || '') + '').trim().split(/\s+/)[0] } catch (e) {}
   var LEAD = /^[\s\u2022\u00b7\u25b6\u2713\u2716\u2795\u231a\ufe0f\u200d\p{Extended_Pictographic}]+/u, TAIL = /[\s\ufe0f\u200d\p{Extended_Pictographic}]+$/u;
   function DXL() { return (window.PL_DICT && window.PL_DICT[L]) || {} }
