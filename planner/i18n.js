@@ -115,19 +115,38 @@
     ['YOU', 'أنت', 'आप', 'آپ', 'तपाईं']
   ];
   var IX = { ar: 1, hi: 2, ur: 3, ne: 4 }[L];
+  if (L !== 'en' && !(window.PL_DICT && window.PL_DICT[L])) { try { document.write('<script src="lang/' + L + '.js?v=2"><\/script>') } catch (e) {} }
+  var UNAME = ''; try { UNAME = ((JSON.parse(localStorage.getItem('pl_s') || '{}').name || '') + '').trim().split(/\s+/)[0] } catch (e) {}
+  var LEAD = /^[\s\u2022\u00b7\u25b6\u2713\u2716\u2795\u231a\ufe0f\u200d\p{Extended_Pictographic}]+/u, TAIL = /[\s\ufe0f\u200d\p{Extended_Pictographic}]+$/u;
+  function DXL() { return (window.PL_DICT && window.PL_DICT[L]) || {} }
+  function fill(t, nums) { return t.replace(/\{(\d+)\}/g, function (_, i) { return nums[+i] != null ? nums[+i] : '' }).replace(/\{u\}/g, UNAME) }
+  function look(core, depth) {
+    var DX = DXL(); if (!core) return null;
+    if (DX[core] != null) return DX[core];
+    if (D[core.toLowerCase()]) return D[core.toLowerCase()];
+    var nums = [], k = 0, key = core.replace(/\d[\d,]*(?:\.\d+)?/g, function (m) { nums.push(m); return '{' + (k++) + '}' });
+    if (DX[key] != null) return fill(DX[key], nums);
+    if (UNAME && key.indexOf(UNAME) >= 0) { var k2 = key.split(UNAME).join('{u}'); if (DX[k2] != null) return fill(DX[k2], nums) }
+    if (UNAME && UNAME !== 'Sam' && key.indexOf(UNAME) >= 0) { var k3 = key.split(UNAME).join('Sam'); if (DX[k3] != null) return fill(DX[k3], nums) }
+    var tl = core.match(TAIL); if (tl) { var r0 = look(core.slice(0, -tl[0].length), depth); if (r0 != null) return r0 + tl[0] }
+    if ((depth || 0) < 3) {
+      var parts = core.split(/(\s+\u2022\s+|\s\u00b7\s|:\s+|\s+\(|\)\s*$|\s\u2192\s|\s=\s?)/), any = false, out = parts.map(function (x, i) {
+        if (i % 2 === 1 || !x.trim()) return x; var lead = (x.match(LEAD) || [''])[0], c = x.slice(lead.length).trim(), t = look(c, (depth || 0) + 1);
+        if (t != null) { any = true; return lead + x.slice(lead.length).replace(c, t) } return x });
+      if (any && parts.length > 1) return out.join('');
+    }
+    return null;
+  }
+  function translate(v) { var lead = (v.match(LEAD) || [''])[0], rest = v.slice(lead.length), m = rest.match(/^([\s\S]*?)(\s*)$/), core = m[1].trim(); if (!core || !/\p{L}/u.test(core)) return null; var t = look(core.replace(/\u2019/g, '\u2019'), 0); if (t == null) t = look(core.replace(/\u2019/g, "'"), 0); return t == null ? null : lead + t + m[2] }
   var D = {};
   if (IX) ROWS.forEach(function (r) { D[r[0].toLowerCase()] = r[IX] });
 
-  var EDGE = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}?!.)]*)$/u;
   function trText(n) {
     var v = n.nodeValue; if (!v || !v.trim()) return;
-    var m = v.match(EDGE); if (!m) return;
-    var core = m[2].replace(/[’]/g, "'"), t = D[core.toLowerCase()] || D[core.replace(/[.:!]+$/, '').toLowerCase()];
-    if (!t) return;
     var p = n.parentNode; if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA') return;
-    var s = document.createElement('span'); s.className = 'notranslate'; s.setAttribute('translate', 'no'); s.setAttribute('data-i18n', core);
-    s.textContent = t;
-    p.insertBefore(document.createTextNode(m[1]), n); p.insertBefore(s, n); if (m[3]) p.insertBefore(document.createTextNode(m[3]), n); p.removeChild(n);
+    var t = translate(v); if (t == null || t === v) return;
+    var s = document.createElement('span'); s.className = 'notranslate'; s.setAttribute('translate', 'no'); s.setAttribute('data-i18n', v.trim());
+    s.textContent = t; p.replaceChild(s, n);
   }
   function walk(root) {
     if (!IX || !root) return;
@@ -141,7 +160,7 @@
     b2.forEach(liveText);
     if (root.querySelectorAll) [].forEach.call(root.querySelectorAll('[placeholder],[title],[aria-label]'), liveAttr);
     [].forEach.call(root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],[title]') : [], function (e) {
-      ['placeholder', 'aria-label', 'title'].forEach(function (k) { var v = e.getAttribute(k), t = v && D[v.trim().toLowerCase()]; if (t) e.setAttribute(k, t) });
+      ['placeholder', 'aria-label', 'title'].forEach(function (k) { var v = e.getAttribute(k), t = v && translate(v); if (t && t !== v) { e.setAttribute(k, t); e.setAttribute('data-tr-' + k, t) } });
     });
   }
 
