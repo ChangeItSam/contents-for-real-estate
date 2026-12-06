@@ -36,18 +36,21 @@
     var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), s0 = new Date(st + '-01T00:00:00'), now = new Date();
     var days = Math.max(1, Math.round((end - s0) / 864e5) + 1), months = Math.max(1, (end.getFullYear() - s0.getFullYear()) * 12 + end.getMonth() - s0.getMonth() + 1), weeks = days / 7, wdays = days * c.wd / 7;
     var ym = td().slice(0, 7), wk = wkKey(), today = td(), P = D.plan || {}, started = now >= s0, R = { g: g, gid: x.id, c: c, T: T, st: st, end: end, started: started, startsIn: Math.ceil((s0 - now) / 864e5) };
-    if (isComm(g)) {
-      var deals = Math.max(1, Math.ceil(T / Math.max(1, c.avg))), meets = deals * c.mpd, calls = meets * c.cpm;
+    var reDeal = isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals)));   // money goals for agents: broken into deals, meetings and calls (Sam, 7 Dec 2026)
+    if (reDeal) {
+      // his own chain: amount a month ÷ his average deal = deals a month; × meetings a deal; × calls a meeting
+      var mAmt = T / months, dM = Math.max(1, Math.ceil(mAmt / Math.max(1, c.avg))), mM = dM * c.mpd, mW = Math.max(1, Math.ceil(mM * 12 / 52)), cW = mW * c.cpm, cD = Math.ceil(cW / c.wd);
+      var deals = dM * months, meets = mM * months, calls = cW * Math.ceil(weeks);
       var got = (P.deals || []).filter(function (d) { return d.t === 'deal' && d.date >= st + '-01' && d.date <= ld(end) }).reduce(function (t, d) { return t + (+d.comm || 0) }, 0);
       var mDeals = (P.deals || []).filter(function (d) { return d.t === 'deal' && String(d.date).slice(0, 7) === ym }).length;
       var wMeet = 0; for (var i = 0; i < 7; i++) { var dd = new Date(wk + 'T12:00:00'); dd.setDate(dd.getDate() + i); var k2 = ld(dd); if (k2 > today) break; wMeet += logVal(D, k2, 'meet') }
-      var tCalls = logVal(D, today, 'q');
-      R.mode = 'comm'; R.need = { deals: deals, meets: meets, calls: calls };
+      var tCalls = logVal(D, today, 'q'), pend = function (n, of, w) { var l = Math.max(0, of - n); return n + ' done · ' + (l ? '<b class="gd-pend">' + l + ' ' + w + ' pending</b>' : '✅ done') };
+      R.mode = 'comm'; R.need = { deals: deals, meets: meets, calls: calls, dM: dM, mM: mM, mW: mW, cW: cW, cD: cD, mAmt: mAmt };
       R.rows = [
-        { k: 'goal', ic: '🏆', lab: 'Goal', t: A(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: got, of: T, show: A(got) + ' of ' + A(T), col: '#F3C448' },
-        { k: 'm', ic: '📅', lab: 'This month', t: f(deals / months) + ' deal' + (deals / months > 1.05 ? 's' : '') + ' (' + deals + ' in ' + months + ' months)', v: mDeals, of: Math.max(1, Math.round(deals / months * 10) / 10), show: mDeals + ' of ' + f(deals / months) + ' deals', col: '#FFD23F' },
-        { k: 'w', ic: '🗓️', lab: 'This week', t: f(meets / weeks) + ' meetings (' + c.mpd + ' meetings = 1 deal)', v: wMeet, of: Math.max(0.1, meets / weeks), show: wMeet + ' of ' + f(meets / weeks) + ' meetings', col: '#3CE6D2' },
-        { k: 'd', ic: '📞', lab: 'Today', t: f(calls / wdays) + ' calls (' + c.cpm + ' calls = 1 meeting)', v: tCalls, of: Math.max(1, Math.ceil(calls / wdays)), show: tCalls + ' of ' + Math.ceil(calls / wdays) + ' calls', col: '#7CF29C' }];
+        { k: 'goal', ic: '🏆', lab: 'Goal', t: A(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: got, of: T, show: A(got) + ' of ' + A(T) + ' · ' + A(mAmt) + ' a month', col: '#F3C448' },
+        { k: 'm', ic: '📅', lab: 'Each month: ' + dM + ' deal' + (dM > 1 ? 's' : ''), t: dM + ' deals a month', v: mDeals, of: dM, show: 'This month: ' + pend(mDeals, dM, dM - mDeals === 1 ? 'deal' : 'deals'), col: '#FFD23F' },
+        { k: 'w', ic: '🗓️', lab: 'Each week: ' + mW + ' meeting' + (mW > 1 ? 's' : ''), t: mW + ' meetings a week', v: wMeet, of: mW, show: 'This week: ' + pend(wMeet, mW, mW - wMeet === 1 ? 'meeting' : 'meetings'), col: '#3CE6D2' },
+        { k: 'd', ic: '📞', lab: 'Each day: ' + cD + ' calls', t: cD + ' calls a day (' + cW + ' a week)', v: tCalls, of: cD, show: 'Today: ' + pend(tCalls, cD, 'calls') + ' · ' + cW + ' calls a week', col: '#7CF29C' }];
     } else {
       var tr = window.GPLAN && GPLAN.track ? GPLAN.track(D, g) : { got: +g.got || 0 }, left = Math.max(0, T - tr.got);
       R.mode = 'amt'; var u = g.unit || 'AED', fmtU = function (n) { return u === 'AED' ? A(n) : f(n) + ' ' + u };
@@ -77,16 +80,16 @@
       '#gdial>*{pointer-events:auto}#gdial::before{content:"";position:absolute;left:12%;right:12%;bottom:6px;height:70%;background:radial-gradient(60% 80% at 50% 70%,rgba(255,210,63,.16),transparent 70%);pointer-events:none;animation:gdglow 3.6s ease-in-out infinite}' +
       '@keyframes gdglow{0%,100%{opacity:.55}50%{opacity:1}}' +
       '#gdial .gd-full{position:relative;max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:18px}#gdial .gd-t{min-width:0;flex:0 1 230px}#gdial .gd-t b{display:block;color:#F3DC97;font-size:11px;letter-spacing:.08em;text-transform:uppercase}#gdial .gd-t span{display:block;color:#fff;font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gdial .gd-t em{display:block;font-style:normal;color:#3ce6d2;font-size:11.5px}' +
-      '#gdial .gd-rows{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}#gdial .gd-row{margin:0}#gdial .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;box-shadow:0 0 8px currentColor}#gdial .gd-row b{color:#fff}#gdial .gd-row small{display:block;color:#AFC0D8;font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gdial .gd-pc{float:right;font-weight:900}' +
+      '#gdial .gd-rows{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}#gdial .gd-row{margin:0}#gdial .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;box-shadow:0 0 8px currentColor}#gdial .gd-row b{color:#fff}#gdial .gd-row b.gd-pend,.gd-card b.gd-pend{color:#FF9F5A}#gdial .gd-row small{display:block;color:#AFC0D8;font-weight:600;font-size:11px;line-height:1.3}#gdial .gd-pc{float:right;font-weight:900}' +
       '#gdial .gd-row .gd-bar{height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}#gdial .gd-row .gd-bar i{display:block;width:0;height:100%;margin:0;border-radius:5px;vertical-align:top}' +
       '#gdial .gd-btn{background:none;border:0;color:#9FB2CF;font:800 15px Montserrat;cursor:pointer;padding:2px 6px}' +
       '#gdial .gd-mini{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap;overflow:hidden;cursor:pointer}#gdial .gd-mini span{font-weight:800}#gdial.min{padding-top:22px;padding-bottom:6px}#gdial.min .gd-full{display:none}#gdial:not(.min) .gd-mini{display:none}' +
       '@media (max-width:999px){#gdial .gd-full{flex-wrap:wrap;gap:10px;padding-right:34px}#gdial .gd-full>span:last-child{position:absolute;right:0;top:0}#gdial .gd-t{flex:1 1 60%}#gdial .gd-rows{grid-template-columns:repeat(2,minmax(0,1fr));flex-basis:100%;gap:8px 14px}}' +
-      '.gd-card .gd-grid{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gd-card .gd-eq{font:700 13.5px/1.6 Montserrat,system-ui,sans-serif;color:#D5DDEA;flex:1;min-width:230px}.gd-card .gd-eq b{color:#fff}.gd-card .gd-bar{height:7px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:3px 0 8px}.gd-card .gd-bar i{display:block;height:100%;border-radius:6px}.gd-card .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.gd-card .gd-row small{display:block;color:#AFC0D8}.gd-card .gd-pc{float:right;font-weight:900}';
+      '.gd-card .gd-grid{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gd-card .gd-eq{font:700 13.5px/1.6 Montserrat,system-ui,sans-serif;color:#D5DDEA;flex:1;min-width:230px}.gd-card .gd-eq b{color:#fff}.gd-card .gd-bar{height:7px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:3px 0 8px}.gd-card .gd-bar i{display:block;height:100%;border-radius:6px}.gd-card .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.gd-card .gd-row small{display:block;color:#AFC0D8}.gd-card .gd-pc{float:right;font-weight:900}.gd-pend{color:#FF9F5A}';
     document.head.appendChild(s);
   }
   function rowsHTML(R, big) {
-    return R.rows.map(function (r) { return '<div class="gd-row"><i style="color:' + r.col + ';background:' + r.col + '"></i><b>' + r.ic + ' ' + esc(r.lab) + '</b>' + (r.pct != null ? '<span class="gd-pc" style="color:' + r.col + '">' + r.pct + '%</span>' : '') + '<small>' + esc(r.show) + '</small>' + (big ? '<div class="gd-bar"><i style="width:' + (r.pct || 0) + '%;background:' + r.col + ';box-shadow:0 0 10px ' + r.col + '"></i></div>' : '') + '</div>' }).join('');
+    return R.rows.map(function (r) { return '<div class="gd-row"><i style="color:' + r.col + ';background:' + r.col + '"></i><b>' + r.ic + ' ' + esc(r.lab) + '</b>' + (r.pct != null ? '<span class="gd-pc" style="color:' + r.col + '">' + r.pct + '%</span>' : '') + '<small>' + (R.mode === 'comm' ? r.show : esc(r.show)) + '</small>' + (big ? '<div class="gd-bar"><i style="width:' + (r.pct || 0) + '%;background:' + r.col + ';box-shadow:0 0 10px ' + r.col + '"></i></div>' : '') + '</div>' }).join('');
   }
   // the dock: always on screen (bottom right on a computer, above the bottom menu on a phone)
   function dock(D, k) {
@@ -107,7 +110,8 @@
   // the same dial in full, at the end of every page, just before the footer
   function panel(D, k) {
     var R = calc(D); if (!R) return null; css();
-    var c = R.c, eq = R.mode === 'comm' ? '🏆 <b>' + A(R.T) + '</b> ÷ ' + A(c.avg) + ' a deal = <b>' + R.need.deals + ' deals</b><br>📅 ' + R.need.deals + ' deals = <b>' + R.rows[1].t + '</b><br>🤝 × ' + c.mpd + ' meetings a deal = <b>' + R.need.meets + ' meetings</b> · ' + R.rows[2].t.split(' (')[0] + ' a week<br>📞 × ' + c.cpm + ' calls a meeting = <b>' + R.need.calls.toLocaleString('en-US') + ' calls</b> · ' + R.rows[3].t.split(' (')[0] + ' a working day'
+    var c = R.c, eq = R.mode === 'comm' ? '<div style="font:900 17px Montserrat,system-ui;color:#F3DC97">🏆 ' + A(R.T) + ' <small style="font-weight:700;color:#AFC0D8">by ' + R.end.toLocaleString('en-US', { month: 'short', year: 'numeric' }) + '</small></div><div style="color:#AFC0D8;margin-bottom:6px">= ' + A(R.need.mAmt) + ' a month · 1 deal ≈ ' + A(c.avg) + '</div>' +
+      '📅 Each month: <b style="font-size:16px;color:#FFD23F">' + R.need.dM + ' deal' + (R.need.dM > 1 ? 's' : '') + '</b><br>🗓️ Each week: <b style="font-size:16px;color:#3CE6D2">' + R.need.mW + ' meeting' + (R.need.mW > 1 ? 's' : '') + '</b> <small>(' + R.need.mM + ' a month · ' + c.mpd + ' meetings = 1 deal)</small><br>📞 Each day: <b style="font-size:16px;color:#7CF29C">' + R.need.cD + ' calls</b> <small>(' + R.need.cW + ' a week · ' + c.cpm + ' calls = 1 meeting)</small>'
       : '🏆 <b>' + esc(R.rows[0].t) + '</b><br>' + R.rows.slice(1).map(function (r) { return r.ic + ' ' + esc(r.lab) + ': <b>' + esc(r.show) + '</b>' }).join('<br>');
     var el = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">⌚ My goal dial</div><button class="btn ghost sm" data-gdset2>⚙️ My numbers</button></div><p class="sub notranslate" style="color:#fff;font-weight:800">' + esc(R.g.text) + '</p>' +
       (R.started ? '' : '<p class="sub" style="color:#3ce6d2">🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' }) + '. Use the ' + R.startsIn + ' days before to build your pipeline.</p>') +
