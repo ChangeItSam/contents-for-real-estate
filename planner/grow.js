@@ -262,5 +262,55 @@
     return [c, c2];
   }
 
-  window.GROW = { boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  // ---------- 6 · Like a teacher: monthly report card, and SamAI answers from your own numbers ----------
+  function grade(p) { return p >= 90 ? 'A+' : p >= 75 ? 'A' : p >= 60 ? 'B' : p >= 40 ? 'C' : p >= 20 ? 'D' : 'E' }
+  function monthDays(m) { var y = +m.slice(0, 4), mo = +m.slice(5, 7), n = new Date(y, mo, 0).getDate(), o = [], lim = m === ym() ? +td().slice(8, 10) : n; for (var i = 1; i <= lim; i++) o.push(m + '-' + (i < 10 ? '0' : '') + i); return o }
+  function report(D, m) {
+    var ds = monthDays(m), n = ds.length || 1, rl = (D.routine && D.routine.log) || {}, jr = D.journal || [], ud = D.useDays || {}, G = D.grow || {};
+    var inc = income(D), tgt = +(D.goal && D.goal.mo) || Math.round(inc * 0.1), sv = ((D.money && D.money.saved) || []).filter(function (x) { return x.m === m }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
+    var cal = (D.cal || []).filter(function (e) { return e.date && e.date.slice(0, 7) === m }), cd = cal.filter(function (e) { return e.done }).length;
+    var ch = (G.ch || {})[m], chd = ch ? Object.keys(ch.days || {}).length : 0, sch = Object.keys(G.school || {}).filter(function (k) { return (G.school[k].pass || '').slice(0, 7) === m }).length;
+    var R = [['🏦', 'Saving', tgt ? Math.min(100, sv / tgt * 100) : (sv ? 100 : 0), 'AED ' + fmt(sv) + (tgt ? ' of AED ' + fmt(tgt) : ''), 'Save on payday first: split it the moment it lands.'],
+      ['☀️', 'Habits', ds.filter(function (d) { return (rl[d] || []).length }).length / n * 100, ds.filter(function (d) { return (rl[d] || []).length }).length + ' of ' + n + ' routine days', 'Tick one routine item every morning, even on busy days.'],
+      ['✍️', 'Reflection', jr.filter(function (j) { return ds.indexOf(j.date) >= 0 && (j.win || j.grat || j.lesson) }).length / n * 100, jr.filter(function (j) { return ds.indexOf(j.date) >= 0 && (j.win || j.grat || j.lesson) }).length + ' journal days', 'Two minutes before bed: one win, one thank-you, one lesson.'],
+      ['🎯', 'Goal steps', cal.length ? cd / cal.length * 100 : 0, cd + ' of ' + cal.length + ' calendar steps done', 'Plan 3 steps every Sunday and do them Monday to Wednesday.'],
+      ['📅', 'Consistency', ds.filter(function (d) { return ud[d] }).length / n * 100, ds.filter(function (d) { return ud[d] }).length + ' of ' + n + ' days in the Planner', 'Open your Planner once a day: 2 minutes is enough.'],
+      ['🎓', 'Learning', Math.min(100, sch * 50 + chd / 20 * 50), (sch ? sch + ' lesson passed · ' : '') + chd + ' challenge days', 'Take this level\'s 3-question quiz on Path.']];
+    var avg = R.reduce(function (t, r) { return t + r[2] }, 0) / R.length, low = R.slice().sort(function (a, b) { return a[2] - b[2] })[0];
+    return { R: R, avg: avg, low: low, m: m };
+  }
+  function reportHTML(rp, title) {
+    return '<div class="h2">📊 ' + title + '</div><div class="row" style="gap:12px;align-items:center;margin:8px 0"><div style="font:900 44px Montserrat,system-ui,sans-serif;color:#ffd23f">' + grade(rp.avg) + '</div><div class="sub">Overall ' + Math.round(rp.avg) + '%</div></div>' +
+      rp.R.map(function (r) { return '<div class="pt-row"><span>' + r[0] + ' ' + r[1] + '<br><small class="sub">' + esc(r[3]) + '</small></span><b style="font-size:18px;color:' + (r[2] >= 60 ? '#3ce6d2' : r[2] >= 40 ? '#ffd23f' : '#ff8fb0') + '">' + grade(r[2]) + '</b></div>' }).join('') +
+      '<div class="ob-tip" style="margin-top:10px">🎓 <b>' + (rp.m === ym() ? 'This month' : 'Next month') + ', improve ' + rp.low[1].toLowerCase() + ':</b> ' + esc(rp.low[4]) + '</div>';
+  }
+  function reportCard(D, k) { css(); if (window.ONB && ONB.css) ONB.css(); var c = k.card(reportHTML(report(D, ym()), 'My report card · ' + new Date().toLocaleString('en-US', { month: 'long' }) + ' so far')); c.id = 'gwrep'; return c }
+  function reportHome(D, k) {
+    var d = +td().slice(8, 10), G = D.grow = D.grow || {}, pm = new Date(); pm.setDate(1); pm.setMonth(pm.getMonth() - 1); var m = pm.toISOString().slice(0, 7);
+    if (d > 5 || (G.repSeen || '') === m || !(D.created && D.created < m + '-28')) return null; css(); if (window.ONB && ONB.css) ONB.css();
+    var c = k.card(reportHTML(report(D, m), 'Your report card · ' + pm.toLocaleString('en-US', { month: 'long', year: 'numeric' })) + '<button class="btn full" id="grpok" style="margin-top:10px">👍 Got it, new month, new start</button>');
+    c.id = 'hrep'; c.querySelector('#grpok').onclick = function () { G.repSeen = m; k.save(); c.remove() }; return c;
+  }
+  // SamAI answers common questions from the member's own numbers (no guessing: says what is missing)
+  function answers(D) {
+    var inc = income(D), ex = expenses(D), cash = ((D.port && D.port.assets) || []).filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0), S = (D.port && D.port.set) || {}, rp = report(D, ym());
+    var pin = null; if (window.PORT && PORT.pin) ['', 'fun', 'mile', 'phone'].some(function (v) { var x = PORT.pin(D, v || undefined); if (x && x.when) { pin = x; return true } }); var ld = D.ladder || {}, nextR = ['m', 'y', '3', '5', '10'].filter(function (k) { return !ld[k] })[0];
+    var top = ((D.money && D.money.exp) || []).slice().sort(function (a, b) { return (+b.v || 0) - (+a.v || 0) }).slice(0, 3);
+    var price = +S.price || 1000000, need = price * ((+S.dep || 20) / 100) + price * 0.04;
+    return [
+      ['⏳ When will I reach my number?', pin && pin.when ? 'At your current pace, around ' + pin.when.toLocaleString('en-US', { month: 'long', year: 'numeric' }) + ' (' + Math.round(pin.pct * 100) + '% there today). Open 🔮 Future to see the funnel.' : 'I need your target and monthly saving first. Set them in 🔮 Future › My number.'],
+      ['🏦 How much should I save each month?', inc ? 'Aim for at least 10% (AED ' + fmt(inc * 0.1) + '). Your full split sends 60% to savings and investing: AED ' + fmt(inc * 0.6) + ' a month.' : 'Add your monthly income in 💰 Money first.'],
+      ['🏠 Can I afford a property?', 'For an AED ' + fmt(price) + ' property you need about AED ' + fmt(need) + ' in cash (deposit + 4% DLD). You have AED ' + fmt(cash) + (cash >= need ? '. ✅ You have it. Talk to Sam about which projects fit.' : ': AED ' + fmt(need - cash) + ' to go. Many off-plan plans need less to book.')],
+      ['🛡️ Am I safe if my income stops?', ex ? 'Your cash covers ' + (cash / ex).toFixed(1) + ' months of expenses. ' + (cash / ex >= 6 ? '✅ Well protected.' : 'Aim for 6 months: AED ' + fmt(Math.max(0, ex * 6 - cash)) + ' to go.') : 'Add your monthly expenses in 💰 Money first.'],
+      ['💸 Where does my money go?', top.length ? 'Your biggest costs: ' + top.map(function (x) { return x.n + ' AED ' + fmt(x.v) }).join(', ') + '. Pick one you can cut by 10% and invest the difference.' : 'List your expenses in 💰 Money and I\'ll show the biggest.'],
+      ['🎯 What should I do next?', (nextR ? 'Write the next rung of your goal ladder on Home. ' : '') + 'Your weakest area this month is ' + rp.low[1].toLowerCase() + ': ' + rp.low[4]]];
+  }
+  function ask(D, k) {
+    css(); var A = answers(D), c = k.card('<div class="h2">💬 Ask SamAI</div><p class="sub">Answers from your own numbers. Tap a question.</p>' + A.map(function (a, i) { return '<button class="ob-o" data-ga="' + i + '" style="font-size:14px">' + esc(a[0]) + '</button><div class="ob-tip" id="gaa' + i + '" style="display:none"></div>' }).join(''));
+    c.id = 'hask'; if (window.ONB && ONB.css) ONB.css();
+    [].forEach.call(c.querySelectorAll('[data-ga]'), function (b) { b.onclick = function () { var i = +b.getAttribute('data-ga'), box = c.querySelector('#gaa' + i), open = box.style.display !== 'none'; [].forEach.call(c.querySelectorAll('[id^=gaa]'), function (x) { x.style.display = 'none' }); if (!open) { box.textContent = A[i][1]; box.style.display = ''; speak(A[i][1].replace(/[^\w\s.,%:()'-]/g, ' ')) } } });
+    return c;
+  }
+
+  window.GROW = { reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();
