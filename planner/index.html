@@ -475,9 +475,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
         '<button class="btn full" id="gs">Save goal</button>';
       $('gs').onclick=function(){g.text=$('gt').value.trim();g.year=+$('gy').value||g.year;g.mo=+$('gm').value||0;g.lv=+$('gl').value;save();go('home')};
     };
-    var tdc=card('<div class="h2">📅 Today</div>'+(items.length?items.map(function(e){return '<div class="li"><span class="tx">'+(e.time?'<small>'+esc(e.time)+'</small>':'')+esc(e.title)+'</span>'+(e.done?'✅':'')+'</div>'}).join(''):'<p class="sub">Nothing planned today. <a href="#" id="ac">Plan a step →</a></p>')+
+    var tdc=card('<div class="h2">📅 Today</div>'+(items.length?items.map(function(e,k){return '<div class="li" style="align-items:center"><span class="tx">'+(e.time?'<small>'+esc(e.time)+'</small>':'')+esc(e.title)+'</span>'+(e.done?'✅':ctaBtn(e.title,k))+'</div>'}).join(''):'<p class="sub">Nothing planned today. <a href="#" id="ac">Plan a step →</a></p>')+
       '<div class="grid2" style="margin-top:12px"><div class="stat"><b>'+rd+'/'+rt+'</b><small>Routine done today</small></div><div class="stat"><b>🔥 '+streak()+'</b><small>Day streak</small></div></div>');
-    tdc.id='htoday';var hcx=document.querySelector('#app>.hcol');if(hcx)hcx.appendChild(tdc);
+    tdc.id='htoday';ctaWire(tdc,items.map(function(e){return e.title}));var hcx=document.querySelector('#app>.hcol');if(hcx)hcx.appendChild(tdc);
     var ac=$('ac'); if(ac) ac.onclick=function(e){e.preventDefault();go('cal')};
     card('<div class="h2">Need help? 🙋</div><p class="sub">I\'m here to help you reach your goal. Message me any time.</p><a class="btn wa full" target="_blank" rel="noopener" href="'+WA+encodeURIComponent('Hi Sam, I\'m on the Wealth Path Planner: '+summary())+'">💬 WhatsApp Sam</a>'+
       '<p class="sub" style="margin-top:12px;font-size:12px">Logged in as '+esc(S.em)+' · <a href="#" id="lo" style="color:#8FE9DE">Log out</a></p>');
@@ -769,13 +769,34 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     }
     return {tag:tag,h:h,L:L,s:s};
   }
+  // A step or reminder that asks you to do something gets a button that takes you there.
+  var CTA=[
+    [/send me|send sam|tell sam/i,'Send to Sam',function(t){open(WA+encodeURIComponent('Hi Sam, about this step: "'+t+'"\nMy answer: '),'_blank')}],
+    [/end-of-day|eod report|submit (your|my) report/i,'Submit',function(){goTo('plan','#gsub')}],
+    [/commission/i,'Check',function(){goTo('money','#commeter')}],
+    [/rent-focused|growth-focused|keep or flip|flip/i,'Take the test',function(){open('/keep-or-flip/','_blank')}],
+    [/stress test|10 factors/i,'Take it',function(){open('/checklist/','_blank')}],
+    [/launch price|resale/i,'Learn',function(){open('/off-plan-resale/','_blank')}],
+    [/mortgage/i,'Check',function(){open('/off-plan-mortgage/','_blank')}],
+    [/equity|property one|first property|what i own/i,'Open',function(){goTo('port','own')}],
+    [/rent and prices|prices in|areas?\b.*(track|compare)|track rent/i,'See data',function(){open('/data/','_blank')}],
+    [/monthly saving|saved this month|log what you saved|saving for/i,'Open Money',function(){go('money')}],
+    [/target|budget|money goal/i,'Set it',function(){goTo('port','goals')}],
+    [/routine/i,'Open',function(){go('day')}],
+    [/journal/i,'Write',function(){go('jr')}],
+    [/calendar|add your next step|plan a step/i,'Plan',function(){go('cal')}],
+    [/goal task|still open/i,'Open',function(){go('plan')}]
+  ];
+  function ctaFor(t){for(var i=0;i<CTA.length;i++)if(CTA[i][0].test(t||''))return CTA[i];return null}window.CTAFOR=ctaFor;
+  function ctaBtn(t,k){var c=ctaFor(t);return c?'<button class="btn ghost sm cta" data-cta="'+k+'" style="flex:none;padding:6px 12px;font-size:13px;white-space:nowrap">'+c[1]+' →</button>':''}
+  function ctaWire(el,texts){[].forEach.call(el.querySelectorAll('[data-cta]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();var t=texts[+b.getAttribute('data-cta')],c=ctaFor(t);if(c)c[2](t)}})}
   function briefCard(){
     if(!BR().on) return; var b=briefing(), nx=b.s.t[b.s.i+1];
     var c=card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🤖 SamAI · '+b.tag+'</div><span class="chip">'+fmtT(b.s.t[Math.max(0,b.s.i)])+'</span></div>'+
-      '<p class="sub" style="margin:6px 0 10px">'+esc(b.h)+'</p>'+b.L.map(function(x){return '<div class="li"><span style="font-size:20px">'+x[0]+'</span><span class="tx">'+esc(x[1])+'</span></div>'}).join('')+
+      '<p class="sub" style="margin:6px 0 10px">'+esc(b.h)+'</p>'+b.L.map(function(x,k){return '<div class="li" style="align-items:center"><span style="font-size:20px">'+x[0]+'</span><span class="tx">'+esc(x[1])+'</span>'+ctaBtn(x[1],k)+'</div>'}).join('')+
       '<button class="btn full" id="bfv" style="margin-top:12px">🔊 SamAI, read it to me</button><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" id="bfc">📅 Open my day</button><button class="btn ghost sm" id="bfs">⚙️ Briefing times</button></div>'+
       '<p class="sub" style="font-size:12px;margin-top:8px">Next briefing: '+(nx?fmtT(nx)+' today':fmtT(b.s.t[0])+' tomorrow')+'</p>');
-    c.id='brief'; c.className+=' full';
+    c.id='brief'; c.className+=' full';ctaWire(c,b.L.map(function(x){return x[1]}));
     $('bfv').onclick=function(){if(talking()){hush();this.textContent='🔊 SamAI, read it to me'}else{sv('pl_bh',today()+'|'+slot().i);var sb=$('bsai');if(sb)sb.classList.remove('pulse');say(b);this.textContent='⏹ Stop'}};
     $('bfc').onclick=function(){go('cal')}; $('bfs').onclick=function(){go('notif');setTimeout(function(){var x=$('brset');if(x)x.scrollIntoView({behavior:'smooth'})},80)};
   }
