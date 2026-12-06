@@ -180,8 +180,8 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 (function(){
   var mq=matchMedia('(max-width:999px)'),B=function(){return document.body},on=function(){return document.documentElement.classList.contains('shell')};
   var st=window.scrollTo.bind(window),sb=window.scrollBy.bind(window);
-  window.scrollTo=function(a,b){if(!on())return st(a,b);var o=typeof a==='object'?a:{left:a,top:b};try{B().scrollTo(o)}catch(e){B().scrollTop=o.top||0}};
-  window.scrollBy=function(a,b){if(!on())return sb(a,b);var o=typeof a==='object'?a:{left:a,top:b};B().scrollBy(o)};
+  window.scrollTo=function(a,b){if(!on())return arguments.length<2?st(a):st(a,b);var o=typeof a==='object'?a:{left:a,top:b};try{B().scrollTo(o)}catch(e){B().scrollTop=o.top||0}};
+  window.scrollBy=function(a,b){if(!on())return arguments.length<2?sb(a):sb(a,b);var o=typeof a==='object'?a:{left:a,top:b};B().scrollBy(o)};
   ['scrollY','pageYOffset'].forEach(function(k){var d=Object.getOwnPropertyDescriptor(window,k)||Object.getOwnPropertyDescriptor(Window.prototype,k);try{Object.defineProperty(window,k,{configurable:true,get:function(){return on()?B().scrollTop:(d&&d.get?d.get.call(window):0)}})}catch(e){}});
   var set=function(){document.documentElement.classList.toggle('shell',mq.matches&&!!document.body&&document.body.classList.contains('in'))};
   // Phone keyboard: iOS slides the whole page up when you type, which pushed the top menu off screen.
@@ -408,7 +408,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   // ---------- Portfolio sections: a jump bar so each part is its own place to add or fix ----------
   var SEC=[['worth','📈','Worth','📈 My net worth'],['own','✅','I own','✅ What I own'],['owe','⚠️','I owe','⚠️ What I owe'],['goals','🎯','Goals','🎯 My money goals'],['truth','⚖️','In vs out','⚖️ Moment of Truth'],['rich','📘','Rich Dad','📘 Rich Dad check'],['future','🔮','Future','🔮 Projections']];
-  function secGo(c){if(!c)return;c.style.scrollMarginTop='0px';var sh=document.documentElement.classList.contains('shell'),bd=document.body,top0=sh?bd.getBoundingClientRect().top+parseFloat(getComputedStyle(bd).paddingTop||0):0,y=0,tb=$('tabs'),gk=$('gtick'),sb=document.querySelector('.sbw')||document.querySelector('.secbar');if(tb){var r=tb.getBoundingClientRect();if(r.top<40)y=r.bottom}if(gk&&getComputedStyle(gk).position==='sticky')y=Math.max(y,parseFloat(getComputedStyle(gk).top)+gk.offsetHeight+top0);if(sb)y=Math.max(y,parseFloat(getComputedStyle(sb).top)+top0+sb.offsetHeight);window.scrollTo({top:Math.max(0,window.scrollY+c.getBoundingClientRect().top-y-10),behavior:'smooth'})}
+  function secGo(c){if(!c)return;c.style.scrollMarginTop='0px';var sh=document.documentElement.classList.contains('shell'),bd=document.body,top0=sh?bd.getBoundingClientRect().top+parseFloat(getComputedStyle(bd).paddingTop||0):0,y=0,tb=$('tabs'),gk=$('gtick'),sb=document.querySelector('.sbw')||document.querySelector('.secbar');if(tb){var r=tb.getBoundingClientRect();if(r.top<40)y=r.bottom}if(gk&&getComputedStyle(gk).position==='sticky')y=Math.max(y,(parseFloat(getComputedStyle(gk).top)||0)+gk.offsetHeight+top0);if(sb){var sbs=getComputedStyle(sb);if(sbs.position==='sticky'||sbs.position==='fixed')y=Math.max(y,(parseFloat(sbs.top)||0)+top0+sb.offsetHeight)}var ty=Math.max(0,window.scrollY+c.getBoundingClientRect().top-(y||0)-10);if(!isFinite(ty))ty=0;window.scrollTo({top:ty,behavior:'smooth'})}
   // a sideways-scrolling row: faded edges and ‹ › arrows show there is more, and move it
   window.HSCROLL=function(b){if(!b||b.parentNode.classList.contains('hsw'))return;var wr=document.createElement('div');wr.className='hsw sbw';b.parentNode.insertBefore(wr,b);wr.appendChild(b);
     var al=document.createElement('button'),ar=document.createElement('button');al.className='sba sbl';ar.className='sba sbr';al.textContent='‹';ar.textContent='›';al.setAttribute('aria-label','Show more to the left');ar.setAttribute('aria-label','Show more to the right');wr.appendChild(al);wr.appendChild(ar);
@@ -443,12 +443,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=96';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=98';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=96';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=98';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -466,7 +466,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=96';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=98';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -495,7 +495,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=96';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=98';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
