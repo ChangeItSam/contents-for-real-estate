@@ -162,5 +162,57 @@
     return c;
   }
 
-  window.GROW = { review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  // ---------- 4 · Like a father: welcome back, house rules, family goals, safety net ----------
+  function dayN(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5) }
+  function lastSeen(D) { var t = td(), ks = Object.keys(D.useDays || {}).filter(function (d) { return d < t }).sort(); return ks.length ? ks[ks.length - 1] : '' }
+  function welcomeBack(D, k) {
+    var G = D.grow = D.grow || {}, ls = G.prevSeen != null ? G.prevSeen : lastSeen(D), gap = ls ? dayN(ls, td()) : 0;
+    if (gap < 3 || G.wb === td()) return null; css();
+    var first = String(k.name || '').split(' ')[0], rl = ((D.routine && D.routine.log) || {})[td()] || [];
+    var c = k.card('<div class="h2">🧓 Welcome back' + (first ? ', ' + esc(first) : '') + '</div><p class="sub">It\'s been ' + gap + ' days. No guilt: life happens. What matters is the next small step, and you can take it today.</p>' +
+      '<div class="gw-rule">' + (rl.length ? 'You\'ve already started today. Keep going.' : 'One small step: tick one item in your ☀️ routine.') + '</div>' +
+      '<div class="row" style="gap:8px"><button class="btn" style="flex:1" id="gwb1">☀️ Open my routine</button><button class="btn ghost" style="flex:1" id="gwb2">I\'m back ✓</button></div>');
+    c.id = 'hwb';
+    var ok = function () { G.wb = td(); k.save() };
+    c.querySelector('#gwb1').onclick = function () { ok(); k.go('day') };
+    c.querySelector('#gwb2').onclick = function () { ok(); c.remove(); if (window.FX && FX.tick) FX.tick() };
+    return c;
+  }
+  var RULES = ['Never spend money that hasn\'t landed. A deal agreed is not money; money in the account is.', 'Pay yourself first: move savings the day money lands, before you spend anything.',
+    'Build your emergency fund before you take big risks: 3 to 6 months of expenses.', 'Give every dirham a job: property, investments, savings, yourself, family, living.',
+    'Don\'t buy things that lose value on credit. Borrow only for assets that grow or pay you.', 'Check your numbers every month. What gets measured gets better.', 'Keep three accounts: savings, expenses and investment. Money for living never leaks into money for investing.'];
+  function rule() { var d = Math.floor(Date.now() / 864e5); return RULES[d % RULES.length] }
+  function expenses(D) { var S = (D.port && D.port.set) || {}; return +S.expenses || ((D.money && D.money.exp) || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0) }
+  function safety(D, k) {
+    css(); var G = D.grow = D.grow || {}, ex = expenses(D), cash = ((D.port && D.port.assets) || []).filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
+    var mo = ex ? cash / ex : 0, pc = Math.min(100, Math.round(mo / 6 * 100)), docs = G.docs = G.docs || [];
+    var h = '<div class="h2">🛡️ My safety net</div><div class="gw-rule">🧓 ' + esc(rule()) + '</div>' +
+      '<div class="lbl" style="margin-top:8px">Emergency fund</div>' + (ex ? '<div class="gmb" style="height:12px;margin:6px 0 2px"><i style="width:' + pc + '%;background:' + (mo >= 3 ? '#3ce6d2' : '#ffd23f') + '"></i></div><div class="sub">AED ' + fmt(cash) + ' in bank and cash = <b>' + mo.toFixed(1) + ' months</b> of expenses (AED ' + fmt(ex) + ' a month). ' + (mo >= 6 ? '✅ Fully covered.' : mo >= 3 ? 'Good: aim for 6 months.' : 'Aim for at least 3 months: AED ' + fmt(Math.max(0, ex * 3 - cash)) + ' to go.') + '</div>' : '<p class="sub">Add your monthly expenses above to see how many months your cash covers.</p>') +
+      '<div class="lbl" style="margin-top:14px">Documents that expire</div><p class="sub" style="font-size:12px">Home reminds you 30 days before: visa, Emirates ID, passport, insurance, car, trade licence.</p>' +
+      docs.slice().sort(function (a, b) { return a.exp.localeCompare(b.exp) }).map(function (d) { var n = dayN(td(), d.exp); return '<div class="li"><span class="tx">' + esc(d.n) + '<br><small class="sub" style="color:' + (n < 0 ? '#ff8fb0' : n <= 30 ? '#ffd23f' : '#9FB2CF') + '">' + (n < 0 ? 'Expired ' + (-n) + ' days ago' : n === 0 ? 'Expires today' : 'Expires in ' + n + ' days') + ' · ' + esc(d.exp) + '</small></span><button class="x" data-gdx="' + docs.indexOf(d) + '" aria-label="Remove">✕</button></div>' }).join('') +
+      '<div class="grid2" style="margin-top:6px"><input class="in" id="gdn" placeholder="e.g. My visa" list="gdl"><input class="in" id="gde" type="date"></div><datalist id="gdl"><option>My visa</option><option>Emirates ID</option><option>Passport</option><option>Health insurance</option><option>Car registration</option><option>Trade licence</option><option>Tenancy contract</option></datalist><button class="btn ghost full" id="gda">+ Add a document</button>';
+    var c = k.card(h); c.id = 'gwsafe';
+    c.querySelector('#gda').onclick = function () { var n = c.querySelector('#gdn').value.trim(), e = c.querySelector('#gde').value; if (!n || !e) return; docs.push({ n: n.slice(0, 40), exp: e }); k.save(); k.go('money') };
+    [].forEach.call(c.querySelectorAll('[data-gdx]'), function (b) { b.onclick = function () { docs.splice(+b.getAttribute('data-gdx'), 1); k.save(); k.go('money') } });
+    return c;
+  }
+  function docAlert(D, k) {
+    var docs = ((D.grow || {}).docs || []).filter(function (d) { return dayN(td(), d.exp) <= 30 }); if (!docs.length) return null; css();
+    var c = k.card('<div class="h2">🪪 Renew soon</div>' + docs.map(function (d) { var n = dayN(td(), d.exp); return '<div class="pt-row"><span>' + esc(d.n) + '</span><b style="color:' + (n < 0 ? '#ff8fb0' : '#ffd23f') + '">' + (n < 0 ? 'expired' : n === 0 ? 'today' : 'in ' + n + ' days') + '</b></div>' }).join('') + '<button class="btn ghost full sm" id="gdo" style="margin-top:8px">Open my safety net ›</button>');
+    c.id = 'hdocs'; c.querySelector('#gdo').onclick = function () { k.go('money'); setTimeout(function () { var e = document.getElementById('gwsafe'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 300) };
+    return c;
+  }
+  function familyGoals(D, k) {
+    css(); var G = D.grow = D.grow || {}, fg = G.fam = G.fam || [], F = ((D.port && D.port.set && D.port.set.family) || []).map(function (f) { return f.n }), who = ['Me'].concat(F.filter(function (n) { return n }));
+    var h = '<div class="h2">👨‍👩‍👧 Family goals</div><p class="sub">Small goals for the people you do it for: a child\'s savings jar, a gift for your parents, money sent home every month.</p>' +
+      fg.map(function (g, i) { var pc = g.amt ? Math.min(100, Math.round(g.saved / g.amt * 100)) : 0; return '<div class="ol-r" style="border:1px solid rgba(243,220,151,.22);border-radius:14px;padding:10px;margin-top:8px"><div class="row" style="justify-content:space-between;gap:6px"><b style="color:#fff">' + esc(g.who) + ' · ' + esc(g.t) + '</b><button class="x" data-gfx="' + i + '" aria-label="Remove">✕</button></div><div class="gmb" style="height:10px;margin:6px 0 2px"><i style="width:' + pc + '%;background:#3ce6d2"></i></div><div class="sub">AED ' + fmt(g.saved) + ' of ' + fmt(g.amt) + ' · ' + pc + '%' + (pc >= 100 ? ' 🎉' : '') + '</div><div class="row" style="gap:6px;margin-top:6px"><input class="in" type="number" data-gfa="' + i + '" placeholder="Add saved (AED)" style="flex:1;margin:0"><button class="btn sm" data-gfb="' + i + '">+ Add</button></div></div>' }).join('') +
+      '<div class="grid2" style="margin-top:10px"><select class="sel" id="gfw">' + who.map(function (n) { return '<option>' + esc(n) + '</option>' }).join('') + '</select><input class="in" id="gfa" type="number" placeholder="Amount (AED)"></div><input class="in" id="gft" placeholder="Goal, e.g. School fees fund, Mum\'s birthday gift">' + (F.length ? '' : '<p class="sub" style="font-size:12px">Add your family in 🔮 Future › My family\'s freedom to pick them here.</p>') + '<button class="btn ghost full" id="gfadd">+ Add a family goal</button>';
+    var c = k.card(h); c.id = 'gwfam';
+    c.querySelector('#gfadd').onclick = function () { var t = c.querySelector('#gft').value.trim(), a = +c.querySelector('#gfa').value; if (!t || !(a > 0)) return; fg.push({ who: c.querySelector('#gfw').value, t: t.slice(0, 60), amt: a, saved: 0 }); k.save(); k.go('money') };
+    [].forEach.call(c.querySelectorAll('[data-gfb]'), function (b) { b.onclick = function () { var i = +b.getAttribute('data-gfb'), v = +c.querySelector('[data-gfa="' + i + '"]').value; if (!(v > 0)) return; var g = fg[i], was = g.saved < g.amt; g.saved += v; k.save(); if (was && g.saved >= g.amt && window.FX && FX.win) FX.win('Family goal reached 🎉', g.who + ' · ' + g.t); k.go('money') } });
+    [].forEach.call(c.querySelectorAll('[data-gfx]'), function (b) { b.onclick = function () { fg.splice(+b.getAttribute('data-gfx'), 1); k.save(); k.go('money') } });
+    return c;
+  }
+
+  window.GROW = { welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();
