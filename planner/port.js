@@ -390,7 +390,7 @@
     F.sp = F.sp || {}; FSPL.forEach(function (x) { if (F.sp[x[0]] == null) F.sp[x[0]] = x[3] });
     return F;
   }
-  function fnTarget(p) { var S = p.set; return +S.target > 0 ? +S.target : phoneT(S).T || 1000000 }
+  function fnTarget(p) { var S = p.set; if (+S.target > 0) return +S.target; var T = phoneT(S).T || 1000000, F = S.fn || {}, L = (window.PLLANG && PLLANG.get()) || 'en', c = F.cur || LCUR[L] || 'AED', r = FX && FX[c]; return c !== 'AED' && r ? T / r : T }
   function fnSim(D, p) {
     var F = fnSet(D, p), s = sums(p), y0 = new Date().getFullYear(), T = fnTarget(p), sp = F.sp;
     var PB = 0, A = 0, Ar = 0, nU = 0;
