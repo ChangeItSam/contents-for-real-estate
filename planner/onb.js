@@ -333,6 +333,57 @@
     D.goals.forEach(function (g) { if (g.type === 'pro' && !g.typeSet && window.GPLAN && GPLAN.kind({ text: g.text, type: 'per' }) === 'money') { g.type = 'per'; ch++ } });
     return ch;
   }
+  // goal achieved: what was bought goes into Portfolio as an asset, and the money comes out of where it was paid from (Sam, 7 Dec 2026)
+  function port0(D) { D.port = D.port || { assets: [], debts: [], snaps: [], set: {} }; D.port.assets = D.port.assets || []; D.port.debts = D.port.debts || []; return D.port }
+  var BKN = { prop: '🏠 Property', oth: '📈 Shares, crypto, business', sav: '🏦 Savings', me: '🎓 Invest in me', fam: '👨‍👩‍👧 Family', liv: '🧾 Living costs', fun: '🎁 Personal / treats' };
+  function ldt() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }
+  function settle(D, g, fin) {
+    var P = port0(D), t = String(g.text || ''), lt = t.toLowerCase(), s = window.GPLAN && GPLAN.src ? GPLAN.src(g) : null, T = Math.round(+g.amt || 0);
+    var earned = s === 'comm' || s === 'deals' || /commission|bonus|earn|income|salary|award|employee of/.test(lt) || (s === 'nw' || s === 'pas' || s === 'propN' || s === 'propV');
+    var cat = /rolex|watch|patek|omega|cartier|audemars|ap /.test(lt) ? 'watch' : /car|vehicle|tesla|bmw|mercedes|porsche|range rover|land cruiser/.test(lt) ? 'car' : /gold|jewel/.test(lt) ? 'gold' : /land|plot/.test(lt) ? 'land' : /propert|apartment|villa|flat|house|home|studio|townhouse/.test(lt) ? 'prop' : /share|stock|crypto|bitcoin/.test(lt) ? 'shares' : /business|shop|company/.test(lt) ? 'biz' : 'other';
+    var CATN = { prop: '🏠 Real estate', land: '🏞️ Land plot', watch: '⌚ Watch', car: '🚗 Vehicle', gold: '🪙 Gold / jewellery', shares: '📊 Shares / crypto', biz: '💼 Business', other: '📦 Other' };
+    var banks = P.assets.map(function (a, i) { return { a: a, i: i } }).filter(function (x) { return x.a.cat === 'bank' }).sort(function (x, y) { return (+y.a.v || 0) - (+x.a.v || 0) });
+    var opts = banks.map(function (x) { return ['b' + x.i, '🏦 ' + x.a.n + ' (AED ' + Math.round(+x.a.v || 0).toLocaleString('en-US') + ')'] });
+    opts.push(['save', '🐷 My savings']); Object.keys(BKN).forEach(function (b) { opts.push(['sp_' + b, '🧩 My split: ' + BKN[b] + ' bucket']) }); opts.push(['debt', '💳 A loan (adds a debt in Portfolio)']); opts.push(['none', '— Nothing to pay (earned, not bought)']);
+    var def = earned ? 'none' : s === 'debt' ? 'debt' : s === 'save' ? 'save' : /^sp_/.test(s || '') ? s : banks.length ? 'b' + banks[0].i : 'save';
+    var m = document.createElement('div'); m.className = 'ob-wel';
+    m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">🏆 Goal achieved</h2><p class="sub notranslate" style="text-align:center;color:#fff;font-weight:800">' + esc(t) + '</p>' +
+      '<label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:8px;color:#fff;font-weight:700"><input type="checkbox" id="stA"' + (earned ? '' : ' checked') + '> Add what I bought to my Portfolio as an asset</label>' +
+      '<div id="stAw"><div class="grid2"><div><label class="lbl" for="stN">Asset name</label><input class="in" id="stN" value="' + esc(t.replace(/\b(buy|to buy|in \d+ months?|by \w+ \d{4})\b/gi, '').replace(/\s+/g, ' ').trim().slice(0, 60) || t) + '"></div><div><label class="lbl" for="stC">Type</label><select class="sel" id="stC">' + Object.keys(CATN).map(function (c) { return '<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + CATN[c] + '</option>' }).join('') + '</select></div></div>' +
+      '<label class="lbl" for="stV">Value (AED)</label><input class="in" id="stV" inputmode="numeric" value="' + T + '"></div>' +
+      '<label class="lbl" for="stF" style="margin-top:8px">💰 Paid from</label><select class="sel" id="stF">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === def ? ' selected' : '') + '>' + esc(o[1]) + '</option>' }).join('') + '</select>' +
+      '<div id="stPw"><label class="lbl" for="stP">Amount paid (AED)</label><input class="in" id="stP" inputmode="numeric" value="' + (s === 'debt' ? Math.round(+g.loan || T) : T) + '"></div>' +
+      '<div id="stLw"><label class="lbl" for="stE">Repay a month (AED)</label><input class="in" id="stE" inputmode="numeric" value="' + (+g.emi || '') + '"></div>' +
+      '<div class="ob-tip" id="stPv" style="margin-top:10px"></div><button class="btn full" id="stOk" style="margin-top:10px">🏆 Mark achieved</button><div style="text-align:center;margin-top:8px"><a href="#" id="stX" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
+    document.body.appendChild(m);
+    var q = function (x) { return m.querySelector(x) }, n = function (x) { return Math.round(+String(q(x).value).replace(/[^\d.]/g, '') || 0) };
+    var pv = function () { var f = q('#stF').value, a = q('#stA').checked, L = [];
+      q('#stAw').style.display = a ? 'block' : 'none'; q('#stPw').style.display = f === 'none' ? 'none' : 'block'; q('#stLw').style.display = f === 'debt' ? 'block' : 'none';
+      if (a) L.push('➕ <b>' + esc(q('#stN').value || t) + '</b> added to Portfolio · AED ' + n('#stV').toLocaleString('en-US'));
+      if (f !== 'none') L.push((f === 'debt' ? '💳 New debt in Portfolio: ' : '➖ Taken out of ' + esc(q('#stF').selectedOptions[0].text.replace(/ \(AED.*$/, '')) + ': ') + 'AED ' + n('#stP').toLocaleString('en-US'));
+      if (/^b\d+$/.test(f)) { var ba = P.assets[+f.slice(1)]; if (ba && n('#stP') > (+ba.v || 0)) L.push('<span style="color:#ff9f5a">⚠️ More than this account holds (AED ' + Math.round(+ba.v || 0).toLocaleString('en-US') + ')</span>') }
+      q('#stPv').innerHTML = L.join('<br>') || 'Only marks the goal achieved.' };
+    [].forEach.call(m.querySelectorAll('input,select'), function (e) { e.oninput = pv; e.onchange = pv }); pv();
+    q('#stX').onclick = function (e) { e.preventDefault(); m.remove() };
+    q('#stOk').onclick = function () {
+      var f = q('#stF').value, amt = n('#stP'), st = { at: ldt(), from: f, amt: f === 'none' ? 0 : amt };
+      if (q('#stA').checked) { var as = { n: (q('#stN').value || t).trim().slice(0, 60), cat: q('#stC').value, v: n('#stV'), r: 0, at: ldt(), goal: g.id || 'main' }; P.assets.push(as); st.asset = 1 }
+      if (/^b\d+$/.test(f)) { var ba = P.assets[+f.slice(1)]; if (ba) { ba.v = (+ba.v || 0) - amt; st.acc = ba.n } }
+      else if (f === 'save') { D.money = D.money || {}; D.money.saved = D.money.saved || []; D.money.saved.push({ m: ldt().slice(0, 7), amt: -amt, goal: g.id || 'main', n: t }) }
+      else if (/^sp_/.test(f)) { D.grow = D.grow || {}; D.grow.log = D.grow.log || []; var pr = {}; pr[f.slice(3)] = -amt; D.grow.log.push({ id: 'goal-' + (g.id || 'main'), amt: -amt, parts: pr, at: ldt(), spend: 1, goal: g.id || 'main' }) }
+      else if (f === 'debt') { P.debts.push({ n: 'Loan: ' + t.slice(0, 50), cat: 'loan', bal: amt, base: amt, rate: 0, pay: n('#stE'), at: ldt(), goal: g.id || 'main' }); if (g.src === 'debt') g.loanTaken = 1 }
+      g.settled = st; m.remove(); fin();
+    };
+  }
+  function unsettle(D, g) {   // "Not yet": put everything back
+    var st = g.settled; if (!st) return; var P = port0(D), gid = g.id || 'main';
+    if (st.asset) { for (var i = P.assets.length - 1; i >= 0; i--) if (P.assets[i].goal === gid) { P.assets.splice(i, 1); break } }
+    if (st.acc) { var ba = P.assets.filter(function (a) { return a.n === st.acc && a.cat === 'bank' })[0]; if (ba) ba.v = (+ba.v || 0) + (+st.amt || 0) }
+    if (st.from === 'save' && D.money && D.money.saved) D.money.saved = D.money.saved.filter(function (x) { return x.goal !== gid });
+    if (/^sp_/.test(st.from || '') && D.grow && D.grow.log) D.grow.log = D.grow.log.filter(function (x) { return !(x.spend && x.goal === gid) });
+    if (st.from === 'debt') P.debts = P.debts.filter(function (x) { return x.goal !== gid });
+    delete g.settled;
+  }
   function goals(D, k) {
     if (D.goal && String(D.goal.text || '').trim() && !+D.goal.amt && window.GPLAN) { var pt0 = GPLAN.parseTarget(D.goal.text); if (pt0.amt) { D.goal.amt = pt0.amt; D.goal.unit = pt0.unit; k.save() } }
     if (fixTypes(D)) k.save();
@@ -368,7 +419,10 @@
     [].forEach.call(c.querySelectorAll('[data-grow]'), function (w) { [].forEach.call(w.querySelectorAll('[data-gst]'), function (a) { a.onclick = function (e) { e.preventDefault(); var g = real(w.getAttribute('data-grow')); if (!g || !g.coach) return; var st = g.coach.stages[+a.getAttribute('data-gst')]; st.done = st.done ? 0 : new Date().toISOString().slice(0, 10); k.save(); if (st.done && window.FX && FX.tick) FX.tick(); k.go('plan') } }) });
     [].forEach.call(c.querySelectorAll('[data-mgl]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mgl')); if (g) { GPLAN.logProgress(D, g, k); k.go('plan') } } });
     [].forEach.call(c.querySelectorAll('[data-mge]'), function (b) { b.onclick = function () { addGoal(D, k, find(b.getAttribute('data-mge'))) } });
-    [].forEach.call(c.querySelectorAll('[data-mgd]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-mgd'), g = id === 'main' ? D.goal : find(id); if (!g) return; g.done = g.done ? 0 : (function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) })(new Date()); if (window.GPLAN) { if (g.done) GPLAN.clearCal(D, id === 'main' ? { id: 'main' } : g); else if (g.plan) GPLAN.autoPlan(D, g) } k.save(); if (g.done && window.FX && FX.win) FX.win('Goal achieved 🏆', g.text); k.go('plan') } });
+    [].forEach.call(c.querySelectorAll('[data-mgd]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-mgd'), g = id === 'main' ? D.goal : find(id); if (!g) return;
+      var fin = function () { g.done = g.done ? 0 : (function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) })(new Date()); if (window.GPLAN) { if (g.done) GPLAN.clearCal(D, id === 'main' ? { id: 'main' } : g); else if (g.plan) GPLAN.autoPlan(D, g) } k.save(); if (g.done && window.FX && FX.win) FX.win('Goal achieved 🏆', g.text); k.go('plan') };
+      if (g.done) { unsettle(D, g); fin(); return }
+      if (+g.amt > 0 && (g.unit || 'AED') === 'AED') settle(D, g, fin); else fin() } });
     [].forEach.call(c.querySelectorAll('[data-mgx]'), function (b) { b.onclick = function () {
       var id = b.getAttribute('data-mgx'); if (!confirm('Delete this goal?')) return; if (window.GPLAN) GPLAN.clearCal(D, id === 'main' ? { id: 'main' } : { id: id });
       if (id === 'main') { var nx = L.filter(function (x) { return !x.done })[0] || L[0];

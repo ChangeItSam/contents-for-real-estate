@@ -45,7 +45,7 @@
   }
   // payday setting, on Money
   function paydayCard(D, k) {
-    css(); var G = D.grow = D.grow || {}, inc = income(D), last = (G.log || []).slice(-3).reverse();
+    css(); var G = D.grow = D.grow || {}, inc = income(D), last = (G.log || []).filter(function (l) { return !l.spend }).slice(-3).reverse();
     var c = k.card('<div class="h2">💸 My payday split</div><p class="sub">On payday, Home asks you to split your income the moment it lands. Commissions ask too, as soon as you mark them received.</p>' +
       '<div class="grid2"><div><label class="lbl" for="gwpd">Payday (day of the month)</label><input class="in" id="gwpd" type="number" min="1" max="31" value="' + (G.payday || '') + '" placeholder="e.g. 28"></div><div><label class="lbl">Monthly income</label><div class="stat" style="padding:10px"><b>AED ' + fmt(inc) + '</b><small>from Money / Portfolio</small></div></div></div>' +
       (last.length ? '<div class="lbl" style="margin-top:10px">Last splits</div>' + last.map(function (l) { return '<div class="pt-row"><span>' + esc(l.at) + ' · ' + (l.src === 'comm' ? 'Commission' : 'Payday') + '</span><b>AED ' + fmt(l.amt) + '</b></div>' }).join('') : ''));
@@ -132,7 +132,7 @@
     var W = days7(), rl = (D.routine && D.routine.log) || {}, jr = D.journal || [], sub = (D.plan && D.plan.sub) || {}, G = D.grow || {};
     return { rt: W.filter(function (d) { return (rl[d] || []).length }).length, jr: jr.filter(function (j) { return W.indexOf(j.date) >= 0 && (j.win || j.grat || j.lesson) }).length,
       eod: W.filter(function (d) { return sub[d] }).length, sav: ((D.money && D.money.saved) || []).filter(function (x) { return x.m === ym() }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0),
-      spl: (G.log || []).filter(function (l) { return W.indexOf(l.at) >= 0 }).length, cal: ((D.cal || []).filter(function (e) { return W.indexOf(e.date) >= 0 && e.done }).length),
+      spl: (G.log || []).filter(function (l) { return !l.spend && W.indexOf(l.at) >= 0 }).length, cal: ((D.cal || []).filter(function (e) { return W.indexOf(e.date) >= 0 && e.done }).length),
       wins: jr.filter(function (j) { return W.indexOf(j.date) >= 0 && j.win }).map(function (j) { return j.win }) };
   }
   var RV = { i: 0, v: {} };
