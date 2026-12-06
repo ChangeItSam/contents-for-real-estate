@@ -22,7 +22,7 @@
   // then box & papers and condition. Market prices are typed by the owner: no free licensed source publishes them for automatic use.
   var WADJ = { pwb: { full: [0, 'Full set'], pap: [-0.05, 'Papers but no box'], none: [-0.12, 'No box or papers'] }, pwc: { exc: [0, 'Excellent'], new: [0.03, 'Unworn / like new'], worn: [-0.08, 'Worn, visible marks'] } };
   var DC = { card: 'Credit card', loan: 'Personal loan', car: 'Car loan', mort: 'Mortgage', other: 'Other' };
-  var CSS = '.fut .h2{font-size:22px}.fring{position:relative;width:220px;height:220px;margin:6px auto 4px}.fring svg{width:100%;height:100%;transform:rotate(-90deg)}.fr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:14}.fr1{fill:none;stroke:url(#fg);stroke:#ffd23f;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,210,63,.7));transition:stroke-dashoffset 1s}.fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.fymd{display:flex;gap:10px}.fymd span{display:flex;flex-direction:column;align-items:center}.fymd small{font-size:10px!important;letter-spacing:.12em!important}.fin b{font:900 34px/1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 0 18px rgba(60,230,210,.5)}.fin small{color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}.fhms{margin-top:6px;font:800 20px/1 ui-monospace,Menlo,monospace;color:#3ce6d2}.fdate{text-align:center;font:900 28px Montserrat,system-ui,sans-serif;color:#ffd23f;margin-top:6px}.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat{min-width:0;padding:10px 8px;container-type:inline-size;overflow:hidden}.pt-tile .stat b{font-size:15px;font-size:min(15px,15cqw);white-space:nowrap;letter-spacing:-.01em}' +
+  var CSS = '.fn-f{position:relative;margin:8px auto 0;display:flex;flex-direction:column;align-items:center;gap:3px}.fn-l{box-sizing:border-box;text-align:center;padding-top:9px;padding-bottom:9px;background:linear-gradient(180deg,rgba(255,210,63,.16),rgba(30,91,216,.18));color:#fff;position:relative;z-index:1}.fn-l small{display:block;color:#F3DC97;font:800 11px Montserrat,system-ui,sans-serif;letter-spacing:.06em}.fn-l b{display:block;font:900 19px/1.15 Montserrat,system-ui,sans-serif}.fn-l span{display:block;font:600 11.5px/1.3 Montserrat,system-ui,sans-serif;color:#cfe0f5}.fn-rim{background:linear-gradient(180deg,rgba(255,210,63,.42),rgba(255,210,63,.18))!important;border-radius:14px 14px 0 0}.fn-rim b{color:#ffd23f}.fn-now{background:linear-gradient(180deg,rgba(60,230,210,.35),rgba(60,230,210,.15))!important}.fn-now b{color:#3ce6d2}.fn-yr b{color:#fff}.fn-ph{background:rgba(180,140,255,.22)!important}.fn-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:4px 0}.fn-chips i{font-style:normal;font:700 10.5px/1.25 Montserrat,system-ui,sans-serif;border:1px solid;border-radius:10px;padding:3px 6px;background:rgba(11,18,34,.6)}.fn-chips em{font-style:normal;font-weight:900}.fn-chips u{text-decoration:none;opacity:.8}.fn-sp{width:62%;min-width:200px;box-sizing:border-box;text-align:center;padding:10px 6px 12px;border:2px solid #ffd23f;border-radius:0 0 22px 22px;background:#0b1222;box-shadow:0 0 22px rgba(255,210,63,.35)}.fn-sp small{display:block;color:#F3DC97;font:800 11px Montserrat,system-ui,sans-serif;letter-spacing:.08em}.fn-sp span{display:block;font:600 11.5px/1.35 Montserrat,system-ui,sans-serif;color:#cfe0f5}.fn-t{display:block;font:900 22px/1.15 Montserrat,system-ui,sans-serif;color:#ffd23f;text-shadow:0 0 14px rgba(255,210,63,.6);word-break:break-word}.fn-cd{display:flex;justify-content:center;gap:8px;margin:6px 0 2px;font:800 12px Montserrat,system-ui,sans-serif;color:#9FB2CF}.fn-cd b{font:900 18px ui-monospace,Menlo,monospace;color:#3ce6d2}.fn-cd #fnc_t{font:800 14px ui-monospace,Menlo,monospace;color:#3ce6d2;align-self:center}.fn-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.fn-sum div{background:rgba(255,255,255,.05);border:1px solid rgba(243,220,151,.2);border-radius:12px;padding:8px 6px;text-align:center}.fn-sum small{display:block;color:#9FB2CF;font:700 10.5px Montserrat,system-ui,sans-serif}.fn-sum b{font:900 14px Montserrat,system-ui,sans-serif;color:#fff}.fn-set{margin-top:12px}.fn-set summary{cursor:pointer;font:800 14px Montserrat,system-ui,sans-serif;color:#F3DC97;padding:8px 0}.fn-drop{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}.fn-drop i{position:absolute;top:-6%;font-style:normal;font-size:16px;opacity:0}@media (prefers-reduced-motion:no-preference){.fn-drop i{animation:fnd 5.5s linear infinite}.fn-drop i:nth-child(1){left:12%;animation-delay:0s}.fn-drop i:nth-child(2){left:84%;animation-delay:1.1s}.fn-drop i:nth-child(3){left:30%;animation-delay:2.2s}.fn-drop i:nth-child(4){left:68%;animation-delay:3.3s}.fn-drop i:nth-child(5){left:50%;animation-delay:4.4s}}@keyframes fnd{0%{opacity:0;transform:translateY(0) scale(.8)}10%{opacity:.9}80%{opacity:.8}100%{opacity:0;transform:translateY(560px) scale(1.15)}}.fn-drop i:nth-child(1),.fn-drop i:nth-child(2){--x:1}.fut .h2{font-size:22px}.fring{position:relative;width:220px;height:220px;margin:6px auto 4px}.fring svg{width:100%;height:100%;transform:rotate(-90deg)}.fr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:14}.fr1{fill:none;stroke:url(#fg);stroke:#ffd23f;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,210,63,.7));transition:stroke-dashoffset 1s}.fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.fymd{display:flex;gap:10px}.fymd span{display:flex;flex-direction:column;align-items:center}.fymd small{font-size:10px!important;letter-spacing:.12em!important}.fin b{font:900 34px/1 Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 0 18px rgba(60,230,210,.5)}.fin small{color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}.fhms{margin-top:6px;font:800 20px/1 ui-monospace,Menlo,monospace;color:#3ce6d2}.fdate{text-align:center;font:900 28px Montserrat,system-ui,sans-serif;color:#ffd23f;margin-top:6px}.pt-tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pt-tile .stat{min-width:0;padding:10px 8px;container-type:inline-size;overflow:hidden}.pt-tile .stat b{font-size:15px;font-size:min(15px,15cqw);white-space:nowrap;letter-spacing:-.01em}' +
     '.pt-big{font:800 34px Montserrat,system-ui,sans-serif;color:#fff;text-align:center;margin:6px 0 2px}.pt-chg{text-align:center;font-size:13px}' +
     '.pt-svg{width:100%;height:150px;display:block;margin-top:10px}.pt-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 10px;scrollbar-width:none}.pt-tabs::-webkit-scrollbar{display:none}' +
     '.pt-tabs button{flex:none;border:1px solid rgba(243,220,151,.3);background:rgba(255,255,255,.04);color:#cfd8e8;border-radius:999px;padding:8px 12px;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}.pt-tabs button.on{background:#ffd23f;color:#0b1222;border-color:#ffd23f}' +
@@ -46,7 +46,7 @@
   // AED per NPR (or other currency): site copy refreshed every 3 hours, else live, else a recent fallback
   var FX = null, FXq = null;
   // units of each currency per 1 AED (USD is pegged at 3.6725 AED)
-  function fxAll(r, more) { var base = { USD: 1 / 3.6725, EUR: 0.2355, GBP: 0.2045, SAR: 1.0211, CNY: 1.95, SGD: 0.355, AED: 1 }; for (var c in base) r[c] = (more && more[c]) || r[c] || base[c]; r.USD = 1 / 3.6725; return r }
+  function fxAll(r, more) { var base = { USD: 1 / 3.6725, EUR: 0.2355, GBP: 0.2045, SAR: 1.0211, CNY: 1.95, SGD: 0.355, AED: 1 }; for (var c in base) r[c] = (more && more[c]) || r[c] || base[c]; if (more) for (var c2 in more) if (r[c2] == null && +more[c2] > 0) r[c2] = +more[c2]; r.USD = 1 / 3.6725; return r }
   function fxRate(cb) {
     if (FX) return cb(FX); if (FXq) return FXq.push(cb); FXq = [cb];
     var fin = function (r) { FX = r; var q = FXq; FXq = null; q.forEach(function (f) { f(r) }) };
@@ -336,7 +336,7 @@
   function until(v0, c, r, goal) { var v = v0, m = r / 100 / 12; for (var i = 0; i < 1200; i++) { if (v >= goal) return i; v = v * (1 + m) + c } return -1 }
 
   // ---------- countdowns: each projection as a date (Sam, 5 Dec 2026: Future section + countdown on the wheel) ----------
-  var PV = { mile: ['🏁', 'My number'], dep: ['🏠', 'Property deposit'], dbl: ['✖️2', 'Double my net worth'], plan: ['🎯', 'My goal'], debt: ['🔓', 'Debt-free'], fire: ['🏖️', 'My retirement goal'], phone: ['📱', 'Phone-number goal'] };
+  var PV = { mile: ['🏁', 'My number'], dep: ['🏠', 'Property deposit'], dbl: ['✖️2', 'Double my net worth'], plan: ['🎯', 'My goal'], debt: ['🔓', 'Debt-free'], fire: ['🏖️', 'My retirement goal'], phone: ['📱', 'Phone-number goal'], fun: ['🌪️', 'My wealth funnel'] };
   function phoneT(S) {
     var ph0 = S.phone; if (!ph0) { try { ph0 = (JSON.parse(localStorage.getItem('pl_s') || '{}').ph) || '' } catch (e) { ph0 = '' } }
     var dg = String(ph0 || '').replace(/\D/g, ''); if (/^00/.test(dg)) dg = dg.slice(2);
@@ -363,6 +363,7 @@
     else if (v === 'debt') { var tb = s.d, pays = p.debts.reduce(function (a, d) { return a + d.pay }, 0), wr = tb ? p.debts.reduce(function (a, d) { return a + d.bal * d.rate }, 0) / tb : 0; if (tb) { m = payoff(tb, wr, pays + (S.extra || 0)).n; var b0 = p.debts.reduce(function (a, d) { return a + (d.base || d.bal) }, 0); pct = b0 ? 1 - tb / b0 : 0 } else { m = 0; pct = 1 } }
     else if (v === 'fire') { var rt = retire(p); m = rt.m; pct = Math.min(rt.p1, rt.p2) }
     else if (v === 'phone') { var T = phoneT(S).T; if (T) { m = until(s.nw, mo, s.r, T); pct = s.nw / T } }
+    else if (v === 'fun') { var fs = fnSim(D, p); m = fs.hit; pct = fs.T ? s.nw / fs.T : 0 }
     var when = null; if (m >= 0) { when = new Date(); when.setHours(0, 0, 0, 0); when.setDate(1); when.setMonth(when.getMonth() + m) }
     return { v: v, ic: PV[v][0], name: PV[v][1], m: m, when: when, pct: Math.max(0, Math.min(1, pct || 0)) };
   }
@@ -376,6 +377,98 @@
     if (h || mi || se) { if (d > 0) d--; else if (mo > 0) { mo--; d = new Date(when.getFullYear(), when.getMonth(), 0).getDate() - 1 } else if (y > 0) { y--; mo = 11; d = 30 } }
     if (ms <= 0) { y = mo = d = 0 }
     return { y: Math.max(0, y), mo: Math.max(0, mo), d: Math.max(0, d), h: z(h), m: z(mi), s: z(se), done: ms <= 0, ymd: Math.max(0, y) + 'y ' + Math.max(0, mo) + 'm ' + Math.max(0, d) + 'd' };
+  }
+  // ---------- Wealth funnel (Sam, 6 Dec 2026): commission in at the top → split → property multiplies → my number ----------
+  // Split per Sam's own rule (book ch. 27): 50% invest (40% property, 10% shares/crypto/business), 20% living, 10% savings, 10% me, 10% family.
+  var FSPL = [['prop', '🏠', 'Property', 40, '#ffd23f'], ['oth', '📈', 'Shares, crypto, business', 10, '#3ce6d2'], ['sav', '🏦', 'Savings', 10, '#5aa0ff'], ['me', '🎓', 'Invest in me', 10, '#b48cff'], ['fam', '👨‍👩‍👧', 'Family', 10, '#ff8fb0'], ['liv', '🧾', 'Living costs', 20, '#9FB2CF']];
+  var LCUR = { ne: 'NPR', hi: 'INR', ur: 'PKR', ar: 'AED', en: 'AED' };
+  function fnSet(D, p) {
+    var S = p.set, F = S.fn = S.fn || {}, pl = D.plan || {};
+    if (F.inc == null) F.inc = +pl.target || (+S.earned || 0) * 12 || 300000;
+    if (F.ig == null) F.ig = 10; if (F.pa == null) F.pa = 7; if (F.ry == null) F.ry = 6; if (F.or == null) F.or = 10; if (F.sr == null) F.sr = 3;
+    if (F.up == null) F.up = 1200000; if (F.yr == null) F.yr = 2030; if (F.pp == null) F.pp = 40;
+    F.sp = F.sp || {}; FSPL.forEach(function (x) { if (F.sp[x[0]] == null) F.sp[x[0]] = x[3] });
+    return F;
+  }
+  function fnTarget(p) { var S = p.set; return +S.target > 0 ? +S.target : phoneT(S).T || 1000000 }
+  function fnSim(D, p) {
+    var F = fnSet(D, p), s = sums(p), y0 = new Date().getFullYear(), T = fnTarget(p), sp = F.sp;
+    var PB = 0, A = 0, Ar = 0, nU = 0;
+    p.assets.forEach(function (a) { if (a.cat === 'prop') { PB += a.v; nU++ } else { A += a.v; Ar += a.v * a.r } });
+    Ar = A ? Ar / A : 0;
+    var EP = PB, NB = 0, OB = 0, SB = 0, D0 = s.d, rows = [{ y: y0, inc: 0, nw: s.nw, pb: PB, u: nU, rent: PB * F.ry / 100 }], hit = -1, free = -1, out = money(p).out;
+    var mo0 = new Date().getMonth(), part = (12 - mo0) / 12;
+    for (var t = 1; t <= 60; t++) {
+      var f = t === 1 ? part : 1, I = F.inc * Math.pow(1 + F.ig / 100, t - 1) * f;
+      var EPn = EP * (1 + F.pa / 100 * f); NB = NB * (1 + (F.pa + F.ry) / 100 * f) + EP * F.ry / 100 * f + I * sp.prop / 100; EP = EPn; PB = EP + NB;
+      OB = OB * (1 + F.or / 100 * f) + I * sp.oth / 100;
+      SB = SB * (1 + F.sr / 100 * f) + I * sp.sav / 100;
+      A = A * (1 + Ar / 100 * f);
+      var nw = A + PB + OB + SB - D0, up = F.up * Math.pow(1 + F.pa / 100, t), u = nU + Math.floor(NB / (up * Math.max(10, F.pp) / 100) + 0.0001), rent = PB * F.ry / 100;
+      var prev = rows[rows.length - 1];
+      if (hit < 0 && nw >= T) { var m1 = t === 1 ? 0 : (12 - mo0) + 12 * (t - 2), m2 = (12 - mo0) + 12 * (t - 1), fr = prev.nw < T && nw > prev.nw ? (T - prev.nw) / (nw - prev.nw) : 0; hit = m1 + fr * (m2 - m1) }
+      if (free < 0 && out > 0 && rent / 12 >= out) free = y0 + t - 1;
+      rows.push({ yy: y0 + t, inc: I, nw: nw, pb: PB, ob: OB, sb: SB, u: u, rent: rent });
+    }
+    // rows[t] is the end of calendar year y0+t-1 (t=1 → end of this year)
+    rows.forEach(function (r, i) { r.y = y0 + Math.max(0, i - 1) });
+    var when = null; if (hit >= 0) { when = new Date(); when.setHours(0, 0, 0, 0); when.setDate(1); when.setMonth(when.getMonth() + Math.round(hit)) }
+    return { F: F, T: T, rows: rows, hit: hit >= 0 ? Math.round(hit) : -1, when: when, free: free, out: out, y0: y0 };
+  }
+  function fnCard(D, p, k, GT) {
+    var F = fnSet(D, p), sm = fnSim(D, p), S = p.set, esc = k.esc, L = (window.PLLANG && PLLANG.get()) || 'en';
+    var cur = F.cur || LCUR[L] || 'AED', R = (FX && FX[cur]) || (cur === 'AED' ? 1 : 0);
+    if (!R) { cur = 'AED'; R = 1; if (!FX) fxRate(function () { k.go(GT) }) }
+    var cv = function (v) { return v * R }, big = function (v) { v = cv(v); var a = Math.abs(v); return cur + ' ' + (a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(a >= 1e8 ? 0 : 1) + 'M' : a >= 1e4 ? Math.round(v / 1e3) + 'K' : Math.round(v).toLocaleString('en-US')) };
+    var full = function (v) { return cur + ' ' + Math.round(cv(v)).toLocaleString('en-US') };
+    var rows = sm.rows, now = rows[0], yE = Math.max(sm.y0 + 1, +F.yr || 2030), last = rows[Math.min(rows.length - 1, yE - sm.y0 + 1)];
+    var pl = D.plan || {}, got = (pl.deals || []).filter(function (x) { return x.t === 'deal' && x.rcv && String(x.rcv).slice(0, 4) === String(sm.y0) }).reduce(function (a, x) { return a + (+x.rcvAmt || +x.comm || 0) }, 0);
+    var sp = F.sp, tot = FSPL.reduce(function (a, x) { return a + (+sp[x[0]] || 0) }, 0);
+    // layers: widths (% of card) narrowing down the funnel
+    var L0 = [], add = function (cls, html) { L0.push([cls, html]) };
+    add('fn-rim', '<small>💸 Commission coming in · ' + sm.y0 + '</small><b>' + full(F.inc) + ' a year</b><span>' + full(got) + ' received so far this year · ' + Math.round(F.inc ? got / F.inc * 100 : 0) + '%</span>');
+    add('fn-spl', '<small>Every dirham is split the moment it lands</small><div class="fn-chips">' + FSPL.map(function (x) { return '<i style="border-color:' + x[4] + '"><em style="color:' + x[4] + '">' + (+sp[x[0]] || 0) + '%</em> ' + x[1] + ' ' + x[2] + '<br><u>' + big(F.inc * (+sp[x[0]] || 0) / 100) + '</u></i>' }).join('') + '</div><span style="color:#ffd23f">50% to investing: 40% property, 10% shares, crypto and business</span>');
+    add('fn-now', '<small>📍 You are here · ' + sm.y0 + '</small><b>' + big(now.nw) + '</b><span>net worth today · 🏠 ' + now.u + ' propert' + (now.u === 1 ? 'y' : 'ies') + '</span>');
+    for (var y = sm.y0 + 1; y <= yE; y++) {
+      var r = rows[y - sm.y0 + 1]; if (!r) break; var x = now.nw > 0 ? r.nw / now.nw : 0;
+      add('fn-yr', '<small>' + y + ' · earn ' + big(r.inc) + '</small><b>' + big(r.nw) + '</b><span>🏠 ' + r.u + ' · rent ' + big(r.rent / 12) + '/mo' + (x >= 1.5 ? ' · ×' + x.toFixed(1) : '') + '</span>');
+    }
+    var after = sm.hit >= 0 ? new Date(sm.when).getFullYear() : 0;
+    add('fn-ph', '<small>🔁 Phase 2 · rent + growth buy the next property</small><span>' + (sm.free > 0 ? 'Rent alone pays your expenses from <b>' + sm.free + '</b>' : 'Keep multiplying: every unit pays for the next') + '</span>');
+    var hit = sm.hit >= 0, pc = Math.max(0, Math.min(1, now.nw / sm.T));
+    var spout = '<small>🏁 My number</small><b class="fn-t">' + full(sm.T) + '</b>' +
+      (hit ? '<div class="fn-cd"><span><b id="fnc_y">0</b>y</span><span><b id="fnc_m">0</b>m</span><span><b id="fnc_d">0</b>d</span><span id="fnc_t">00:00:00</span></div><span>' + (sm.hit ? 'Your future worth reaches it in <b>' + ym(sm.hit) + '</b>' : 'Reached! 🎉') + '</span>'
+        : '<span>Not reached in 60 years with this plan. Raise income or the property share.</span>') +
+      '<div class="gmb" style="height:8px;margin:6px auto 0;width:80%"><i style="width:' + (pc * 100).toFixed(2) + '%;background:#ffd23f"></i></div><span>' + (pc * 100).toFixed(pc < 0.01 ? 3 : 1) + '% there</span>';
+    var n = L0.length, W = function (i) { return 100 - (100 - 62) * i / n };
+    var html = '<div class="fn"><div class="h2" style="text-align:center">🌪️ My wealth funnel</div><p class="sub" style="text-align:center">Commission goes in at the top. 50% is invested, rent and growth are put back in, and your property count multiplies all the way down to your number.</p><div class="fn-f">' +
+      '<div class="fn-drop" aria-hidden="true"><i>🪙</i><i>💵</i><i>🏠</i><i>🪙</i><i>💵</i></div>' +
+      L0.map(function (l, i) { var a = W(i), b = W(i + 1), d = (a - b) / 2 / a * 100; return '<div class="fn-l ' + l[0] + '" style="width:' + a + '%;clip-path:polygon(0 0,100% 0,' + (100 - d) + '% 100%,' + d + '% 100%);padding-left:' + (d + 3) + '%;padding-right:' + (d + 3) + '%">' + l[1] + '</div>' }).join('') +
+      '<div class="fn-sp">' + spout + '</div></div>' +
+      (tot !== 100 ? '<p class="sub" style="color:#ff8fb0;text-align:center">Your split adds up to ' + tot + '%. Make it 100%.</p>' : '') +
+      '<div class="fn-sum"><div><small>Worth in ' + yE + '</small><b>' + big(last.nw) + '</b></div><div><small>Properties in ' + yE + '</small><b>🏠 ' + last.u + '</b></div><div><small>Rent in ' + yE + '</small><b>' + big(last.rent / 12) + '/mo</b></div></div>' +
+      '<details class="fn-set"' + (window.__fnopen ? ' open' : '') + '><summary>⚙️ My strategy and numbers</summary>' +
+      '<label class="lbl" for="fncur">Show money in</label><select class="sel" id="fncur">' + ['AED', 'USD', 'EUR', 'GBP', 'INR', 'NPR', 'PKR', 'SAR', 'PHP', 'BDT', 'CNY'].map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + c + '</option>' }).join('') + '</select>' +
+      '<label class="lbl" for="fninc">My yearly income / commission (' + cur + ')</label><input class="in" id="fninc" type="number" value="' + Math.round(cv(F.inc)) + '">' +
+      '<div class="grid2"><div><label class="lbl" for="fnig">Income grows % a year</label><input class="in" id="fnig" type="number" step="0.5" value="' + F.ig + '"></div><div><label class="lbl" for="fnyr">Show the years up to</label><input class="in" id="fnyr" type="number" value="' + yE + '"></div></div>' +
+      '<div class="lbl" style="margin-top:10px">How every payment is split (must add up to 100%)</div><div class="grid2">' + FSPL.map(function (x) { return '<div><label class="lbl" for="fns_' + x[0] + '">' + x[1] + ' ' + x[2] + ' %</label><input class="in" id="fns_' + x[0] + '" data-fns="' + x[0] + '" type="number" value="' + (+sp[x[0]] || 0) + '"></div>' }).join('') + '</div>' +
+      '<div class="grid2"><div><label class="lbl" for="fnpa">Property growth % a year</label><input class="in" id="fnpa" type="number" step="0.5" value="' + F.pa + '"></div><div><label class="lbl" for="fnry">Net rent % a year</label><input class="in" id="fnry" type="number" step="0.5" value="' + F.ry + '"></div>' +
+      '<div><label class="lbl" for="fnor">Shares, crypto, business % a year</label><input class="in" id="fnor" type="number" step="0.5" value="' + F.or + '"></div><div><label class="lbl" for="fnsr">Savings interest %</label><input class="in" id="fnsr" type="number" step="0.5" value="' + F.sr + '"></div></div>' +
+      '<div class="grid2"><div><label class="lbl" for="fnup">Average property price (' + cur + ')</label><input class="in" id="fnup" type="number" value="' + Math.round(cv(F.up)) + '"></div><div><label class="lbl" for="fnpp">Off-plan: % paid before keys</label><input class="in" id="fnpp" type="number" value="' + F.pp + '"></div></div>' +
+      '<button class="btn ghost full" id="fnrst" style="margin-top:8px">↺ Back to Sam\'s split</button>' +
+      '<p class="sub" style="font-size:12px;margin-top:8px">How it works: each year your income (growing by your %) is split as above. The property share pays the instalments on off-plan property (so one property counts once its paid-in share is covered), and that property grows in value and earns rent that is put straight back into the next property. Shares, crypto and business grow at their own %, savings earn interest, and your assets today keep growing at the % you gave each one. Debts are taken off. Your number comes from 🏁 My number or your phone-number goal.</p></details>' +
+      '<button class="btn ' + ((S.pin || 'mile') === 'fun' ? 'ghost' : '') + ' full" id="fnpin" style="margin-top:10px">' + ((S.pin || 'mile') === 'fun' ? '📌 The funnel date is on your wheel' : '📌 Put the funnel date on my wheel') + '</button>' +
+      '<p class="sub" style="margin-top:8px;font-size:12px">A projection for planning only, not financial advice. Growth, rent and income are never guaranteed.</p></div>';
+    var c = k.card(html); c.className += ' full';
+    var setN = function (id, fn) { var e = c.querySelector('#' + id); if (e) e.onchange = function () { fn(+e.value || 0); window.__fnopen = 1; k.save(); k.go(GT) } };
+    setN('fninc', function (v) { F.inc = Math.max(0, v / R) }); setN('fnig', function (v) { F.ig = v }); setN('fnyr', function (v) { F.yr = Math.max(sm.y0 + 1, Math.min(sm.y0 + 30, Math.round(v))) });
+    setN('fnpa', function (v) { F.pa = v }); setN('fnry', function (v) { F.ry = Math.max(0, v) }); setN('fnor', function (v) { F.or = v }); setN('fnsr', function (v) { F.sr = Math.max(0, v) }); setN('fnup', function (v) { F.up = Math.max(10000, v / R) }); setN('fnpp', function (v) { F.pp = Math.max(10, Math.min(100, v)) });
+    [].forEach.call(c.querySelectorAll('[data-fns]'), function (e) { e.onchange = function () { F.sp[e.getAttribute('data-fns')] = Math.max(0, Math.min(100, +e.value || 0)); window.__fnopen = 1; k.save(); k.go(GT) } });
+    var cs = c.querySelector('#fncur'); cs.onchange = function () { F.cur = cs.value; window.__fnopen = 1; k.save(); if (!FX) fxRate(function () { k.go(GT) }); else k.go(GT) };
+    c.querySelector('#fnrst').onclick = function () { F.sp = {}; FSPL.forEach(function (x) { F.sp[x[0]] = x[3] }); window.__fnopen = 1; k.save(); k.go(GT) };
+    c.querySelector('#fnpin').onclick = function () { S.pin = 'fun'; k.save(); k.go(GT); if (window.PLCD) PLCD() };
+    c.querySelector('details').ontoggle = function () { window.__fnopen = this.open ? 1 : 0 };
+    if (sm.when && sm.hit > 0) { var tk = function () { var a = document.getElementById('fnc_d'); if (!a) return clearInterval(window.__ffd); var q = cdParts(sm.when); document.getElementById('fnc_y').textContent = q.y; document.getElementById('fnc_m').textContent = q.mo; a.textContent = q.d; document.getElementById('fnc_t').textContent = q.h + ':' + q.m + ':' + q.s }; clearInterval(window.__ffd); tk(); window.__ffd = setInterval(tk, 1000) }
   }
   function payoff(bal, rate, pay) { var b = bal, m = rate / 100 / 12, i = 0, int = 0, path = [b]; if (pay <= b * m) return { n: -1, int: 0, path: path }; while (b > 0.5 && i < 1200) { var it = b * m; int += it; b = b + it - pay; i++; path.push(Math.max(0, b)) } return { n: i, int: int, path: path } }
   function render(D, k) {
@@ -728,14 +821,8 @@
     }
     // ---- the Future tab: a live countdown for the pinned goal ----
     if (!window.__fv) { view = S.pin || 'mile'; window.__fv = 1 }
-    var pi = pinInfo(D), R0 = 92, C0 = 2 * Math.PI * R0;
-    var hc = card('<div class="fut"><div class="h2" style="text-align:center">' + pi.ic + ' ' + esc(pi.name) + '</div>' +
-      (pi.when ? '<div class="fring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="' + R0 + '" class="fr0"/><circle cx="110" cy="110" r="' + R0 + '" class="fr1" style="stroke-dasharray:' + C0 + ';stroke-dashoffset:' + (C0 * (1 - pi.pct)) + '"/></svg>' +
-        '<div class="fin"><div class="fymd"><span><b id="fcd_y">0</b><small>years</small></span><span><b id="fcd_m">0</b><small>months</small></span><span><b id="fcd_d">0</b><small>days</small></span></div><div class="fhms" id="fcd_t">00:00:00</div></div></div>' +
-        '<div class="fdate">' + ym(pi.m) + '</div><div class="sub" style="text-align:center">' + (pi.m ? away(pi.m) : 'Reached! 🎉') + ' · ' + (pi.pct * 100).toFixed(pi.pct < 0.01 ? 3 : 1) + '% there</div>'
-        : '<p class="sub" style="text-align:center">Set the numbers below to start this countdown.</p>') +
-      '<p class="sub" style="text-align:center;margin-top:8px;font-size:12px">📌 Pinned to your wheel on Home. Pick another below and tap “Pin this countdown”.</p></div>');
-    hc.className += ' full';
+    var pi = pinInfo(D);
+    fnCard(D, p, k, GT);
     // ---- my family: freedom is for the whole household (Sam, 5 Dec 2026) ----
     (function () {
       S.family = S.family || []; var F = S.family, mn = money(p), rt0 = retire(p);
