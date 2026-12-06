@@ -223,8 +223,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=17"></script>
-<script src="/planner/onb.js?v=15"></script>
-<script src="/planner/grow.js?v=1"></script>
+<script src="/planner/onb.js?v=16"></script>
+<script src="/planner/grow.js?v=2"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
@@ -569,6 +569,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // ---------- path ----------
   function path(){
     var lv=L[lvl()], p=P();
+    if(window.GROW&&GROW.school)GROW.school(D,{card:card,save:save,go:go,name:S.name});
     var h='<div class="h2">'+lv.ic+' '+esc(lv.n)+'</div><p class="sub">'+esc(lv.goal)+'</p><div class="ladder" style="margin-top:10px">'+SN.map(function(n,i){var c=p.complete||i+1<p.stage?'d':i+1===p.stage?'c':'';return '<span class="'+c+'">'+(c==='d'?'✅ ':'')+(i+1)+' · '+n+'</span>'}).join('')+'</div>';
     card(h).classList.add('full');
     if(p.complete){var nx=L[lvl()+1];var cc=card('<div class="cele"><div class="em">🏆</div><h2 style="color:#fff">You completed '+esc(lv.n)+'!</h2>'+(nx?'<button class="btn full" id="nl">Start Level '+(lvl()+2)+' · '+esc(nx.n)+' →</button>':'')+'</div>');var nl=$('nl');if(nl)nl.onclick=function(){D.goal.lv=lvl()+1;save();go('path')};return}
