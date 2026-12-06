@@ -19,11 +19,22 @@
   // only real estate agents/brokers get Sam's agent setup; everyone else tracks their own numbers (Sam, 6 Dec 2026)
   function isAgent(D) { var r = (D.prof && (D.prof.role + ' ' + (D.prof.ind || ''))) || ''; return /real estate|broker|realtor|property consultant|property agent/i.test(r) }
   var SUG = [[/real estate|broker/i, ['Calls made', 'WhatsApp follow-ups', 'Viewings done']],
+    [/beautician|hair|barber|nail|makeup|spa|massage/i, ['Clients served', 'Earned today (AED)', 'Tips earned (AED)', 'New bookings']],
+    [/tailor/i, ['Orders finished', 'Earned today (AED)', 'New customers']],
+    [/waiter|waitress|barista|housekeeping|hotel|hospitality|cabin|airline/i, ['Tips earned (AED)', 'Extra hours or shifts', 'Hours learning']],
+    [/chef|cook|baker|restaurant/i, ['Extra hours or shifts', 'Orders on the side', 'Hours learning a skill']],
+    [/blacksmith|welder|electrician|plumber|carpenter|mason|painter|ac technician|mechanic|construction|technician/i, ['Jobs done', 'Earned today (AED)', 'Overtime hours', 'Hours learning a skill']],
+    [/taxi|delivery|truck|bus|driver|logistic/i, ['Trips done', 'Earned today (AED)', 'Fuel spent (AED)']],
+    [/security|cleaner|gardener|domestic|caregiver|nanny/i, ['Overtime hours', 'Side-job earnings (AED)', 'Hours learning a skill']],
+    [/farmer|farming/i, ['Harvest sold (AED)', 'Hours worked', 'Costs paid (AED)']],
+    [/shop|retail/i, ['Sales today (AED)', 'New customers', 'Stock ordered (AED)']],
+    [/content creator|influencer|photographer/i, ['Posts published', 'Clients or shoots', 'Followers gained']],
+    [/fitness|tutor/i, ['Sessions given', 'Earned today (AED)', 'New clients']],
     [/sales/i, ['Calls made', 'Meetings booked', 'Proposals sent', 'Sales closed']], [/business owner|self-employed/i, ['New customers', 'Sales today (AED)', 'Marketing posts', 'Leads received']],
-    [/freelanc/i, ['Pitches sent', 'Hours billed', 'Invoices sent']], [/driver|logistic/i, ['Trips done', 'Earned today (AED)', 'Fuel spent (AED)']],
-    [/marketing/i, ['Posts published', 'Leads generated', 'Hours learning']], [/student/i, ['Study hours', 'Job or internship applications', 'Pages read']],
-    [/it|software|engineer/i, ['Hours learning a skill', 'Side-project hours', 'Job applications']], [/nurse|doctor|health/i, ['Extra shifts', 'Hours studying', 'Workouts']],
-    [/teacher|education/i, ['Tutoring hours', 'Lessons prepared', 'Pages read']], [/hotel|chef|restaurant|hospitality|cabin|airline|retail|security/i, ['Extra hours or shifts', 'Tips earned (AED)', 'Hours learning']],
+    [/freelanc/i, ['Pitches sent', 'Hours billed', 'Invoices sent']], [/marketing/i, ['Posts published', 'Leads generated', 'Hours learning']], [/student/i, ['Study hours', 'Job or internship applications', 'Pages read']],
+    [/looking for work/i, ['Job applications', 'Interviews', 'Hours learning a skill']], [/retired/i, ['AED saved today', 'Walks', 'Pages read']],
+    [/\bit\b|software|engineer|lawyer|accountant|banker/i, ['Hours learning a skill', 'Side-project hours', 'Job applications']], [/nurse|doctor|pharmac|lab tech|health/i, ['Extra shifts', 'Hours studying', 'Workouts']],
+    [/teacher|education/i, ['Tutoring hours', 'Lessons prepared', 'Pages read']],
     [/homemaker|housewife/i, ['AED saved on shopping', 'Home business orders', 'Hours learning']]];
   function sugFor(D) { var r = (D.prof && (D.prof.role + ' ' + (D.prof.ind || ''))) || '', out = []; SUG.some(function (x) { if (x[0].test(r)) { out = x[1].slice(); return true } }); return out.concat(['AED saved today', 'No-spend day (1 = yes)', 'Side-income hours', 'Pages read']).filter(function (v, i, a) { return a.indexOf(v) === i }).slice(0, 7) }
 
