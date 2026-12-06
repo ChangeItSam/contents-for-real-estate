@@ -192,7 +192,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=32"></script>
+<script src="i18n.js?v=33"></script>
 </head>
 <body>
 <div class="wrap">
@@ -223,7 +223,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=17"></script>
-<script src="/planner/onb.js?v=17"></script>
+<script src="/planner/onb.js?v=18"></script>
 <script src="/planner/grow.js?v=9"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
@@ -421,12 +421,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=69';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=70';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=69';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=70';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -444,7 +444,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=69';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=70';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -472,7 +472,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=69';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=70';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -899,10 +899,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       var m=document.createElement('div'); m.id='acm'; var r=this.getBoundingClientRect();
       m.style.cssText='position:fixed;z-index:60;top:'+(r.bottom+6)+'px;right:'+Math.max(8,innerWidth-r.right)+'px;min-width:230px;background:#0f1d36;border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:600 14px Montserrat,system-ui,sans-serif;color:#fff';
       m.innerHTML='<div style="padding:4px 6px 10px;border-bottom:1px solid rgba(255,255,255,.1)"><b>'+esc(S.name||'')+'</b><br><small style="color:#9FB2CF">'+esc(S.em||'')+'</small></div>'+
-        (S.admin?'<div style="margin-top:8px;font-size:12px;color:#3ce6d2">🛡️ Admin account</div><button class="btn ghost full sm" id="acad" style="margin-top:8px">🛡️ Open Admin</button>':'<div style="margin-top:8px;font-size:12px;color:#9FB2CF">Member account</div>')+'<button class="btn ghost full sm" id="acs" style="margin-top:10px">🔄 Sign in with another account</button><button class="btn full sm" id="aco" style="margin-top:8px">🚪 Log out</button>';
+        (S.admin?'<div style="margin-top:8px;font-size:12px;color:#3ce6d2">🛡️ Admin account</div><button class="btn ghost full sm" id="acad" style="margin-top:8px">🛡️ Open Admin</button>':'<div style="margin-top:8px;font-size:12px;color:#9FB2CF">Member account</div>')+'<button class="btn ghost full sm" id="acp" style="margin-top:10px">✏️ Edit my profile</button><button class="btn ghost full sm" id="acs" style="margin-top:8px">🔄 Sign in with another account</button><button class="btn full sm" id="aco" style="margin-top:8px">🚪 Log out</button>';
       document.body.appendChild(m);
       var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; m.remove(); logout(); window.scrollTo(0,0) };
-      $('aco').onclick=out; $('acs').onclick=out; if($('acad'))$('acad').onclick=function(){m.remove();go('admin')};
+      $('aco').onclick=out; $('acs').onclick=out; if($('acad'))$('acad').onclick=function(){m.remove();go('admin')}; $('acp').onclick=function(){m.remove();if(window.ONB&&ONB.editProfile)ONB.editProfile({go:go});else go('home')};
       setTimeout(function(){document.addEventListener('click',function cl(ev){if(!m.contains(ev.target)){m.remove();document.removeEventListener('click',cl)}})},0);
     };
     $('bn').onclick=function(){go('notif')};

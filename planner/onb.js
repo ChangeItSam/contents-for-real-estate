@@ -41,7 +41,7 @@
     { k: 'yrs', q: 'By when do you want to reach it?', o: [[1, 'Within 1 year'], [3, 'In 3 years'], [5, 'In 5 years'], [10, 'In 10 years or more']] },
     { k: 'mo', q: 'How much can you put towards it each month?', o: [[1500, 'Under AED 3,000'], [5000, 'AED 3,000 to 7,000'], [11000, 'AED 7,000 to 15,000'], [22000, 'AED 15,000 to 30,000'], [40000, 'More than AED 30,000']] },
     { k: 'pg', q: 'How far along are you on your next step?', o: [[1, 'Just starting'], [2, 'Some progress'], [3, 'About halfway'], [4, 'Nearly there'], [5, 'Done, ready for the next level']] }];
-  var TA = null, TI = 0, RT = false;
+  var TA = null, TI = 0, RT = false, EP = false;
   function testDone(D) { if (D.wt) return true; try { if (localStorage.getItem('wt_res')) return true } catch (e) {} if (D.goal && +D.goal.lv > 0) return true; var P = D.path || {}; return Object.keys(P).some(function (k) { return (P[k].stage || 1) > 1 || Object.keys(P[k].ans || {}).length || P[k].complete }) }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function css() { if (!document.getElementById('obcss')) { var s = document.createElement('style'); s.id = 'obcss'; s.textContent = CSS; document.head.appendChild(s) } }
@@ -111,8 +111,8 @@
 
   // ---------- the Getting started card ----------
   function card(D, k) {
-    css(); var st = RT ? 0 : stepNow(D), p = prof(D), l = lad(D), n = ladN(D), pct = Math.round(((testDone(D) ? 1 : 0) + (profDone(D) ? 1 : 0) + (goalDone(D) ? 1 : 0) + n / 5) / 4 * 100);
-    if (st === 4 && !RT) return ladderCard(D, k, true);
+    css(); var st = RT ? 0 : EP ? 1 : stepNow(D), p = prof(D), l = lad(D), n = ladN(D), pct = Math.round(((testDone(D) ? 1 : 0) + (profDone(D) ? 1 : 0) + (goalDone(D) ? 1 : 0) + n / 5) / 4 * 100);
+    if (st === 4 && !RT && !EP) return ladderCard(D, k, true);
     var first = String((k.S && k.S.name) || '').split(' ')[0];
     var row = function (i, h, sub) { return '<div class="ob-st' + (i < st ? ' ok' : i === st ? ' on' : '') + '"><span class="ob-n">' + (i < st ? '✓' : i) + '</span><div><b>' + h + '</b><small>' + sub + '</small></div></div>' };
     var h = '<div class="h2">🧭 Getting started' + (first ? ', ' + esc(first) : '') + '</div><p class="sub">Four short steps, about 5 minutes. They put you on your wheel and make every number in your Planner about you.</p><div class="ob-bar"><i style="width:' + pct + '%"></i></div><div class="sub">' + pct + '% done</div>' +
@@ -139,7 +139,9 @@
       '<button class="btn full" id="obsv" style="margin-top:12px">Save my profile →</button><div class="sw" style="text-align:center;margin-top:6px"><a href="#" id="obsk" style="color:#9FB2CF">Skip for now</a></div></div>';
     else if (st === 2) h += btHTML(true) + '<div class="ob-tip">💡 <b>How to write a goal that works:</b> what you want + a number + a date. “Own a 1-bedroom in JVC by 2029” beats “be rich”.</div><label class="lbl" for="obg">My first goal</label><input class="in" id="obg" value="' + esc((D.goal && D.goal.text) || '') + '" placeholder="e.g. Own my first property in Dubai">' +
       '<label class="lbl" for="oby">By (year)</label><input class="in" id="oby" type="number" value="' + esc((D.goal && D.goal.year) || new Date().getFullYear() + 3) + '"><button class="btn full" id="obgs" style="margin-top:12px">Save my goal →</button>';
+    if (EP) h = h.replace(/^[\s\S]*?(<div style="margin-top:12px"><label class="ob-cv">)/, '<div class="h2">✏️ Edit my profile</div><p class="sub">Change anything and save. Your tips and examples follow your profile.</p>$1');
     var c = k.card(h); c.id = 'honb'; c.className += ' full';
+    if (EP) { var sk0 = c.querySelector('#obsk'); if (sk0) sk0.textContent = '✕ Cancel'; var sv0 = c.querySelector('#obsv'); if (sv0) sv0.textContent = 'Save my profile ✓' }
     if (st === 0) {
       [].forEach.call(c.querySelectorAll('[data-wq]'), function (b) { b.onclick = function () { var x = WQ[TI], v = b.getAttribute('data-wq'); TA[x.k] = isNaN(+v) ? v : +v; if (x.k === 'lv' && window.WW && WW.set) WW.set(TA.lv); TI++; if (window.FX && FX.tick) FX.tick(); k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e && e.getBoundingClientRect().top < 60) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 60) } });
       var bk = c.querySelector('#obqb'); if (bk) bk.onclick = function (e) { e.preventDefault(); TI = Math.max(0, TI - 1); k.go('home') };
@@ -188,9 +190,9 @@
         if (!role) { msg.textContent = 'Type or pick your profession (or tap Skip for now).'; return }
         p.work = v('obw') || (/Student|Housewife|Freelancer|Business owner|Retired|Looking for work|Farmer/.test(role) ? role : ''); p.role = role; p.ind = v('obi'); p.exp = ex === '' ? null : +ex; p.city = v('obc'); p.home = v('obh'); p.pay = v('obp'); p.at = new Date().toISOString().slice(0, 10);
         if (D.plan && !D.plan.proSet) delete D.plan.pro;   // Goals re-decides: agents get the agent setup, everyone else their own numbers
-        k.save(); if (window.FX && FX.tick) FX.tick(); k.go('home');
+        var ep0 = EP; EP = false; k.save(); if (window.FX && FX.tick) FX.tick(); if (ep0 && window.FX && FX.win) FX.win('Profile saved ✅', role); k.go('home');
       };
-      c.querySelector('#obsk').onclick = function (e) { e.preventDefault(); p.skip = 1; k.save(); k.go('home') };
+      c.querySelector('#obsk').onclick = function (e) { e.preventDefault(); if (EP) { EP = false; k.go('home'); return } p.skip = 1; k.save(); k.go('home') };
     } else if (st === 2) {
       c.querySelector('#obgs').onclick = function () { var t = c.querySelector('#obg').value.trim(); if (t.length < 4) return; D.goal.text = t; D.goal.year = +c.querySelector('#oby').value || D.goal.year; k.save(); if (window.FX && FX.win) FX.win('Your first goal is written ✍️', t); k.go('home') };
     } else if (st === 3) ladderInto(D, k, c);
@@ -275,5 +277,6 @@
   }
   CSS += '.ob-strip{margin:8px 16px 0}.ob-sl{color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin:0 2px 6px}.ob-sr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}.ob-sr::-webkit-scrollbar{display:none}.ob-sr button{flex:0 0 auto;border:1px solid rgba(243,220,151,.4);background:rgba(255,210,63,.08);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;border-radius:20px;padding:8px 12px;cursor:pointer;white-space:nowrap}.ob-sr button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#0b1222;font-size:11px;margin-right:4px}.ob-sr button:hover{border-color:#ffd23f}.ob-sbx>div{max-width:460px}';
   function retest(k) { RT = true; TA = {}; TI = 0; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
-  window.ONB = { retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  function editProfile(k) { EP = true; RT = false; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
+  window.ONB = { editProfile: editProfile, retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
