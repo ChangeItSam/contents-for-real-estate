@@ -60,7 +60,7 @@
     m.querySelector('#gpzs').onclick = function () {
       [].forEach.call(m.querySelectorAll('[data-gl]'), function (i) { L[i.getAttribute('data-gl')] = i.value.trim().slice(0, 120) });
       P.hpd = +m.querySelector('#gpzh').value; P.wd = +m.querySelector('#gpzw').value; P.hr = m.querySelector('#gpzt').value || ''; P.wk = planWk(); P.at = P.at || td(); P.upd = td();
-      toCal(D, g); k.save(); m.remove(); if (window.FX && FX.win) FX.win('Your goal is broken down 🧩', 'This week\'s steps are on your calendar'); if (done) done(true);
+      P.auto = 0; autoCal(D, g); k.save(); m.remove(); if (window.FX && FX.win) FX.win('Your goal is broken down 🧩', 'This week\'s steps are on your calendar'); if (done) done(true);
     };
   }
   // ---------- on each goal in My goals ----------
@@ -78,13 +78,16 @@
   }
   // ---------- Home: the system asks you to break goals down, and to plan each new week ----------
   function open(D) { var L = (D.goals || []).filter(function (x) { return !x.done }); if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.unshift(D.goal); return L }
+  // every month the Planner re-plans by itself: numbers follow your progress, the next months go on the calendar
+  function refresh(D, k) { var n = 0; open(D).forEach(function (g) { var P = g.plan; if (P && P.upd && (new Date() - new Date(P.upd + 'T00:00:00')) > 28 * 864e5) { autoPlan(D, g); n++ } }); if (n && k) k.save(); return n }
   function nudge(D, k) {
-    var need = open(D).filter(function (g) { return !g.plan || (g.plan.wk !== wkKey() && g.plan.wk !== planWk()) }); if (!need.length) return null;
-    var g = need[0], fresh = !g.plan;
-    var c = k.card('<div class="h2">🧩 ' + (fresh ? 'Break your goal into small steps' : 'Plan this week for your goal') + '</div><p class="sub"><b class="notranslate" style="color:#fff">' + esc(g.text) + '</b>' + (need.length > 1 ? ' · +' + (need.length - 1) + ' more goal' + (need.length > 2 ? 's' : '') : '') + '</p><p class="sub">' + (fresh ? 'A goal without steps stays a wish. Two minutes: what you do each quarter, month, week, day and in your power hour.' : 'New week. What will you do this week, each day and in your power hour?') + '</p><button class="btn full" id="gpzn">' + (fresh ? '🧩 Break it down →' : '🗓️ Plan this week →') + '</button>');
-    c.id = 'hgplan'; c.querySelector('#gpzn').onclick = function () { var w = function () { wizard(D, g, k, function (ok) { if (ok) k.go('home') }) }; if (fresh && !g.coach) coach(D, g, k, w); else w() };
+    var need = open(D).filter(function (g) { return !g.plan }); if (!need.length) return null;
+    var g = need[0];
+    var c = k.card('<div class="h2">✨ Let the Planner plan your goal</div><p class="sub"><b class="notranslate" style="color:#fff">' + esc(g.text) + '</b>' + (need.length > 1 ? ' · +' + (need.length - 1) + ' more' : '') + '</p><p class="sub">One tap: I break it into ' + (horizon(g) === 'm' ? 'weeks, days and hours' : 'quarters, months, weeks, days and hours') + ', put the steps and reminders on your calendar and check in with you.</p><button class="btn full" id="gpzn">✨ Plan it for me</button>');
+    c.id = 'hgplan'; c.querySelector('#gpzn').onclick = function () { var n = autoPlan(D, g, k); if (window.FX && FX.win) FX.win('Your goal is planned ✨', n + ' reminders on your calendar'); k.go('home') };
     return c;
   }
+
 
   // ---------- Goal coach: asks the questions that fit the goal, works out the formula, sets the stages ----------
   function kind(g) {
@@ -160,6 +163,7 @@
       var st = [].map.call(m.querySelectorAll('[data-gs]'), function (e, i) { return { t: e.value.trim().slice(0, 90), done: (old[i] && old[i].t === e.value.trim()) ? old[i].done : 0 } }).filter(function (x) { return x.t });
       g.coach = { kind: kd, ans: ans, lines: r.lines, stages: st, fun: r.fun, at: td() };
       if (r.set && (!+g.amt || confirm('Use ' + (r.set.unit === 'AED' ? 'AED ' + fmtN(r.set.amt) : fmtN(r.set.amt) + ' ' + r.set.unit) + ' (' + r.set.why + ') as this goal\'s number to track?'))) { g.amt = r.set.amt; g.unit = r.set.unit; if (r.set.got != null && !+g.got) g.got = r.set.got }
+      if (g.plan && g.plan.auto !== 0) { g.plan.L = autoText(g); autoCal(D, g) }
       k.save(); m.remove(); if (window.FX && FX.win) FX.win('Your goal has a formula 📐', st.length + ' stages to get there'); if (done) done(true);
     };
     if (Object.keys(a).length) show();
@@ -183,5 +187,54 @@
     return '<div style="margin-top:8px"><small class="sub">🪜 Stages · ' + n + '/' + c.stages.length + '</small>' + c.stages.map(function (s, i) { return '<div style="font:600 13px/1.5 Montserrat,system-ui,sans-serif;color:' + (s.done ? '#3ce6d2' : '#C9D3E3') + '"><a href="#" data-gst="' + i + '" style="text-decoration:none;color:inherit">' + (s.done ? '✅' : '⬜') + ' <span class="notranslate">' + esc(s.t) + '</span></a></div>' }).join('') +
       (c.lines && c.lines.length ? '<details style="margin-top:4px"><summary class="sub" style="cursor:pointer">📐 My formula</summary><div class="sub" style="line-height:1.7">' + c.lines.join('<br>') + '</div></details>' : '') + '</div>';
   }
-  window.GPLAN = { coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
+
+  // ---------- auto plan: the Planner writes the steps itself from the goal, its number and its date ----------
+  var PRE = {
+    award: { y: ['Hit {n} and stay in the top 3', 'Stay in the top 3 all year'], q: ['{n} this quarter + one visible win (mentoring, a review)', 'One visible win this quarter: mentoring or a client review'], m: ['{n} this month · top 3 on the leaderboard', 'Top 3 on the leaderboard this month'], w: ['{n} this week: follow up every warm lead', 'Follow up every warm lead this week'], d: ['Move one deal forward today', 'Move one deal forward today'], h: ['Calls to warm leads', 'Calls to warm leads'] },
+    lead: { y: ['Team at {n}, with you leading', 'Lead the team to its target'], q: ['Mentor 2 people · run the weekly meeting', 'Mentor 2 people · run the weekly meeting'], m: ['My own number: {n} · coach 1 junior', 'Hit my own number · coach 1 junior'], w: ['Lead the weekly sales meeting', 'Lead the weekly sales meeting'], d: ['Help one teammate move a deal', 'Help one teammate move a deal'], h: ['My own calls first', 'My own calls first'] },
+    sales: { y: ['Close {n}', 'Hit my yearly target'], q: ['Close {n} this quarter', 'Hit this quarter\'s target'], m: ['Close {n} this month', 'Hit this month\'s target'], w: ['{n} this week: leads, meetings, proposals', 'Leads, meetings and proposals every day'], d: ['{n} today: call new leads first', 'Call new leads first'], h: ['Prospecting calls', 'Prospecting calls'] },
+    biz: { y: ['Revenue {n}', 'Grow the business'], q: ['Revenue {n} this quarter', 'One big step this quarter'], m: ['Revenue {n} this month', 'Win new clients this month'], w: ['Talk to 10 possible clients', 'Talk to 10 possible clients'], d: ['One sales action, one build action', 'One sales action, one build action'], h: ['Build the business', 'Build the business'] },
+    money: { y: ['Save {n}', 'Save every month'], q: ['Save {n} this quarter', 'Save every month this quarter'], m: ['Save {n} on payday, first', 'Save on payday, first'], w: ['Track every dirham · {n} this week', 'Track every dirham this week'], d: ['Put {n} aside, no impulse buys', 'No impulse buys today'], h: ['Budget, compare, learn', 'Budget, compare, learn'] },
+    gen: { y: ['{n} this year', 'Big progress this year'], q: ['{n} this quarter', 'Steady progress this quarter'], m: ['{n} this month', 'Steady progress this month'], w: ['{n} this week', 'Three steps this week'], d: ['{n} today', 'One step today'], h: ['Focus time on this goal', 'Focus time on this goal'] } };
+  var MOT = ['Small steps every day beat big plans once a year.', 'You don\'t rise to your goals, you fall to your habits. Do the hour.', 'Discipline is choosing what you want most over what you want now.', 'Done today is better than perfect someday.', 'Winners are ordinary people with extraordinary consistency.', 'One more call. One more step. That\'s how it\'s won.', 'The goal is written. Now the work writes the result.'];
+  var STY = { steady: { n: '🙂 Steady', s: 'a daily power hour, weekly and monthly check-ins', h: [] }, coach: { n: '🔥 Coach', s: '+ 3 check-ins a day', h: ['09:30', '13:30', '17:30'] }, beast: { n: '🚀 Beast mode', s: '+ a check-in every hour, 9 am to 6 pm', h: ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'] } };
+  function autoText(g) {
+    var kd = (g.coach && g.coach.kind) || kind(g), P = PRE[kd] || PRE.gen, sp = split(g), has = +g.amt > 0 && !(kd === 'award' && !(g.coach && g.coach.ans && +g.coach.ans.last)) && !(kd === 'lead' && !(g.coach && g.coach.ans && +g.coach.ans.team)), L = {};
+    levels(g).forEach(function (l) { var t = P[l] || PRE.gen[l], v = sp.per[l]; L[l] = has && v ? t[0].replace('{n}', share(g, l, v).replace(/&amp;/g, '&')) : t[1] });
+    return L;
+  }
+  function addDays(d, n) { var x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
+  function autoCal(D, g) {
+    var P = g.plan, L = P.L || {}, gid = g.id || 'main', short = String(g.text || '').slice(0, 38), today = td(), end = due(g).toISOString().slice(0, 10), st = STY[P.style] || STY.steady, n = 0;
+    D.cal = (D.cal || []).filter(function (e) { return !(e.gid === gid && (e.rep || (!e.done && e.date >= today))) });
+    var add = function (date, time, title, rep) { if (date > end) return; n++; var e = { id: 'gp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: date, time: time || '', title: title, done: false, gid: gid }; if (rep) { e.rep = rep; e.until = end; e.dl = {} } D.cal.push(e) };
+    add(today, P.hr || '07:00', '⏱ Power hour · ' + short + ': ' + (L.h || L.d || ''), 'd');
+    st.h.forEach(function (h, i) { add(today, h, '💪 ' + short + ': ' + (L.d || 'one step now') + ' · ' + MOT[i % MOT.length], 'd') });
+    var mon = new Date(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7)); add(mon.toISOString().slice(0, 10), '08:00', '🗓️ Week plan · ' + short + ': ' + (L.w || ''), 'w');
+    var d0 = new Date(), first = function (y, m) { y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + (m < 9 ? '0' : '') + (m + 1) + '-01' };   // the next 3 months and 2 quarters; the plan refreshes itself every month
+    for (var i = 1; i <= 3 && L.m; i++) add(first(d0.getFullYear(), d0.getMonth() + i), '08:30', '📅 Month check · ' + short + ': ' + L.m);
+    if (L.q) for (var j = 1; j <= 2; j++) add(first(d0.getFullYear(), Math.floor(d0.getMonth() / 3) * 3 + j * 3), '09:00', '📊 Quarter review · ' + short + ': ' + L.q);
+    var S = (g.coach && g.coach.stages) || [], span = Math.max(7, Math.round((due(g) - new Date()) / 864e5));
+    S.forEach(function (x, i) { if (!x.done) add(addDays(today, Math.round(span * (i + 1) / (S.length + 1))), '10:00', '🪜 Stage ' + (i + 1) + ' · ' + short + ': ' + x.t) });
+    add(end, '09:00', '🏁 Deadline · ' + g.text);
+    return n;
+  }
+  function autoPlan(D, g, k, style, hr) {
+    var kd = kind(g); if (!g.coach) { var K = KQ[kd]; g.coach = { kind: kd, ans: {}, lines: [], stages: K.st({}).map(function (t) { return { t: t, done: 0 } }), at: td(), auto: 1 } }
+    var P = g.plan = g.plan || {}; P.style = style || P.style || (horizon(g) === 'm' ? 'coach' : 'steady'); P.hr = hr || P.hr || '07:00'; P.hpd = P.hpd || 1; P.wd = P.wd || 6;
+    if (!P.L || P.auto !== 0) { P.L = autoText(g); P.auto = 1 }
+    P.wk = planWk(); P.at = P.at || td(); P.upd = td();
+    var n = autoCal(D, g); if (k) k.save(); return n;
+  }
+  function clearCal(D, g) { var gid = g.id || 'main', t = td(); D.cal = (D.cal || []).filter(function (e) { return !(e.gid === gid && (e.rep || (!e.done && e.date >= t))) }) }
+  // Home: today's action for each goal, days left, a line of motivation
+  function today(D, k) {
+    var G = open(D).filter(function (g) { return g.plan && g.plan.L }); if (!G.length) return null;
+    var q = MOT[new Date().getDate() % MOT.length];
+    var c = k.card('<div class="h2">🎯 Today for my goals</div>' + G.slice(0, 4).map(function (g) { var L = g.plan.L, dl = Math.max(0, Math.ceil((due(g) - new Date()) / 864e5)), pc = pace(g);
+      return '<div class="pt-row"><span><b style="color:#fff" class="notranslate">' + esc(g.text) + '</b><br><small class="sub">☀️ ' + esc(L.d || '') + (g.plan.hr ? ' · ⏱ ' + esc(g.plan.hr) : '') + '</small></span><small style="flex:none;text-align:right;color:' + (pc && !pc.ok && !pc.fresh ? '#ff8fb0' : '#3ce6d2') + '">' + dl + ' days left' + (pc ? '<br>' + pc.pct + '%' : '') + '</small></div>' }).join('') + '<div class="ob-tip" style="margin-top:8px">💬 ' + q + '</div>');
+    c.id = 'hgtoday'; return c;
+  }
+  function briefLines(D) { return open(D).filter(function (g) { return g.plan && g.plan.L }).slice(0, 3).map(function (g) { var dl = Math.max(0, Math.ceil((due(g) - new Date()) / 864e5)); return ['🎯', g.text + ': today, ' + (g.plan.L.d || 'one step') + '. ' + dl + ' days left.'] }) }
+  window.GPLAN = { refresh: refresh, autoPlan: autoPlan, clearCal: clearCal, today: today, briefLines: briefLines, STY: STY, coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
 })();

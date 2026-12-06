@@ -319,9 +319,9 @@
     [].forEach.call(c.querySelectorAll('[data-grow]'), function (w) { [].forEach.call(w.querySelectorAll('[data-gst]'), function (a) { a.onclick = function (e) { e.preventDefault(); var g = real(w.getAttribute('data-grow')); if (!g || !g.coach) return; var st = g.coach.stages[+a.getAttribute('data-gst')]; st.done = st.done ? 0 : new Date().toISOString().slice(0, 10); k.save(); if (st.done && window.FX && FX.tick) FX.tick(); k.go('plan') } }) });
     [].forEach.call(c.querySelectorAll('[data-mgl]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mgl')); if (g) { GPLAN.logProgress(D, g, k); k.go('plan') } } });
     [].forEach.call(c.querySelectorAll('[data-mge]'), function (b) { b.onclick = function () { addGoal(D, k, find(b.getAttribute('data-mge'))) } });
-    [].forEach.call(c.querySelectorAll('[data-mgd]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-mgd'), g = id === 'main' ? D.goal : find(id); if (!g) return; g.done = g.done ? 0 : new Date().toISOString().slice(0, 10); k.save(); if (g.done && window.FX && FX.win) FX.win('Goal achieved 🏆', g.text); k.go('plan') } });
+    [].forEach.call(c.querySelectorAll('[data-mgd]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-mgd'), g = id === 'main' ? D.goal : find(id); if (!g) return; g.done = g.done ? 0 : new Date().toISOString().slice(0, 10); if (window.GPLAN) { if (g.done) GPLAN.clearCal(D, id === 'main' ? { id: 'main' } : g); else if (g.plan) GPLAN.autoPlan(D, g) } k.save(); if (g.done && window.FX && FX.win) FX.win('Goal achieved 🏆', g.text); k.go('plan') } });
     [].forEach.call(c.querySelectorAll('[data-mgx]'), function (b) { b.onclick = function () {
-      var id = b.getAttribute('data-mgx'); if (!confirm('Delete this goal?')) return;
+      var id = b.getAttribute('data-mgx'); if (!confirm('Delete this goal?')) return; if (window.GPLAN) GPLAN.clearCal(D, id === 'main' ? { id: 'main' } : { id: id });
       if (id === 'main') { var nx = L.filter(function (x) { return !x.done })[0] || L[0];
         if (nx) { D.goal.text = nx.text; D.goal.year = +nx.by || D.goal.year; D.goal.type = nx.type; D.goal.amt = nx.amt; D.goal.done = nx.done || 0; D.goals = L.filter(function (x) { return x !== nx }) }
         else { D.goal.text = ''; D.goal.done = 0; D.goal.amt = undefined } }
@@ -332,26 +332,32 @@
   function addGoal(D, k, ed) {
     css(); var tp = ed ? ed.type : null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
     var yrs = [0, 1, 2, 3, 5, 10].map(function (d) { return yr + d }); if (ed && +ed.by && yrs.indexOf(+ed.by) < 0) yrs.push(+ed.by); yrs.sort();
+    var gp0 = ed ? (ed.main ? D.goal.plan : (goalsList(D).filter(function (x) { return x.id === ed.id })[0] || {}).plan) : null, sty = (gp0 && gp0.style) || 'steady', phr = (gp0 && gp0.hr) || '07:00';
     var ymNow = new Date().toISOString().slice(0, 7), selB = ed && ed.by ? String(ed.by) : String(yr);
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">' + (ed ? '✏️ Edit my goal' : '➕ A new goal') + '</h2><p class="sub" style="text-align:center">' + (ed ? 'Change anything and save.' : 'First: is it about your life or your work?') + '</p>' +
       '<div class="ob-ch" style="display:flex;gap:8px;margin:10px 0"><button type="button" data-nt="per" class="' + (tp === 'per' ? 'on' : '') + '" style="flex:1;padding:14px 8px">🏠 Personal<br><small style="font-weight:600;opacity:.8">home, family, health, savings</small></button><button type="button" data-nt="pro" class="' + (tp === 'pro' ? 'on' : '') + '" style="flex:1;padding:14px 8px">💼 Professional<br><small style="font-weight:600;opacity:.8">career, sales, team, business</small></button></div>' +
       '<div id="ngf" style="' + (tp ? '' : 'display:none') + '"><label class="lbl" for="ngt">My goal</label><input class="in" id="ngt" autocomplete="off" value="' + esc(ed ? ed.text : '') + '">' +
       '<label class="lbl" for="ngy">By when</label><select class="sel" id="ngy"><option value="' + ymNow + '"' + (selB === ymNow ? ' selected' : '') + '>This month (' + new Date().toLocaleString('en-US', { month: 'long' }) + ')</option>' + yrs.map(function (y) { return '<option value="' + y + '"' + (String(y) === selB ? ' selected' : '') + '>' + (y === yr ? 'This year (' + y + ')' : y) + '</option>' }).join('') + '</select>' +
       '<div class="grid2"><div><label class="lbl" for="nga">Target number (optional)</label><input class="in" id="nga" inputmode="decimal" autocomplete="off" placeholder="e.g. 50000 or 12" value="' + (ed && ed.amt ? ed.amt : '') + '"></div><div><label class="lbl" for="ngu">Counted in</label><input class="in" id="ngu" autocomplete="off" list="ngul" value="' + esc((ed && ed.unit) || 'AED') + '"><datalist id="ngul"><option value="AED"><option value="deals"><option value="clients"><option value="meetings"><option value="calls"><option value="kg"><option value="books"><option value="hours"></datalist></div></div>' +
-      '<div class="ob-tip" style="margin-top:8px">💡 What you want + a number + a date. Then plan the first step on your calendar today.</div><button class="btn full" id="ngs" style="margin-top:10px">Save my goal →</button><div class="sub" id="ngm" style="text-align:center"></div></div>' +
+      '<label class="lbl">How should I push you?</label><div class="ob-ch" style="display:flex;flex-direction:column;gap:6px;margin:6px 0">' + (window.GPLAN ? Object.keys(GPLAN.STY).map(function (k2) { var st = GPLAN.STY[k2]; return '<button type="button" data-nsy="' + k2 + '" class="' + (k2 === sty ? 'on' : '') + '" style="text-align:left">' + st.n + ' <small style="font-weight:600;opacity:.8">· ' + st.s + '</small></button>' }).join('') : '') + '</div>' +
+      '<label class="lbl" for="nghr">My power hour starts at</label><input class="in" type="time" id="nghr" value="' + esc(phr) + '">' +
+      '<div class="ob-tip" style="margin-top:8px">✨ Save it and I do the rest: I break it into ' + 'quarters, months, weeks, days and hours, put the steps and reminders on your calendar and check in with you.</div><button class="btn full" id="ngs" style="margin-top:10px">Save my goal →</button><div class="sub" id="ngm" style="text-align:center"></div></div>' +
       '<div style="text-align:center;margin-top:10px"><a href="#" id="ngc" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     document.body.appendChild(m);
     var ng = null, EXN = { per: 'e.g. Save AED 50,000 for a deposit', pro: 'e.g. Become head of sales' };
     if (tp) m.querySelector('#ngt').placeholder = EXN[tp];
     [].forEach.call(m.querySelectorAll('[data-nt]'), function (b) { b.onclick = function () { tp = b.getAttribute('data-nt'); [].forEach.call(m.querySelectorAll('[data-nt]'), function (x) { x.classList.toggle('on', x === b) }); m.querySelector('#ngf').style.display = ''; var t = m.querySelector('#ngt'); t.placeholder = EXN[tp]; t.focus() } });
     m.querySelector('#ngc').onclick = function (e) { e.preventDefault(); m.remove() };
+    [].forEach.call(m.querySelectorAll('[data-nsy]'), function (b) { b.onclick = function () { sty = b.getAttribute('data-nsy'); [].forEach.call(m.querySelectorAll('[data-nsy]'), function (x) { x.classList.toggle('on', x === b) }) } });
     m.querySelector('#ngs').onclick = function () {
       var t = m.querySelector('#ngt').value.trim().slice(0, 120), a = +String(m.querySelector('#nga').value).replace(/[^\d.]/g, '') || 0, y = m.querySelector('#ngy').value; var un = (m.querySelector('#ngu').value || 'AED').trim().slice(0, 16) || 'AED';
       if (t.length < 4) { m.querySelector('#ngm').textContent = 'Write your goal first.'; return }
       if (ed && ed.main) { D.goal.text = t; D.goal.year = +String(y).slice(0, 4); if (/-/.test(y)) D.goal.by = y; else delete D.goal.by; D.goal.type = tp; D.goal.amt = a || undefined; D.goal.unit = un }
       else if (ed) { var g = goalsList(D).filter(function (x) { return x.id === ed.id })[0]; if (g) { g.text = t; g.by = y; g.type = tp; g.amt = a || undefined; g.unit = un } }
       else { var ng = { id: 'g' + Date.now().toString(36), type: tp, text: t, by: y, amt: a || undefined, unit: un, at: new Date().toISOString().slice(0, 10) }; goalsList(D).push(ng) }
-      k.save(); m.remove(); if (window.FX && FX.tick) FX.tick(); k.go('plan'); if (ng && window.GPLAN) setTimeout(function () { GPLAN.coach(D, ng, k, function () { GPLAN.wizard(D, ng, k, function () { k.go('plan') }) }) }, 300);
+      var tg = ng || (ed && ed.main ? D.goal : ed ? goalsList(D).filter(function (x) { return x.id === ed.id })[0] : null), hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
+      if (tg && window.GPLAN) { if (tg.plan) { tg.plan.style = sty; tg.plan.hr = hrv } nrem = GPLAN.autoPlan(D, tg, null, sty, hrv) }
+      k.save(); m.remove(); if (window.FX && FX.win) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps and reminders on your calendar'); k.go('plan');
       setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
     };
   }
