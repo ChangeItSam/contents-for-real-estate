@@ -443,12 +443,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=98';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=99';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=98';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=99';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -466,7 +466,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=98';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=99';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -495,7 +495,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=98';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=99';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -591,7 +591,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     return h+'</div>';
   }
   function wireAct(el){[].forEach.call(el.querySelectorAll('[data-ag]'),function(b){b.onclick=function(){var t=b.getAttribute('data-ag');if(t==='flow'){go('home');flow()}else go(ACT[t]?t:'home')}})}
-  function side(){var e=$('side');if(!e)return;if(!S||!D){e.innerHTML='';return}e.innerHTML=sideHTML();wireAct(e);rtWire()}
+  function side(){var e=$('side');if(!e)return;if(!S||!D){e.innerHTML='';return}e.innerHTML=sideHTML();wireAct(e);rtWire();setTimeout(fitHero,50)}
+  // desktop: the left panel stays in view while you scroll; if it is taller than the screen it scrolls up until its bottom shows, then sticks (nothing is cut off)
+  function fitHero(){var h=document.querySelector('.wrap>.hero');if(!h)return;if(innerWidth<1000||!document.body.classList.contains('in')){h.style.removeProperty('max-height');h.style.removeProperty('top');h.style.removeProperty('overflow-y');return}
+    h.style.setProperty('max-height','none','important');h.style.setProperty('overflow-y','visible','important');var t=Math.min(132,innerHeight-h.offsetHeight-12);h.style.setProperty('top',t+'px','important')}
+  window.PLFITHERO=fitHero;addEventListener('resize',fitHero);setInterval(fitHero,1500);
   function retest(){if(window.ONB&&ONB.retest)ONB.retest({go:go});else go('home')}
   // ReTest shows once a month: hidden for 30 days after a test or after "Hide", then stays until they test or hide it again
   function rtDue(){var b=[D.wt&&D.wt.at,D.rtHide].filter(Boolean).sort().pop();if(!b){D.rtHide=today();save();return false}return (new Date(today())-new Date(b))/864e5>=30}
