@@ -290,7 +290,16 @@
   function editProfile(k) { EP = true; RT = false; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
   // ---------- My goals: any number of goals, each Personal or Professional ----------
   function goalsList(D) { return D.goals = D.goals || [] }
+  // goals that came from the flowchart were filed by profession: property and money goals belong in Personal (Sam, 6 Dec 2026); also drop copies of the same goal
+  function fixTypes(D) {
+    var L = goalsList(D), seen = {}, ch = 0, mt = D.goal && String(D.goal.text || '').trim().toLowerCase();
+    if (D.goal && D.goal.type === 'pro' && !D.goal.typeSet && window.GPLAN && GPLAN.kind({ text: D.goal.text, type: 'per' }) === 'money') { D.goal.type = 'per'; ch++ }
+    D.goals = L.filter(function (g) { var t = String(g.text || '').trim().toLowerCase(); if (g.flow && (t === mt || seen[t])) { ch++; if (window.GPLAN) GPLAN.clearCal(D, g); return false } seen[t] = 1; return true });
+    D.goals.forEach(function (g) { if (g.type === 'pro' && !g.typeSet && window.GPLAN && GPLAN.kind({ text: g.text, type: 'per' }) === 'money') { g.type = 'per'; ch++ } });
+    return ch;
+  }
   function goals(D, k) {
+    if (fixTypes(D)) k.save();
     css(); var L = goalsList(D), main = D.goal && String(D.goal.text || '').trim() ? { id: 'main', type: D.goal.type || (window.GPLAN && GPLAN.kind({ text: D.goal.text, type: 'per' }) === 'money' ? 'per' : ltype(D)), text: D.goal.text, by: String(D.goal.by || D.goal.year || ''), amt: D.goal.amt, unit: D.goal.unit, done: D.goal.done, main: 1 } : null;
     var all = (main ? [main] : []).concat(L);
     var row = function (x) {
@@ -356,9 +365,9 @@
     m.querySelector('#ngs').onclick = function () {
       var t = m.querySelector('#ngt').value.trim().slice(0, 120), a = +String(m.querySelector('#nga').value).replace(/[^\d.]/g, '') || 0, y = m.querySelector('#ngy').value; var un = (m.querySelector('#ngu').value || 'AED').trim().slice(0, 16) || 'AED'; if (!/^\d{4}-\d{2}$/.test(y)) { m.querySelector('#ngm').textContent = 'Pick the month and year you want it done by.'; return }
       if (t.length < 4) { m.querySelector('#ngm').textContent = 'Write your goal first.'; return }
-      if (ed && ed.main) { D.goal.text = t; D.goal.year = +String(y).slice(0, 4); D.goal.by = y; D.goal.type = tp; D.goal.amt = a || undefined; D.goal.unit = un }
-      else if (ed) { var g = goalsList(D).filter(function (x) { return x.id === ed.id })[0]; if (g) { g.text = t; g.by = y; g.type = tp; g.amt = a || undefined; g.unit = un } }
-      else { var ng = { id: 'g' + Date.now().toString(36), type: tp, text: t, by: y, amt: a || undefined, unit: un, at: new Date().toISOString().slice(0, 10) }; goalsList(D).push(ng) }
+      if (ed && ed.main) { D.goal.typeSet = 1; D.goal.text = t; D.goal.year = +String(y).slice(0, 4); D.goal.by = y; D.goal.type = tp; D.goal.amt = a || undefined; D.goal.unit = un }
+      else if (ed) { var g = goalsList(D).filter(function (x) { return x.id === ed.id })[0]; if (g) { g.typeSet = 1; g.text = t; g.by = y; g.type = tp; g.amt = a || undefined; g.unit = un } }
+      else { var ng = { id: 'g' + Date.now().toString(36), typeSet: 1, type: tp, text: t, by: y, amt: a || undefined, unit: un, at: new Date().toISOString().slice(0, 10) }; goalsList(D).push(ng) }
       var tg = ng || (ed && ed.main ? D.goal : ed ? goalsList(D).filter(function (x) { return x.id === ed.id })[0] : null), hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
       if (tg && window.GPLAN) { if (tg.plan) { tg.plan.style = sty; tg.plan.hr = hrv } nrem = GPLAN.autoPlan(D, tg, null, sty, hrv) }
       k.save(); m.remove(); if (window.FX && FX.win) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps and reminders on your calendar'); k.go('plan');
@@ -368,7 +377,7 @@
   function fromFlow(D, ng, k) {
     var e = new Date(); e.setDate(e.getDate() + (+ng.days || 45)); var by = e.toISOString().slice(0, 7), nm = String(ng.name || '').trim(), same = function (t) { return String(t || '').trim().toLowerCase() === nm.toLowerCase() };
     var g = D.goal && same(D.goal.text) ? D.goal : goalsList(D).filter(function (x) { return x.flow || same(x.text) }).filter(function (x) { return same(x.text) })[0];
-    if (!g) { g = { id: 'g' + Date.now().toString(36), type: /realestate|sales|freelance/.test(ng.pro) ? 'pro' : 'per', text: nm, at: new Date().toISOString().slice(0, 10) }; goalsList(D).push(g) }
+    if (!g) { g = { id: 'g' + Date.now().toString(36), type: window.GPLAN && /^(award|lead|sales|biz)$/.test(GPLAN.kind({ text: nm, type: 'per' })) ? 'pro' : 'per', text: nm, at: new Date().toISOString().slice(0, 10) }; goalsList(D).push(g) }
     g.amt = +ng.amt || g.amt; g.unit = 'AED'; g.flow = 1; if (g === D.goal) { D.goal.by = by; D.goal.year = +by.slice(0, 4) } else g.by = by;
     if (window.GPLAN) GPLAN.autoPlan(D, g, null); k.save();
   }
