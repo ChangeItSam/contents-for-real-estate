@@ -10,16 +10,17 @@
   function A(n) { return 'AED ' + Math.round(+n || 0).toLocaleString('en-US') }
   function due(g) { var b = String(g.by || g.year || ''); if (/^\d{4}-\d{2}$/.test(b)) return new Date(+b.slice(0, 4), +b.slice(5, 7), 0); if (/^\d{4}$/.test(b)) return new Date(+b, 11, 31); var d = new Date(); d.setFullYear(d.getFullYear() + 1); return d }
   function wkKey(d) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ld(x) }
-  function goals(D) {
+  function goals(D) {   // open goals with a number, earliest deadline first
     var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.push({ id: 'main', g: D.goal });
     (D.goals || []).forEach(function (g) { if (!g.done) L.push({ id: g.id, g: g }) });
-    return L.filter(function (x) { return +x.g.amt > 0 });
+    L.forEach(function (x) { if (!(+x.g.amt > 0) && window.GPLAN && GPLAN.parseTarget) { var t = GPLAN.parseTarget(x.g.text); if (t.amt) { x.g.amt = t.amt; x.g.unit = x.g.unit || t.unit } } });
+    return L.filter(function (x) { return +x.g.amt > 0 }).sort(function (a, b) { return due(a.g) - due(b.g) });
   }
   function isComm(g) { return window.GPLAN && GPLAN.src ? GPLAN.src(g) === 'comm' : /commission/i.test(g.text || '') }
   function avgComm(D) { var ds = ((D.plan || {}).deals || []).filter(function (x) { return x.t === 'deal' && +x.comm > 0 }); return ds.length ? Math.round(ds.reduce(function (t, x) { return t + +x.comm }, 0) / ds.length) : 50000 }
   function cfg(D) {
-    var c = D.dial = D.dial || {}, G = goals(D), cur = G.filter(function (x) { return x.id === c.gid })[0];
-    if (!cur) { cur = G.filter(function (x) { return isComm(x.g) })[0] || G[0]; if (cur) c.gid = cur.id }
+    var c = D.dial = D.dial || {}, G = goals(D), cur = c.pin ? G.filter(function (x) { return x.id === c.gid })[0] : null;
+    if (!cur) { cur = G[0]; if (cur && c.gid !== cur.id) { c.gid = cur.id; delete c.start; delete c.won } }   // the earliest goal, unless the member pinned another
     if (!cur) return null;
     if (!c.avg) c.avg = avgComm(D); if (!c.mpd) c.mpd = 4; if (!c.cpm) c.cpm = 60; if (!c.wd) c.wd = 6;
     return { c: c, id: cur.id, g: cur.g };
@@ -43,7 +44,7 @@
       var tCalls = logVal(D, today, 'q');
       R.mode = 'comm'; R.need = { deals: deals, meets: meets, calls: calls };
       R.rows = [
-        { k: 'goal', ic: '🏆', lab: 'My first goal', t: A(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: got, of: T, show: A(got) + ' of ' + A(T), col: '#F3C448' },
+        { k: 'goal', ic: '🏆', lab: 'Goal', t: A(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: got, of: T, show: A(got) + ' of ' + A(T), col: '#F3C448' },
         { k: 'm', ic: '📅', lab: 'This month', t: f(deals / months) + ' deal' + (deals / months > 1.05 ? 's' : '') + ' (' + deals + ' in ' + months + ' months)', v: mDeals, of: Math.max(1, Math.round(deals / months * 10) / 10), show: mDeals + ' of ' + f(deals / months) + ' deals', col: '#FFD23F' },
         { k: 'w', ic: '🗓️', lab: 'This week', t: f(meets / weeks) + ' meetings (' + c.mpd + ' meetings = 1 deal)', v: wMeet, of: Math.max(0.1, meets / weeks), show: wMeet + ' of ' + f(meets / weeks) + ' meetings', col: '#3CE6D2' },
         { k: 'd', ic: '📞', lab: 'Today', t: f(calls / wdays) + ' calls (' + c.cpm + ' calls = 1 meeting)', v: tCalls, of: Math.max(1, Math.ceil(calls / wdays)), show: tCalls + ' of ' + Math.ceil(calls / wdays) + ' calls', col: '#7CF29C' }];
@@ -51,7 +52,7 @@
       var tr = window.GPLAN && GPLAN.track ? GPLAN.track(D, g) : { got: +g.got || 0 }, left = Math.max(0, T - tr.got);
       R.mode = 'amt'; var u = g.unit || 'AED', fmtU = function (n) { return u === 'AED' ? A(n) : f(n) + ' ' + u };
       R.rows = [
-        { k: 'goal', ic: '🏆', lab: 'My first goal', t: fmtU(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: tr.got, of: T, show: fmtU(tr.got) + ' of ' + fmtU(T), col: '#F3C448' },
+        { k: 'goal', ic: '🏆', lab: 'Goal', t: fmtU(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: tr.got, of: T, show: fmtU(tr.got) + ' of ' + fmtU(T), col: '#F3C448' },
         { k: 'm', ic: '📅', lab: 'Each month', t: fmtU(left / months), v: null, of: 0, show: fmtU(left / months) + ' a month', col: '#FFD23F' },
         { k: 'w', ic: '🗓️', lab: 'Each week', t: fmtU(left / weeks), v: null, of: 0, show: fmtU(left / weeks) + ' a week', col: '#3CE6D2' },
         { k: 'd', ic: '☀️', lab: 'Each working day', t: fmtU(left / wdays), v: null, of: 0, show: fmtU(left / wdays) + ' a day', col: '#7CF29C' }];
@@ -70,13 +71,18 @@
   }
   function css() {
     if (document.getElementById('gd-css')) return; var s = document.createElement('style'); s.id = 'gd-css';
-    s.textContent = '#gdial{position:fixed;z-index:60;right:14px;bottom:14px;width:318px;background:radial-gradient(120% 140% at 20% 0%,rgba(40,70,130,.96),rgba(7,16,34,.97));border:1px solid rgba(243,220,151,.55);border-radius:22px;box-shadow:0 0 0 1px rgba(255,210,63,.15),0 10px 40px rgba(0,0,0,.55),0 0 28px rgba(255,210,63,.18);color:#E8EEF7;font:600 12.5px/1.35 Montserrat,system-ui,sans-serif;padding:12px 14px;animation:gdglow 3.2s ease-in-out infinite}' +
-      '@keyframes gdglow{0%,100%{box-shadow:0 0 0 1px rgba(255,210,63,.15),0 10px 40px rgba(0,0,0,.55),0 0 22px rgba(255,210,63,.14)}50%{box-shadow:0 0 0 1px rgba(255,210,63,.3),0 10px 40px rgba(0,0,0,.55),0 0 38px rgba(255,210,63,.32)}}' +
-      '#gdial .gd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}#gdial .gd-h b{color:#F3DC97;font-size:12px;letter-spacing:.06em;text-transform:uppercase}#gdial .gd-h button{background:none;border:0;color:#9FB2CF;font:800 14px Montserrat;cursor:pointer;padding:2px 6px}' +
-      '#gdial .gd-b{display:flex;gap:12px;align-items:center}#gdial .gd-r{flex:1;min-width:0}#gdial .gd-row{margin:3px 0}#gdial .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;box-shadow:0 0 8px currentColor}#gdial .gd-row small{display:block;color:#AFC0D8;font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '#gdial .gd-row b{color:#fff}#gdial .gd-pc{float:right;font-weight:900}#gdial.min{width:auto;max-width:calc(100vw - 28px);padding:8px 12px;cursor:pointer}#gdial.min .gd-full{display:none}#gdial:not(.min) .gd-mini{display:none}#gdial .gd-mini{display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden}#gdial .gd-mini span{font-weight:800}' +
-      '@media (max-width:999px){#gdial{left:8px;right:8px;width:auto;border-radius:18px}#gdial:not(.min){max-height:70vh;overflow:auto}}' +
-      '.gd-card .gd-grid{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gd-card .gd-eq{font:700 13.5px/1.6 Montserrat,system-ui,sans-serif;color:#D5DDEA;flex:1;min-width:230px}.gd-card .gd-eq b{color:#fff}.gd-card .gd-bar{height:7px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:3px 0 8px}.gd-card .gd-bar i{display:block;height:100%;border-radius:6px}';
+    s.textContent = '#gdial{position:fixed;z-index:60;left:0;right:0;bottom:0;color:#E8EEF7;font:600 12.5px/1.35 Montserrat,system-ui,sans-serif;padding:34px 18px 12px;pointer-events:none;' +
+      'background:linear-gradient(to bottom,rgba(6,14,30,0) 0,rgba(6,14,30,.9) 30px,rgba(7,17,36,.97) 56px,rgba(7,17,36,.98) 100%);' +
+      '-webkit-mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%)}' +
+      '#gdial>*{pointer-events:auto}#gdial::before{content:"";position:absolute;left:12%;right:12%;bottom:6px;height:70%;background:radial-gradient(60% 80% at 50% 70%,rgba(255,210,63,.16),transparent 70%);pointer-events:none;animation:gdglow 3.6s ease-in-out infinite}' +
+      '@keyframes gdglow{0%,100%{opacity:.55}50%{opacity:1}}' +
+      '#gdial .gd-full{position:relative;max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:18px}#gdial .gd-t{min-width:0;flex:0 1 230px}#gdial .gd-t b{display:block;color:#F3DC97;font-size:11px;letter-spacing:.08em;text-transform:uppercase}#gdial .gd-t span{display:block;color:#fff;font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gdial .gd-t em{display:block;font-style:normal;color:#3ce6d2;font-size:11.5px}' +
+      '#gdial .gd-rows{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}#gdial .gd-row{margin:0}#gdial .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;box-shadow:0 0 8px currentColor}#gdial .gd-row b{color:#fff}#gdial .gd-row small{display:block;color:#AFC0D8;font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gdial .gd-pc{float:right;font-weight:900}' +
+      '#gdial .gd-row .gd-bar{height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}#gdial .gd-row .gd-bar i{display:block;width:0;height:100%;margin:0;border-radius:5px;vertical-align:top}' +
+      '#gdial .gd-btn{background:none;border:0;color:#9FB2CF;font:800 15px Montserrat;cursor:pointer;padding:2px 6px}' +
+      '#gdial .gd-mini{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap;overflow:hidden;cursor:pointer}#gdial .gd-mini span{font-weight:800}#gdial.min{padding-top:22px;padding-bottom:6px}#gdial.min .gd-full{display:none}#gdial:not(.min) .gd-mini{display:none}' +
+      '@media (max-width:999px){#gdial .gd-full{flex-wrap:wrap;gap:10px;padding-right:34px}#gdial .gd-full>span:last-child{position:absolute;right:0;top:0}#gdial .gd-t{flex:1 1 60%}#gdial .gd-rows{grid-template-columns:repeat(2,minmax(0,1fr));flex-basis:100%;gap:8px 14px}}' +
+      '.gd-card .gd-grid{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gd-card .gd-eq{font:700 13.5px/1.6 Montserrat,system-ui,sans-serif;color:#D5DDEA;flex:1;min-width:230px}.gd-card .gd-eq b{color:#fff}.gd-card .gd-bar{height:7px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:3px 0 8px}.gd-card .gd-bar i{display:block;height:100%;border-radius:6px}.gd-card .gd-row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.gd-card .gd-row small{display:block;color:#AFC0D8}.gd-card .gd-pc{float:right;font-weight:900}';
     document.head.appendChild(s);
   }
   function rowsHTML(R, big) {
@@ -90,15 +96,12 @@
     var min = localStorage.getItem(MIN); min = min == null ? innerWidth < 1000 : min === '1'; el.classList.toggle('min', min);
     var g0 = R.rows[0];
     el.innerHTML = '<div class="gd-mini" title="Tap to open my goal dial">' + watch(R, 40) + '<span style="color:#F3DC97">' + g0.pct + '%</span>' + R.rows.slice(1).map(function (r) { return '<span style="color:' + r.col + '">' + r.ic + ' ' + (r.v != null ? r.v + '/' + f(r.of) : esc(r.show.split(' a ')[0])) + '</span>' }).join('') + '</div>' +
-      '<div class="gd-full"><div class="gd-h"><b>⌚ My goal dial</b><span><button data-gdset title="My numbers">⚙️</button><button data-gdmin title="Make it small">–</button></span></div>' +
-      '<div style="font-weight:800;color:#fff;margin-bottom:6px" class="notranslate">' + esc(R.g.text) + '</div>' +
-      (R.started ? '' : '<div style="color:#3ce6d2;font-weight:700;margin-bottom:6px">🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + R.startsIn + ' days to warm up</div>') +
-      '<div class="gd-b">' + watch(R, 118) + '<div class="gd-r">' + rowsHTML(R, false) + '</div></div></div>';
+      '<div class="gd-full">' + watch(R, innerWidth < 1000 ? 70 : 86) + '<div class="gd-t"><b>⌚ My earliest goal</b><span class="notranslate">' + esc(R.g.text) + '</span>' + (R.started ? '<em>' + Math.max(0, Math.ceil((R.end - new Date()) / 864e5)) + ' days left</em>' : '<em>🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + R.startsIn + ' days to warm up</em>') + '</div><div class="gd-rows">' + rowsHTML(R, true) + '</div><span style="display:flex;flex-direction:column"><button class="gd-btn" data-gdset title="My numbers">⚙️</button><button class="gd-btn" data-gdmin title="Make it small">⌄</button></span></div>';
     el.onclick = function (e) { if (el.classList.contains('min')) { localStorage.setItem(MIN, '0'); dock(D, k) } };
     var mb = el.querySelector('[data-gdmin]'); if (mb) mb.onclick = function (e) { e.stopPropagation(); localStorage.setItem(MIN, '1'); dock(D, k) };
     var sb = el.querySelector('[data-gdset]'); if (sb) sb.onclick = function (e) { e.stopPropagation(); setup(D, k) };
     // on a phone it sits just above the bottom menu, and the page leaves room for it
-    if (innerWidth < 1000) { var t2 = document.getElementById('tabs2'), h2 = t2 && !t2.hidden ? t2.offsetHeight : 0; el.style.bottom = (h2 + 8) + 'px'; document.body.style.paddingBottom = (el.offsetHeight + 14) + 'px' } else { el.style.bottom = ''; document.body.style.paddingBottom = '' }
+    if (innerWidth < 1000) { var t2 = document.getElementById('tabs2'), h2 = t2 && !t2.hidden ? t2.offsetHeight : 0; el.style.bottom = h2 + 'px'; document.body.style.paddingBottom = (el.offsetHeight + h2 - 20) + 'px' } else { el.style.bottom = ''; document.body.style.paddingBottom = (el.offsetHeight - 16) + 'px' }
     won(D, k, R);
   }
   // the same dial in full, at the end of every page, just before the footer
@@ -118,14 +121,14 @@
     if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
     D.dial.won = R.gid; var nx = goals(D).filter(function (x) { return x.id !== R.gid })[0];
     if (window.FX && FX.win) FX.win('First goal reached! 🏆', nx ? 'Next up on your dial: ' + nx.g.text : 'Set your next goal in Goals');
-    if (nx) { D.dial.gid = nx.id; delete D.dial.start } if (k && k.save) k.save();
+    if (nx) { D.dial.gid = nx.id; D.dial.pin = 0; delete D.dial.start } if (k && k.save) k.save();
   }
   // the member's own numbers: which goal, commission per deal, meetings per deal, calls per meeting
   function setup(D, k, after) {
     css(); var x = cfg(D), c = D.dial || {}, G = goals(D), m = document.createElement('div'); m.className = 'ob-wel';
     if (!G.length) { if (window.FX && FX.win) FX.win('Add a goal with a number first', 'Goals → My goals → Add a new goal'); return }
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">⌚ My goal dial</h2><p class="sub" style="text-align:center">Your goal, broken into deals, meetings and calls with your own numbers.</p>' +
-      '<label class="lbl" for="gdg">My first goal</label><select class="sel" id="gdg">' + G.map(function (y) { return '<option value="' + y.id + '"' + (y.id === c.gid ? ' selected' : '') + '>' + esc(y.g.text) + ' · ' + A(y.g.amt) + '</option>' }).join('') + '</select>' +
+      '<label class="lbl" for="gdg">Goal on my dial</label><select class="sel" id="gdg"><option value=""' + (c.pin ? '' : ' selected') + '>⏱ My earliest goal (automatic)</option>' + G.map(function (y) { return '<option value="' + y.id + '"' + (c.pin && y.id === c.gid ? ' selected' : '') + '>' + esc(y.g.text) + ' · ' + A(y.g.amt) + '</option>' }).join('') + '</select>' +
       '<label class="lbl" for="gda">Average commission per deal (AED)</label><input class="in" id="gda" inputmode="numeric" value="' + (c.avg || '') + '">' +
       '<div class="grid2"><div><label class="lbl" for="gdm">Meetings to close 1 deal</label><input class="in" id="gdm" inputmode="numeric" value="' + (c.mpd || 4) + '"></div><div><label class="lbl" for="gdc">Calls to get 1 meeting</label><input class="in" id="gdc" inputmode="numeric" value="' + (c.cpm || 60) + '"></div></div>' +
       '<div class="grid2"><div><label class="lbl" for="gdw">Working days a week</label><select class="sel" id="gdw">' + [5, 6, 7].map(function (w) { return '<option' + ((c.wd || 6) === w ? ' selected' : '') + '>' + w + '</option>' }).join('') + '</select></div><div><label class="lbl" for="gds">Start counting from</label><input class="in" type="month" id="gds" value="' + esc(c.start || '') + '"></div></div>' +
@@ -135,7 +138,7 @@
     var pv = function () { var v = rd(), g = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g, T = +g.amt; if (!isComm(g)) { m.querySelector('#gdpv').textContent = 'This goal isn\'t a commission goal, so the dial splits its amount by month, week and day.'; return } var dl = Math.max(1, Math.ceil(T / Math.max(1, v.avg))), mt = dl * v.mpd, cl = mt * v.cpm; m.querySelector('#gdpv').innerHTML = '📐 ' + A(T) + ' ÷ ' + A(v.avg) + ' = <b>' + dl + ' deals</b> → × ' + v.mpd + ' = <b>' + mt + ' meetings</b> → × ' + v.cpm + ' = <b>' + cl.toLocaleString('en-US') + ' calls</b>' };
     [].forEach.call(m.querySelectorAll('input,select'), function (e) { e.oninput = pv; e.onchange = pv }); pv();
     m.querySelector('#gdcx').onclick = function (e) { e.preventDefault(); m.remove() };
-    m.querySelector('#gdsv').onclick = function () { var v = rd(), d = D.dial = D.dial || {}; if (d.gid !== v.gid) delete d.won; d.gid = v.gid; d.avg = v.avg || avgComm(D); d.mpd = v.mpd; d.cpm = v.cpm; d.wd = v.wd; if (v.start) { d.start = v.start; var gg = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g; d.gstart = d.gid + '|' + (gg.by || gg.year) } else delete d.start;
+    m.querySelector('#gdsv').onclick = function () { var v = rd(), d = D.dial = D.dial || {}; d.pin = v.gid ? 1 : 0; if (!v.gid) v.gid = G[0].id; if (d.gid !== v.gid) delete d.won; d.gid = v.gid; d.avg = v.avg || avgComm(D); d.mpd = v.mpd; d.cpm = v.cpm; d.wd = v.wd; if (v.start) { d.start = v.start; var gg = (G.filter(function (y) { return y.id === v.gid })[0] || G[0]).g; d.gstart = d.gid + '|' + (gg.by || gg.year) } else delete d.start;
       if (k && k.save) k.save(); m.remove(); localStorage.setItem(MIN, '0'); if (window.FX && FX.tick) FX.tick(); if (after) after(); else if (k && k.go) k.go(window.PLTAB ? PLTAB() : 'home') };
   }
   window.DIAL = { dock: dock, panel: panel, setup: setup, calc: calc };
