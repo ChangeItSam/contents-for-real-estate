@@ -41,7 +41,7 @@
     { k: 'yrs', q: 'By when do you want to reach it?', o: [[1, 'Within 1 year'], [3, 'In 3 years'], [5, 'In 5 years'], [10, 'In 10 years or more']] },
     { k: 'mo', q: 'How much can you put towards it each month?', o: [[1500, 'Under AED 3,000'], [5000, 'AED 3,000 to 7,000'], [11000, 'AED 7,000 to 15,000'], [22000, 'AED 15,000 to 30,000'], [40000, 'More than AED 30,000']] },
     { k: 'pg', q: 'How far along are you on your next step?', o: [[1, 'Just starting'], [2, 'Some progress'], [3, 'About halfway'], [4, 'Nearly there'], [5, 'Done, ready for the next level']] }];
-  var TA = null, TI = 0;
+  var TA = null, TI = 0, RT = false;
   function testDone(D) { if (D.wt) return true; try { if (localStorage.getItem('wt_res')) return true } catch (e) {} if (D.goal && +D.goal.lv > 0) return true; var P = D.path || {}; return Object.keys(P).some(function (k) { return (P[k].stage || 1) > 1 || Object.keys(P[k].ans || {}).length || P[k].complete }) }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function css() { if (!document.getElementById('obcss')) { var s = document.createElement('style'); s.id = 'obcss'; s.textContent = CSS; document.head.appendChild(s) } }
@@ -111,8 +111,8 @@
 
   // ---------- the Getting started card ----------
   function card(D, k) {
-    css(); var st = stepNow(D), p = prof(D), l = lad(D), n = ladN(D), pct = Math.round(((testDone(D) ? 1 : 0) + (profDone(D) ? 1 : 0) + (goalDone(D) ? 1 : 0) + n / 5) / 4 * 100);
-    if (st === 4) return ladderCard(D, k, true);
+    css(); var st = RT ? 0 : stepNow(D), p = prof(D), l = lad(D), n = ladN(D), pct = Math.round(((testDone(D) ? 1 : 0) + (profDone(D) ? 1 : 0) + (goalDone(D) ? 1 : 0) + n / 5) / 4 * 100);
+    if (st === 4 && !RT) return ladderCard(D, k, true);
     var first = String((k.S && k.S.name) || '').split(' ')[0];
     var row = function (i, h, sub) { return '<div class="ob-st' + (i < st ? ' ok' : i === st ? ' on' : '') + '"><span class="ob-n">' + (i < st ? '✓' : i) + '</span><div><b>' + h + '</b><small>' + sub + '</small></div></div>' };
     var h = '<div class="h2">🧭 Getting started' + (first ? ', ' + esc(first) : '') + '</div><p class="sub">Four short steps, about 5 minutes. They put you on your wheel and make every number in your Planner about you.</p><div class="ob-bar"><i style="width:' + pct + '%"></i></div><div class="sub">' + pct + '% done</div>' +
@@ -120,10 +120,13 @@
       row(1, 'Complete my profile', 'Where you work and what you do, so tips and examples fit you.') +
       row(2, 'Write my first goal', 'One sentence: what you want, and by when.') +
       row(3, 'Build my goal ladder', 'This month → this year → 3 years → 5 years → 10 years' + (n ? ' · ' + n + ' of 5' : ''));
+    if (RT) { var Lv0 = window.WP ? WP.levels : null, SN0 = window.WP ? WP.stages : [], ol = Math.max(0, Math.min(7, +(D.goal && D.goal.lv) || 0)), ok = Lv0 && Lv0[ol] ? Lv0[ol].k : null, os = ok && D.path && D.path[ok] ? (D.path[ok].complete ? 5 : D.path[ok].stage || 1) : 1;
+      h = '<div class="h2">🔄 ReTest: see where you stand now</div><p class="sub">Things change once you start working the system. Answer the 5 questions again with where you are today, and your level and stage will be updated. Your steps, notes and numbers stay as they are.</p>' + (Lv0 && Lv0[ol] ? '<div class="sub" style="margin-top:6px">Last result: <b>' + Lv0[ol].ic + ' ' + esc(Lv0[ol].n) + '</b> · Level ' + (ol + 1) + ' of 8 · Stage ' + os + ' of 5' + (SN0[os - 1] ? ' · ' + esc(SN0[os - 1]) : '') + (D.wt && D.wt.at ? ' (' + esc(D.wt.at) + ')' : '') + '</div>' : '') }
     if (st === 0) {
       var A = TA = TA || {}, done = TI >= WQ.length, Lv = window.WP ? WP.levels : null, SN = window.WP ? WP.stages : [];
       if (!done) { var x = WQ[TI]; h += '<div class="ob-q"><div class="ob-qn">Question ' + (TI + 1) + ' of ' + WQ.length + '</div><div class="ob-bar"><i style="width:' + (TI / WQ.length * 100) + '%"></i></div><div class="ob-qq">' + x.q + '</div>' + x.o.map(function (o) { return '<button class="ob-o' + (A[x.k] === o[0] ? ' on' : '') + '" data-wq="' + esc(o[0]) + '">' + esc(o[1]) + '</button>' }).join('') + (TI ? '<a href="#" id="obqb" class="sub" style="display:inline-block;margin-top:8px">← Back</a>' : '') + '</div>' }
-      else { var lv = Lv && Lv[A.lv], s0 = Math.min(5, Math.max(1, A.pg || 1)); h += '<div class="ob-res"><div style="font-size:44px">' + (lv ? lv.ic : '🧭') + '</div><div class="ob-qn">You are here</div><div class="ob-lv">' + esc(lv ? lv.n : '') + '</div><div class="ob-qn" style="color:#3ce6d2">Level ' + (A.lv + 1) + ' of 8 · Stage ' + s0 + ' of 5' + (SN[s0 - 1] ? ' · ' + esc(SN[s0 - 1]) : '') + '</div>' + (lv && lv.goal ? '<p class="sub" style="margin-top:8px"><b>Your level goal:</b> ' + esc(lv.goal) + '</p>' : '') + '<p class="sub">Your goal: <b>' + esc(A.goal) + '</b> by ' + (new Date().getFullYear() + (+A.yrs || 3)) + '</p><button class="btn full" id="obts">Put me on my wheel →</button><a href="#" id="obtr" class="sub" style="display:inline-block;margin-top:8px">↺ Answer again</a></div>' }
+      else { var lv = Lv && Lv[A.lv], s0 = Math.min(5, Math.max(1, A.pg || 1)); h += '<div class="ob-res"><div style="font-size:44px">' + (lv ? lv.ic : '🧭') + '</div><div class="ob-qn">You are here</div><div class="ob-lv">' + esc(lv ? lv.n : '') + '</div><div class="ob-qn" style="color:#3ce6d2">Level ' + (A.lv + 1) + ' of 8 · Stage ' + s0 + ' of 5' + (SN[s0 - 1] ? ' · ' + esc(SN[s0 - 1]) : '') + '</div>' + (lv && lv.goal ? '<p class="sub" style="margin-top:8px"><b>Your level goal:</b> ' + esc(lv.goal) + '</p>' : '') + '<p class="sub">Your goal: <b>' + esc(A.goal) + '</b> by ' + (new Date().getFullYear() + (+A.yrs || 3)) + '</p><button class="btn full" id="obts">' + (RT ? 'Update my level and stage →' : 'Put me on my wheel →') + '</button><a href="#" id="obtr" class="sub" style="display:inline-block;margin-top:8px">↺ Answer again</a></div>' }
+      if (RT) h += '<div style="text-align:center;margin-top:10px"><a href="#" id="obrx" class="sub" style="color:#9FB2CF">✕ Cancel ReTest, keep my current level</a></div>';
     }
     else     if (st === 1) h += '<div style="margin-top:12px"><label class="ob-cv">📄 Upload my CV to fill this in (optional)<br><small style="color:#9FB2CF;font:600 12px Montserrat,system-ui,sans-serif">It only helps fill in the boxes below. PDF, Word or text, read on your phone and never uploaded.</small><input type="file" id="obcv" accept=".pdf,.docx,.txt"></label><div class="sub" id="obcvm" style="text-align:center"></div><p class="sub" style="margin:4px 0 0">No CV? Just fill in the details yourself. They help your Planner guide you to your 🏁 ultimate goal.</p>' +
       '<label class="lbl" for="obw">Where I work (company, optional)</label><input class="in" id="obw" value="' + esc(p.work || '') + '" placeholder="e.g. Emaar, my own business">' +
@@ -140,14 +143,15 @@
     if (st === 0) {
       [].forEach.call(c.querySelectorAll('[data-wq]'), function (b) { b.onclick = function () { var x = WQ[TI], v = b.getAttribute('data-wq'); TA[x.k] = isNaN(+v) ? v : +v; if (x.k === 'lv' && window.WW && WW.set) WW.set(TA.lv); TI++; if (window.FX && FX.tick) FX.tick(); k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e && e.getBoundingClientRect().top < 60) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 60) } });
       var bk = c.querySelector('#obqb'); if (bk) bk.onclick = function (e) { e.preventDefault(); TI = Math.max(0, TI - 1); k.go('home') };
+      var rx = c.querySelector('#obrx'); if (rx) rx.onclick = function (e) { e.preventDefault(); RT = false; TA = null; TI = 0; if (window.WW && WW.set) WW.set(+(D.goal && D.goal.lv) || 0); k.go('home') };
       var tr = c.querySelector('#obtr'); if (tr) tr.onclick = function (e) { e.preventDefault(); TA = {}; TI = 0; k.go('home') };
       var ts = c.querySelector('#obts'); if (ts) ts.onclick = function () {
         var A = TA, lv = Math.max(0, Math.min(7, +A.lv || 0)), s0 = Math.min(5, Math.max(1, A.pg || 1)), key = window.WP && WP.levels[lv] ? WP.levels[lv].k : null;
-        D.goal.lv = lv; if (!String(D.goal.text || '').trim()) D.goal.text = A.goal || ''; D.goal.year = new Date().getFullYear() + (+A.yrs || 3); if (!D.goal.mo) D.goal.mo = +A.mo || 0;
-        D.path = D.path || {}; if (key) { var pp = D.path[key] = D.path[key] || { stage: 1, ans: {}, done: {} }; pp.stage = Math.max(pp.stage || 1, s0) }
-        D.wt = { lv: lv, stage: s0, goal: A.goal, yrs: A.yrs, mo: A.mo, at: new Date().toISOString().slice(0, 10), src: 'planner' };
+        var was = RT, og = D.wt && D.wt.goal; D.goal.lv = lv; if (!String(D.goal.text || '').trim() || (was && A.goal && D.goal.text === og)) D.goal.text = A.goal || ''; D.goal.year = new Date().getFullYear() + (+A.yrs || 3); if (!D.goal.mo || was) D.goal.mo = +A.mo || D.goal.mo || 0;
+        D.path = D.path || {}; if (key) { var pp = D.path[key] = D.path[key] || { stage: 1, ans: {}, done: {} }; if (was) { pp.stage = s0; pp.complete = false } else pp.stage = Math.max(pp.stage || 1, s0) }
+        var prev = D.wt ? { lv: D.wt.lv, stage: D.wt.stage, at: D.wt.at } : null; D.wt = { lv: lv, stage: s0, goal: A.goal, yrs: A.yrs, mo: A.mo, at: new Date().toISOString().slice(0, 10), src: was ? 'retest' : 'planner' }; if (was) { D.wtHist = (D.wtHist || []).concat(prev ? [prev] : []).slice(-20) }
         try { localStorage.setItem('wt_res', JSON.stringify({ lv: lv, stage: s0, goal: A.goal, year: D.goal.year, mo: A.mo })) } catch (e) {}
-        TA = null; TI = 0; k.save(); if (window.WW && WW.set) WW.set(lv); if (window.FX && FX.win) FX.win('You are on your wheel 🧭', (window.WP ? WP.levels[lv].n : '') + ' · Stage ' + s0); k.go('home');
+        TA = null; TI = 0; RT = false; k.save(); if (window.WW && WW.set) WW.set(lv); if (window.FX && FX.win) FX.win(was ? 'Updated: this is where you stand now 🧭' : 'You are on your wheel 🧭', (window.WP ? WP.levels[lv].n : '') + ' · Stage ' + s0); k.go('home');
       };
     }
     if (st === 1) {
@@ -270,5 +274,6 @@
     return d;
   }
   CSS += '.ob-strip{margin:8px 16px 0}.ob-sl{color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin:0 2px 6px}.ob-sr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}.ob-sr::-webkit-scrollbar{display:none}.ob-sr button{flex:0 0 auto;border:1px solid rgba(243,220,151,.4);background:rgba(255,210,63,.08);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;border-radius:20px;padding:8px 12px;cursor:pointer;white-space:nowrap}.ob-sr button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#0b1222;font-size:11px;margin-right:4px}.ob-sr button:hover{border-color:#ffd23f}.ob-sbx>div{max-width:460px}';
-  window.ONB = { css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  function retest(k) { RT = true; TA = {}; TI = 0; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
+  window.ONB = { retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();

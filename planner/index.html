@@ -192,7 +192,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=30"></script>
+<script src="i18n.js?v=31"></script>
 </head>
 <body>
 <div class="wrap">
@@ -223,7 +223,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=23"></script>
 <script src="/planner/learn.js?v=2"></script>
 <script src="/planner/plan.js?v=17"></script>
-<script src="/planner/onb.js?v=16"></script>
+<script src="/planner/onb.js?v=17"></script>
 <script src="/planner/grow.js?v=9"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
@@ -464,8 +464,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(S.note){var nn=card('<div class="note">💬 <b>Message from Sam:</b> '+esc(S.note)+'</div>');nn.className='full';}
     card('<div class="row" style="justify-content:space-between"><div><div class="h2">Hi '+esc(first)+' 👋</div><div class="sub">'+new Date().toDateString()+'</div></div><span class="chip">⭐ Founding member · Free</span></div>'+
       '<div class="row" style="margin-top:14px"><div class="ring2" style="background:conic-gradient(#ffd23f '+(c*36)+'deg,rgba(255,255,255,.08) 0)"><div class="ring2" style="width:88px;height:88px;background:#0b1222;font-size:20px">'+c+'/10</div></div>'+
-      '<div><div style="font-size:26px">'+lv.ic+'</div><b style="color:#fff;font-size:18px">'+esc(lv.n)+'</b><div class="sub">Stage '+p.stage+' of 5 · '+SN[p.stage-1]+'</div><button class="btn sm" style="margin-top:8px" id="hp">Continue my steps →</button></div></div>');
-    $('hp').onclick=function(){go('path')};
+      '<div><div style="font-size:26px">'+lv.ic+'</div><b style="color:#fff;font-size:18px">'+esc(lv.n)+'</b><div class="sub">Stage '+p.stage+' of 5 · '+SN[p.stage-1]+'</div><button class="btn sm" style="margin-top:8px" id="hp">Continue my steps →</button></div></div>'+
+      '<button class="btn ghost full" id="hrt" style="margin-top:12px">🔄 ReTest: see where you stand now</button>');
+    $('hp').onclick=function(){go('path')};$('hrt').onclick=retest;
     var mc=card('<p class="sub">Loading my money meter…</p>');mc.id='hmeter';
     if(window.PLAN){var gmc=card(PLAN.home(D));gmc.id='hgoal';[].forEach.call(gmc.querySelectorAll('[data-gh]'),function(b){b.onclick=function(){goTo('plan','#gp-'+b.getAttribute('data-gh'))}})}
     var oc=card('');oc.id='hover';oc.className+=' full';
@@ -560,13 +561,15 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var lv=lvl(),Lv=L[lv],p=P(),gy=+D.goal.year||0,dl=gy?Math.max(0,Math.ceil((new Date(gy,11,31)-new Date())/864e5)):0;
     var pct=Math.round((lv+(p.complete?5:p.stage-1)/5)/L.length*100);
     var h='<div class="mo"><div class="gz" style="background:conic-gradient(#ffd23f '+(pct*3.6)+'deg,rgba(255,255,255,.08) 0)"><i></i><b>'+(lv+1)+'<small style="font-size:14px;color:#fff">of '+L.length+'</small><small>level</small></b></div><div style="min-width:0"><div style="font-size:26px">'+Lv.ic+'</div><h3>'+esc(Lv.n)+'</h3><p>'+pct+'% of the way to '+esc(L[L.length-1].n)+'</p><p>'+(dl?dl+' days left to my goal year '+gy+'.':'Set your goal year on Home.')+'</p></div></div>'+
+      '<button class="btn ghost full" id="sdrt" style="margin-top:10px">🔄 ReTest: see where you stand now</button>'+
       '<p class="qt">“'+QT[new Date().getDate()%QT.length]+'”</p><div class="acth">My stages in '+esc(Lv.n)+'</div><div class="acts st5">';
     for(var n=1;n<=5;n++){var a=p.ans['s'+n]||[],c=a.filter(okA).length,done=n<p.stage||p.complete,cur=n===p.stage&&!p.complete;
       h+='<button data-ag="path" class="'+(done?'dn':cur?'cu':'lk')+'"><b>'+(done?'✅':cur?'📍':'🔒')+'</b>'+SN[n-1]+'<small>'+(done?'Done':cur?c+'/10 steps':'Stage '+n)+'</small></button>'}
     return h+'</div>';
   }
   function wireAct(el){[].forEach.call(el.querySelectorAll('[data-ag]'),function(b){b.onclick=function(){var t=b.getAttribute('data-ag');if(t==='flow'){go('home');flow()}else go(ACT[t]?t:'home')}})}
-  function side(){var e=$('side');if(!e)return;if(!S||!D){e.innerHTML='';return}e.innerHTML=sideHTML();wireAct(e)}
+  function side(){var e=$('side');if(!e)return;if(!S||!D){e.innerHTML='';return}e.innerHTML=sideHTML();wireAct(e);var rt=$('sdrt');if(rt)rt.onclick=retest}
+  function retest(){if(window.ONB&&ONB.retest)ONB.retest({go:go});else go('home')}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button,.btn,.ck,a.btn,input[type=checkbox],.acts button');if(!b||!window.FX||b.closest('#tabs')||b.id==='gfc'||b.hasAttribute('data-nofx'))return;FX.coin()},true);
   function streak(){var n=0;for(var i=0;i<400;i++){var k=today(-i),l=D.routine.log[k];if(l&&l.length){n++}else if(i>0)break}return n}
   // ---------- path ----------
