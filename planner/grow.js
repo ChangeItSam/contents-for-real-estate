@@ -214,5 +214,53 @@
     return c;
   }
 
-  window.GROW = { welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  // ---------- 5 · Like a guru: daily boost, monthly challenge, buddy, wins ----------
+  var BOOST = ['Small steps every day beat big plans you never start.', 'Your goal doesn\'t care how you feel today. Do one thing anyway.', 'Money follows focus. Where is your focus today?',
+    'The best time to start was yesterday. The next best is right now.', 'You don\'t need more time. You need one clear next step.', 'Every dirham you save today is a worker for your future.',
+    'Discipline is choosing what you want most over what you want now.', 'Write it, date it, do it. Then do it again tomorrow.', 'Rich habits are boring. That\'s why they work.',
+    'Your income is what you earn. Your wealth is what you keep and grow.', 'One call, one saving, one page. Momentum starts small.', 'Comfort is expensive. Growth pays you back.',
+    'The people who win are not the luckiest. They are the ones who kept going.', 'Track it and it improves. Ignore it and it leaks.', 'A goal without a date is just a wish. Check your countdown.',
+    'Spend less than you earn and invest the difference. Repeat for years.', 'Your future self is watching what you do today.', 'Don\'t wait for motivation. Action creates it.',
+    'Say no to one small want today. Say yes to your big goal.', 'Every property, every business, every fortune started with one decision.', 'Be patient with results, impatient with action.',
+    'You are one good habit away from a different life.', 'Learn something today that makes you worth more tomorrow.', 'Protect your family first, then grow without fear.',
+    'Celebrate small wins. They are proof you can do big ones.', 'If it\'s important, put it in your calendar.', 'Hard work plus a plan beats hard work alone.',
+    'Your network is your net worth: call one person today.', 'Focus on what you control: your actions today.', 'The climb is worth it. Keep going.'];
+  function boost(D, k) {
+    var G = D.grow = D.grow || {}; if (G.bst === td()) return null; css();
+    var d = Math.floor(Date.now() / 864e5), q = BOOST[d % BOOST.length], g = D.goal && D.goal.text;
+    var c = k.card('<div class="h2">🔥 Today\'s boost</div><div style="font:800 18px/1.4 Montserrat,system-ui,sans-serif;color:#fff;margin:6px 0">"' + esc(q) + '"</div>' + (g ? '<p class="sub">Your goal: <b>' + esc(g) + '</b>. One step toward it today.</p>' : '') +
+      '<div class="row" style="gap:8px"><button class="btn ghost sm" style="flex:1" id="gbl">🔊 Listen</button><button class="btn sm" style="flex:1" id="gbo">💪 Got it</button></div>');
+    c.id = 'hboost';
+    c.querySelector('#gbl').onclick = function () { speak(q + (g ? ' Your goal: ' + g + '. One step toward it today.' : '')) };
+    c.querySelector('#gbo').onclick = function () { G.bst = td(); k.save(); c.remove() };
+    return c;
+  }
+  var CHAL = [['nospend', '🛑', 'No-spend week', 'No spending on wants for 7 days: only needs.', 7], ['save10', '🏦', 'Save 10% more', 'Save 10% more than usual every day this month.', 20],
+    ['routine', '☀️', '21-day routine streak', 'Do your morning routine 21 days in a row.', 21], ['read', '📚', 'Read 20 pages a day', 'Read 20 pages of a money or skills book every day.', 20],
+    ['calls', '📞', '5 extra calls a day', 'Five extra calls or messages a day to grow your income.', 20], ['learn', '🎓', 'Learn one skill', '20 minutes a day learning a skill that pays.', 20]];
+  function chalOf() { var d = new Date(); return CHAL[(d.getFullYear() * 12 + d.getMonth()) % CHAL.length] }
+  function guru(D, k) {
+    css(); var G = D.grow = D.grow || {}, C = chalOf(), m = ym(), ch = (G.ch = G.ch || {})[m], st = weekStats(D);
+    var done = ch ? Object.keys(ch.days || {}).length : 0, pc = Math.min(100, Math.round(done / C[4] * 100)), url = 'https://planner.samsuryarealty.com/';
+    var h = '<div class="h2">🔥 This month\'s challenge</div><div class="row" style="gap:10px;align-items:center;margin-top:6px"><span style="font-size:34px">' + C[1] + '</span><div><b style="color:#fff;font:900 17px Montserrat,system-ui,sans-serif">' + C[2] + '</b><div class="sub">' + C[3] + '</div></div></div>';
+    if (!ch) h += '<button class="btn full" id="gcj" style="margin-top:10px">🙋 I\'m in</button>';
+    else h += '<div class="gmb" style="height:12px;margin:10px 0 2px"><i style="width:' + pc + '%;background:#ffd23f"></i></div><div class="sub">' + done + ' of ' + C[4] + ' days' + (pc >= 100 ? ' · 🏆 Challenge complete!' : '') + '</div>' + (ch.days && ch.days[td()] ? '<p class="sub" style="color:#3ce6d2">✅ Done today. See you tomorrow.</p>' : '<button class="btn full" id="gcd" style="margin-top:8px">✅ I did it today</button>');
+    h += '<a class="btn ghost full sm" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Join me in the "' + C[2] + '" challenge this month on the Wealth Path Planner: ' + url) + '">📣 Invite a friend to join</a>';
+    var c = k.card(h); c.id = 'gwchal';
+    var j = c.querySelector('#gcj'); if (j) j.onclick = function () { G.ch[m] = { id: C[0], at: td(), days: {} }; k.save(); if (window.FX && FX.tick) FX.tick(); k.go('plan') };
+    var dd = c.querySelector('#gcd'); if (dd) dd.onclick = function () { ch.days = ch.days || {}; ch.days[td()] = 1; k.save(); var n = Object.keys(ch.days).length; if (n === C[4] && window.FX && FX.win) FX.win('Challenge complete 🏆', C[2]); else if (window.FX && FX.tick) FX.tick(); k.go('plan') };
+    // buddy + wins
+    var B = G.buddy = G.buddy || {}, lastWin = ((D.journal || []).filter(function (x) { return x.win }).slice(-1)[0] || {}).win || '';
+    var wk = '☀️ ' + st.rt + '/7 routine days · ✍️ ' + st.jr + '/7 journal days · 📝 ' + st.eod + '/7 reports' + (ch ? ' · ' + C[1] + ' ' + done + '/' + C[4] + ' challenge days' : '');
+    var h2 = '<div class="h2">🤝 My accountability buddy</div><p class="sub">Someone who checks on you, and you on them. Share your streaks every week, never your money.</p>' +
+      '<div class="grid2"><input class="in" id="gbn" value="' + esc(B.n || '') + '" placeholder="Buddy\'s name"><input class="in" id="gbp" type="tel" value="' + esc(B.p || '') + '" placeholder="WhatsApp, e.g. 9715…"></div><button class="btn ghost full sm" id="gbs">Save my buddy</button>' +
+      (B.p ? '<a class="btn full" style="margin-top:8px" target="_blank" rel="noopener" id="gbw" href="https://wa.me/' + esc(String(B.p).replace(/\D/g, '')) + '?text=' + encodeURIComponent('Hi ' + (B.n || '') + ', my week on the Wealth Path Planner: ' + wk + '. Your turn! 💪') + '">📤 Send my week to ' + esc(B.n || 'my buddy') + '</a>' : '') +
+      '<div class="lbl" style="margin-top:14px">🏆 Share a win with Sam</div><p class="sub" style="font-size:12px">Wins inspire others. Sam may share it (first name only) if you say yes.</p><input class="in" id="gwin" value="' + esc(lastWin) + '" placeholder="My win this week"><a class="btn ghost full sm" style="margin-top:6px" target="_blank" rel="noopener" id="gws" href="#">📣 Send my win to Sam</a>';
+    var c2 = k.card(h2); c2.id = 'gwbuddy';
+    c2.querySelector('#gbs').onclick = function () { B.n = c2.querySelector('#gbn').value.trim().slice(0, 30); B.p = c2.querySelector('#gbp').value.replace(/[^\d+]/g, '').slice(0, 16); k.save(); k.go('plan') };
+    var ws = c2.querySelector('#gws'); ws.onclick = function () { var w = c2.querySelector('#gwin').value.trim(); if (!w) { ws.removeAttribute('href'); return false } ws.href = 'https://wa.me/971528728248?text=' + encodeURIComponent('Hi Sam, my win this week from the Wealth Path Planner: ' + w + '. You can share it with my first name: yes / no'); return true };
+    return [c, c2];
+  }
+
+  window.GROW = { boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();
