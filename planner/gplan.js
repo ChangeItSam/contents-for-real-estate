@@ -18,16 +18,53 @@
     per: { y: 'Save AED 40,000 this year', q: 'Open a savings account, save AED 10,000', m: 'Cut 2 expenses, save AED 3,500', w: 'Track every dirham I spend', d: 'No eating out, log my spending', h: 'Plan my budget, read about property' },
     pro: { y: 'Close 12 deals', q: 'Close 3 deals, build a list of 300 leads', m: 'Book 20 meetings, close 1 deal', w: 'Make 100 calls, book 5 meetings', d: 'Call 20 leads, follow up 10', h: '1 focused hour of calls' } };
   // how much of the number is left for each piece of time
+  var gD = null;   // the Planner data, kept so splits use real progress
   function split(g) {
-    var P = g.plan || {}, t = +g.amt || 0, left = Math.max(0, t - (+g.got || 0)), d = due(g), now = new Date(), days = Math.max(1, Math.ceil((d - now) / 864e5) + 1);
+    var P = g.plan || {}, t = +g.amt || 0, left = Math.max(0, t - (gD ? track(gD, g).got : (+g.got || 0))), d = due(g), now = new Date(), days = Math.max(1, Math.ceil((d - now) / 864e5) + 1);
     var wd = +P.wd || 6, hpd = +P.hpd || 1, wdays = Math.max(1, Math.round(days * wd / 7));
     var months = Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth() + 1), years = Math.max(1, d.getFullYear() - now.getFullYear() + 1), qs = Math.max(1, Math.ceil(months / 3));
     var o = { y: left / years, q: left / qs, m: left / months, w: left / Math.max(1, days / 7), d: left / wdays, h: left / (wdays * hpd) };
     return { left: left, per: o, days: days, wdays: wdays, hours: wdays * hpd };
   }
-  function pace(g) {
-    var t = +g.amt || 0; if (!t) return null; var a = new Date((g.at || td()) + 'T00:00:00'), d = due(g), now = new Date(), f = Math.min(1, Math.max(0, (now - a) / Math.max(864e5, d - a))), exp = t * f, got = +g.got || 0;
-    return { pct: Math.min(100, Math.round(got / t * 100)), exp: exp, ok: got >= exp * 0.95, gap: Math.max(0, exp - got), fresh: (now - a) < 7 * 864e5 };
+
+  // ---------- auto progress: every goal counts what really happened in the Planner (adds and subtracts by itself) ----------
+  function parseTarget(t) {
+    var x = String(t || '').toLowerCase().replace(/,/g, ''), cnt = x.match(/(\d+)\s*(propert|deal|client|meeting|lead|call|book|course|kg)/), best = 0;
+    (x.match(/(\d+(?:\.\d+)?)\s*(k|m|million|thousand)?\b/g) || []).forEach(function (q) { var n = parseFloat(q), u = (q.match(/(k|m|million|thousand)$/) || [])[1]; if (/^\s*20\d\d\s*$/.test(q)) return; if (u === 'k' || u === 'thousand') n *= 1e3; if (u === 'm' || u === 'million') n *= 1e6; if (n > best) best = n });
+    if (best >= 100) return { amt: best, unit: 'AED' };
+    if (cnt) { var un = { propert: 'properties', deal: 'deals', client: 'clients', meeting: 'meetings', lead: 'leads', call: 'calls', book: 'books', course: 'courses', kg: 'kg' }[cnt[2]]; return { amt: +cnt[1], unit: un } }
+    return { amt: 0, unit: 'AED' };
+  }
+  function startOf(g) { var a = String(g.from || g.at || td()); return a.slice(0, 4) + '-01-01' }   // goals count from 1 January of the year they were set
+  function src(g) {
+    var t = String(g.text || '').toLowerCase(), u = String(g.unit || 'AED').toLowerCase();
+    if (/^\s*(aed\s*)?[\d,.\s]+(k|m|million)?\s*(aed)?\s*$/.test(t)) return g.type === 'pro' ? 'comm' : 'nw';   // a bare number: net worth on the personal ladder, commission on the professional one
+    if (/commission|commision/.test(t) && u === 'aed') return 'comm';
+    if (u === 'deals' || u === 'clients') return 'deals';
+    if (u === 'leads') return 'leads'; if (u === 'meetings') return 'meet'; if (u === 'calls') return 'calls';
+    if (u === 'properties') return 'propN';
+    if (/propert|apartment|villa|flat|home|house/.test(t) && u === 'aed' && !/save|deposit/.test(t)) return 'propV';
+    if (/passive|rent pays|rental income|rent covers/.test(t)) return 'pas';
+    if (/save|saving|deposit|saved/.test(t) && u === 'aed') return 'save';
+    if (/net worth|my number|worth|million/.test(t) && u === 'aed') return 'nw';
+    if (/sales|earn|income|revenue/.test(t) && u === 'aed' && g.type === 'pro') return 'comm';
+    return null;
+  }
+  var SRCN = { comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth' };
+  function track(D, g) {
+    var s = src(g), st = startOf(g), en = due(g).toISOString().slice(0, 10), inR = function (d) { d = String(d || '').slice(0, 10); return d >= st && d <= en }, got = null, P = (D.plan || {}), A = ((D.port && D.port.assets) || []);
+    if (s === 'comm' || s === 'deals') { var ds = (P.deals || []).filter(function (x) { return x.t === 'deal' && inR(x.date) }); got = s === 'comm' ? ds.reduce(function (t, x) { return t + (+x.comm || 0) }, 0) : ds.length }
+    else if (s === 'leads' || s === 'meet' || s === 'calls') { var key = { leads: 'raw', meet: 'meet', calls: 'q' }[s]; got = Object.keys(P.log || {}).filter(inR).reduce(function (t, d) { return t + (+(P.log[d] || {})[key] || 0) }, 0) }
+    else if (s === 'propN') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).length;
+    else if (s === 'propV') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
+    else if (s === 'save') got = ((D.money && D.money.saved) || []).filter(function (x) { return String(x.m || '') + '-01' >= st }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
+    else if (s === 'nw' || s === 'pas') { try { if (window.PORT && PORT.money) { var M = PORT.money(D); got = s === 'nw' ? M.nw : M.pas } } catch (e) {} if (got == null && s === 'nw') got = A.reduce(function (t, a) { return t + (+a.v || 0) }, 0) - ((D.port && D.port.debts) || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0) }
+    if (got == null) return { got: +g.got || 0, auto: false, src: null };
+    return { got: Math.max(0, got + (+g.adj || 0)), auto: true, src: s, from: SRCN[s] };
+  }
+  function pace(g, D) {
+    var t = +g.amt || 0; if (!t) return null; var tr = D ? track(D, g) : { got: +g.got || 0 }, a = new Date((tr.auto ? startOf(g) : (g.at || td())) + 'T00:00:00'), d = due(g), now = new Date(), f = Math.min(1, Math.max(0, (now - a) / Math.max(864e5, d - a))), exp = t * f, got = tr.got;
+    return { got: got, auto: tr.auto, from: tr.from, pct: Math.min(100, Math.round(got / t * 100)), exp: exp, ok: got >= exp * 0.95, gap: Math.max(0, exp - got), fresh: (now - a) < 7 * 864e5 };
   }
   // the next 7 days from today (planning on a Sunday covers the coming week)
   function weekDays() { var o = [], d = new Date(); for (var i = 0; i < 7; i++) { var x = new Date(d); x.setDate(d.getDate() + i); o.push(x.toISOString().slice(0, 10)) } return o }
@@ -44,7 +81,7 @@
       add(d, P.hr || '', '⏱ ' + (L.h || L.d || short) + (L.d && L.h ? ' · today: ' + L.d : '') + ' (' + short + ')') });
   }
   // ---------- the breakdown box ----------
-  function wizard(D, g, k, done) {
+  function wizard(D, g, k, done) { gD = D;
     var P = g.plan = g.plan || {}, L = P.L = P.L || {}, lv = levels(g), sp = split(g), tp = g.type === 'pro' ? 'pro' : 'per', has = +g.amt > 0;
     var m = document.createElement('div'); m.className = 'ob-wel';
     var row = function (l) { return '<div style="margin-top:10px"><div class="row" style="justify-content:space-between;gap:8px"><b style="color:#fff">' + LV[l][0] + ' ' + LV[l][1] + '</b>' + (has ? '<b style="color:#ffd23f">' + share(g, l, sp.per[l]) + '</b>' : '') + '</div><input class="in" data-gl="' + l + '" autocomplete="off" value="' + esc(L[l] || '') + '" placeholder="What I will do ' + LV[l][2] + ', e.g. ' + esc(EX[tp][l]) + '"></div>' };
@@ -64,9 +101,9 @@
     };
   }
   // ---------- on each goal in My goals ----------
-  function summary(g) {
-    var P = g.plan, h = '', pc = pace(g);
-    if (pc) h += '<div class="gmb" style="margin-top:6px"><i style="width:' + pc.pct + '%"></i></div><small class="sub">' + num(g, +g.got || 0) + ' of ' + num(g, +g.amt) + ' · ' + pc.pct + '% · ' + (pc.fresh && !pc.ok ? '<span style="color:#9FB2CF">🌱 just started</span>' : pc.ok ? '<span style="color:#3ce6d2">✅ on track</span>' : '<span style="color:#ff8fb0">behind by ' + num(g, pc.gap) + '</span>') + '</small>';
+  function summary(g, D) {
+    var P = g.plan, h = '', pc = pace(g, D);
+    if (pc) h += '<div class="gmb" style="margin-top:6px"><i style="width:' + pc.pct + '%"></i></div><small class="sub">' + num(g, pc.got) + ' of ' + num(g, +g.amt) + ' · ' + pc.pct + '% · ' + (pc.got >= +g.amt ? '<span style="color:#3ce6d2">🏆 target reached</span>' : pc.fresh && !pc.ok ? '<span style="color:#9FB2CF">🌱 just started</span>' : pc.ok ? '<span style="color:#3ce6d2">✅ on track</span>' : '<span style="color:#ff8fb0">behind by ' + num(g, pc.gap) + '</span>') + '</small>' + (pc.auto ? '<div class="sub" style="font-size:11.5px">🔗 Counted automatically from ' + pc.from + '</div>' : '');
     if (P && P.L) { var L = P.L, lv = levels(g).filter(function (l) { return L[l] }); if (lv.length) h += '<div style="margin-top:6px;font:600 12.5px/1.45 Montserrat,system-ui,sans-serif;color:#C9D3E3">' + lv.slice(-3).map(function (l) { return LV[l][0] + ' <b style="color:#fff">' + LV[l][2].replace('in my ', '') + ':</b> <span class="notranslate">' + esc(L[l]) + '</span>' }).join('<br>') + '</div>' }
     h += coachHTML(g);
     if (!P) h += '<div class="sub" style="color:#ffd23f;margin-top:6px">🧩 Not broken down yet</div>'; else if (P.wk !== wkKey() && P.wk !== planWk()) h += '<div class="sub" style="color:#ffd23f;margin-top:6px">🗓️ Plan this week\'s steps</div>';
@@ -219,7 +256,7 @@
     add(end, '09:00', '🏁 Deadline · ' + g.text);
     return n;
   }
-  function autoPlan(D, g, k, style, hr) {
+  function autoPlan(D, g, k, style, hr) { gD = D;
     var kd = kind(g); if (!g.coach) { var K = KQ[kd]; g.coach = { kind: kd, ans: {}, lines: [], stages: K.st({}).map(function (t) { return { t: t, done: 0 } }), at: td(), auto: 1 } }
     var P = g.plan = g.plan || {}; P.style = style || P.style || (horizon(g) === 'm' ? 'coach' : 'steady'); P.hr = hr || P.hr || '07:00'; P.hpd = P.hpd || 1; P.wd = P.wd || 6;
     if (!P.L || P.auto !== 0) { P.L = autoText(g); P.auto = 1 }
@@ -231,10 +268,10 @@
   function today(D, k) {
     var G = open(D).filter(function (g) { return g.plan && g.plan.L }); if (!G.length) return null;
     var q = MOT[new Date().getDate() % MOT.length];
-    var c = k.card('<div class="h2">🎯 Today for my goals</div>' + G.slice(0, 4).map(function (g) { var L = g.plan.L, dl = Math.max(0, Math.ceil((due(g) - new Date()) / 864e5)), pc = pace(g);
+    var c = k.card('<div class="h2">🎯 Today for my goals</div>' + G.slice(0, 4).map(function (g) { var L = g.plan.L, dl = Math.max(0, Math.ceil((due(g) - new Date()) / 864e5)), pc = pace(g, D);
       return '<div class="pt-row"><span><b style="color:#fff" class="notranslate">' + esc(g.text) + '</b><br><small class="sub">☀️ ' + esc(L.d || '') + (g.plan.hr ? ' · ⏱ ' + esc(g.plan.hr) : '') + '</small></span><small style="flex:none;text-align:right;color:' + (pc && !pc.ok && !pc.fresh ? '#ff8fb0' : '#3ce6d2') + '">' + dl + ' days left' + (pc ? '<br>' + pc.pct + '%' : '') + '</small></div>' }).join('') + '<div class="ob-tip" style="margin-top:8px">💬 ' + q + '</div>');
     c.id = 'hgtoday'; return c;
   }
   function briefLines(D) { return open(D).filter(function (g) { return g.plan && g.plan.L }).slice(0, 3).map(function (g) { var dl = Math.max(0, Math.ceil((due(g) - new Date()) / 864e5)); return ['🎯', g.text + ': today, ' + (g.plan.L.d || 'one step') + '. ' + dl + ' days left.'] }) }
-  window.GPLAN = { refresh: refresh, autoPlan: autoPlan, clearCal: clearCal, today: today, briefLines: briefLines, STY: STY, coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
+  window.GPLAN = { track: track, parseTarget: parseTarget, pace: pace, src: src, refresh: refresh, autoPlan: autoPlan, clearCal: clearCal, today: today, briefLines: briefLines, STY: STY, coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
 })();
