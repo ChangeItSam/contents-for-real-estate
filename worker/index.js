@@ -111,7 +111,9 @@ async function plInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS usage (em TEXT, day TEXT, secs INTEGER DEFAULT 0, opens INTEGER DEFAULT 0, tabs TEXT, PRIMARY KEY (em, day))"),
     db.prepare("CREATE TABLE IF NOT EXISTS toks (t TEXT PRIMARY KEY, em TEXT, day TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS mails (em TEXT, kind TEXT, at TEXT, PRIMARY KEY (em, kind))"),
-    db.prepare("CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)")
+    db.prepare("CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)"),
+    // account deletions: the Planner data is wiped at once; Sam removes the login row from the members sheet and ticks it done
+    db.prepare("CREATE TABLE IF NOT EXISTS dels (em TEXT PRIMARY KEY, name TEXT, at TEXT, done TEXT)")
   ]);
   plReady = true;
 }
@@ -220,7 +222,8 @@ async function plApi(request, env, url) {
       db.prepare("SELECT COUNT(*) AS users, SUM(CASE WHEN last >= ?1 THEN 1 ELSE 0 END) AS a7, SUM(CASE WHEN last >= ?2 THEN 1 ELSE 0 END) AS a30, SUM(secs) AS secs FROM users").bind(d7, d30),
       db.prepare("SELECT day, COUNT(*) AS users, SUM(secs) AS secs FROM usage WHERE day >= ?1 GROUP BY day ORDER BY day").bind(d30)
     ]);
-    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, key: await mailKey(db) });
+    const dl = await db.prepare("SELECT em, name, at FROM dels WHERE done IS NULL ORDER BY at").all();
+    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, key: await mailKey(db) });
   }
   // automated emails: the email script asks who should get which email, then reports what it sent
   if (route === "mailq") {
@@ -254,7 +257,13 @@ async function plApi(request, env, url) {
   // the user deletes their account: remove their usage and email records here
   if (route === "forget" && request.method === "POST") {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
-    await db.batch(["users", "usage", "mails", "toks"].map(tb => db.prepare("DELETE FROM " + tb + " WHERE em = ?1").bind(em)));
+    await db.batch(["users", "usage", "mails", "toks"].map(tb => db.prepare("DELETE FROM " + tb + " WHERE em = ?1").bind(em))
+      .concat([db.prepare("DELETE FROM buddies WHERE em = ?1").bind(em), db.prepare("INSERT INTO dels (em, name, at, done) VALUES (?1, ?2, ?3, NULL) ON CONFLICT(em) DO UPDATE SET at = excluded.at, done = NULL").bind(em, cut(b.name, 40), now)]));
+    return J({ ok: true });
+  }
+  if (route === "deldone" && request.method === "POST") {
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    await db.prepare("UPDATE dels SET done = ?2 WHERE em = ?1").bind(cut(b.em, 120).toLowerCase(), now).run();
     return J({ ok: true });
   }
   // admin overview: counts for this month

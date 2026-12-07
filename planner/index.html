@@ -225,7 +225,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=20"></script>
 <script src="/planner/onb.js?v=45"></script>
-<script src="/planner/grow.js?v=15"></script>
+<script src="/planner/grow.js?v=16"></script>
 <script src="/planner/gplan.js?v=17"></script><script src="/planner/flowp.js?v=10"></script>
 <script src="/planner/dial.js?v=20"></script>
 <script src="/planner/cele.js?v=4"></script>
@@ -360,7 +360,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function start(s){
     S={t:s.t,name:s.name,em:s.em,ph:s.ph,admin:s.admin,note:s.note,ck:s.ck,st:s.st}; sv('pl_s',S); window.PLADMIN=!!s.admin;
-    var server=s.d&&s.d.v?s.d:null, local=ld('pl_d');
+    var server=s.d&&s.d.v&&!s.d.deleted?s.d:null, local=s.d&&s.d.deleted?null:ld('pl_d');
     D=server||local||blank(); window.__base=+(D&&D._at)||0; window.__baseD=server?JSON.stringify(server):window.__baseD; if(!server) save(); sv('pl_d',D); if(D.photo&&window.WW&&WW.photo) WW.photo(D.photo);
     history.replaceState(null,'',location.pathname);
     $('auth').hidden=true; $('app').hidden=false; $('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(tab); daily();
@@ -744,10 +744,29 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function accountCard(){
     var c=card('<div class="h2">👤 My account</div><p class="sub" style="margin:4px 0 10px"><b style="color:#fff">'+esc(S.name||'')+'</b><br>'+esc(S.em||'')+'</p>'+
-      '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost sm" id="acl2" style="flex:1">🌐 Language: <span class="notranslate" translate="no">'+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+'</span></button></div><div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>');
+      '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost sm" id="acl2" style="flex:1">🌐 Language: <span class="notranslate" translate="no">'+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+'</span></button></div><div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>'+
+      '<p class="sub" style="font-size:12px;margin-top:12px;text-align:center"><a href="/planner/privacy/" style="color:#9fb3d1">Privacy policy</a> · <a href="#" id="acdl" style="color:#ff8a80">🗑️ Delete my account</a></p>');
+    $('acdl').onclick=function(e){e.preventDefault();delAcc()};
     var al2=$('acl2');if(al2)al2.onclick=function(){if(window.PLLANG)PLLANG.picker()};
     var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; logout(); window.scrollTo(0,0) };
     $('aco2').onclick=out; $('acs2').onclick=out; return c;
+  }
+  // delete my account: wipe the Planner data on the server, remove usage/email records, log out (the login row is removed by Sam within 30 days)
+  function delAcc(){
+    var c=card('<div class="h2">🗑️ Delete my account</div><p class="sub">This permanently deletes your goals, numbers, deals, portfolio and everything else in your Planner, on all your devices. It can\'t be undone.</p><p class="sub">Type <b style="color:#fff">DELETE</b> to confirm.</p><input id="dlx" autocomplete="off" style="width:100%;margin:6px 0 10px"><div class="row" style="gap:8px"><button class="btn ghost sm" id="dlno" style="flex:1">Keep my account</button><button class="btn sm" id="dlgo" style="flex:1;background:#c62828;color:#fff">Delete forever</button></div><p class="sub" id="dlm"></p>');
+    c.scrollIntoView({behavior:'smooth',block:'center'});
+    $('dlno').onclick=function(){c.remove()};
+    $('dlgo').onclick=function(){
+      if($('dlx').value.trim().toUpperCase()!=='DELETE'){$('dlm').textContent='Type DELETE first.';return}
+      $('dlgo').disabled=true;$('dlm').textContent='Deleting…';clearTimeout(timer);dirty=0;
+      var t=S.t,em=S.em||'',nm=S.name||'',wipe={v:1,deleted:1,_at:Date.now()};
+      post({a:'pl_save',t:t,d:JSON.stringify(wipe),level:'',stage:'',goal:'',sum:'Account deleted by the member'}).catch(function(){return null}).then(function(j){
+        if(!j||!j.ok){$('dlgo').disabled=false;$('dlm').textContent='Couldn\'t reach the server. Check your internet and try again.';return}
+        return fetch('/api/pl/forget',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,em:em,name:nm})}).catch(function(){}).then(function(){
+          try{Object.keys(localStorage).forEach(function(k){if(/^(pl_|ww_|wt_)/.test(k))localStorage.removeItem(k)})}catch(e){}
+          S=null;D=null;document.body.innerHTML='<div style="font-family:system-ui;color:#fff;background:#050B18;min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px"><div><h2>Your account is deleted</h2><p>Your Planner data has been erased. Your login is removed from our records within 30 days.</p><p><a href="/planner/" style="color:#f5b800">Back to start</a></p></div></div>';
+        })});
+    };
   }
   function admin(){
     accountCard();
@@ -1025,7 +1044,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // every phone and computer shows the same data: when the app comes back to the front (or every 2 minutes) it fetches the latest save
   function vidOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement||[].some.call(document.querySelectorAll('video'),function(v){return !v.paused&&!v.ended}))}
   function refresh(){if(vidOn()){setTimeout(refresh,15000);return}if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
-  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
+  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
   // a new version of the Planner was published: reload (only when nothing is waiting to save) so an app left open never runs old code
   // usage: active minutes (visible + touched in the last 60 s), sent about once a minute and when the app is hidden
   (function(){var act=Date.now(),acc=0,opened=1;['pointerdown','keydown','scroll','touchstart'].forEach(function(e){addEventListener(e,function(){act=Date.now()},{passive:true,capture:true})});
@@ -1038,7 +1057,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});addEventListener('focus',pull);setInterval(function(){if(document.visibilityState==='visible')pull()},120000);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
   else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':q.get('eod')?'plan':'home');if(q.get('eod'))setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},900);if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
-    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
+    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
 })();
