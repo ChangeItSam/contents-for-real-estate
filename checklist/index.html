@@ -797,10 +797,10 @@ html:not(.eoion) .ans .eoin{display:none}
  <div class="sheet">
   <button type="button" class="x" id="nclose" aria-label="Close">×</button>
   <div class="mi">💲</div>
-  <h3>Don't miss the price check</h3>
-  <p>It carries <b>more weight</b> in your Deal Stress Test. It's simple: I'll pull up the <b>price per sq ft of similar apartment and townhouse projects nearby</b> from the latest Dubai Land Department data, so you can check the comparison yourself.</p>
-  <button type="button" class="btn go2" id="ndo">💲 Check my price now</button>
-  <button type="button" class="reset light" id="nskip" style="display:block;margin:12px auto 0">Skip it and show my result</button>
+  <h3>Ready for your result?</h3>
+  <p>You can see it now. One thing would make it more accurate: the <b>price check</b> (your price per sq ft against similar projects nearby, from the latest Dubai Land Department data). It carries <b>more weight</b> in the score.</p>
+  <button type="button" class="btn go2" id="nskip">🎯 Yes, show my result now</button>
+  <button type="button" class="reset light" id="ndo" style="display:block;margin:12px auto 0">💲 Add the price check first</button>
  </div>
 </div>
 
@@ -1653,10 +1653,15 @@ html:not(.eoion) .ans .eoin{display:none}
     setTimeout(function(){ var r=el.getBoundingClientRect(); if(r.top<70 || r.bottom>window.innerHeight-150) el.scrollIntoView({behavior:"smooth",block:r.height>window.innerHeight-220?"start":"center"}); },120);
     var h={w:w}; function go(){ if(HOLD!==h) return; holdClear(); if(after) after(); else if(window.guideGo) window.guideGo(el); }
     h.t=setTimeout(go,10000); HOLD=h; w.querySelector("button").addEventListener("click",go); }
+  // make sure a question is on screen before jumping to it: open the detailed checks and any folded section around it
+  function reveal(el,cb){ if(!el) return; if(window.v2open && !document.body.classList.contains("v2open")) window.v2open(true);
+    for(var p=el; p; p=p.parentElement){ if(p.tagName==="DETAILS") p.open=true; if(p.hidden && p.id!=="nudge") p.hidden=false; }
+    setTimeout(function(){ var r=el.getBoundingClientRect(), y=r.top+window.scrollY-(r.height<window.innerHeight-200?(window.innerHeight-r.height)/2:100); window.scrollTo({top:Math.max(0,y),behavior:"smooth"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); if(cb) cb(); },120); }
+  window.revealQ=reveal;
   function needLaunch(){ var b=document.getElementById("devbox"); return EOI && b && !b.hidden && (!DEVSEL || !LAUNCH); }
-  function goLaunch(){ var b=document.getElementById("devbox"), q=DEVSEL?b.querySelector(".launchq"):b; q.scrollIntoView({behavior:"smooth",block:"center"}); q.classList.remove("flash"); void q.offsetWidth; q.classList.add("flash"); if(typeof mtoast==="function") mtoast(DEVSEL?"📅 Tap: is the launch date announced?":"👷 Pick the developer first"); }
+  function goLaunch(){ var b=document.getElementById("devbox"), q=DEVSEL?b.querySelector(".launchq"):b; reveal(q); if(typeof mtoast==="function") mtoast(DEVSEL?"📅 Tap: is the launch date announced?":"👷 Pick the developer first"); }
   function tryResult(e){ if(e) e.preventDefault(); if(needLaunch()){ goLaunch(); return; } if(!PSFR){ nudge.hidden=false; } else openGate(); }
-  function goPsf(){ nudge.hidden=true; var c=document.querySelector("#psfsec .card"); c.scrollIntoView({behavior:"smooth",block:"start"}); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); setTimeout(function(){ document.getElementById(PSFV?"ploc":"psf").focus({preventScroll:true}); },600); }
+  function goPsf(){ nudge.hidden=true; var c=document.querySelector("#psfsec .card"); reveal(c); setTimeout(function(){ document.getElementById(PSFV?"ploc":"psf").focus({preventScroll:true}); },600); }
   document.getElementById("submit").addEventListener("click",tryResult);
   document.querySelector(".prog .go").addEventListener("click",tryResult);
   document.getElementById("ndo").addEventListener("click",goPsf);
@@ -2265,7 +2270,10 @@ html:not(.eoion) .ans .eoin{display:none}
           var num=first&&first.closest("label")&&first.closest("label").querySelector(".cn"); t="❓ Check "+(num?num.textContent:"")+" missing"; if(!first && needLaunch()) t="📅 Launch date missing"; else if(!first && EOI && !DLDFOUND && !PIN) t="📍 Location pin missing"; }
         MISS=s; w.textContent=t; w.hidden=false; return; }
       w.hidden=true; };
-    window.goMissing=function(){ if(!MISS) return; var el=MISS.a||MISS.hi; if(/pin missing/.test(document.getElementById("psfwarn").textContent)) el=document.getElementById("pinq"); el.scrollIntoView({behavior:"smooth",block:"center"}); MISS.hi.classList.remove("flash"); void MISS.hi.offsetWidth; MISS.hi.classList.add("flash"); };
+    window.goMissing=function(){ if(!MISS) return; var el=MISS.a||MISS.hi; if(/pin missing/.test(document.getElementById("psfwarn").textContent)) el=document.getElementById("pinq");
+      var c=MISS.hi, first=null; if(c && c.querySelectorAll) Array.prototype.some.call(c.querySelectorAll(".tick:not(.xt) input"),function(b){ if(!b.checked && !(b.dataset.st)){ first=b; return true; } });
+      var tgt=(first && first.closest("label")) || el; (window.revealQ||function(x){ x.scrollIntoView({behavior:"smooth",block:"center"}); })(tgt);
+      if(MISS.hi && MISS.hi!==tgt){ MISS.hi.classList.remove("flash"); void MISS.hi.offsetWidth; MISS.hi.classList.add("flash"); } };
     setTimeout(window.updMissing,600);
     var um=null; ["input","change","click"].forEach(function(ev){ document.addEventListener(ev,function(){ clearTimeout(um); um=setTimeout(window.updMissing,250); },true); });
     window.guideGo=function(from){ FROM=from||null; cur=-1; draw(); FROM=null; if(lab && lab.parentNode) lab.scrollIntoView({behavior:"smooth",block:"center"}); };
