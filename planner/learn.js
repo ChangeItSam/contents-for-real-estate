@@ -10,7 +10,8 @@
         var id = yid(x.yt);
         return '<div style="padding:12px 0;border-top:1px solid rgba(255,255,255,.1)"><b style="color:#fff">' + (i ? '▶ ' : '⭐ ') + k.esc(x.title) + '</b>' +
           (id ? '<div class="lv" data-y="' + id + '" style="margin-top:8px;position:relative;cursor:pointer;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000 url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg) center/cover"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:46px">▶️</span></div>'
-            : '<div class="sub" style="margin-top:4px">🎬 Coming soon</div>') + (adm && !id ? '<button class="btn sm" data-rec="' + x.id + '" style="margin-top:6px">🎬 Record this now</button>' : '') + '</div>';
+            : x.mp4 ? '<video controls playsinline preload="none" poster="' + k.esc(x.poster || '') + '" src="' + k.esc(x.mp4) + '" style="display:block;margin-top:8px;width:100%;max-width:360px;aspect-ratio:9/16;border-radius:14px;background:#000"></video>'
+            : '<div class="sub" style="margin-top:4px">🎬 Coming soon</div>') + (adm && !id && !x.mp4 ? '<button class="btn sm" data-rec="' + x.id + '" style="margin-top:6px">🎬 Record this now</button>' : '') + '</div>';
       }).join('');
       var box = c.querySelector('#lrn'); box.className = ''; box.innerHTML = h;
       box.onclick = function (e) { var rb = e.target.closest('[data-rec]'); if (rb) { try { sessionStorage.setItem('rec_open', rb.getAttribute('data-rec')) } catch (er) {} window.PLGO && PLGO('studio'); return } var v = e.target.closest('[data-y]'); if (!v) return; v.outerHTML = '<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:8px" src="https://www.youtube-nocookie.com/embed/' + v.getAttribute('data-y') + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>' };
