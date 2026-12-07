@@ -86,7 +86,7 @@
     var h = '<div class="h2">🎓 Wealth Path School · ' + esc(L.n) + '</div>';
     if (qs.i < 0) {
       h += '<p class="sub">Level ' + (lv + 1) + ' · <b style="color:#fff">' + esc(B.t) + '</b> · read first, ' + B.mins + ' minutes</p>' +
-        B.p.map(function (t) { return '<p style="margin:8px 0;line-height:1.55">' + esc(t) + '</p>' }).join('') +
+        B.p.map(function (t) { return '<p class="gsp" style="margin:8px 0;line-height:1.55">' + esc(t) + '</p>' }).join('') +
         '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost sm" style="flex:1" id="gslis">🔊 Listen</button><button class="btn sm" style="flex:1" id="gsq">' + (me.pass ? '↺ New quiz (new questions)' : '📝 Take the ' + NQ + '-question quiz') + '</button></div>' +
         '<p class="sub" style="font-size:12px;margin-top:6px">' + B.q.length + ' questions in this level\'s bank. Every quiz picks ' + NQ + ' at random and mixes the answers, so each try teaches something new.</p>' +
         '<div class="ob-tip" style="margin-top:10px">📚 <b>Homework:</b> ' + esc(B.hw[0]) + ' <a href="#" id="gshw" style="color:#3ce6d2;font-weight:800">Do it now ›</a>' + (me.hw ? ' ✅' : '') + '</div>' +
@@ -103,7 +103,7 @@
         '<button class="btn full" id="gsdone" style="margin-top:10px">' + (ok ? '🏅 Get my certificate' : '↺ Back to the lesson') + '</button></div>';
     }
     var c = k.card(h); c.id = 'gschool';
-    var lis = c.querySelector('#gslis'); if (lis) lis.onclick = function () { speak(B.p.join(' ')) };
+    var lis = c.querySelector('#gslis'); if (lis) lis.onclick = function () { speak([].map.call(c.querySelectorAll('.gsp'), function (e) { return e.textContent }).join(' ')) };   // reads the lesson as shown, so it is in the member's language
     var q0 = c.querySelector('#gsq'); if (q0) q0.onclick = function () { QS[lv] = newQuiz(B, me.last); k.go('path') };
     [].forEach.call(c.querySelectorAll('[data-gq]'), function (b) { b.onclick = function () { if (qs.seen) return; qs.a[qs.i] = +b.getAttribute('data-gq'); qs.seen = true; k.go('path') } });
     var nx = c.querySelector('#gsnext'); if (nx) nx.onclick = function () {
