@@ -74,7 +74,7 @@
   function weekStart(d) { var x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
 
   function calc(D, g) {
-    var c = chainOf(D, g), now = new Date(), end = due(g), s0 = end.getFullYear() > now.getFullYear() && (end - now) > 300 * 864e5 ? new Date(end.getFullYear(), 0, 1) : now, days = Math.max(1, Math.round((end - s0) / 864e5)), M = Math.max(Math.round(days / 30.44 * 10) / 10, 1 / 30), Q = M / 3, W = days / 7, WD = Math.max(1, W * (+c.wd || 6));
+    var c = chainOf(D, g), now = new Date(), end = due(g), s0 = end.getFullYear() === now.getFullYear() + 1 && (end - now) > 300 * 864e5 ? new Date(end.getFullYear(), 0, 1) : now, days = Math.max(1, Math.round((end - s0) / 864e5)), M = Math.max(Math.round(days / 30.44 * 10) / 10, 1 / 30), Q = M / 3, W = days / 7, WD = Math.max(1, W * (+c.wd || 6));
     var isM = money(g), got = 0;
     if (isM && window.GPLAN && GPLAN.track) { try { got = +GPLAN.track(D, g).got || 0 } catch (e) {} }
     else if (!isM) got = +g.got || 0;

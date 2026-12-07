@@ -34,7 +34,7 @@
     var c = D.dial, key = c.gid + '|' + (g.by || g.year), sm = c.sm = c.sm || {}, d = due(g), now = new Date();
     if (c.start && c.gstart) { sm[c.gstart] = c.start; delete c.start; delete c.gstart }   // older single start → per goal
     if (sm[key]) return sm[key];
-    return d.getFullYear() > now.getFullYear() && (d - now) > 300 * 864e5 ? d.getFullYear() + '-01' : ld(now).slice(0, 7);   // a goal for next year counts from 1 January
+    return d.getFullYear() === now.getFullYear() + 1 && (d - now) > 300 * 864e5 ? d.getFullYear() + '-01' : ld(now).slice(0, 7);   // a goal for next year counts from 1 January
   }
   function callKey(D) { var P = D.plan = D.plan || {}, cm = P.cm = P.cm || [], c = cm.filter(function (x) { return !x.off && /call/i.test(x.n || '') })[0]; if (!c) { c = { id: 'c_calls', n: 'Calls made' }; cm.push(c) } return c.id }
   window.PLCALLKEY = callKey;

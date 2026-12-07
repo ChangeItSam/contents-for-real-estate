@@ -318,7 +318,7 @@
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
         '<div class="tile"><small class="sub">Sales value</small><div style="font-size:18px;font-weight:800">AED ' + fmt(st.vol) + '</div></div><div class="tile"><small class="sub">EOIs</small><div style="font-size:18px;font-weight:800">' + st.eoi + ' <small class="sub">(' + st.won + ' won · ' + st.open + ' open · ' + st.lost + ' lost)</small></div></div></div>' +
         (p.deals.length ? p.deals.slice().sort(function (a, b) { return b.date.localeCompare(a.date) }).slice(0, 12).map(function (x) {
-          return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) + (x.rcv ? ' · ✅ received' + (x.proof ? ' (' + proofTxt(x) + ')' : '') : '') : '') + '</small>' + (x.t === 'deal' && x.comm && !x.rcv ? '<br><button class="btn sm" style="margin-top:6px" data-grv="' + x.id + '">💰 Commission received</button>' : '') + '</span><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
+          return '<div class="li"><span style="font-size:20px">' + (x.t === 'deal' ? '🤝' : x.st === 'won' ? '✅' : x.st === 'lost' ? '❌' : '📝') + '</span><span class="tx"><b>' + esc(x.proj || '') + '</b>' + (x.dev ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + (x.t === 'deal' ? 'Deal' : 'EOI') + ' · ' + x.date + (x.amt ? ' · AED ' + fmt(x.amt) : '') + (x.comm ? ' · commission AED ' + fmt(x.comm) + (x.rcv ? ' · ✅ received' + (x.proof ? ' (' + proofTxt(x) + ')' : '') : '') : '') + '</small>' + (x.t === 'deal' && x.comm && !x.rcv ? '<br><button class="btn sm" style="margin-top:6px" data-grv="' + x.id + '">💰 Commission received</button>' : '') + '</span><button class="x" data-gde="' + x.id + '" aria-label="Edit" title="Edit" style="margin-right:4px">✏️</button><button class="x" data-gd="' + x.id + '" aria-label="Remove">✕</button></div>' }).join('') : '<p class="sub">No EOIs or deals yet. Tap 📝 or 🤝 above when you get one.</p>'));
       dc.id = 'gp-deals';
       // my results: every number side by side, so later I can see what activity leads to a deal
       var yr1 = String(new Date().getFullYear()), dsub = Object.keys(p.sub || {}).filter(function (d) { return d.indexOf(yr1) === 0 }).length || 0;
@@ -362,10 +362,10 @@
     [].forEach.call(document.querySelectorAll('[data-gx]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-gx').split('|'); if (a[2] !== '') p.extra[a[0]].splice(+a[2], 1); else p.off[a[1]] = 1; save() } });
     [].forEach.call(document.querySelectorAll('[data-ga]'), function (b) { var per = b.getAttribute('data-ga'), inp = document.getElementById('ga_' + per); var add = function () { var v = inp.value.trim(); if (!v) return; (p.extra[per] = p.extra[per] || []).push(v); save() }; b.onclick = add; inp.onkeydown = function (e) { if (e.key === 'Enter') add() } });
 
-    var form = function (type, from) {
-      var f = from || {}, box = document.getElementById('gnf'); if (!box) return;
-      box.innerHTML = '<div style="border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:12px;margin-top:10px"><b>' + (type === 'deal' ? '🤝 Deal closed' : '📝 EOI submitted') + '</b>' +
-        '<div class="grid2"><div><label class="lbl">Date</label><input class="in" id="gfd" type="date" value="' + (type === 'deal' && from ? dkey() : (f.date || dkey())) + '"></div><div><label class="lbl">Bedrooms / type</label><select class="sel" id="gfb"><option value="">Choose</option>' + BEDS.map(function (b) { return '<option' + (f.beds === b ? ' selected' : '') + '>' + b + '</option>' }).join('') + '</select></div></div>' +
+    var form = function (type, from, ed) {
+      var f = from || {}, box = document.getElementById('gnf'); if (!box) return; if (ed) { f = Object.assign({}, ed, type === 'deal' ? { price: ed.amt } : {}); from = null }
+      box.innerHTML = '<div style="border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:12px;margin-top:10px"><b>' + (ed ? '✏️ Edit ' : '') + (type === 'deal' ? '🤝 Deal closed' : '📝 EOI submitted') + '</b>' +
+        '<div class="grid2"><div><label class="lbl">Date</label><input class="in" id="gfd" type="date" value="' + (ed ? ed.date : type === 'deal' && from ? dkey() : (f.date || dkey())) + '"></div><div><label class="lbl">Bedrooms / type</label><select class="sel" id="gfb"><option value="">Choose</option>' + BEDS.map(function (b) { return '<option' + (f.beds === b ? ' selected' : '') + '>' + b + '</option>' }).join('') + '</select></div></div>' +
         '<div class="grid2"><div><label class="lbl">Developer</label><input class="in" id="gfv" value="' + esc(f.dev || '') + '" placeholder="e.g. Emaar"></div><div><label class="lbl">Project</label><input class="in" id="gfp" value="' + esc(f.proj || '') + '" placeholder="e.g. Golf Trails"></div></div>' +
         '<div class="grid2"><div><label class="lbl">' + (type === 'deal' ? 'Property price (AED)' : 'EOI amount (AED)') + '</label><input class="in" id="gfa" type="number" inputmode="numeric" value="' + (type === 'deal' ? (f.price || '') : (f.amt || '')) + '"></div>' +
         (type === 'deal' ? '<div><label class="lbl">My commission (AED)</label><input class="in" id="gfc" type="number" inputmode="numeric" value="' + (f.comm || '') + '"></div></div><div class="grid2"><div><label class="lbl">Commission expected by</label><input class="in" id="gfe" type="date" placeholder="about 3 months"></div><div><label class="lbl">Already received?</label><select class="sel" id="gfr"><option value="">Not yet</option><option value="1">Yes, received</option></select></div>' : '<div><label class="lbl">Unit price, if known (AED)</label><input class="in" id="gfu" type="number" inputmode="numeric" value="' + (f.price || '') + '"></div>') + '</div>' +
@@ -377,6 +377,14 @@
         if (type === 'deal') { rec.comm = Math.max(0, +v('gfc') || 0); if (v('gfe')) rec.due = v('gfe'); if (from && from.id) { rec.eoi = from.id; from.st = 'won'; from.won = d } }
         else rec.price = Math.max(0, +v('gfu') || 0);
         if (!rec.proj && !rec.dev) { alert('Add the developer or project, please.'); return }
+        if (ed) {   // edit in place: date, price, commission, project… everything (Sam, 7 Dec 2026)
+          var kk = type === 'deal' ? 'deals' : 'eoi';
+          if (rec.date !== ed.date) { var O = p.log[ed.date]; if (O && O[kk]) O[kk] = Math.max(0, O[kk] - 1); var N2 = p.log[rec.date] = p.log[rec.date] || {}; N2[kk] = (N2[kk] || 0) + 1 }
+          ['date', 'dev', 'proj', 'beds', 'amt'].forEach(function (x) { ed[x] = rec[x] });
+          if (type === 'deal') { ed.comm = rec.comm; if (rec.due) ed.due = rec.due; else delete ed.due; if (ed.rcv && paid(ed) < +ed.comm) { delete ed.rcv; ed.rcvAmt = paid(ed) } setPending(D, ed); if (v('gfr') && left(ed) > 0) rcvComm(D, ed, left(ed), rec.date) }
+          else ed.price = rec.price;
+          if (window.FX && FX.tick) FX.tick(); save(); return;
+        }
         p.deals.push(rec); var DL = p.log[d] = p.log[d] || {}; DL[type === 'deal' ? 'deals' : 'eoi'] = (DL[type === 'deal' ? 'deals' : 'eoi'] || 0) + 1;
         // commission joins Money as money on its way, then the net worth when received
         if (type === 'deal' && rec.comm) { D.port = D.port || { assets: [], debts: [], snaps: [], set: { monthly: (D.goal && D.goal.mo) || 0, target: 0, expenses: 10000, age: 0, extra: 0, price: 1000000, dep: 20 } }; var PS = D.port.set; PS.pending = PS.pending || []; PS.pending.push({ n: 'Commission: ' + (rec.proj || rec.dev), amt: rec.comm, deal: rec.id }) }
@@ -388,6 +396,7 @@
     };
     [].forEach.call(document.querySelectorAll('[data-gn]'), function (b) { b.onclick = function () { form(b.getAttribute('data-gn')) } });
     var byId = function (id) { return p.deals.filter(function (x) { return x.id === id })[0] };
+    [].forEach.call(document.querySelectorAll('[data-gde]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-gde')); if (x) form(x.t === 'deal' ? 'deal' : 'eoi', null, x) } });
     [].forEach.call(document.querySelectorAll('[data-fw]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fw')); form('deal', x) } });
     [].forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fl')); if (x) { x.st = 'lost'; save() } } });
     [].forEach.call(document.querySelectorAll('[data-fs]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fs')), d = new Date(); d.setDate(d.getDate() + 7); if (x) { x.snz = dkey(d); save() } } });
