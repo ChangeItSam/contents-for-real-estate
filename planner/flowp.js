@@ -107,6 +107,7 @@
   function html(D, g) {   // shown on the goal card
     var R = calc(D, g), c = R.c, u = function (r) { return esc(String(r.n).toLowerCase()) };
     var h = '<div class="fp-box"><div class="fp-h">📐 My goal flow <small>' + esc((T[c.tpl] || {}).t || 'My own flow') + '</small></div>';
+    if (c.auto && !R.isM && !(+g.amt > 0)) return h + '<div class="fp-l" style="margin-top:4px">🧩 Add your numbers to break this down. Tap <b>📐 My flow</b> and say how many of each step it takes: I\'ll turn it into quarter, month, week and day targets.</div></div>';   // no numbers yet: don't show made-up rates
     if (R.isM && R.left) h += '<div class="fp-l">' + A(R.left) + ' to go · ' + A(R.left / R.M) + ' a month</div>';
     h += '<table class="fp-t"><tr><th></th><th>Quarter</th><th>Month</th><th>Week</th><th>Day</th></tr>' + R.rows.map(function (r) { return '<tr><td>' + esc(r.n) + '</td><td>' + val(r, 'q') + '</td><td>' + val(r, 'mo') + '</td><td>' + val(r, 'w') + '</td><td>' + val(r, 'd') + '</td></tr>' }).join('') + '</table>';
     h += R.rows.filter(function (r) { return !r.money && r.need >= 0.5 }).map(function (r) { var need = Math.max(1, Math.ceil(r.need - 1e-9)), lf = Math.max(0, need - r.done); return '<div class="fp-p">' + (r.per === 'q' ? '🗂️' : r.per === 'mo' ? '📅' : r.per === 'w' ? '🗓️' : '☀️') + ' ' + esc(r.n) + ' ' + PN[r.per] + ': <b>' + f(r.done) + ' of ' + need + '</b> · ' + (lf ? '<b class="fp-pend">' + lf + ' pending</b>' : '✅ done') + '</div>' }).join('');
