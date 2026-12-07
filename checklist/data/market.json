@@ -47,18 +47,18 @@
    ]
   },
   {
-   "name": "Greenwoods",
+   "name": "The Grounds by Aldar",
    "dev": "Aldar",
    "area": "Silicon Oasis",
-   "st": "teaser",
-   "tags": "dso dubai silicon oasis near dso",
-   "added": "2026-11-17",
-   "src": "Sam (developer teaser)",
+   "comm": "The Grounds",
    "near": "Dubai Silicon Oasis",
    "ll": [
     25.10636,
     55.37647
-   ]
+   ],
+   "tags": "aldar dubai holding greenwoods dso dubai silicon oasis academic city al ain road e66 e311 townhouses villas vitality community",
+   "added": "2026-12-07",
+   "src": "PSI blog, 1 Dec 2026 (launch appointments open; Phase 1: 1,081 homes, 3-4BR townhouses, twin & standalone villas, between DSO and Academic City); OffPlan Insider, updated 1 Dec 2026 (new launch; formerly called Greenwoods); Metropolitan, read 7 Dec 2026"
   },
   {
    "name": "Lyra at Ghaf Woods",
