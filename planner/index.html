@@ -221,12 +221,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/path-data.js?v=1"></script>
 <script src="/assets/wealth-skin.js?v=9"></script>
 <script src="/assets/fx.js?v=1"></script>
-<script src="/planner/reels.js?v=23"></script>
+<script src="/planner/reels.js?v=24"></script>
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=20"></script>
 <script src="/planner/onb.js?v=45"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=18"></script>
+<script src="/planner/grow.js?v=19"></script>
 <script src="/planner/gplan.js?v=17"></script><script src="/planner/flowp.js?v=10"></script>
 <script src="/planner/dial.js?v=20"></script>
 <script src="/planner/cele.js?v=4"></script>
@@ -324,7 +324,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<label class="lbl">WhatsApp</label><input class="in" id="fp" type="tel" value="'+esc(me.phone||'')+'" autocomplete="tel">'+
       '<label class="lbl">Password (8+ characters)</label><input class="in" id="fw" type="password" autocomplete="new-password">'+
       '<label class="row" style="margin-top:12px;font-size:13px;color:#C9D3E3;align-items:flex-start"><input type="checkbox" id="fc" style="margin-top:3px"> I agree Sam Surya may see my progress and contact me on WhatsApp or email to help me with my goal.</label>'+
-      '<button class="btn full" id="go">Create my free Planner →</button><div class="sw">Already have one? <a data-m="in">Log in</a></div>';
+      '<button class="btn full" id="go">Create my free Planner →</button><p class="sub" style="font-size:11.5px;text-align:center;margin:8px 0 0">By creating an account you agree to the <a href="/planner/terms/" target="_blank" style="color:#E8CF8E">Terms</a> and <a href="/planner/privacy/" target="_blank" style="color:#E8CF8E">Privacy policy</a>. For education and planning only, not financial advice.</p><div class="sw">Already have one? <a data-m="in">Log in</a></div>';
     if(mode==='up') h+='</section><section class="card why">'+whyJoin()+'</section><section class="card why">'+howWorks();
     else if(mode==='in') h+='<div class="h2">Welcome back 👋</div><p class="sub">Log in to your Wealth Path Planner.</p>'+
       '<label class="lbl">Email</label><input class="in" id="fe" type="email" autocomplete="email" value="'+esc(ld('pl_em')||'')+'">'+
@@ -746,7 +746,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function accountCard(){
     var c=card('<div class="h2">👤 My account</div><p class="sub" style="margin:4px 0 10px"><b style="color:#fff">'+esc(S.name||'')+'</b><br>'+esc(S.em||'')+'</p>'+
       '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost sm" id="acl2" style="flex:1">🌐 Language: <span class="notranslate" translate="no">'+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+'</span></button></div><div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>'+
-      '<p class="sub" style="font-size:12px;margin-top:12px;text-align:center"><a href="/planner/privacy/" style="color:#9fb3d1">Privacy policy</a> · <a href="#" id="acdl" style="color:#ff8a80">🗑️ Delete my account</a></p>');
+      '<p class="sub" style="font-size:12px;margin-top:12px;text-align:center"><a href="/planner/terms/" style="color:#9fb3d1">Terms</a> · <a href="/planner/privacy/" style="color:#9fb3d1">Privacy policy</a> · <a href="#" id="acdl" style="color:#ff8a80">🗑️ Delete my account</a></p>'+
+      '<p class="sub" style="font-size:11px;text-align:center;opacity:.8;margin:4px 0 0">The Planner is for education and planning only. It is not financial, legal or tax advice. Do your own research or speak to a licensed adviser before investing.</p>');
     $('acdl').onclick=function(e){e.preventDefault();delAcc()};
     var al2=$('acl2');if(al2)al2.onclick=function(){if(window.PLLANG)PLLANG.picker()};
     var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; logout(); window.scrollTo(0,0) };
@@ -1043,6 +1044,17 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
   var q=new URLSearchParams(location.search);
   // every phone and computer shows the same data: when the app comes back to the front (or every 2 minutes) it fetches the latest save
+  // 🚩 report: members can flag a buddy listing, a win or an AI-written script; Sam sees it in Admin → App usage
+  window.PLREPORT=function(kind,ref,text){
+    var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML='<div class="card" style="max-width:380px;width:100%;margin:0"><div class="h2">🚩 Report this</div><p class="sub">Tell Sam what is wrong. It is reviewed within 48 hours and removed if it breaks the rules.</p>'+
+      ['Offensive or abusive','Spam or a scam','Wrong or harmful information','Something else'].map(function(x,i){return '<label class="row" style="gap:8px;margin:6px 0"><input type="radio" name="rpw" value="'+x+'"'+(i?'':' checked')+'> '+x+'</label>'}).join('')+
+      '<textarea class="in" id="rpn" rows="2" placeholder="Details (optional)" style="width:100%;margin-top:6px"></textarea><div class="grid2" style="margin-top:10px"><button class="btn ghost" id="rpc">Cancel</button><button class="btn" id="rps">Send report</button></div><p class="sub" id="rpm"></p></div>';
+    document.body.appendChild(o);o.querySelector('#rpc').onclick=function(){o.remove()};
+    o.querySelector('#rps').onclick=function(){var w=(o.querySelector('[name=rpw]:checked')||{}).value||'',n=o.querySelector('#rpn').value.trim(),b=this;b.disabled=true;
+      fetch('/api/pl/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:kind,ref:ref||'',text:String(text||'').slice(0,600),why:w+(n?': '+n:''),em:S&&S.em||'',uid:D&&D.grow&&D.grow.uid||''})}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){
+        if(j&&j.ok){o.querySelector('.card').innerHTML='<div class="h2">✅ Thank you</div><p class="sub">Your report was sent to Sam.</p><button class="btn full" id="rpx">Close</button>';o.querySelector('#rpx').onclick=function(){o.remove()}}else{b.disabled=false;o.querySelector('#rpm').textContent='Could not send. Try again.'}})};
+  };
   function vidOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement||[].some.call(document.querySelectorAll('video'),function(v){return !v.paused&&!v.ended}))}
   function refresh(){if(vidOn()){setTimeout(refresh,15000);return}if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
   function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}

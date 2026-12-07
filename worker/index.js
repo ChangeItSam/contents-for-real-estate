@@ -113,7 +113,9 @@ async function plInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS mails (em TEXT, kind TEXT, at TEXT, PRIMARY KEY (em, kind))"),
     db.prepare("CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)"),
     // account deletions: the Planner data is wiped at once; Sam removes the login row from the members sheet and ticks it done
-    db.prepare("CREATE TABLE IF NOT EXISTS dels (em TEXT PRIMARY KEY, name TEXT, at TEXT, done TEXT)")
+    db.prepare("CREATE TABLE IF NOT EXISTS dels (em TEXT PRIMARY KEY, name TEXT, at TEXT, done TEXT)"),
+    // reports from members: a buddy listing, a wins-wall post or an AI-written script they find offensive or wrong (store policy)
+    db.prepare("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, ref TEXT, text TEXT, why TEXT, by TEXT, at TEXT, done TEXT)")
   ]);
   plReady = true;
 }
@@ -223,7 +225,8 @@ async function plApi(request, env, url) {
       db.prepare("SELECT day, COUNT(*) AS users, SUM(secs) AS secs FROM usage WHERE day >= ?1 GROUP BY day ORDER BY day").bind(d30)
     ]);
     const dl = await db.prepare("SELECT em, name, at FROM dels WHERE done IS NULL ORDER BY at").all();
-    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, key: await mailKey(db) });
+    const rp = await db.prepare("SELECT id, kind, ref, text, why, at FROM reports WHERE done IS NULL ORDER BY id DESC LIMIT 50").all();
+    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, reports: rp.results, key: await mailKey(db) });
   }
   // automated emails: the email script asks who should get which email, then reports what it sent
   if (route === "mailq") {
@@ -259,6 +262,18 @@ async function plApi(request, env, url) {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     await db.batch(["users", "usage", "mails", "toks"].map(tb => db.prepare("DELETE FROM " + tb + " WHERE em = ?1").bind(em))
       .concat([db.prepare("DELETE FROM buddies WHERE em = ?1").bind(em), db.prepare("INSERT INTO dels (em, name, at, done) VALUES (?1, ?2, ?3, NULL) ON CONFLICT(em) DO UPDATE SET at = excluded.at, done = NULL").bind(em, cut(b.name, 40), now)]));
+    return J({ ok: true });
+  }
+  if (route === "report" && request.method === "POST") {
+    const by = cut(b.uid || b.em || "", 80), n = await db.prepare("SELECT COUNT(*) AS n FROM reports WHERE by = ?1 AND at > ?2").bind(by, new Date(Date.now() - 864e5).toISOString()).first();
+    if ((n.n || 0) >= 20) return J({ ok: false, err: "limit" }, 429);
+    await db.prepare("INSERT INTO reports (kind, ref, text, why, by, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(cut(b.kind, 20), cut(b.ref, 80), cut(b.text, 600), cut(b.why, 300), by, now).run();
+    return J({ ok: true });
+  }
+  if (route === "repdone" && request.method === "POST") {
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    await db.prepare("UPDATE reports SET done = ?2 WHERE id = ?1").bind(+b.id || 0, now).run();
+    if (b.removeBuddy) await db.prepare("DELETE FROM buddies WHERE uid = ?1").bind(cut(b.removeBuddy, 40)).run();
     return J({ ok: true });
   }
   if (route === "deldone" && request.method === "POST") {

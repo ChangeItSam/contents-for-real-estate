@@ -209,7 +209,9 @@
         '<div class="tip" style="max-height:34vh;overflow:auto;white-space:pre-line;font-size:15px;line-height:1.45">' + esc(j.script) + '</div>' +
         (j.hooks.length ? '<label class="lbl">🎣 Hooks to test</label>' + j.hooks.map(function (h, i) { return '<div class="sub" style="margin:4px 0">' + (i + 1) + '. ' + esc(h) + '</div>' }).join('') : '') +
         (j.notes ? '<p class="sub" style="margin-top:8px">📝 ' + esc(j.notes) + '</p>' : '') + (/\[CHECK/.test(j.script) ? '<p class="sub" style="color:#ff9f43">⚠️ Fill in the [CHECK …] parts before you record.</p>' : '') +
-        '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-again>↺ Try again</button><button class="btn" data-keep>Save script ✓</button></div>';
+        '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-again>↺ Try again</button><button class="btn" data-keep>Save script ✓</button></div>' +
+        '<p class="sub" style="font-size:11px;margin-top:8px;opacity:.85">AI-written: check facts and numbers before you use it. <a href="#" data-airep style="color:#ff8a80">🚩 Report this AI answer</a></p>';
+      m.querySelector('[data-airep]').onclick = function (e) { e.preventDefault(); if (window.PLREPORT) PLREPORT('ai', o.idea || '', j.title + '\n' + j.script) };
       m.querySelector('[data-again]').onclick = function () { m.remove(); ideaBox(add) };
       m.querySelector('[data-keep]').onclick = function () { m.remove(); add({ id: uid(), title: j.title, text: j.script, hooks: j.hooks, st: 'draft', idea: o.idea }) };
     }
