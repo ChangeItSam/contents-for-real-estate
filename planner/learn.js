@@ -10,7 +10,7 @@
         var id = yid(x.yt);
         return '<div style="padding:12px 0;border-top:1px solid rgba(255,255,255,.1)"><b style="color:#fff">' + (i ? '▶ ' : '⭐ ') + k.esc(x.title) + '</b>' +
           (id ? '<div class="lv" data-y="' + id + '" style="margin-top:8px;position:relative;cursor:pointer;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000 url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg) center/cover"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:46px">▶️</span></div>'
-            : x.mp4 ? '<video controls playsinline preload="none" poster="' + k.esc(x.poster || '') + '" src="' + k.esc(x.mp4) + '" style="display:block;margin-top:8px;width:100%;max-width:360px;aspect-ratio:9/16;border-radius:14px;background:#000"></video>'
+            : x.mp4 ? '<video controls playsinline preload="none" poster="' + k.esc(x.poster || '') + '" src="' + k.esc(x.mp4) + '" style="display:block;margin-top:8px;width:100%;max-width:' + (x.wide ? '720px' : '360px') + ';aspect-ratio:' + (x.wide ? '16/9' : '9/16') + ';border-radius:14px;background:#000"></video>'
             : '<div class="sub" style="margin-top:4px">🎬 Coming soon</div>') + (x.ig ? '<a class="btn ghost sm" href="' + k.esc(x.ig) + '" target="_blank" rel="noopener" style="margin-top:8px;display:inline-flex">📸 Watch on Instagram</a>' : '') + (adm && !id && !x.mp4 ? '<button class="btn sm" data-rec="' + x.id + '" style="margin-top:6px">🎬 Record this now</button>' : '') + '</div>';
       }).join('');
       var box = c.querySelector('#lrn'); box.className = ''; box.innerHTML = h;

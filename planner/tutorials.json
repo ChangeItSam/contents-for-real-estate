@@ -4,7 +4,10 @@
   {
    "id": "pl_yt",
    "title": "Full walkthrough (start here)",
-   "yt": ""
+   "yt": "",
+   "mp4": "/assets/ig/planner-yt/walkthrough.mp4",
+   "poster": "/assets/ig/planner-yt/thumb.jpg",
+   "wide": 1
   },
   {
    "id": "pl_r1",
