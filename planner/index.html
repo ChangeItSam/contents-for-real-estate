@@ -749,6 +749,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<p class="sub" style="font-size:12px;margin-top:12px;text-align:center"><a href="/planner/terms/" style="color:#9fb3d1">Terms</a> · <a href="/planner/privacy/" style="color:#9fb3d1">Privacy policy</a> · <a href="#" id="acdl" style="color:#ff8a80">🗑️ Delete my account</a></p>'+
       '<p class="sub" style="font-size:11px;text-align:center;opacity:.8;margin:4px 0 0">The Planner is for education and planning only. It is not financial, legal or tax advice. Do your own research or speak to a licensed adviser before investing.</p>');
     $('acdl').onclick=function(e){e.preventDefault();delAcc()};
+    if(/review@gmail\.com$/i.test(String(S.em||''))){var db=document.createElement('button');db.className='btn ghost sm full';db.style.marginTop='10px';db.textContent='🧪 Fill this review account with sample data';db.onclick=demoFill;c.appendChild(db)}
     var al2=$('acl2');if(al2)al2.onclick=function(){if(window.PLLANG)PLLANG.picker()};
     var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; logout(); window.scrollTo(0,0) };
     $('aco2').onclick=out; $('acs2').onclick=out; return c;
@@ -1087,6 +1088,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
   else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':q.get('eod')?'plan':'home');if(q.get('eod'))setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},900);if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
     if(q.get('demo')==='fill')setTimeout(demoFill,2500);
+    else if(/^planner\.?samsurya[.+-]?review@gmail\.com$/i.test(String(S.em||'').trim()))setTimeout(function(){if(D&&!((D.money&&D.money.inc||[]).length)&&!(D.goal&&D.goal.text))demoFill()},3000);
     post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
