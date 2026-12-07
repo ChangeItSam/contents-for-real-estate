@@ -55,31 +55,6 @@
   }
 
   // ---------- 2 · Wealth Path School: a lesson, a 3-question quiz, homework and a certificate per level ----------
-  var SCH = [
-    { l: ['A dream becomes a goal when it has a number, a date and a written reason.', 'Pay yourself first: move your savings the day money lands, before you spend anything.', 'For one month, write down what you earn and spend. Knowing your numbers is the first win.'],
-      q: [['What turns a dream into a goal?', ['A number, a date and writing it down', 'Thinking about it often', 'Telling your friends'], 0], ['"Pay yourself first" means…', ['Buy yourself something nice', 'Save before you spend', 'Pay all bills first'], 1], ['The best first step is…', ['Borrow to buy property now', 'Wait for a pay rise', 'Track what you earn and spend'], 2]],
-      hw: ['Add your income and expenses', 'money'] },
-    { l: ['Build an emergency fund of 3 to 6 months of expenses before you take big risks.', 'Pay off the debt with the highest interest first: it costs you the most.', 'Decide your first property clearly: budget, area and when you want the keys.'],
-      q: [['A good emergency fund is…', ['One week of salary', '3 to 6 months of expenses', '5 years of salary'], 1], ['Which debt do you pay first?', ['The one with the highest interest', 'The newest one', 'The smallest bank'], 0], ['Deciding on a first property means…', ['Picking the nicest photo', 'Budget, area and handover date', 'Waiting for prices to fall'], 1]],
-      hw: ['Add your debts and savings', 'port'] },
-    { l: ['The cash you need is the deposit plus the 4% DLD fee.', 'Off-plan payment plans let you pay in instalments while the building goes up.', 'Make saving automatic: a transfer on payday into an account you don\'t touch.'],
-      q: [['Cash needed to book usually means…', ['Deposit + 4% DLD fee', 'Only the deposit', 'The full price'], 0], ['A big plus of off-plan is…', ['No paperwork at all', 'Paying in instalments during construction', 'Guaranteed profit'], 1], ['The surest way to save is…', ['Save what is left at month end', 'An automatic transfer on payday', 'Keep cash at home'], 1]],
-      hw: ['See your deposit countdown', 'future'] },
-    { l: ['Keep up every instalment; if something goes wrong, talk to the developer early.', 'Rental yield = yearly rent ÷ price. Know it for every property you own.', 'Budget for service charges: a yearly cost per square foot.'],
-      q: [['If you may miss an off-plan payment…', ['Ignore it', 'Talk to the developer early', 'Stop answering calls'], 1], ['Rental yield is…', ['Yearly rent ÷ price', 'Price ÷ rent', 'Monthly rent × 2'], 0], ['Service charges are…', ['A one-time fee', 'A yearly cost per square foot', 'Paid by the tenant only'], 1]],
-      hw: ['Add your property to Portfolio', 'port'] },
-    { l: ['Equity is what your property is worth minus what you still owe. It can fund the next one.', 'Keep a cash buffer before you buy again.', 'Put rent back to work: it is the seed of your next property.'],
-      q: [['Equity is…', ['Your monthly rent', 'Value minus what you owe', 'The price you paid'], 1], ['Before a second property, keep…', ['A cash buffer', 'Zero savings', 'A new car loan'], 0], ['Rent is best used to…', ['Upgrade your lifestyle', 'Reinvest toward the next property', 'Pay for holidays'], 1]],
-      hw: ['Open your wealth funnel', 'future'] },
-    { l: ['Spread your properties across areas and unit types to lower risk.', 'Recycle: sell after strong growth and reinvest into better units.', 'Review every asset every 6 to 12 months: value, rent and plan.'],
-      q: [['Diversifying means…', ['All units in one building', 'Different areas and unit types', 'Only villas'], 1], ['Recycling a property means…', ['Painting it', 'Selling after growth and reinvesting', 'Never selling'], 1], ['Review your assets…', ['Every 6 to 12 months', 'Every 10 years', 'Never'], 0]],
-      hw: ['Plan each asset in the funnel', 'future'] },
-    { l: ['You are free when passive income pays all your expenses.', 'A simple target: yearly expenses × 25.', 'Watch lifestyle creep: when income rises, keep expenses steady and invest the gap.'],
-      q: [['Financial freedom means…', ['A big salary', 'Passive income covers your expenses', 'No more budgeting'], 1], ['The 25× rule uses…', ['Yearly expenses × 25', 'Monthly salary × 25', 'Your age × 25'], 0], ['Lifestyle creep is…', ['Spending rising with income', 'A type of loan', 'Saving more each year'], 0]],
-      hw: ['See your retirement countdown', 'future'] },
-    { l: ['Protect your family with a registered will and a plan for who looks after what.', 'Teach your children money early: give them their own small goal.', 'A legacy is wealth plus values, passed on with care.'],
-      q: [['To protect your family in the UAE…', ['Make a registered will', 'Keep it all in cash', 'Tell one friend'], 0], ['A good way to teach kids money…', ['Never talk about it', 'Give them their own savings goal', 'Buy everything they want'], 1], ['A legacy is…', ['Only property', 'Wealth plus values passed on', 'A big house'], 1]],
-      hw: ['Add your family in Future', 'future'] }];
   function speak(t) { try { var sy = window.speechSynthesis; if (!sy) return; sy.cancel(); var u = new SpeechSynthesisUtterance(t); var L = window.PLLANG && PLLANG.speech ? PLLANG.speech() : 'en-US'; if (L) u.lang = L; sy.speak(u) } catch (e) {} }
   function cert(name, lvN, at) {
     var c = document.createElement('canvas'); c.width = 1080; c.height = 1350; var x = c.getContext('2d');
@@ -96,31 +71,51 @@
     return c;
   }
   var QS = {};   // quiz state while answering
+  var NQ = 5, PASS = 4;   // each quiz: 5 questions drawn at random from the level's bank; 4 right to pass
+  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t } return a }
+  function newQuiz(B, last) {   // avoid repeating the last quiz's questions where the bank allows
+    var all = B.q.map(function (_, i) { return i }), fresh = shuf(all.filter(function (i) { return (last || []).indexOf(i) < 0 })), old = shuf(all.filter(function (i) { return (last || []).indexOf(i) >= 0 }));
+    var pick = fresh.concat(old).slice(0, NQ);
+    return { i: 0, a: [], pick: pick, ord: pick.map(function () { return shuf([1, 2, 3]) }), seen: false };
+  }
   function school(D, k) {
-    if (!window.WP) return null; css(); if (window.ONB && ONB.css) ONB.css();
-    var lv = Math.max(0, Math.min(7, +(D.goal && D.goal.lv) || 0)), L = WP.levels[lv], S = SCH[lv], G = D.grow = D.grow || {}, sc = G.school = G.school || {}, me = sc[lv] || {};
+    if (!window.WP || !window.SCHB) return null; css(); if (window.ONB && ONB.css) ONB.css();
+    var lv = Math.max(0, Math.min(7, +(D.goal && D.goal.lv) || 0)), L = WP.levels[lv], B = SCHB[lv], G = D.grow = D.grow || {}, sc = G.school = G.school || {}, me = sc[lv] || {};
     var qs = QS[lv] = QS[lv] || { i: -1, a: [] };
+    var right = function (x) { return x.a.filter(function (a) { return a === 1 }).length };
     var h = '<div class="h2">🎓 Wealth Path School · ' + esc(L.n) + '</div>';
     if (qs.i < 0) {
-      h += '<p class="sub">Level ' + (lv + 1) + ' lesson · 1 minute</p>' + S.l.map(function (t, i) { return '<div class="ob-bts"><i>' + (i + 1) + '</i><div><b style="font-weight:700">' + esc(t) + '</b></div></div>' }).join('') +
-        '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost sm" style="flex:1" id="gslis">🔊 Listen</button><button class="btn sm" style="flex:1" id="gsq">' + (me.pass ? '↺ Take the quiz again' : '📝 Take the 3-question quiz') + '</button></div>' +
-        '<div class="ob-tip" style="margin-top:10px">📚 <b>Homework:</b> ' + esc(S.hw[0]) + ' <a href="#" id="gshw" style="color:#3ce6d2;font-weight:800">Do it now ›</a>' + (me.hw ? ' ✅' : '') + '</div>' +
-        (me.pass ? '<div class="pt-row" style="margin-top:8px"><span>🏅 Certificate · passed ' + esc(me.pass) + ' (' + me.score + '/3)</span><b><a href="#" id="gscert" style="color:#ffd23f">Get it ›</a></b></div>' : '');
-    } else if (qs.i < 3) {
-      var Q = S.q[qs.i]; h += '<div class="ob-qn">Question ' + (qs.i + 1) + ' of 3</div><div class="ob-qq">' + esc(Q[0]) + '</div>' + Q[1].map(function (o, j) { return '<button class="ob-o" data-gq="' + j + '">' + esc(o) + '</button>' }).join('');
+      h += '<p class="sub">Level ' + (lv + 1) + ' · <b style="color:#fff">' + esc(B.t) + '</b> · read first, ' + B.mins + ' minutes</p>' +
+        B.p.map(function (t) { return '<p style="margin:8px 0;line-height:1.55">' + esc(t) + '</p>' }).join('') +
+        '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost sm" style="flex:1" id="gslis">🔊 Listen</button><button class="btn sm" style="flex:1" id="gsq">' + (me.pass ? '↺ New quiz (new questions)' : '📝 Take the ' + NQ + '-question quiz') + '</button></div>' +
+        '<p class="sub" style="font-size:12px;margin-top:6px">' + B.q.length + ' questions in this level\'s bank. Every quiz picks ' + NQ + ' at random and mixes the answers, so each try teaches something new.</p>' +
+        '<div class="ob-tip" style="margin-top:10px">📚 <b>Homework:</b> ' + esc(B.hw[0]) + ' <a href="#" id="gshw" style="color:#3ce6d2;font-weight:800">Do it now ›</a>' + (me.hw ? ' ✅' : '') + '</div>' +
+        (me.pass ? '<div class="pt-row" style="margin-top:8px"><span>🏅 Certificate · passed ' + esc(me.pass) + ' (' + me.score + '/' + (me.of || 3) + ')' + (me.tries ? ' · ' + me.tries + ' quizzes taken' : '') + '</span><b><a href="#" id="gscert" style="color:#ffd23f">Get it ›</a></b></div>' : '');
+    } else if (qs.i < NQ) {
+      var Q = B.q[qs.pick[qs.i]], o = qs.ord[qs.i], ans = qs.seen ? qs.a[qs.i] : null;
+      h += '<div class="ob-qn">Question ' + (qs.i + 1) + ' of ' + NQ + ' · ' + right(qs) + ' right so far</div><div class="ob-qq">' + esc(Q[0]) + '</div>' +
+        o.map(function (oi) { var st = ''; if (qs.seen) st = oi === 1 ? 'border-color:#3ce6d2;background:rgba(60,230,210,.15)' : oi === ans ? 'border-color:#ff8a80;background:rgba(255,138,128,.12)' : 'opacity:.55'; return '<button class="ob-o" data-gq="' + oi + '" style="' + st + '"' + (qs.seen ? ' disabled' : '') + '>' + (qs.seen && oi === 1 ? '✅ ' : qs.seen && oi === ans ? '❌ ' : '') + esc(Q[oi]) + '</button>' }).join('') +
+        (qs.seen ? '<div class="ob-tip" style="margin-top:10px">' + (ans === 1 ? '🎉 <b>Right.</b> ' : '💡 <b>The answer is: ' + esc(Q[1]) + '.</b> ') + esc(Q[4]) + '</div><button class="btn full" id="gsnext" style="margin-top:10px">' + (qs.i + 1 < NQ ? 'Next question ›' : 'See my result ›') + '</button>' : '');
     } else {
-      var n = qs.a.filter(function (a, i) { return a === S.q[i][2] }).length, ok = n >= 2;
-      h += '<div class="ob-res"><div style="font-size:44px">' + (ok ? '🏅' : '📘') + '</div><div class="ob-lv">' + n + ' / 3</div><p class="sub">' + (ok ? 'Passed! Your certificate is ready.' : 'Almost. Read the lesson again and retry.') + '</p>' +
-        S.q.map(function (Q, i) { return '<div class="pt-row"><span style="text-align:left">' + (qs.a[i] === Q[2] ? '✅' : '❌') + ' ' + esc(Q[0]) + '</span><b style="font-size:12px;color:#3ce6d2">' + esc(Q[1][Q[2]]) + '</b></div>' }).join('') +
+      var n = right(qs), ok = n >= PASS;
+      h += '<div class="ob-res"><div style="font-size:44px">' + (ok ? '🏅' : '📘') + '</div><div class="ob-lv">' + n + ' / ' + NQ + '</div><p class="sub">' + (ok ? 'Passed! Your certificate is ready.' : 'Almost. Read the lesson again and try a new quiz (' + PASS + ' right to pass).') + '</p>' +
+        qs.pick.map(function (qi, i) { var Q = B.q[qi]; return '<div class="pt-row"><span style="text-align:left">' + (qs.a[i] === 1 ? '✅' : '❌') + ' ' + esc(Q[0]) + '</span><b style="font-size:12px;color:#3ce6d2">' + esc(Q[1]) + '</b></div>' }).join('') +
         '<button class="btn full" id="gsdone" style="margin-top:10px">' + (ok ? '🏅 Get my certificate' : '↺ Back to the lesson') + '</button></div>';
     }
     var c = k.card(h); c.id = 'gschool';
-    var lis = c.querySelector('#gslis'); if (lis) lis.onclick = function () { speak(S.l.join(' ')) };
-    var q0 = c.querySelector('#gsq'); if (q0) q0.onclick = function () { QS[lv] = { i: 0, a: [] }; k.go('path') };
-    [].forEach.call(c.querySelectorAll('[data-gq]'), function (b) { b.onclick = function () { qs.a.push(+b.getAttribute('data-gq')); qs.i++; if (qs.i === 3) { var n = qs.a.filter(function (a, i) { return a === S.q[i][2] }).length; if (n >= 2 && !me.pass) { sc[lv] = { pass: td(), score: n, hw: me.hw }; k.save(); if (window.FX && FX.win) FX.win('Lesson passed 🎓', L.n + ' · ' + n + '/3') } else if (n >= 2) { me.score = Math.max(me.score || 0, n); k.save() } } k.go('path') } });
-    var hw = c.querySelector('#gshw'); if (hw) hw.onclick = function (e) { e.preventDefault(); sc[lv] = sc[lv] || {}; sc[lv].hw = td(); k.save(); k.go(S.hw[1]) };
+    var lis = c.querySelector('#gslis'); if (lis) lis.onclick = function () { speak(B.p.join(' ')) };
+    var q0 = c.querySelector('#gsq'); if (q0) q0.onclick = function () { QS[lv] = newQuiz(B, me.last); k.go('path') };
+    [].forEach.call(c.querySelectorAll('[data-gq]'), function (b) { b.onclick = function () { if (qs.seen) return; qs.a[qs.i] = +b.getAttribute('data-gq'); qs.seen = true; k.go('path') } });
+    var nx = c.querySelector('#gsnext'); if (nx) nx.onclick = function () {
+      qs.i++; qs.seen = false;
+      if (qs.i === NQ) { var n = right(qs), cur = sc[lv] = sc[lv] || {}; cur.tries = (cur.tries || 0) + 1; cur.last = qs.pick;
+        if (n >= PASS && !cur.pass) { cur.pass = td(); cur.score = n; cur.of = NQ; if (window.FX && FX.win) FX.win('Lesson passed 🎓', L.n + ' · ' + n + '/' + NQ) }
+        else if (n >= PASS && (cur.of !== NQ || n > (cur.score || 0))) { cur.score = n; cur.of = NQ }
+        k.save() }
+      k.go('path') };
+    var hw = c.querySelector('#gshw'); if (hw) hw.onclick = function (e) { e.preventDefault(); sc[lv] = sc[lv] || {}; sc[lv].hw = td(); k.save(); k.go(B.hw[1]) };
     var show = function () { var cv = cert(k.name, L.n, new Date((sc[lv] && sc[lv].pass) || td()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })); cv.toBlob(function (bl) { var f = new File([bl], 'wealth-path-certificate.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'My Wealth Path certificate' }).catch(function () {}); else { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = f.name; a.click() } }) };
-    var dn = c.querySelector('#gsdone'); if (dn) dn.onclick = function () { var passed = sc[lv] && sc[lv].pass; QS[lv] = { i: -1, a: [] }; if (passed && qs.a.filter(function (a, i) { return a === S.q[i][2] }).length >= 2) show(); k.go('path') };
+    var dn = c.querySelector('#gsdone'); if (dn) dn.onclick = function () { var passed = sc[lv] && sc[lv].pass, won = right(qs) >= PASS; QS[lv] = { i: -1, a: [] }; if (passed && won) show(); k.go('path') };
     var ce = c.querySelector('#gscert'); if (ce) ce.onclick = function (e) { e.preventDefault(); show() };
     return c;
   }
