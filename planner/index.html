@@ -226,7 +226,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/plan.js?v=18"></script>
 <script src="/planner/onb.js?v=45"></script>
 <script src="/planner/grow.js?v=14"></script>
-<script src="/planner/gplan.js?v=17"></script><script src="/planner/flowp.js?v=5"></script>
+<script src="/planner/gplan.js?v=17"></script><script src="/planner/flowp.js?v=7"></script>
 <script src="/planner/dial.js?v=14"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
@@ -420,7 +420,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var o=document.createElement('div');o.id='flov';o.style.cssText='position:fixed;inset:0;z-index:300;background:#07142A';document.body.appendChild(o);document.body.style.overflow='hidden';
     var back=tab;var shut=function(){o.remove();document.body.style.overflow='';go(back||'home')};
     if(!window.FLOW){var sc=document.createElement('script');sc.src='/planner/flow.js?v=5';sc.onload=function(){run()};sc.onerror=function(){o.innerHTML='<p style="padding:30px;color:#fff">Could not load the flowchart. Check your connection.</p>';setTimeout(shut,2500)};document.head.appendChild(sc)}else run();
-    function run(){FLOW.mount(o,{get:function(){return D.flow},set:function(x){D.flow=x;save()}},{close:shut,admin:!!S.admin,name:D.goal.text||(S.admin?'1 Million AED in 45 days':''),pro:S.admin?'realestate':'buyer',amt:+D.goal.amt||(S.admin?1e6:(D.money.target||200000)),days:(function(){var b=String(D.goal.by||D.goal.year||''),e=/^\d{4}-\d{2}$/.test(b)?new Date(+b.slice(0,4),+b.slice(5,7),0):/^\d{4}$/.test(b)?new Date(+b,11,31):null;return e?Math.max(7,Math.min(3650,Math.ceil((e-new Date())/864e5))):45})(),onGoal:function(ng){if(window.ONB&&ONB.fromFlow)ONB.fromFlow(D,ng,{card:card,save:save,go:go})}})}
+    function run(){try{if(window.FLOWP){var og=[];if(D.goal&&String(D.goal.text||'').trim()&&!D.goal.done)og.push(Object.assign({},D.goal,{id:'main'}));(D.goals||[]).forEach(function(x){if(!x.done)og.push(x)});if(window.GPLAN&&GPLAN.portGoals)GPLAN.portGoals(D).forEach(function(x){if(!x.done&&+x.amt)og.push(x)});if(FLOWP.syncBoards(D,og))save()}}catch(e){}FLOW.mount(o,{get:function(){return D.flow},set:function(x){D.flow=x;save()}},{close:shut,admin:!!S.admin,name:D.goal.text||(S.admin?'1 Million AED in 45 days':''),pro:S.admin?'realestate':'buyer',amt:+D.goal.amt||(S.admin?1e6:(D.money.target||200000)),days:(function(){var b=String(D.goal.by||D.goal.year||''),e=/^\d{4}-\d{2}$/.test(b)?new Date(+b.slice(0,4),+b.slice(5,7),0):/^\d{4}$/.test(b)?new Date(+b,11,31):null;return e?Math.max(7,Math.min(3650,Math.ceil((e-new Date())/864e5))):45})(),onGoal:function(ng){if(window.ONB&&ONB.fromFlow)ONB.fromFlow(D,ng,{card:card,save:save,go:go})}})}
   }
   // ---------- Portfolio sections: a jump bar so each part is its own place to add or fix ----------
   var SEC=[['worth','📈','Worth','📈 My net worth'],['own','✅','I own','✅ What I own'],['owe','⚠️','I owe','⚠️ What I owe'],['goals','🎯','Goals','🎯 My money goals'],['truth','⚖️','In vs out','⚖️ Moment of Truth'],['rich','📘','Rich Dad','📘 Rich Dad check'],['future','🔮','Future','🔮 Projections']];

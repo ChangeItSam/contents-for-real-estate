@@ -167,5 +167,34 @@
     };
   }
 
-  window.FLOWP = { T: T, pick: pick, chain: chainOf, calc: calc, html: html, edit: edit, log: log, css: css, cnt: cnt };
+
+  // every open goal in My goals gets its own board in the Goal flowchart, built from its goal flow (Sam, 7 Dec 2026)
+  function board(D, g) {
+    if (!window.FLOW || !FLOW.plan) return null;
+    var c = chainOf(D, g), R = calc(D, g), dd = Math.max(7, Math.min(90, Math.round((R.end - new Date()) / 864e5))), L = c.L, isM = R.isM, stg = ((g.coach && g.coach.stages) || []).map(function (s) { return s.t }).slice(0, 6);
+    var top = R.rows[0], perDay = top ? top.mo / 30.44 : 0;
+    var ng = { name: String(g.text).slice(0, 70), pro: 'custom', gid: g.id || 'main', days: dd };
+    if (L.length > 1) {
+      ng.value = isM ? Math.max(1, Math.round(+L[0].v || 1)) : 1; ng.amt = Math.max(ng.value, Math.round(ng.value * Math.max(1, Math.ceil(perDay * dd))));
+      FLOW.plan(ng); var per = 1, cols = [];
+      for (var i = 1; i < L.length; i++) { per *= Math.max(1, +L[i].v || 1); cols.push({ l: L[i].n, m: 'ratio', per: Math.round(per), sh: i === 1 ? 'dia' : 'box', u: String(L[i].n).toLowerCase(), t: ['Do {n} ' + String(L[i].n).toLowerCase() + ' this week, about {d} a day'] }) }
+      ng.cols = cols.reverse().concat([{ l: L[0].n, m: 'result', sh: 'box', t: stg.length ? stg : [L[0].n] }]);
+      var Rn = Math.max(1, Math.round(ng.amt / ng.value)), W = ng.rows.length;   // spread the results evenly over the weeks, named after the result
+      ng.rows.forEach(function (r, q) { r.label = String(L[0].n).replace(/s$/i, ''); r.n = Math.floor((q + 1) * Rn / W) - Math.floor(q * Rn / W) });
+    } else {
+      ng.value = Math.max(1, Math.round(isM ? top.mo : 1)); ng.amt = Math.max(ng.value, Math.round(isM ? top.mo * dd / 30.44 : (top ? top.tot : 1)));
+      FLOW.plan(ng); ng.cols = [{ l: isM ? 'Save every week' : 'Weekly steps', m: 'ratio', per: isM ? 4 : 5, sh: 'box', u: isM ? 'savings' : 'steps', t: [isM ? 'Put aside AED ' + Math.round(top.w).toLocaleString('en-US') + ' this week' : 'Do {n} steps this week, about {d} a day'] }, { l: 'Milestones', m: 'result', sh: 'dia', t: stg.length ? stg : ['25%', '50%', '75%', '100%'] }];
+    }
+    return ng;
+  }
+  function syncBoards(D, goals) {   // goals: the open goals of My goals; returns how many boards were added
+    if (!window.FLOW) return 0; D.flow = D.flow || { goals: [], cur: 0 }; var B = D.flow.goals = D.flow.goals || [], n = 0;
+    goals.forEach(function (g) {
+      var gid = g.id || 'main', nm = String(g.text || '').trim().toLowerCase(); if (!nm || g.done) return;
+      if (B.some(function (b) { return b.gid === gid || String(b.name || '').trim().toLowerCase() === nm.slice(0, 70) })) return;
+      try { var ng = board(D, g); if (ng) { B.push(ng); g.flow = 1; n++ } } catch (e) {}
+    });
+    return n;
+  }
+  window.FLOWP = { board: board, syncBoards: syncBoards, T: T, pick: pick, chain: chainOf, calc: calc, html: html, edit: edit, log: log, css: css, cnt: cnt };
 })();
