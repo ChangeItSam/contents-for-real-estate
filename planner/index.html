@@ -1045,7 +1045,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   var q=new URLSearchParams(location.search);
   // reviewer demo: ?demo=fill on the store-review account only fills it with sample data (so app reviewers see a living Planner)
   function demoFill(){
-    if(!S||!/^planner\.samsurya\+review@gmail\.com$/i.test(S.em||''))return;
+    var em=String(S&&S.em||'').trim();
+    if(!S||!/^planner\.?samsurya[.+-]?review@gmail\.com$/i.test(em)){showNote('Demo data not added','This only works on the store-review account. You are logged in as: '+(em||'unknown'));return}
     var t=function(o){return today(o)},m=function(k){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-k);return d.toISOString().slice(0,7)};
     var R={};R[t(-1)]=[0,1,2];R[t(-2)]=[0,1,2,3];R[t(0)]=[0,1];var H1={},H2={};H1[t(-1)]=1;H1[t(-2)]=1;H2[t(-1)]=1;
     D=Object.assign(blank(),{created:t(-60),goal:{text:'Own my first apartment in Dubai',year:new Date().getFullYear()+2,mo:6000,lv:2},prof:{role:'Marketing executive'},
