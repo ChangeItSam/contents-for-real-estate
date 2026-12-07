@@ -116,6 +116,10 @@
     if (!r || !r.lg) return;
     if (r.lg === 'deal') { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
     if (r.lg === 'fp') { if (window.FLOWP) FLOWP.log(D, R.g, k, function () { k.save(); dock(D, k) }); return }
+    // calls and meetings: go to "Log today's numbers" in Goals, to that counter (Sam, 7 Dec 2026)
+    var gk = r.lg === 'q' ? callKey(D) : r.lg; k.save(); k.go('plan');
+    setTimeout(function () { var e = document.getElementById('gc_' + gk); if (!e) return; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.style.transition = 'box-shadow .4s'; e.style.boxShadow = '0 0 0 3px #F3C448, 0 0 24px rgba(243,196,72,.6)'; e.style.borderRadius = '12px'; setTimeout(function () { e.style.boxShadow = '' }, 2600) }, 350);
+    return;
     var key = r.lg === 'q' ? callKey(D) : r.lg, nm = key === 'q' ? 'calls' : 'meetings', today = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
     var cur = function () { return logVal(D, today, key) };
     var old = document.getElementById('gdq'); if (old) old.remove();
