@@ -132,7 +132,7 @@
       m.querySelector('#gdqx').onclick = function () { m.remove(); dock(D, k) };
     };
     var put = function (n) {
-      n = Math.max(0, Math.round(n)); var L = P.log[today] = P.log[today] || {}; L[key] = n;
+      n = Math.max(0, Math.round(n)); var L = P.log[today] = P.log[today] || {}; L[key] = n; P.sub = P.sub || {}; P.sub[today] = new Date().toISOString();
       if (P.draft && P.draft.date === today) P.draft[key] = n; else P.draft = Object.assign({ date: today }, P.draft && P.draft.date === today ? P.draft : {}, { raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 }); P.draft[key] = n;
       k.save(); var fresh = calc(D); if (fresh) { var nr = fresh.rows.filter(function (x) { return x.lg === r.lg })[0]; if (nr) r = nr } draw(); dock(D, k);
       if (window.FX && FX.pop && n) try { FX.pop() } catch (e) {}

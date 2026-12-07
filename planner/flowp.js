@@ -164,7 +164,7 @@
       var d = m.querySelector('#fld').value || td(); g.cl = g.cl || [];
       var P = D.plan = D.plan || {}; P.log = P.log || {}; var openDeal = 0;
       rows.forEach(function (r) { var n = +String(m.querySelector('#flv' + r.i).value).replace(/[^\d.]/g, '') || 0, mp = c.L[r.i].m; if (!n) return;
-        if (mp === 'meet' || mp === 'q') { var key = lkey(D, mp), L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key] }
+        if (mp === 'meet' || mp === 'q') { var key = lkey(D, mp), L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
         else if (mp === 'deals') openDeal = 1; else g.cl.push({ d: d, i: r.i, n: n }) });
       if (openDeal && k && k.go) { if (k.save) k.save(); m.remove(); k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
       if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000);

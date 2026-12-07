@@ -355,8 +355,9 @@
     // ---- wiring ----
     var save = function () { k.save(); k.go('plan') };
     [].forEach.call(document.querySelectorAll('[data-gs]'), function (b) { b.onclick = function () { var e = document.getElementById('gp-' + b.getAttribute('data-gs')); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) } });
-    [].forEach.call(document.querySelectorAll('[data-gc]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-gc'); p.draft[key] = Math.max(0, (+p.draft[key] || 0) + +b.getAttribute('data-v')); save() } });
-    [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { b.onchange = function () { p.draft[b.getAttribute('data-gi')] = Math.max(0, Math.round(+b.value || 0)); save() } });
+    var autoSub = function (key) { L[key] = +p.draft[key] || 0; p.sub = p.sub || {}; p.sub[today] = new Date().toISOString() };   // every tap is part of today's report straight away (Sam, 7 Dec 2026)
+    [].forEach.call(document.querySelectorAll('[data-gc]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-gc'); p.draft[key] = Math.max(0, (+p.draft[key] || 0) + +b.getAttribute('data-v')); autoSub(key); save() } });
+    [].forEach.call(document.querySelectorAll('[data-gi]'), function (b) { b.onchange = function () { var key = b.getAttribute('data-gi'); p.draft[key] = Math.max(0, Math.round(+b.value || 0)); autoSub(key); save() } });
     [].forEach.call(document.querySelectorAll('[data-gt]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-gt').split('|'), dn = p.done[K[a[0]]] = p.done[K[a[0]]] || {}; if (dn[a[1]]) delete dn[a[1]]; else dn[a[1]] = 1; if (window.FX && dn[a[1]] && FX.tick) FX.tick(); save() } });
     [].forEach.call(document.querySelectorAll('[data-gx]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-gx').split('|'); if (a[2] !== '') p.extra[a[0]].splice(+a[2], 1); else p.off[a[1]] = 1; save() } });
     [].forEach.call(document.querySelectorAll('[data-ga]'), function (b) { var per = b.getAttribute('data-ga'), inp = document.getElementById('ga_' + per); var add = function () { var v = inp.value.trim(); if (!v) return; (p.extra[per] = p.extra[per] || []).push(v); save() }; b.onclick = add; inp.onkeydown = function (e) { if (e.key === 'Enter') add() } });
