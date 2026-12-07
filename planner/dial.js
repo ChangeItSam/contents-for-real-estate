@@ -45,7 +45,7 @@
     if (window.FLOWP && g.chain && !g.chain.auto && g.chain.L && g.chain.L.length > 1) {   // the person's own goal flow (📐 My flow)
       var F = FLOWP.calc(D, g), S2 = F.rows, top = S2[0], mid = S2.length > 2 ? S2[1] : null, last = S2[S2.length - 1], isM = F.isM, fu = function (n) { return isM ? A(n) : f(n) };
       var pend2 = function (r) { var need = Math.ceil(r.need - 1e-9), l = Math.max(0, need - r.done); return f(r.done) + ' done · ' + (l ? '<b class="gd-pend">' + l + ' ' + esc(String(r.n).toLowerCase()) + ' pending</b>' : '✅ done') };
-      var mk = function (k, ic, r, when, col) { var need = Math.ceil(r.need - 1e-9); return { k: k, ic: ic, lab: 'Each ' + (k === 'm' ? 'month' : k === 'w' ? 'week' : 'day') + ': ' + need + ' ' + String(r.n).toLowerCase(), t: need + ' ' + r.n, v: r.done, of: need, show: when + ': ' + pend2(r), col: col, nm: r.n } };
+      var mk = function (k, ic, r, when, col) { var need = Math.ceil(r.need - 1e-9), mp = (g.chain.L[r.i] || {}).m; return { lg: mp === 'deals' ? 'deal' : mp === 'meet' ? 'meet' : mp === 'q' ? 'q' : 'fp', k: k, ic: ic, lab: 'Each ' + (k === 'm' ? 'month' : k === 'w' ? 'week' : 'day') + ': ' + need + ' ' + String(r.n).toLowerCase(), t: need + ' ' + r.n, v: r.done, of: need, show: when + ': ' + pend2(r), col: col, nm: r.n } };
       if (mid) { mid.per = 'w'; mid.need = mid.w; mid.done = mid.done }
       R.mode = 'flow'; R.rows = [{ k: 'goal', ic: '🏆', lab: 'Goal', t: fu(F.target) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: F.got, of: F.target, show: fu(F.got) + ' of ' + fu(F.target) + (isM ? ' · ' + A(F.left / F.M) + ' a month' : ''), col: '#F3C448' }, mk('m', '📅', top, 'This month', '#FFD23F')].concat(mid ? [mk('w', '🗓️', mid, 'This week', '#3CE6D2')] : []).concat([mk('d', '☀️', last, 'Today', '#7CF29C')]);
       var sh = function (n) { n = String(n); return n.length > 9 ? n.slice(0, 8) + '…' : n };
@@ -64,9 +64,9 @@
       R.mode = 'comm'; R.need = { deals: deals, meets: meets, calls: calls, dM: dM, mM: mM, mW: mW, cW: cW, cD: cD, mAmt: mAmt };
       R.rows = [
         { k: 'goal', ic: '🏆', lab: 'Goal', t: A(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: got, of: T, show: A(got) + ' of ' + A(T) + ' · ' + A(mAmt) + ' a month', col: '#F3C448' },
-        { k: 'm', ic: '📅', lab: 'Each month: ' + dM + ' deal' + (dM > 1 ? 's' : ''), t: dM + ' deals a month', v: mDeals, of: dM, show: 'This month: ' + pend(mDeals, dM, dM - mDeals === 1 ? 'deal' : 'deals'), col: '#FFD23F' },
-        { k: 'w', ic: '🗓️', lab: 'Each week: ' + mW + ' meeting' + (mW > 1 ? 's' : ''), t: mW + ' meetings a week', v: wMeet, of: mW, show: 'This week: ' + pend(wMeet, mW, mW - wMeet === 1 ? 'meeting' : 'meetings'), col: '#3CE6D2' },
-        { k: 'd', ic: '📞', lab: 'Each day: ' + cD + ' calls', t: cD + ' calls a day (' + cW + ' a week)', v: tCalls, of: cD, show: 'Today: ' + pend(tCalls, cD, 'calls') + ' · ' + cW + ' calls a week', col: '#7CF29C' }];
+        { lg: 'deal', k: 'm', ic: '📅', lab: 'Each month: ' + dM + ' deal' + (dM > 1 ? 's' : ''), t: dM + ' deals a month', v: mDeals, of: dM, show: 'This month: ' + pend(mDeals, dM, dM - mDeals === 1 ? 'deal' : 'deals'), col: '#FFD23F' },
+        { lg: 'meet', k: 'w', ic: '🗓️', lab: 'Each week: ' + mW + ' meeting' + (mW > 1 ? 's' : ''), t: mW + ' meetings a week', v: wMeet, of: mW, show: 'This week: ' + pend(wMeet, mW, mW - wMeet === 1 ? 'meeting' : 'meetings'), col: '#3CE6D2' },
+        { lg: 'q', k: 'd', ic: '📞', lab: 'Each day: ' + cD + ' calls', t: cD + ' calls a day (' + cW + ' a week)', v: tCalls, of: cD, show: 'Today: ' + pend(tCalls, cD, 'calls') + ' · ' + cW + ' calls a week', col: '#7CF29C' }];
     } else {
       var tr = window.GPLAN && GPLAN.track ? GPLAN.track(D, g) : { got: +g.got || 0 }, left = Math.max(0, T - tr.got);
       R.mode = 'amt'; var u = g.unit || 'AED', fmtU = function (n) { return u === 'AED' ? A(n) : f(n) + ' ' + u };
@@ -105,9 +105,39 @@
     document.head.appendChild(s);
   }
   function rowsHTML(R, big) {
-    return R.rows.map(function (r) { return '<div class="gd-row"><i style="color:' + r.col + ';background:' + r.col + '"></i><b>' + r.ic + ' ' + esc(r.lab) + '</b>' + (r.pct != null ? '<span class="gd-pc" style="color:' + r.col + '">' + r.pct + '%</span>' : '') + '<small>' + (R.mode === 'comm' ? r.show : esc(r.show)) + '</small>' + (big ? '<div class="gd-bar"><i style="width:' + (r.pct || 0) + '%;background:' + r.col + ';box-shadow:0 0 10px ' + r.col + '"></i></div>' : '') + '</div>' }).join('');
+    return R.rows.map(function (r) { return '<div class="gd-row"' + (r.lg ? ' data-gdq="' + R.rows.indexOf(r) + '" title="Tap to log" style="cursor:pointer"' : '') + '><i style="color:' + r.col + ';background:' + r.col + '"></i><b>' + r.ic + ' ' + esc(r.lab) + '</b>' + (r.pct != null ? '<span class="gd-pc" style="color:' + r.col + '">' + r.pct + '%</span>' : '') + '<small>' + (R.mode === 'amt' ? esc(r.show) : r.show) + '</small>' + (big ? '<div class="gd-bar"><i style="width:' + (r.pct || 0) + '%;background:' + r.col + ';box-shadow:0 0 10px ' + r.col + '"></i></div>' : '') + '</div>' }).join('');
   }
   // the dock: always on screen (bottom right on a computer, above the bottom menu on a phone)
+
+  // tap Deals / Meetings / Calls on the dial: log it right there (Sam, 7 Dec 2026)
+  function quick(D, k, R, r) {
+    if (!r || !r.lg) return;
+    if (r.lg === 'deal') { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
+    if (r.lg === 'fp') { if (window.FLOWP) FLOWP.log(D, R.g, k, function () { k.save(); dock(D, k) }); return }
+    var key = r.lg, nm = key === 'q' ? 'calls' : 'meetings', today = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
+    var cur = function () { return logVal(D, today, key) };
+    var old = document.getElementById('gdq'); if (old) old.remove();
+    var m = document.createElement('div'); m.className = 'ob-wel'; m.id = 'gdq';
+    var draw = function () {
+      var v = cur(), need = r.of || 0, lf = Math.max(0, need - v);
+      m.innerHTML = '<div style="text-align:center"><h2>' + (key === 'q' ? '📞 Calls today' : '🗓️ Meetings') + '</h2><p class="sub">' + (key === 'q' ? 'Today' : 'Today (this week so far: ' + r.v + ')') + '</p>' +
+        '<div style="font:900 44px Montserrat,system-ui;color:' + r.col + '">' + v + '</div><p class="sub">' + (lf ? '<b style="color:#FF9F5A">' + lf + ' ' + nm + ' pending</b> ' + (key === 'q' ? 'today' : 'this week') : '✅ target reached') + '</p>' +
+        '<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0">' + [-1, 1, 5, 10].map(function (n) { return '<button class="btn ' + (n < 0 ? 'ghost ' : '') + 'sm" data-qv="' + n + '" style="min-width:64px">' + (n > 0 ? '+' : '−') + Math.abs(n) + '</button>' }).join('') + '</div>' +
+        '<div class="row" style="gap:8px"><input class="in" id="gdqn" inputmode="numeric" placeholder="Or type today\'s total" style="flex:1"><button class="btn sm" id="gdqs">Set</button></div>' +
+        '<button class="btn full" id="gdqx" style="margin-top:12px">Done</button><p class="sub" style="font-size:11.5px;margin-top:6px">Saved to today\'s numbers in Goals.</p></div>';
+      [].forEach.call(m.querySelectorAll('[data-qv]'), function (b) { b.onclick = function () { put(cur() + +b.getAttribute('data-qv')) } });
+      m.querySelector('#gdqs').onclick = function () { var n = +String(m.querySelector('#gdqn').value).replace(/[^\d]/g, ''); if (m.querySelector('#gdqn').value !== '') put(n) };
+      m.querySelector('#gdqx').onclick = function () { m.remove(); dock(D, k) };
+    };
+    var put = function (n) {
+      n = Math.max(0, Math.round(n)); var L = P.log[today] = P.log[today] || {}; L[key] = n;
+      if (P.draft && P.draft.date === today) P.draft[key] = n; else P.draft = Object.assign({ date: today }, P.draft && P.draft.date === today ? P.draft : {}, { raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 });
+      k.save(); var fresh = calc(D); if (fresh) { var nr = fresh.rows.filter(function (x) { return x.lg === key })[0]; if (nr) r = nr } draw(); dock(D, k);
+      if (window.FX && FX.pop && n) try { FX.pop() } catch (e) {}
+    };
+    m.onclick = function (e) { if (e.target === m) { m.remove(); dock(D, k) } };
+    document.body.appendChild(m); draw();
+  }
   function dock(D, k) {
     css(); var R = calc(D), el = document.getElementById('gdial');
     if (!R || !document.body.classList.contains('in')) { if (el) el.remove(); document.body.style.paddingBottom = ''; return }
@@ -116,8 +146,9 @@
     var g0 = R.rows[0];
     var LB2 = function (l, sh) { return '<span class="gd-l">' + l + '</span><span class="gd-s">' + sh + '</span>' }, LBM = R.lbm ? R.lbm.map(function (l, i) { return LB2(l, R.lbs[i]) }) : R.mode === 'comm' ? [LB2('🏆 Goal', '🏆 Goal'), LB2('📅 Deals this month', '📅 Deals/mo'), LB2('🗓️ Meetings this week', '🗓️ Meet/wk'), LB2('📞 Calls today', '📞 Calls/day')] : ['🏆 Goal', '📅 Month', '🗓️ Week', '☀️ Day'], unitM = R.units ? R.units : R.mode === 'comm' ? ['', 'deals', 'meetings', 'calls'] : [];
     el.innerHTML = '<div class="gd-mini" title="Tap to open my goal dial">' + watch(R, 52) + R.rows.map(function (r, i) { var big = i === 0 ? (g0.pct || 0) + '%' : r.v != null ? r.v + ' / ' + f(r.of) : esc(r.show.split(' a ')[0]), left = r.v != null && r.of ? Math.max(0, Math.ceil(r.of - r.v)) : null, sub = i === 0 ? esc(A(r.v || 0).replace('AED ', '') + ' of ' + A(r.of).replace('AED ', '')) : left == null ? '' : left ? LB2(left + ' ' + unitM[i] + ' pending', left + ' pending') : '✅ done';
-      return '<div class="gd-mb" style="box-shadow:inset 0 -2px 0 ' + r.col + '"><small>' + LBM[i] + '</small><strong style="color:' + r.col + '">' + big + '</strong>' + (sub ? '<em' + (i === 0 || !left ? ' style="color:#AFC0D8"' : '') + '>' + sub + '</em>' : '') + '</div>' }).join('') + '<span class="gd-up">⌃</span></div>' +
+      return '<div class="gd-mb"' + (r.lg ? ' data-gdq="' + i + '" title="Tap to log"' : '') + ' style="box-shadow:inset 0 -2px 0 ' + r.col + '"><small>' + LBM[i] + '</small><strong style="color:' + r.col + '">' + big + '</strong>' + (sub ? '<em' + (i === 0 || !left ? ' style="color:#AFC0D8"' : '') + '>' + sub + '</em>' : '') + '</div>' }).join('') + '<span class="gd-up">⌃</span></div>' +
       '<div class="gd-full">' + watch(R, innerWidth < 1000 ? 70 : 86) + '<div class="gd-t"><b>⌚ ' + (R.c.turns && !R.c.pin ? (R.c.rot === 'd' ? 'Today\'s goal' : 'This week\'s goal') + ' · ' + R.c.turns + ' take turns' : R.c.pin ? 'My goal' : 'My earliest goal') + '</b><span class="notranslate">' + esc(R.g.text) + '</span>' + (R.started ? '<em>' + Math.max(0, Math.ceil((R.end - new Date()) / 864e5)) + ' days left</em>' : '<em>🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + R.startsIn + ' days to warm up</em>') + '</div><div class="gd-rows">' + rowsHTML(R, true) + '</div><span style="display:flex;flex-direction:column"><button class="gd-btn" data-gdset title="My numbers">⚙️</button><button class="gd-btn" data-gdmin title="Make it small">⌄</button></span></div>';
+    [].forEach.call(el.querySelectorAll('[data-gdq]'), function (b) { b.onclick = function (e) { e.stopPropagation(); quick(D, k, R, R.rows[+b.getAttribute('data-gdq')]) } });
     el.onclick = function (e) { if (el.classList.contains('min')) { localStorage.setItem(MIN, '0'); dock(D, k) } };
     var mb = el.querySelector('[data-gdmin]'); if (mb) mb.onclick = function (e) { e.stopPropagation(); localStorage.setItem(MIN, '1'); dock(D, k) };
     var sb = el.querySelector('[data-gdset]'); if (sb) sb.onclick = function (e) { e.stopPropagation(); setup(D, k) };
@@ -130,7 +161,7 @@
     var R = calc(D); if (!R) return null; css();
     var c = R.c, eq = R.mode === 'comm' ? '<div style="font:900 17px Montserrat,system-ui;color:#F3DC97">🏆 ' + A(R.T) + ' <small style="font-weight:700;color:#AFC0D8">by ' + R.end.toLocaleString('en-US', { month: 'short', year: 'numeric' }) + '</small></div><div style="color:#AFC0D8;margin-bottom:6px">= ' + A(R.need.mAmt) + ' a month · 1 deal ≈ ' + A(c.avg) + '</div>' +
       '📅 Each month: <b style="font-size:16px;color:#FFD23F">' + R.need.dM + ' deal' + (R.need.dM > 1 ? 's' : '') + '</b><br>🗓️ Each week: <b style="font-size:16px;color:#3CE6D2">' + R.need.mW + ' meeting' + (R.need.mW > 1 ? 's' : '') + '</b> <small>(' + R.need.mM + ' a month · ' + c.mpd + ' meetings = 1 deal)</small><br>📞 Each day: <b style="font-size:16px;color:#7CF29C">' + R.need.cD + ' calls</b> <small>(' + R.need.cW + ' a week · ' + c.cpm + ' calls = 1 meeting)</small>'
-      : '🏆 <b>' + esc(R.rows[0].t) + '</b><br>' + R.rows.slice(1).map(function (r) { return r.ic + ' ' + esc(r.lab) + ': <b>' + esc(r.show) + '</b>' }).join('<br>');
+      : '🏆 <b>' + esc(R.rows[0].t) + '</b><br>' + R.rows.slice(1).map(function (r) { return r.ic + ' ' + esc(r.lab) + ': <b>' + (R.mode === 'amt' ? esc(r.show) : r.show) + '</b>' }).join('<br>');
     var el = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">⌚ My goal dial</div><button class="btn ghost sm" data-gdset2>⚙️ My numbers</button></div><p class="sub notranslate" style="color:#fff;font-weight:800">' + esc(R.g.text) + '</p>' +
       (R.started ? '' : '<p class="sub" style="color:#3ce6d2">🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' }) + '. Use the ' + R.startsIn + ' days before to build your pipeline.</p>') +
       '<div class="gd-grid">' + watch(R, 170) + '<div class="gd-eq">' + eq + '</div></div><div style="margin-top:10px">' + rowsHTML(R, true) + '</div>' +
