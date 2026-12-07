@@ -90,7 +90,12 @@
       var mR = money1 ? mo : up(mo), wR = money1 ? wk : up(wk);
       rows.push({ i: i, n: s.n, tot: N, q: Q >= 1 ? (money1 ? mo * 3 : up(mR * 3)) : null, mo: mR, w: wR, d: money1 ? N / WD : (wR >= 1 ? Math.ceil(wR / wd - 1e-9) : wR / wd), money: money1 });
     });
-    var R = { s0: s0, c: c, rows: rows, target: target, got: got, left: left, end: end, days: days, M: M, isM: isM };
+    // longer goals also get yearly milestones (Sam, 7 Dec 2026): ≤3 yrs → 1 year + whole goal; ≤5 → 1, 2, half-way, whole; longer → 1, 3, 5, whole
+    var Y = M / 12, Yr = Math.round(Y * 2) / 2, ms = Y <= 1.25 ? [] : Yr <= 3 ? [1] : Yr <= 5 ? [1, 2].concat(Yr / 2 > 2 ? [Yr / 2] : []) : [1, 3, 5];
+    ms = ms.filter(function (n) { return n < Yr - 0.25 }); var LG = ms.map(function (n) { return { k: 'y' + n, n: n, l: n === 1 ? '1 year' : n + ' years' } });
+    if (Y > 1.25) LG.push({ k: 'all', n: Y, l: 'Whole goal (' + Yr + ' yrs)' });
+    rows.forEach(function (r) { LG.forEach(function (x) { var v = x.k === 'all' ? r.tot : r.tot * x.n / Y; r[x.k] = r.money || x.k === 'all' ? v : Math.ceil(v - 1e-9) /* a share of the whole goal, so milestones always add up to it */ }) });
+    var R = { s0: s0, c: c, rows: rows, target: target, got: got, left: left, end: end, days: days, M: M, isM: isM, LG: LG.reverse() };
     if (sal && +c.sal) { var need = left / M, spend = +c.sal - (+c.bills || 0) - need; R.save = { need: need, spend: spend, week: spend / 4.33, day: spend / 30.44, rate: need / Math.max(1, +c.sal - (+c.bills || 0)) } }
     // this period: done and pending for each step at its natural period (top: month, middle: week, last: day)
     var t = td(), ms = t.slice(0, 8) + '01', ws = ld(weekStart(now)), qs = t.slice(0, 5) + ('0' + (Math.floor((+t.slice(5, 7) - 1) / 3) * 3 + 1)).slice(-2) + '-01';
@@ -109,7 +114,8 @@
     var h = '<div class="fp-box"><div class="fp-h">📐 My goal flow <small>' + esc((T[c.tpl] || {}).t || 'My own flow') + '</small></div>';
     if (c.auto && !R.isM && !(+g.amt > 0)) return h + '<div class="fp-l" style="margin-top:4px">🧩 Add your numbers to break this down. Tap <b>📐 My flow</b> and say how many of each step it takes: I\'ll turn it into quarter, month, week and day targets.</div></div>';   // no numbers yet: don't show made-up rates
     if (R.isM && R.left) h += '<div class="fp-l">' + A(R.left) + ' to go · ' + A(R.left / R.M) + ' a month</div>';
-    h += '<table class="fp-t"><tr><th></th><th>Quarter</th><th>Month</th><th>Week</th><th>Day</th></tr>' + R.rows.map(function (r) { return '<tr><td>' + esc(r.n) + '</td><td>' + val(r, 'q') + '</td><td>' + val(r, 'mo') + '</td><td>' + val(r, 'w') + '</td><td>' + val(r, 'd') + '</td></tr>' }).join('') + '</table>';
+    var LG = R.LG || [];
+    h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="fp-t"><tr><th></th>' + LG.map(function (x) { return '<th>' + esc(x.l) + '</th>' }).join('') + '<th>Quarter</th><th>Month</th><th>Week</th><th>Day</th></tr>' + R.rows.map(function (r) { return '<tr><td>' + esc(r.n) + '</td>' + LG.map(function (x) { return '<td>' + (r.money ? A(r[x.k]) : cnt(r[x.k])) + '</td>' }).join('') + '<td>' + val(r, 'q') + '</td><td>' + val(r, 'mo') + '</td><td>' + val(r, 'w') + '</td><td>' + val(r, 'd') + '</td></tr>' }).join('') + '</table></div>';
     h += R.rows.filter(function (r) { return !r.money && r.need >= 0.5 }).map(function (r) { var need = Math.max(1, Math.ceil(r.need - 1e-9)), lf = Math.max(0, need - r.done); return '<div class="fp-p">' + (r.per === 'q' ? '🗂️' : r.per === 'mo' ? '📅' : r.per === 'w' ? '🗓️' : '☀️') + ' ' + esc(r.n) + ' ' + PN[r.per] + ': <b>' + f(r.done) + ' of ' + need + '</b> · ' + (lf ? '<b class="fp-pend">' + lf + ' pending</b>' : '✅ done') + '</div>' }).join('');
     if (R.save) h += '<div class="fp-p">🧾 Spending limit after bills and saving: <b>' + A(R.save.week) + ' a week · ' + A(R.save.day) + ' a day</b>' + (R.save.rate > .5 ? '<br><span class="fp-pend">⚠️ This saving is ' + Math.round(R.save.rate * 100) + '% of what is left after bills. Cut costs, add side income or move the date.</span>' : '') + '</div>';
     h += '</div>';
