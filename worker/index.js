@@ -105,7 +105,13 @@ async function plInit(db) {
   await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS challenge (uid TEXT, ym TEXT, cid TEXT, days INTEGER DEFAULT 0, last TEXT, name TEXT, PRIMARY KEY (uid, ym))"),
     db.prepare("CREATE TABLE IF NOT EXISTS wins (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, name TEXT, text TEXT, at TEXT, ok INTEGER DEFAULT 0)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS buddies (uid TEXT PRIMARY KEY, name TEXT, lv INTEGER, goal TEXT, job TEXT, em TEXT, at TEXT, wants TEXT)")
+    db.prepare("CREATE TABLE IF NOT EXISTS buddies (uid TEXT PRIMARY KEY, name TEXT, lv INTEGER, goal TEXT, job TEXT, em TEXT, at TEXT, wants TEXT)"),
+    // usage: who uses the Planner, how many minutes a day, on which device (for testing, support and the later donation ask)
+    db.prepare("CREATE TABLE IF NOT EXISTS users (em TEXT PRIMARY KEY, name TEXT, first TEXT, last TEXT, days INTEGER DEFAULT 0, secs INTEGER DEFAULT 0, plat TEXT, mail INTEGER DEFAULT 1)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS usage (em TEXT, day TEXT, secs INTEGER DEFAULT 0, opens INTEGER DEFAULT 0, tabs TEXT, PRIMARY KEY (em, day))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS toks (t TEXT PRIMARY KEY, em TEXT, day TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS mails (em TEXT, kind TEXT, at TEXT, PRIMARY KEY (em, kind))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)")
   ]);
   plReady = true;
 }
@@ -116,6 +122,25 @@ async function plIsAdmin(t) {
   try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); ok = !!(j && j.ok && j.s && j.s.admin); } catch (e) {}
   plAdm.set(t, { ok, exp: Date.now() + 10 * 60 * 1000 }); return ok;
 }
+async function sha(x) { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+async function mailKey(db) {
+  let r = await db.prepare("SELECT v FROM conf WHERE k = 'mailkey'").first(); if (r) return r.v;
+  const k = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, "0")).join("");
+  await db.prepare("INSERT OR IGNORE INTO conf (k, v) VALUES ('mailkey', ?1)").bind(k).run();
+  return (await db.prepare("SELECT v FROM conf WHERE k = 'mailkey'").first()).v;
+}
+// a Planner login token -> its email, checked with the Planner server once a day per token
+async function plWho(db, t, emHint, today) {
+  t = cut(t, 80); if (!t) return null; const th = await sha("t:" + t);
+  const c = await db.prepare("SELECT em, day FROM toks WHERE t = ?1").bind(th).first();
+  if (c && c.day === today) return c.em;
+  let em = null;
+  try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); if (j && j.ok && j.s) em = cut((j.s.em || emHint || ""), 120).toLowerCase(); } catch (e) { if (c) return c.em; }
+  if (!em || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return null;
+  await db.prepare("INSERT INTO toks (t, em, day) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET em = excluded.em, day = excluded.day").bind(th, em, today).run();
+  return em;
+}
+const unsubTok = async (db, em) => (await sha("u:" + (await mailKey(db)) + ":" + em)).slice(0, 20);
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db);
@@ -172,6 +197,65 @@ async function plApi(request, env, url) {
     }
     const r = await db.prepare("SELECT uid, name, lv, goal, job FROM buddies ORDER BY at DESC LIMIT 60").all();
     return J({ ok: true, buddies: r.results });
+  }
+  // usage ping from the Planner (about once a minute while it is open and being used)
+  if (route === "ping" && request.method === "POST") {
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    const sec = Math.max(0, Math.min(180, Math.round(+b.sec || 0))), open = b.open ? 1 : 0, plat = cut(b.plat, 12), tab = cut(b.tab, 12);
+    const u = await db.prepare("SELECT secs FROM usage WHERE em = ?1 AND day = ?2").bind(em, today).first();
+    const first = !u;
+    await db.batch([
+      db.prepare("INSERT INTO usage (em, day, secs, opens, tabs) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(em, day) DO UPDATE SET secs = usage.secs + excluded.secs, opens = usage.opens + excluded.opens, tabs = CASE WHEN ?5 = '' OR instr(',' || COALESCE(usage.tabs, '') || ',', ',' || ?5 || ',') > 0 THEN usage.tabs ELSE substr(COALESCE(usage.tabs || ',', '') || ?5, 1, 200) END").bind(em, today, sec, open, tab),
+      db.prepare("INSERT INTO users (em, name, first, last, days, secs, plat) VALUES (?1, ?2, ?3, ?3, 1, ?4, ?5) ON CONFLICT(em) DO UPDATE SET name = COALESCE(NULLIF(excluded.name, ''), users.name), last = excluded.last, days = users.days + ?6, secs = users.secs + excluded.secs, plat = CASE WHEN excluded.plat = '' THEN users.plat ELSE excluded.plat END")
+        .bind(em, cut(b.name, 40), now, sec, plat, first ? 1 : 0)
+    ]);
+    return J({ ok: true });
+  }
+  // who is using the Planner (Sam only)
+  if (route === "usage") {
+    if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+    const d7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), d30 = new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10);
+    const [us, tot, daily] = await db.batch([
+      db.prepare("SELECT u.em, u.name, u.first, u.last, u.days, u.secs, u.plat, u.mail, (SELECT COALESCE(SUM(secs), 0) FROM usage x WHERE x.em = u.em AND x.day >= ?1) AS s7, (SELECT COUNT(*) FROM usage x WHERE x.em = u.em AND x.day >= ?1) AS d7 FROM users u ORDER BY u.last DESC LIMIT 1000").bind(d7),
+      db.prepare("SELECT COUNT(*) AS users, SUM(CASE WHEN last >= ?1 THEN 1 ELSE 0 END) AS a7, SUM(CASE WHEN last >= ?2 THEN 1 ELSE 0 END) AS a30, SUM(secs) AS secs FROM users").bind(d7, d30),
+      db.prepare("SELECT day, COUNT(*) AS users, SUM(secs) AS secs FROM usage WHERE day >= ?1 GROUP BY day ORDER BY day").bind(d30)
+    ]);
+    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, key: await mailKey(db) });
+  }
+  // automated emails: the email script asks who should get which email, then reports what it sent
+  if (route === "mailq") {
+    const k = url.searchParams.get("k") || b.k; if (!k || k !== (await mailKey(db))) return J({ ok: false, err: "auth" }, 403);
+    if (request.method === "POST") {
+      const em = cut(b.em, 120).toLowerCase(), kind = cut(b.kind, 20); if (!em || !kind) return J({ ok: false, err: "bad" }, 400);
+      await db.prepare("INSERT INTO mails (em, kind, at) VALUES (?1, ?2, ?3) ON CONFLICT(em, kind) DO UPDATE SET at = excluded.at").bind(em, kind, now).run();
+      return J({ ok: true });
+    }
+    const ago = n => new Date(Date.now() - n * 864e5).toISOString();
+    const pick = async (sql, ...a) => (await db.prepare(sql).bind(...a).all()).results;
+    const base = "SELECT u.em, u.name, u.days, u.secs, u.last, u.first FROM users u WHERE u.mail = 1 AND ";
+    const q = {
+      welcome: await pick(base + "NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'welcome') LIMIT 40"),
+      // used it, then stopped for 4+ days: one gentle nudge (again only after they come back and stop again)
+      nudge: await pick(base + "u.last < ?1 AND u.last > ?2 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'nudge' AND m.at > u.first AND m.at > ?3) LIMIT 40", ago(4), ago(30), ago(21)),
+      // weekly progress for people active in the last 7 days (Sundays only, decided by the script)
+      weekly: await pick(base + "u.last >= ?1 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'weekly' AND m.at > ?2) LIMIT 80", ago(7), ago(6)),
+      // regular users (10+ days, 2+ hours in total): candidates for the later "support the app" email
+      regulars: await pick(base + "u.days >= 10 AND u.secs >= 7200 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'support') LIMIT 80")
+    };
+    for (const kind of Object.keys(q)) for (const r of q[kind]) r.unsub = "https://planner.samsuryarealty.com/api/pl/unsub?e=" + encodeURIComponent(r.em) + "&h=" + (await unsubTok(db, r.em));
+    return J({ ok: true, q });
+  }
+  if (route === "unsub") {
+    const em = cut(url.searchParams.get("e"), 120).toLowerCase(), h = url.searchParams.get("h") || "";
+    const good = em && h === (await unsubTok(db, em));
+    if (good) await db.prepare("UPDATE users SET mail = 0 WHERE em = ?1").bind(em).run();
+    return new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;background:#0b1220;color:#fff;display:grid;place-items:center;min-height:90vh;text-align:center"><div><h2>' + (good ? "You're unsubscribed" : "Link not valid") + '</h2><p>' + (good ? "You won't get Planner emails any more. Your Planner keeps working as normal." : "Please use the link from the email.") + '</p></div>', { headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+  // the user deletes their account: remove their usage and email records here
+  if (route === "forget" && request.method === "POST") {
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    await db.batch(["users", "usage", "mails", "toks"].map(tb => db.prepare("DELETE FROM " + tb + " WHERE em = ?1").bind(em)));
+    return J({ ok: true });
   }
   // admin overview: counts for this month
   if (route === "admin") {

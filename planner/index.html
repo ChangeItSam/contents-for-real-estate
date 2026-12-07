@@ -225,7 +225,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=20"></script>
 <script src="/planner/onb.js?v=45"></script>
-<script src="/planner/grow.js?v=14"></script>
+<script src="/planner/grow.js?v=15"></script>
 <script src="/planner/gplan.js?v=17"></script><script src="/planner/flowp.js?v=10"></script>
 <script src="/planner/dial.js?v=20"></script>
 <script src="/planner/cele.js?v=4"></script>
@@ -752,6 +752,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function admin(){
     accountCard();
     testCard();
+    if(window.GROW&&GROW.adminUsage)GROW.adminUsage({card:card,go:go});
     if(window.GROW&&GROW.adminCommunity)GROW.adminCommunity({card:card,go:go});
     var c=card('<div class="h2">🛡️ Members</div><p class="sub">Loading…</p>');
     post({a:'pl_admin_list',t:S.t}).then(function(j){
@@ -1026,6 +1027,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function refresh(){if(vidOn()){setTimeout(refresh,15000);return}if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
   function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
   // a new version of the Planner was published: reload (only when nothing is waiting to save) so an app left open never runs old code
+  // usage: active minutes (visible + touched in the last 60 s), sent about once a minute and when the app is hidden
+  (function(){var act=Date.now(),acc=0,opened=1;['pointerdown','keydown','scroll','touchstart'].forEach(function(e){addEventListener(e,function(){act=Date.now()},{passive:true,capture:true})});
+    var plat=(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'app-':'web-')+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'ios':/Android/.test(navigator.userAgent)?'android':'desktop');
+    setInterval(function(){if(document.visibilityState==='visible'&&(Date.now()-act<60000||vidOn()))acc+=5},5000);
+    function send(){if(!S||!S.t||(!acc&&!opened))return;var b=JSON.stringify({t:S.t,em:S.em||'',name:S.name||'',sec:acc,open:opened,plat:plat,tab:typeof tab==='string'?tab:''});acc=0;opened=0;try{if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/pl/ping',new Blob([b],{type:'application/json'}))))fetch('/api/pl/ping',{method:'POST',body:b,keepalive:true})}catch(e){}}
+    setInterval(send,60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')send();else opened=1});setTimeout(send,8000);window.PLUSE=send})();
   var __ver=null;function verChk(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;if(__ver===null){__ver=h;return}if(h!==__ver&&!dirty&&!vidOn()&&!document.querySelector('.ob-wel')){location.reload()}}).catch(function(){})}
   verChk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')verChk()});setInterval(verChk,300000);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});addEventListener('focus',pull);setInterval(function(){if(document.visibilityState==='visible')pull()},120000);

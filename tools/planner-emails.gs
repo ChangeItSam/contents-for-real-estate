@@ -1,0 +1,67 @@
+/**
+ * Wealth Path Planner: automated emails (Google Apps Script, runs from Sam's Google account).
+ * Setup (once):
+ *   1. script.google.com > New project > paste this file.
+ *   2. Project Settings > Script properties > add MAIL_KEY = the key shown in the Planner
+ *      (Admin > 📊 App usage > 🔑 Email script key).
+ *   3. Run setup() once and allow the permissions. It sends you a test email and schedules a daily run at 10:00 Dubai.
+ * What it sends (each person at most one email a day, everyone can unsubscribe with one tap):
+ *   welcome  - once, after their first visit
+ *   nudge    - once, if they used it and then stopped for 4+ days (again only after 3 weeks)
+ *   weekly   - Sundays, to people active in the last 7 days: their minutes and days that week
+ *   support  - OFF until you set SUPPORT_ON = true: a "support the app" email to regulars (10+ days, 2+ hours)
+ * Gmail limit: about 100 emails a day on a normal Gmail account, 1,500 on Google Workspace. The script stops at the limit
+ * and carries on the next day.
+ */
+var API = 'https://planner.samsuryarealty.com/api/pl/mailq';
+var APP = 'https://planner.samsuryarealty.com/';
+var FROM_NAME = 'Sam Surya · Wealth Path Planner';
+var SUPPORT_ON = false;          // switch on when donations are ready (in-app purchase on the stores, or a page on the website)
+var SUPPORT_LINK = APP + '#support';
+
+function setup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('run').timeBased().atHour(10).everyDays(1).inTimezone('Asia/Dubai').create();
+  MailApp.sendEmail(Session.getActiveUser().getEmail(), 'Planner emails are set up', 'The Planner email script will run every day at 10:00 Dubai.\nEmails left today: ' + MailApp.getRemainingDailyQuota());
+}
+
+function run() {
+  var key = PropertiesService.getScriptProperties().getProperty('MAIL_KEY');
+  if (!key) throw new Error('Add MAIL_KEY in Project Settings > Script properties');
+  var r = JSON.parse(UrlFetchApp.fetch(API + '?k=' + encodeURIComponent(key), { muteHttpExceptions: true }).getContentText());
+  if (!r.ok) throw new Error('Planner said: ' + r.err);
+  var q = r.q, sent = {}, sunday = Utilities.formatDate(new Date(), 'Asia/Dubai', 'u') === '7';
+  var order = [['welcome', q.welcome], ['nudge', q.nudge]];
+  if (sunday) order.push(['weekly', q.weekly]);
+  if (SUPPORT_ON) order.push(['support', q.regulars]);
+  for (var i = 0; i < order.length; i++) {
+    var kind = order[i][0], list = order[i][1] || [];
+    for (var j = 0; j < list.length; j++) {
+      var u = list[j]; if (sent[u.em]) continue;
+      if (MailApp.getRemainingDailyQuota() < 2) return;
+      var m = MAIL[kind](first(u), u);
+      MailApp.sendEmail({ to: u.em, name: FROM_NAME, subject: m.s, htmlBody: wrap(m.h, u.unsub) });
+      UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: u.em, kind: kind === 'support' ? 'support' : kind }), muteHttpExceptions: true });
+      sent[u.em] = 1;
+    }
+  }
+}
+
+function first(u) { var n = String(u.name || '').trim().split(' ')[0]; return n || 'there'; }
+function mins(s) { s = Math.round((+s || 0) / 60); return s < 60 ? s + ' minutes' : Math.floor(s / 60) + ' h ' + (s % 60) + ' min'; }
+function btn(t) { return '<p><a href="' + APP + '" style="background:#f5b800;color:#111;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">' + t + '</a></p>'; }
+function wrap(body, unsub) {
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px">' + body +
+    '<p>Sam Surya<br><small>Wealth Path Planner · planner.samsuryarealty.com</small></p>' +
+    '<p style="font-size:11px;color:#888">You get this because you use the Wealth Path Planner. <a href="' + unsub + '" style="color:#888">Unsubscribe</a> (one tap, the Planner keeps working).</p></div>';
+}
+var MAIL = {
+  welcome: function (n) { return { s: 'Welcome to your Wealth Path Planner, ' + n,
+    h: '<p>Hi ' + n + ',</p><p>Thanks for starting your Planner. Three things that make the biggest difference in the first week:</p><ol><li>Add one goal with a date.</li><li>Open <b>📐 My goal flow</b> and see what it means for today.</li><li>Log today\'s numbers before bed. It takes a minute.</li></ol>' + btn('Open my Planner') + '<p>It\'s free. If anything is confusing, just reply to this email.</p>' }; },
+  nudge: function (n) { return { s: n + ', your goal is still waiting',
+    h: '<p>Hi ' + n + ',</p><p>You haven\'t opened your Planner for a few days. Your goals and numbers are saved exactly where you left them.</p><p>Two minutes today is enough: open it, tick one step, log one number.</p>' + btn('Pick up where I left off') }; },
+  weekly: function (n, u) { return { s: 'Your week in the Planner, ' + n,
+    h: '<p>Hi ' + n + ',</p><p>Since you started you\'ve used your Planner on <b>' + u.days + ' days</b> (' + mins(u.secs) + ' in total). Small daily steps are how big goals get done.</p><p>This week: check your goal flow and set your numbers for Monday.</p>' + btn('Plan my week') }; },
+  support: function (n, u) { return { s: n + ', can you help keep the Planner free?',
+    h: '<p>Hi ' + n + ',</p><p>You\'ve used the Planner on ' + u.days + ' days. Thank you. I built it to help people reach their goals, and I want to keep it free.</p><p>If it has helped you, a small contribution pays for the servers and the app stores, so it stays free for everyone. It\'s completely optional.</p><p><a href="' + SUPPORT_LINK + '">Support the Planner</a></p>' }; }
+};

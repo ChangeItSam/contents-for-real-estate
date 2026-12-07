@@ -319,6 +319,25 @@
     return c;
   }
 
+  // admin: who uses the Planner, how long, how often (for store testing, support and the later donation ask)
+  function adminUsage(k) {
+    var t = me().t; if (!t) return; css();
+    var c = k.card('<div class="h2">📊 App usage</div><p class="sub">Loading…</p>');
+    jget('usage?t=' + encodeURIComponent(t)).then(function (a) {
+      if (!a || !a.ok) { c.innerHTML = '<div class="h2">📊 App usage</div><p class="sub">Couldn\'t load. Try again in a minute.</p>'; return }
+      var U = a.users || [], T = a.tot || {}, mn = function (s) { s = Math.round((+s || 0) / 60); return s < 60 ? s + ' min' : Math.floor(s / 60) + ' h ' + (s % 60) + ' min' };
+      var ago = function (iso) { var d = Math.floor((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago' };
+      var reg = U.filter(function (u) { return u.days >= 10 && u.secs >= 7200 }).length;
+      var D30 = a.daily || [], mx = Math.max.apply(null, D30.map(function (d) { return d.users }).concat([1]));
+      c.innerHTML = '<div class="h2">📊 App usage</div><p class="sub">Counted while the Planner is open and being used (idle time is not counted).</p>' +
+        '<div class="gmg"><div class="gm">👥 ' + (T.users || 0) + '<small>people have used it</small></div><div class="gm">🟢 ' + (T.a7 || 0) + '<small>used it in the last 7 days</small></div><div class="gm">📅 ' + (T.a30 || 0) + '<small>in the last 30 days</small></div><div class="gm">⭐ ' + reg + '<small>regulars (10+ days, 2+ h)</small></div></div>' +
+        (D30.length ? '<div class="lbl" style="margin-top:12px">People per day (30 days)</div><div style="display:flex;align-items:flex-end;gap:2px;height:60px">' + D30.map(function (d) { return '<div title="' + d.day + ': ' + d.users + '" style="flex:1;background:#f5b800;border-radius:2px;height:' + Math.max(4, Math.round(d.users / mx * 60)) + 'px"></div>' }).join('') + '</div>' : '') +
+        '<div class="lbl" style="margin-top:12px">Members (most recent first)</div>' +
+        (U.length ? U.slice(0, 100).map(function (u) { return '<div class="pt-row"><span><b style="color:#fff">' + esc(u.name || u.em.split('@')[0]) + '</b> <small>' + esc(u.em) + (u.plat ? ' · ' + esc(u.plat) : '') + (u.mail ? '' : ' · 📭 unsubscribed') + '</small><br><small>' + u.days + ' days · ' + mn(u.secs) + ' in total · last 7 days: ' + u.d7 + ' days, ' + mn(u.s7) + '</small></span><b style="white-space:nowrap">' + ago(u.last) + '</b></div>' }).join('') : '<p class="sub">No one yet. Numbers start from today.</p>') +
+        '<details style="margin-top:12px"><summary class="sub">🔑 Email script key</summary><p class="sub" style="word-break:break-all">' + esc(a.key || '') + '</p><p class="sub" style="font-size:12px">Paste this into the Planner email script (MAIL_KEY). Keep it private.</p></details>';
+    });
+    return c;
+  }
 
   // ---------- 6 · Like a teacher: monthly report card, and SamAI answers from your own numbers ----------
   function grade(p) { return p >= 90 ? 'A+' : p >= 75 ? 'A' : p >= 60 ? 'B' : p >= 40 ? 'C' : p >= 20 ? 'D' : 'E' }
@@ -384,5 +403,5 @@
     return c;
   }
 
-  window.GROW = { adminCommunity: adminCommunity, jrLink: jrLink, reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  window.GROW = { adminCommunity: adminCommunity, adminUsage: adminUsage, jrLink: jrLink, reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();
