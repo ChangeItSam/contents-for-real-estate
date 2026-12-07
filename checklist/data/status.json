@@ -1,11 +1,11 @@
 {
- "checked_at": "2026-12-06T10:20:51.969114Z",
+ "checked_at": "2026-12-07T11:31:28.838785Z",
  "ok": true,
  "errors": [
   "dubaipulse: <urlopen error timed out>"
  ],
  "source": "datadubai-hf",
- "rows": 724,
+ "rows": 690,
  "mapped": {
   "no": "pn",
   "name": "name",
