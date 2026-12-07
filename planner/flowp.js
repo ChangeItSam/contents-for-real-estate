@@ -62,7 +62,8 @@
   }
 
   // what is already done for a step between two dates (logged in this flow, or from the Planner's own logs for agents)
-  function logV(D, d, k) { var l = (D.plan && D.plan.logs && D.plan.logs[d]) || {}; return +l[k] || 0 }
+  function lkey(D, k) { return k === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : k }
+  function logV(D, d, k) { k = lkey(D, k); var P = D.plan || {}, l = (P.log && P.log[d]) || {}, dr = P.draft && P.draft.date === d ? +P.draft[k] || 0 : 0; return Math.max(+l[k] || 0, dr) }
   function done(D, g, c, i, a, b) {
     var s = c.L[i], n = 0;
     (g.cl || []).forEach(function (x) { if (x.i === i && x.d >= a && x.d <= b) n += +x.n || 0 });
@@ -155,13 +156,17 @@
     css(); var c = chainOf(D, g), R = calc(D, g), m = document.createElement('div'); m.className = 'ob-wel';
     var rows = R.rows.filter(function (r) { return !r.money });
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">➕ My numbers</h2><p class="sub" style="text-align:center"><b class="notranslate">' + esc(g.text) + '</b></p><label class="lbl" for="fld">Day</label><input class="in" type="date" id="fld" value="' + td() + '">' +
-      rows.map(function (r) { var s = c.L[r.i]; return '<label class="lbl" for="flv' + r.i + '">' + esc(r.n) + (s.m ? ' <small class="sub">(also counted from your ' + (s.m === 'deals' ? 'deals' : s.m === 'meet' ? 'meetings log' : 'calls log') + ')</small>' : '') + '</label><input class="in" id="flv' + r.i + '" inputmode="numeric" placeholder="0">' }).join('') +
+      rows.map(function (r) { var s = c.L[r.i]; return '<label class="lbl" for="flv' + r.i + '">' + esc(r.n) + (s.m ? ' <small class="sub">(' + (s.m === 'deals' ? 'opens the Deal closed form' : 'adds to today\'s ' + (s.m === 'meet' ? 'meetings' : 'calls') + ' in Goals') + ')</small>' : '') + '</label><input class="in" id="flv' + r.i + '" inputmode="numeric" placeholder="0">' }).join('') +
       '<button class="btn full" id="flok" style="margin-top:12px">Save</button><div style="text-align:center;margin-top:8px"><a href="#" id="flc" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     document.body.appendChild(m);
     m.querySelector('#flc').onclick = function (e) { e.preventDefault(); m.remove() };
     m.querySelector('#flok').onclick = function () {
       var d = m.querySelector('#fld').value || td(); g.cl = g.cl || [];
-      rows.forEach(function (r) { var n = +String(m.querySelector('#flv' + r.i).value).replace(/[^\d.]/g, '') || 0; if (n) g.cl.push({ d: d, i: r.i, n: n }) });
+      var P = D.plan = D.plan || {}; P.log = P.log || {}; var openDeal = 0;
+      rows.forEach(function (r) { var n = +String(m.querySelector('#flv' + r.i).value).replace(/[^\d.]/g, '') || 0, mp = c.L[r.i].m; if (!n) return;
+        if (mp === 'meet' || mp === 'q') { var key = lkey(D, mp), L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key] }
+        else if (mp === 'deals') openDeal = 1; else g.cl.push({ d: d, i: r.i, n: n }) });
+      if (openDeal && k && k.go) { if (k.save) k.save(); m.remove(); k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
       if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000);
       if (k && k.save) k.save(); m.remove(); if (cb) cb();
     };

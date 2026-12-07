@@ -36,7 +36,9 @@
     if (sm[key]) return sm[key];
     return d.getFullYear() > now.getFullYear() && (d - now) > 300 * 864e5 ? d.getFullYear() + '-01' : ld(now).slice(0, 7);   // a goal for next year counts from 1 January
   }
-  function logVal(D, day, key) { var P = D.plan || {}, L = ((P.log || {})[day] || {})[key] || 0, dr = P.draft && P.draft.date === day ? +P.draft[key] || 0 : 0; return Math.max(+L || 0, dr) }
+  function callKey(D) { var P = D.plan = D.plan || {}, cm = P.cm = P.cm || [], c = cm.filter(function (x) { return !x.off && /call/i.test(x.n || '') })[0]; if (!c) { c = { id: 'c_calls', n: 'Calls made' }; cm.push(c) } return c.id }
+  window.PLCALLKEY = callKey;
+  function logVal(D, day, key) { if (key === 'q') key = callKey(D); var P = D.plan || {}, L = ((P.log || {})[day] || {})[key] || 0, dr = P.draft && P.draft.date === day ? +P.draft[key] || 0 : 0; return Math.max(+L || 0, dr) }
   function calc(D) {
     var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), s0 = new Date(st + '-01T00:00:00'), now = new Date();
     var days = Math.max(1, Math.round((end - s0) / 864e5) + 1), months = Math.max(1, (end.getFullYear() - s0.getFullYear()) * 12 + end.getMonth() - s0.getMonth() + 1), weeks = days / 7, wdays = days * c.wd / 7;
@@ -114,14 +116,14 @@
     if (!r || !r.lg) return;
     if (r.lg === 'deal') { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
     if (r.lg === 'fp') { if (window.FLOWP) FLOWP.log(D, R.g, k, function () { k.save(); dock(D, k) }); return }
-    var key = r.lg, nm = key === 'q' ? 'calls' : 'meetings', today = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
+    var key = r.lg === 'q' ? callKey(D) : r.lg, nm = key === 'q' ? 'calls' : 'meetings', today = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
     var cur = function () { return logVal(D, today, key) };
     var old = document.getElementById('gdq'); if (old) old.remove();
     var m = document.createElement('div'); m.className = 'ob-wel'; m.id = 'gdq';
     var draw = function () {
       var v = cur(), need = r.of || 0, lf = Math.max(0, need - v);
-      m.innerHTML = '<div style="text-align:center"><h2>' + (key === 'q' ? '📞 Calls today' : '🗓️ Meetings') + '</h2><p class="sub">' + (key === 'q' ? 'Today' : 'Today (this week so far: ' + r.v + ')') + '</p>' +
-        '<div style="font:900 44px Montserrat,system-ui;color:' + r.col + '">' + v + '</div><p class="sub">' + (lf ? '<b style="color:#FF9F5A">' + lf + ' ' + nm + ' pending</b> ' + (key === 'q' ? 'today' : 'this week') : '✅ target reached') + '</p>' +
+      m.innerHTML = '<div style="text-align:center"><h2>' + (r.lg === 'q' ? '📞 Calls today' : '🗓️ Meetings') + '</h2><p class="sub">' + (r.lg === 'q' ? 'Today' : 'Today (this week so far: ' + r.v + ')') + '</p>' +
+        '<div style="font:900 44px Montserrat,system-ui;color:' + r.col + '">' + v + '</div><p class="sub">' + (lf ? '<b style="color:#FF9F5A">' + lf + ' ' + nm + ' pending</b> ' + (r.lg === 'q' ? 'today' : 'this week') : '✅ target reached') + '</p>' +
         '<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0">' + [-1, 1, 5, 10].map(function (n) { return '<button class="btn ' + (n < 0 ? 'ghost ' : '') + 'sm" data-qv="' + n + '" style="min-width:64px">' + (n > 0 ? '+' : '−') + Math.abs(n) + '</button>' }).join('') + '</div>' +
         '<div class="row" style="gap:8px"><input class="in" id="gdqn" inputmode="numeric" placeholder="Or type today\'s total" style="flex:1"><button class="btn sm" id="gdqs">Set</button></div>' +
         '<button class="btn full" id="gdqx" style="margin-top:12px">Done</button><p class="sub" style="font-size:11.5px;margin-top:6px">Saved to today\'s numbers in Goals.</p></div>';
@@ -131,8 +133,8 @@
     };
     var put = function (n) {
       n = Math.max(0, Math.round(n)); var L = P.log[today] = P.log[today] || {}; L[key] = n;
-      if (P.draft && P.draft.date === today) P.draft[key] = n; else P.draft = Object.assign({ date: today }, P.draft && P.draft.date === today ? P.draft : {}, { raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 });
-      k.save(); var fresh = calc(D); if (fresh) { var nr = fresh.rows.filter(function (x) { return x.lg === key })[0]; if (nr) r = nr } draw(); dock(D, k);
+      if (P.draft && P.draft.date === today) P.draft[key] = n; else P.draft = Object.assign({ date: today }, P.draft && P.draft.date === today ? P.draft : {}, { raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 }); P.draft[key] = n;
+      k.save(); var fresh = calc(D); if (fresh) { var nr = fresh.rows.filter(function (x) { return x.lg === r.lg })[0]; if (nr) r = nr } draw(); dock(D, k);
       if (window.FX && FX.pop && n) try { FX.pop() } catch (e) {}
     };
     m.onclick = function (e) { if (e.target === m) { m.remove(); dock(D, k) } };
