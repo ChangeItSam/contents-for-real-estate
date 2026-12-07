@@ -1043,6 +1043,21 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // ---------- boot ----------
   window.addEventListener('beforeunload',function(e){if(dirty&&S){e.preventDefault();e.returnValue=''}});
   var q=new URLSearchParams(location.search);
+  // reviewer demo: ?demo=fill on the store-review account only fills it with sample data (so app reviewers see a living Planner)
+  function demoFill(){
+    if(!S||!/^planner\.samsurya\+review@gmail\.com$/i.test(S.em||''))return;
+    var t=function(o){return today(o)},m=function(k){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-k);return d.toISOString().slice(0,7)};
+    var R={};R[t(-1)]=[0,1,2];R[t(-2)]=[0,1,2,3];R[t(0)]=[0,1];var H1={},H2={};H1[t(-1)]=1;H1[t(-2)]=1;H2[t(-1)]=1;
+    D=Object.assign(blank(),{created:t(-60),goal:{text:'Own my first apartment in Dubai',year:new Date().getFullYear()+2,mo:6000,lv:2},prof:{role:'Marketing executive'},
+      cal:[{id:'dm1',date:t(0),time:'09:00',title:'Move AED 6,000 to savings',done:true},{id:'dm2',date:t(0),time:'19:00',title:'Compare 2 payment plans in Dubai South',done:false},{id:'dm3',date:t(2),time:'',title:'Review monthly budget',done:false},{id:'dm4',date:t(5),time:'18:00',title:'Call bank about savings account',done:false}],
+      money:{target:90000,saved:[{m:m(2),amt:6000},{m:m(1),amt:6500},{m:m(0),amt:6000}],inc:[{n:'Salary',v:18000},{n:'Freelance design',v:2500}],
+        exp:[{n:'Rent',v:5500},{n:'Food',v:2200},{n:'Transport',v:900},{n:'Phone & internet',v:400},{n:'Family support',v:2000},{n:'Fun',v:1000}],
+        assets:[{n:'Savings account',cat:'bank',v:42000,r:3},{n:'Gold',cat:'other',v:8000,r:5}],debts:[{n:'Credit card',cat:'card',bal:3500,rate:36,pay:1000}]},
+      routine:{items:['Wake up 6:30','20 min walk','Read 20 minutes','Plan tomorrow'],log:R},
+      habits:[{n:'Save money',log:H1},{n:'No impulse buying',log:H2},{n:'Read 20 minutes',log:{}}],
+      journal:[{date:t(-1),win:'Moved AED 6,500 to savings on payday',grat:"My family's support",lesson:'Small daily steps add up'}]});
+    save();history.replaceState(null,'',location.pathname);showNote('✅ Demo data added','The review account now has sample goals, money and habits.');go('home');
+  }
   // every phone and computer shows the same data: when the app comes back to the front (or every 2 minutes) it fetches the latest save
   // 🚩 report: members can flag a buddy listing, a win or an AI-written script; Sam sees it in Admin → App usage
   window.PLREPORT=function(kind,ref,text){
@@ -1070,6 +1085,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});addEventListener('focus',pull);setInterval(function(){if(document.visibilityState==='visible')pull()},120000);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
   else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':q.get('eod')?'plan':'home');if(q.get('eod'))setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},900);if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
+    if(q.get('demo')==='fill')setTimeout(demoFill,2500);
     post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
