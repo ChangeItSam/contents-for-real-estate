@@ -204,10 +204,6 @@ footer,footer *{color:#9FB3D1}
 .rdisc{color:#081830}
 
 .mean{background:rgba(12,22,44,.86)!important;border:1px solid rgba(60,230,210,.28)!important}.mw b{color:#fff!important}.mw span{color:#9FB3D1!important}
-nav .navtabs{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 14px!important;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);padding:0 10px}nav .navtabs::-webkit-scrollbar{display:none}
-nav .navtabs a{flex:none!important;min-width:0!important;width:auto!important;padding:7px 12px!important;font-size:12.5px!important;font-weight:800;border-radius:12px!important;white-space:nowrap;line-height:1.2;margin:0!important}nav .navtabs a small{display:none!important}
-body.hastabs nav .wrap{max-width:1500px}
-@media(max-width:900px){body.hastabs nav .wrap{flex-wrap:wrap;height:auto;padding-top:6px;padding-bottom:8px}nav .navtabs{order:3;flex:0 0 100%;margin:6px 0 0!important;padding:0 6px}}
 </style>
 </head>
 <body>
@@ -512,15 +508,9 @@ body.hastabs nav .wrap{max-width:1500px}
       '<p class="hint" style="margin-top:18px">Tap your photo to change it · <a href="#" id="ed">✏️ Edit my details</a> · <a href="#" id="out">Log out</a></p></div>';
     document.getElementById("out").addEventListener("click",function(ev){ ev.preventDefault(); logout(); });
     function toStats(a){ history.replaceState(null,"","#market"); tab("market",a); window.scrollTo({top:0,behavior:"smooth"}); }
-    // all sections sit in the fixed top bar, between the DealPro logo and Support
-    (function(){ var tb=app.querySelector(".tabs"), nw=document.querySelector("nav .wrap"), old=document.getElementById("dptabs"); if(old) old.remove(); if(!tb||!nw) return; tb.id="dptabs"; tb.classList.add("navtabs"); nw.insertBefore(tb,nw.querySelector(".lk")); document.body.classList.add("hastabs");
-      setTimeout(function(){ var on=tb.querySelector("a.on"); if(on&&tb.scrollWidth>tb.clientWidth) tb.scrollLeft=on.offsetLeft-tb.clientWidth/2+on.offsetWidth/2; },50); })();
-    tab.n=0; function tab(t,area){ [["t1","reports"],["t4","focus"],["t6","news"],["t2","market"],["t5","supply"],["t3","map"],["t7","ask"],["t8","academy"],["t9","goals"],["t10","studio"]].forEach(function(x){ document.getElementById(x[0]).classList.toggle("on",t===x[1]); });
+    function tab(t,area){ [["t1","reports"],["t4","focus"],["t6","news"],["t2","market"],["t5","supply"],["t3","map"],["t7","ask"],["t8","academy"],["t9","goals"],["t10","studio"]].forEach(function(x){ document.getElementById(x[0]).classList.toggle("on",t===x[1]); });
       document.getElementById("rpt").hidden=t!=="reports"; document.getElementById("focc").hidden=t!=="focus"; document.getElementById("mkt").hidden=t!=="market"; document.getElementById("mapc").hidden=t!=="map"; document.getElementById("supc").hidden=t!=="supply"; document.getElementById("nwc").hidden=t!=="news"; document.getElementById("acdc").hidden=t!=="academy"; document.getElementById("glc").hidden=t!=="goals"; document.getElementById("stc").hidden=t!=="studio";
       if(t==="goals"||t==="studio") embed(t);
-      if(tab.n++){ var cid={reports:"rpt",focus:"focc",market:"mkt",map:"mapc",supply:"supc",news:"nwc",academy:"acdc",goals:"glc",studio:"stc",ask:"askc"}[t], ce=cid&&document.getElementById(cid), nv=document.querySelector("nav");
-        if(ce) setTimeout(function(){ window.scrollTo({top:Math.max(0,window.scrollY+ce.getBoundingClientRect().top-(nv?nv.offsetHeight:0)-10),behavior:"smooth"}); },30);
-        var an=document.querySelector("#dptabs a.on"), tb=document.getElementById("dptabs"); if(an&&tb) tb.scrollTo({left:an.offsetLeft-tb.clientWidth/2+an.offsetWidth/2,behavior:"smooth"}); }
       if(t==="academy") acd();
       if(t==="ask"){ var ak=document.getElementById("dpq"); if(ak){ ak.focus({preventScroll:true}); } }
       if(t==="news") nws();
@@ -623,7 +613,7 @@ body.hastabs nav .wrap{max-width:1500px}
       if(MODE==="login") setTimeout(function(){ var le=document.getElementById("le"), lp=document.getElementById("lp"); var f=le&&le.value?lp:le; if(f) f.focus({preventScroll:true}); },500); });
     document.getElementById("navin").addEventListener("click",function(ev){ ev.preventDefault(); MODE="login"; render(); window.scrollTo({top:0,behavior:"smooth"}); });
   }
-  function render(){ setTimeout(navOut,0); var dt0=document.getElementById("dptabs"); if(dt0){ dt0.remove(); document.body.classList.remove("hastabs"); } landing(!(A&&A.t)&&MODE==="land");
+  function render(){ setTimeout(navOut,0); landing(!(A&&A.t)&&MODE==="land");
     if(!A||!A.t){ var pv=ls("sam-agent-v"); if(pv&&pv.em&&MODE!=="login"&&MODE!=="signup") return verify(pv.em); return MODE==="land"?null:MODE==="signup"?signup():login(); }
     if(S&&S.st==="active"&&S.until>=today) return dash();
     if(S&&S.st==="trial") return dash();
