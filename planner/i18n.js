@@ -8,9 +8,19 @@
     ['ar', 'العربية', 'ع', 'ar-SA'],
     ['hi', 'हिन्दी', 'हि', 'hi-IN'],
     ['ur', 'اردو', 'اُ', 'ur-PK'],
-    ['ne', 'नेपाली', 'ने', 'ne-NP']
+    ['ne', 'नेपाली', 'ने', 'ne-NP'],
+    // more languages (Sam, 9 Dec 2026): everything on the page is translated live by Google for these
+    ['bn', 'বাংলা', 'বা', 'bn-BD'], ['ta', 'தமிழ்', 'த', 'ta-IN'], ['te', 'తెలుగు', 'తె', 'te-IN'], ['ml', 'മലയാളം', 'മ', 'ml-IN'],
+    ['kn', 'ಕನ್ನಡ', 'ಕ', 'kn-IN'], ['mr', 'मराठी', 'म', 'mr-IN'], ['gu', 'ગુજરાતી', 'ગુ', 'gu-IN'], ['pa', 'ਪੰਜਾਬੀ', 'ਪੰ', 'pa-IN'],
+    ['si', 'සිංහල', 'සි', 'si-LK'], ['tl', 'Filipino', 'PH', 'fil-PH'], ['id', 'Bahasa Indonesia', 'ID', 'id-ID'], ['ms', 'Bahasa Melayu', 'MS', 'ms-MY'],
+    ['th', 'ไทย', 'TH', 'th-TH'], ['vi', 'Tiếng Việt', 'VI', 'vi-VN'], ['zh-CN', '中文 (简体)', '中', 'zh-CN'], ['ja', '日本語', '日', 'ja-JP'],
+    ['ko', '한국어', '한', 'ko-KR'], ['ru', 'Русский', 'RU', 'ru-RU'], ['uk', 'Українська', 'UA', 'uk-UA'], ['fa', 'فارسی', 'فا', 'fa-IR'],
+    ['ps', 'پښتو', 'پ', 'ps-AF'], ['tr', 'Türkçe', 'TR', 'tr-TR'], ['fr', 'Français', 'FR', 'fr-FR'], ['de', 'Deutsch', 'DE', 'de-DE'],
+    ['es', 'Español', 'ES', 'es-ES'], ['pt', 'Português', 'PT', 'pt-PT'], ['it', 'Italiano', 'IT', 'it-IT'], ['nl', 'Nederlands', 'NL', 'nl-NL'],
+    ['pl', 'Polski', 'PL', 'pl-PL'], ['ro', 'Română', 'RO', 'ro-RO'], ['el', 'Ελληνικά', 'EL', 'el-GR'], ['he', 'עברית', 'HE', 'he-IL'],
+    ['sw', 'Kiswahili', 'SW', 'sw-KE'], ['am', 'አማርኛ', 'AM', 'am-ET'], ['so', 'Soomaali', 'SO', 'so-SO'], ['my', 'မြန်မာ', 'MY', 'my-MM']
   ];
-  var RTL = { ar: 1, ur: 1 };
+  var RTL = { ar: 1, ur: 1, fa: 1, ps: 1, he: 1 };
   var L = 'en';
   try { L = localStorage.getItem('pl_lang') || 'en' } catch (e) {}
   if (!LANGS.some(function (x) { return x[0] === L })) L = 'en';
@@ -116,6 +126,7 @@
     ['YOU', 'أنت', 'आप', 'آپ', 'तपाईं']
   ];
   var IX = { ar: 1, hi: 2, ur: 3, ne: 4 }[L];
+  var ON = L !== 'en';   // any language other than English: dictionary where we have it, live translation for the rest
   if (L !== 'en' && !(window.PL_DICT && window.PL_DICT[L])) { try { document.write('<script src="lang/' + L + '.js?v=46"><\/script>') } catch (e) {} }
   var UNAME = ''; try { UNAME = ((JSON.parse(localStorage.getItem('pl_s') || '{}').name || '') + '').trim().split(/\s+/)[0] } catch (e) {}
   var LEAD = /^[\s\u2022\u00b7\u25b6\u2713\u2716\u2795\u231a\ufe0f\u200d\p{Extended_Pictographic}]+/u, TAIL = /[\s\ufe0f\u200d\p{Extended_Pictographic}]+$/u;
@@ -150,7 +161,7 @@
     s.textContent = t; p.replaceChild(s, n);
   }
   function walk(root) {
-    if (!IX || !root) return;
+    if (!ON || !root) return;
     if (root.nodeType === 3) { if (DONE.has(root)) return; if (!(root.parentNode && root.parentNode.getAttribute && root.parentNode.getAttribute('data-i18n') !== null)) { var par = root.parentNode; trText(root); if (root.isConnected) liveText(root) } return }
     if (root.nodeType !== 1 || root.getAttribute('data-i18n') !== null || /^(SCRIPT|STYLE|TEXTAREA|svg)$/i.test(root.nodeName)) return;
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), a = [], x;
@@ -234,7 +245,7 @@
   if (RTL[L]) document.documentElement.setAttribute('dir', 'rtl');
 
   function start() {
-    if (!IX) return;
+    if (!ON) return;
     var st = document.createElement('style');
     st.textContent = 'span[data-i18n]{font-size:inherit!important;line-height:inherit!important}.tabs button{overflow:hidden;word-break:break-word;line-height:1.15;padding-left:2px!important;padding-right:2px!important;text-align:center}' +
       '[dir=rtl] .tabs,[dir=rtl] .secbar,[dir=rtl] .pt-tabs{direction:rtl}[dir=rtl] input[type=number],[dir=rtl] .mono{direction:ltr;text-align:right}';
@@ -258,10 +269,63 @@
       var o = document.createElement('div'); o.className = 'notranslate'; o.setAttribute('translate', 'no');
       o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
       o.innerHTML = '<div class="card" style="max-width:360px;width:100%;margin:0"><div class="h2">🌐 Language · اللغة · भाषा</div><p class="sub">Choose the language for the whole Planner.</p>' +
-        LANGS.map(function (x) { return '<button class="btn ' + (x[0] === L ? '' : 'ghost ') + 'full" data-l="' + x[0] + '" style="margin-top:8px;justify-content:space-between;display:flex"><span>' + x[1] + '</span><span>' + (x[0] === L ? '✓' : '') + '</span></button>' }).join('') +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:52vh;overflow:auto;margin-top:8px">' + LANGS.map(function (x) { return '<button class="btn ' + (x[0] === L ? '' : 'ghost ') + 'sm" data-l="' + x[0] + '" style="justify-content:space-between;display:flex;width:100%"><span>' + x[1] + '</span><span>' + (x[0] === L ? '✓' : '') + '</span></button>' }).join('') + '</div>' +
         '<p class="sub" style="font-size:12px;margin-top:10px">Menus and headings are translated by us; the rest is translated automatically (needs internet the first time) and may not be perfect.</p><button class="btn ghost full" data-x style="margin-top:6px">Close</button></div>';
       document.body.appendChild(o);
       o.onclick = function (e) { var b = e.target.closest('[data-l],[data-x]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return } if (b) { var l = b.getAttribute('data-l'); if (l === L) o.remove(); else PLLANG.set(l) } };
+    }
+  };
+})();
+
+/* Wealth Path Planner: my currency (Sam, 9 Dec 2026). Members pick the currency they earn and spend in;
+   every "AED" the Planner shows becomes their currency. Amounts are kept as typed (no conversion), unless they
+   choose to convert their saved numbers once at today's rate. */
+(function () {
+  var CURS = [['AED', 'UAE dirham'], ['SAR', 'Saudi riyal'], ['QAR', 'Qatari riyal'], ['KWD', 'Kuwaiti dinar'], ['BHD', 'Bahraini dinar'], ['OMR', 'Omani rial'],
+    ['USD', 'US dollar'], ['EUR', 'Euro'], ['GBP', 'British pound'], ['INR', 'Indian rupee'], ['NPR', 'Nepali rupee'], ['PKR', 'Pakistani rupee'], ['BDT', 'Bangladeshi taka'],
+    ['LKR', 'Sri Lankan rupee'], ['PHP', 'Philippine peso'], ['IDR', 'Indonesian rupiah'], ['MYR', 'Malaysian ringgit'], ['THB', 'Thai baht'], ['VND', 'Vietnamese dong'],
+    ['CNY', 'Chinese yuan'], ['JPY', 'Japanese yen'], ['KRW', 'Korean won'], ['SGD', 'Singapore dollar'], ['HKD', 'Hong Kong dollar'], ['AUD', 'Australian dollar'],
+    ['CAD', 'Canadian dollar'], ['CHF', 'Swiss franc'], ['RUB', 'Russian ruble'], ['TRY', 'Turkish lira'], ['EGP', 'Egyptian pound'], ['JOD', 'Jordanian dinar'],
+    ['LBP', 'Lebanese pound'], ['NGN', 'Nigerian naira'], ['KES', 'Kenyan shilling'], ['ZAR', 'South African rand'], ['ETB', 'Ethiopian birr'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso']];
+  var C = 'AED'; try { C = localStorage.getItem('pl_cur') || 'AED' } catch (e) {}
+  var RX = /\bAED\b/g;
+  function fix(n) {
+    if (C === 'AED' || !n) return;
+    if (n.nodeType === 3) { var p = n.parentNode; if (!p || (p.closest && p.closest('[data-aed],script,style,textarea'))) return; if (RX.test(n.nodeValue)) { RX.lastIndex = 0; n.nodeValue = n.nodeValue.replace(RX, C) } RX.lastIndex = 0; return }
+    if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName) || (n.closest && n.closest('[data-aed]'))) return;
+    var w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, null), x, a = []; while ((x = w.nextNode())) a.push(x); a.forEach(fix);
+    [].forEach.call(n.querySelectorAll ? n.querySelectorAll('[placeholder],[aria-label]') : [], function (e) { ['placeholder', 'aria-label'].forEach(function (k) { var v = e.getAttribute(k); if (v && /\bAED\b/.test(v)) e.setAttribute(k, v.replace(RX, C)) }) });
+  }
+  function start() {
+    if (C === 'AED') return; fix(document.body);
+    new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'childList') [].forEach.call(m.addedNodes, fix); else fix(m.target) }) }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.PLCUR = {
+    list: CURS, get: function () { return C },
+    picker: function (onConvert) {
+      var o = document.createElement('div'); o.setAttribute('data-aed', '1');
+      o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+      o.innerHTML = '<div class="card" style="max-width:380px;width:100%;margin:0"><div class="h2">💱 My currency</div><p class="sub">The money you earn and spend in. Every amount in the Planner shows in it.</p>' +
+        '<input class="in" id="cuq" placeholder="Search, e.g. INR or rupee" style="margin-top:8px"><div id="cul" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:46vh;overflow:auto;margin-top:8px"></div>' +
+        '<div id="cuc" style="display:none;margin-top:10px"></div><button class="btn ghost full" data-x style="margin-top:8px">Close</button></div>';
+      document.body.appendChild(o);
+      var draw = function (q) { q = (q || '').toLowerCase(); o.querySelector('#cul').innerHTML = CURS.filter(function (c) { return !q || (c[0] + ' ' + c[1]).toLowerCase().indexOf(q) >= 0 }).map(function (c) {
+        return '<button class="btn ' + (c[0] === C ? '' : 'ghost ') + 'sm" data-c="' + c[0] + '" style="width:100%;display:flex;justify-content:space-between"><b>' + c[0] + '</b><small style="opacity:.75;font-size:10.5px;text-align:right">' + c[1] + '</small></button>' }).join('') };
+      draw(); o.querySelector('#cuq').oninput = function () { draw(this.value) };
+      var set = function (c) { try { localStorage.setItem('pl_cur', c) } catch (e) {} location.reload() };
+      o.onclick = function (e) {
+        var b = e.target.closest('[data-c],[data-x],[data-k],[data-v]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return }
+        if (!b) return;
+        if (b.hasAttribute('data-k')) { set(b.getAttribute('data-k')); return }
+        if (b.hasAttribute('data-v')) { var to = b.getAttribute('data-v'); b.textContent = 'Converting…';
+          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; if (onConvert) onConvert(r); set(to) }).catch(function () { b.textContent = 'Could not get the rate. Try again, or keep my numbers.' }); return }
+        var c = b.getAttribute('data-c'); if (c === C) { o.remove(); return }
+        var box = o.querySelector('#cuc'); box.style.display = 'block';
+        box.innerHTML = '<p class="sub" style="font-size:13px">Your saved amounts are in <b>' + C + '</b>. What should happen to them?</p>' +
+          (onConvert ? '<button class="btn full" data-v="' + c + '">🔁 Convert them to ' + c + ' at today\'s rate</button>' : '') +
+          '<button class="btn ghost full" data-k="' + c + '" style="margin-top:6px">✏️ Keep my numbers, just show ' + c + '</button>';
+      };
     }
   };
 })();

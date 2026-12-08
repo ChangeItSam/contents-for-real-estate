@@ -193,7 +193,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=46"></script>
+<script src="i18n.js?v=47"></script>
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
@@ -704,6 +704,15 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call(e2.querySelectorAll('[data-i]'),function(b){b.onclick=function(){ics(D.cal.filter(function(x){return x.id===b.getAttribute('data-i')})[0])}});
   }
   // ---------- money ----------
+  // currency: pick one; optionally convert every saved amount once at today's rate
+  function curPick(){ if(!window.PLCUR)return; PLCUR.picker(function(r){
+    var m=function(o,ks){if(!o)return;ks.forEach(function(k){if(o[k]!=null&&!isNaN(+o[k])&&+o[k]!==0)o[k]=Math.round(+o[k]*r*100)/100})};
+    var M=D.money||{};['inc','exp','assets','debts'].forEach(function(k){(M[k]||[]).forEach(function(x){m(x,['v','pay'])})});
+    (M.saved||[]).forEach(function(x){m(x,['amt'])}); m(M,['target']); Object.keys(M.auto||{}).forEach(function(k){m(M.auto[k],['i','e','d'])});
+    var P=D.port; if(P){(P.assets||[]).forEach(function(x){m(x,['v','op'])});(P.debts||[]).forEach(function(x){m(x,['bal','pay'])});(P.snaps||[]).forEach(function(x){m(x,['a','b'])});m(P.set,['monthly','target','expenses','earned','otherin','price','extra'])}
+    (D.goals||[]).forEach(function(g){if((g.unit||'AED')==='AED')m(g,['amt'])});
+    save();
+  })}
   // ---------- money: quick setup questions, then a plain dashboard (Sam, 9 Dec 2026: "plain and simple, like Monarch") ----------
   function moneyQuiz(again){
     var M=D.money, ex=document.querySelector('.ob-wel'); if(ex)return;
@@ -719,7 +728,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var opt=function(k,v,l){return '<button class="btn '+(A[k]===v?'':'ghost ')+'sm" data-o="'+k+'" data-v="'+v+'" style="width:100%">'+l+'</button>'};
     var STEPS=[
       function(){return '<div class="h2">💵 How much comes in a month?</div><p class="sub">After tax, in your pocket. A rough number is fine.</p>'+num('q_inc',A.inc,'e.g. 12000')+
-        '<label class="lbl" style="margin-top:10px">How do you get paid?</label><div class="grid2">'+opt('pay','salary','💼 Fixed salary')+opt('pay','comm','🤝 Commission')+opt('pay','mix','🔀 Salary + commission')+opt('pay','irreg','🌊 It changes')+'</div>'},
+        '<p class="sub" style="font-size:12.5px;margin-top:6px" data-aed="1">In <b>'+(window.PLCUR?PLCUR.get():'AED')+'</b> · <a href="#" id="q_cur" style="color:#ffd23f">change currency</a></p>'+'<label class="lbl" style="margin-top:10px">How do you get paid?</label><div class="grid2">'+opt('pay','salary','💼 Fixed salary')+opt('pay','comm','🤝 Commission')+opt('pay','mix','🔀 Salary + commission')+opt('pay','irreg','🌊 It changes')+'</div>'},
       function(){return '<div class="h2">🧾 Where does it go each month?</div><p class="sub">Fill only what you pay. Leave the rest empty.</p>'+EXP.map(function(e,i){return '<div class="pt-row" style="align-items:center"><span>'+e[1]+' '+e[0]+'</span><input class="in" style="max-width:130px;margin:0" type="number" inputmode="decimal" data-e="'+i+'" value="'+(A.exp[e[0]]||'')+'" placeholder="AED"></div>'}).join('')},
       function(){return '<div class="h2">🏦 Any loans or cards you pay off?</div><p class="sub">Monthly payment and what is still left. Skip if none 🎉</p>'+DEB.map(function(e,i){var d=A.debts[e[0]]||{};return '<div class="lbl" style="margin-top:8px">'+e[1]+' '+e[0]+'</div><div class="grid2"><input class="in" style="margin:0" type="number" inputmode="decimal" data-dp="'+i+'" value="'+(d.pay||'')+'" placeholder="Pays a month"><input class="in" style="margin:0" type="number" inputmode="decimal" data-db="'+i+'" value="'+(d.bal||'')+'" placeholder="Still owed"></div>'}).join('')},
       function(){return '<div class="h2">🎯 Your savings</div><label class="lbl">Saved so far (all your savings today)</label>'+num('q_sav',A.saved,'e.g. 20000')+'<label class="lbl">Savings target, e.g. a property deposit</label>'+num('q_tgt',A.target,'e.g. 150000')+
@@ -756,6 +765,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       [].forEach.call(o.querySelectorAll('[data-o]'),function(b){b.onclick=function(){read();A[b.getAttribute('data-o')]=b.getAttribute('data-v');draw()}});
       o.querySelector('#q_b').onclick=function(){if(!step){M.qz=M.qz||'skip';save();o.remove();go('money');return}read();step--;draw()};
       o.querySelector('#q_n').onclick=function(){read();if(step===STEPS.length-1)return finish();step++;draw()};
+      var qc=o.querySelector('#q_cur');if(qc)qc.onclick=function(e){e.preventDefault();read();curPick()};
       var f=o.querySelector('input');if(f&&!f.value)setTimeout(function(){try{f.focus()}catch(e){}},50);
     }
     draw();
@@ -780,14 +790,14 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       owe=(P.debts||[]).reduce(function(t,x){return t+(+x.bal||0)},0)+(D.port?0:(M.debts||[]).reduce(function(t,x){return t+(+x.v||0)},0)), nw=own-owe;
     var sn=(P.snaps||[]).slice(-30).map(function(x){return x.a-x.b}), spark='';
     if(sn.length>1){var lo=Math.min.apply(null,sn),hi=Math.max.apply(null,sn),rg=hi-lo||1;spark='<svg viewBox="0 0 300 50" style="width:100%;height:46px;display:block;margin-top:6px"><polyline fill="none" stroke="#5aa0ff" stroke-width="2.5" points="'+sn.map(function(v,i){return (i/(sn.length-1)*300).toFixed(1)+','+(46-(v-lo)/rg*42).toFixed(1)}).join(' ')+'"/></svg>'}
-    var c=card('<div class="h2" style="justify-content:space-between">💰 My money <span class="sub" style="font-size:13px">'+esc(new Date().toLocaleString('en-US',{month:'long',year:'numeric'}))+'</span></div>'+
+    var c=card('<div class="h2" style="justify-content:space-between">💰 My money <span class="sub" style="font-size:13px">'+esc(new Date().toLocaleString('en-US',{month:'long',year:'numeric'}))+' · <a href="#" id="mdc" data-aed="1" style="color:#ffd23f;text-decoration:none">💱 '+(window.PLCUR?PLCUR.get():'AED')+' ▾</a></span></div>'+
       '<div class="grid2">'+tile(k(inc),'INCOME','#3ce6d2')+tile(k(out),'SPENT + DEBTS','#ff7a8a')+tile((net<0?'−':'')+k(Math.abs(net)),'LEFT OVER',net>=0?'#fff':'#ff5d7a')+tile(rate+'%','SAVINGS RATE',rate>=20?'#3ce6d2':rate>=10?'#ffd23f':'#ff9f43')+'</div>'+
       '<div class="lbl" style="margin-top:14px">Cash flow · last '+rows.length+' month'+(rows.length>1?'s':'')+' <span style="float:right;font-weight:600"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#3ce6d2"></i> in &nbsp;<i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#ff7a8a"></i> out</span></div>'+svg+
       '<div class="lbl" style="margin-top:14px">Where it goes</div>'+where+
       '<div class="lbl" style="margin-top:14px">Net worth</div><div class="pt-row" style="border:0"><b style="font-size:24px;color:'+(nw>=0?'#fff':'#ff5d7a')+'">'+fmt(nw)+'</b><span class="sub" style="text-align:right;font-size:12px">own '+k(own)+'<br>owe '+k(owe)+'</span></div>'+spark+
       '<div class="grid2" style="margin-top:10px"><button class="btn ghost sm" id="mdp">📈 Portfolio</button><button class="btn ghost sm" id="mdq">✏️ Redo quick setup</button></div>'+
       (rate<10&&inc?'<p class="sub" style="font-size:12.5px;margin-top:8px">💡 Aim to keep at least 10–20% of your income. Look at your biggest bar under “Where it goes”.</p>':''));
-    $('mdp').onclick=function(){go('port')}; $('mdq').onclick=function(){moneyQuiz(1)};
+    $('mdp').onclick=function(){go('port')};$('mdc').onclick=function(e){e.preventDefault();curPick()}; $('mdq').onclick=function(){moneyQuiz(1)};
     return c;
   }
   function money(){
@@ -887,12 +897,13 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function accountCard(){
     var c=card('<div class="h2">👤 My account</div><p class="sub" style="margin:4px 0 10px"><b style="color:#fff">'+esc(S.name||'')+'</b><br>'+esc(S.em||'')+'</p>'+
-      '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost sm" id="acl2" style="flex:1">🌐 Language: <span class="notranslate" translate="no">'+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+'</span></button></div><div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>'+
+      '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost sm" id="acl2" style="flex:1">🌐 Language: <span class="notranslate" translate="no">'+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+'</span></button><button class="btn ghost sm" id="accur" style="flex:1" data-aed="1">💱 Currency: '+(window.PLCUR?PLCUR.get():'AED')+'</button></div><div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>'+
       '<p class="sub" style="font-size:12px;margin-top:12px;text-align:center"><a href="/planner/terms/" style="color:#9fb3d1">Terms</a> · <a href="/planner/privacy/" style="color:#9fb3d1">Privacy policy</a> · <a href="#" id="acdl" style="color:#ff8a80">🗑️ Delete my account</a></p>'+
       '<p class="sub" style="font-size:11px;text-align:center;opacity:.8;margin:4px 0 0">The Planner is for education and planning only. It is not financial, legal or tax advice. Do your own research or speak to a licensed adviser before investing.</p>');
     $('acdl').onclick=function(e){e.preventDefault();delAcc()};
     if(/review@gmail\.com$/i.test(String(S.em||''))){var db=document.createElement('button');db.className='btn ghost sm full';db.style.marginTop='10px';db.textContent='🧪 Fill this review account with sample data';db.onclick=demoFill;c.appendChild(db)}
     var al2=$('acl2');if(al2)al2.onclick=function(){if(window.PLLANG)PLLANG.picker()};
+    var ac2=$('accur');if(ac2)ac2.onclick=curPick;
     var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; logout(); window.scrollTo(0,0) };
     $('aco2').onclick=out; $('acs2').onclick=out; return c;
   }
