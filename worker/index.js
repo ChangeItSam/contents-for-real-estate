@@ -145,7 +145,6 @@ async function plWho(db, t, emHint, today) {
   await db.prepare("INSERT INTO toks (t, em, day) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET em = excluded.em, day = excluded.day").bind(th, em, today).run();
   return em;
 }
-const BUGKEY = "3e49b158e2bd3bfc77e464b30818a7ec0be4bcf0ce41fab8c162e80058ed5277";   // sha256("bk:" + key); the key itself lives only in the nightly fixer's private task
 const unsubTok = async (db, em) => (await sha("u:" + (await mailKey(db)) + ":" + em)).slice(0, 20);
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
@@ -288,13 +287,11 @@ async function plApi(request, env, url) {
     const r = await db.prepare("SELECT id, txt, at, st, note, fixed FROM bugs WHERE by = ?1 ORDER BY id DESC LIMIT 20").bind(by).all();
     return J({ ok: true, bugs: r.results });
   }
-  if (route === "bugs" || route === "bugset") {
-    const k = url.searchParams.get("k") || b.k || ""; if (!k || (await sha("bk:" + k)) !== BUGKEY) return J({ ok: false, err: "auth" }, 403);
-    if (route === "bugs") { const r = await db.prepare("SELECT id, tab, ver, ua, txt, errs, at, st, note FROM bugs WHERE st IN ('open', 'retry') ORDER BY id LIMIT 40").all(); return J({ ok: true, bugs: r.results }); }
-    const q = (x) => url.searchParams.get(x) || b[x] || "", st = cut(q("st"), 12);
-    if (!/^(fixed|need-info|not-a-bug|idea|retry|open)$/.test(st)) return J({ ok: false, err: "st" }, 400);
-    await db.prepare("UPDATE bugs SET st = ?2, note = ?3, fixed = ?4 WHERE id = ?1").bind(+q("id") || 0, st, cut(q("note"), 400), st === "fixed" ? now : null).run();
-    return J({ ok: true });
+  // the list for the nightly fixer, only with the private mail key (the email script copies it into Sam's own Google Drive each night)
+  if (route === "bugs") {
+    const k = url.searchParams.get("k") || b.k; if (!k || k !== (await mailKey(db))) return J({ ok: false, err: "auth" }, 403);
+    const r = await db.prepare("SELECT id, tab, ver, ua, txt, errs, at FROM bugs WHERE at > ?1 ORDER BY id LIMIT 80").bind(new Date(Date.now() - 30 * 864e5).toISOString()).all();
+    return J({ ok: true, bugs: r.results });
   }
   if (route === "repdone" && request.method === "POST") {
     if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
