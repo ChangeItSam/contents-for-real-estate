@@ -61,7 +61,7 @@
     pro: [['Make 100 calls and book 5 meetings', 'Close 1 deal', 'Finish one course'], ['Close 12 deals, AED 300,000 commission', 'Get promoted to team leader', 'Earn AED 20,000 a month'], ['Start my own agency or business', 'Become head of sales', 'Top 10 in my company'], ['A team of 10 working with me', 'My business earns AED 1 million a year', 'Known as the expert in my field'], ['My business runs without me', 'A company worth AED 10 million', 'Mentor 100 people']] };
   function profDone(D) { var p = prof(D); return !!p.role || !!p.skip }
   function goalDone(D) { return !!(D.goal && String(D.goal.text || '').trim().length >= 4) }
-  function ladN(D) { var cnt = function (l) { return RUNGS.filter(function (r) { return String((l || {})[r[0]] || '').trim() }).length }; LS(D); var n = Math.max(cnt(D.ladder), cnt(D.ladder2)); if (n >= 5) D.ladDone = 1; return n }
+  function ladN(D) { LS(D); var cnt = function (l) { var tp = l === D.lads.pro ? 'pro' : 'per'; return RUNGS.filter(function (r) { return rungFilled(D, tp, r[0]) }).length }; var n = Math.max(cnt(D.ladder), cnt(D.ladder2)); if (n >= 5) D.ladDone = 1; return n }
   function stepNow(D) { return !testDone(D) ? 0 : !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 && !D.ladDone ? 3 : 4 }
 
   // ---------- CV reading: in the browser only, nothing is uploaded ----------
@@ -229,13 +229,39 @@
     var u = x.unit || 'AED', f = function (n) { return u === 'AED' ? 'AED ' + Math.round(n).toLocaleString('en-US') : Math.round(n).toLocaleString('en-US') + ' ' + u }, pc = Math.min(100, Math.round(tr.got / x.amt * 100));
     return '<span style="display:block;margin-top:6px"><span class="gmb" style="display:block;height:7px"><i style="width:' + pc + '%;' + (pc >= 100 ? 'background:#3ce6d2' : '') + '"></i></span><small style="font:700 12px Montserrat,system-ui,sans-serif;color:' + (pc >= 100 ? '#3ce6d2' : '#F3DC97') + '">' + (pc >= 100 ? '🏆 ' : '📈 ') + f(tr.got) + ' of ' + f(x.amt) + ' · ' + pc + '%' + (tr.from ? ' · from ' + tr.from : '') + '</small></span>';
   }
+  // My goals and the goal ladders are one set (Sam, 8 Dec 2026): every goal in My goals shows on its ladder (Personal or Professional) at the rung
+  // its deadline falls on, and every rung written on the ladder is a goal in My goals.
+  function rungOf(by) {
+    var b = String(by || ''), e = /^\d{4}-\d{2}$/.test(b) ? new Date(+b.slice(0, 4), +b.slice(5, 7) - 1, 1) : /^\d{4}$/.test(b) ? new Date(+b, 11, 1) : null; if (!e) return 'y';
+    var n = new Date(), mo = (e.getFullYear() - n.getFullYear()) * 12 + e.getMonth() - n.getMonth();
+    return mo <= 0 ? 'm' : mo <= 18 ? 'y' : mo <= 42 ? '3' : mo <= 84 ? '5' : '10';
+  }
+  function allGoals(D) {
+    var L = goalsList(D).filter(function (g) { return !g.done && String(g.text || '').trim() }).map(function (g) { return { id: g.id, g: g, type: g.type === 'pro' ? 'pro' : 'per', by: g.by || g.year } });
+    if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.unshift({ id: 'main', g: D.goal, type: D.goal.type === 'pro' ? 'pro' : 'per', by: D.goal.by || D.goal.year });
+    return L;
+  }
+  function rungGoals(D, tp, r) { var ls = LS(D), used = {}; ['per', 'pro'].forEach(function (t) { var G = ls[t]._g || {}; Object.keys(G).forEach(function (q) { if (String(ls[t][q] || '').trim()) used[G[q]] = 1 }) }); return allGoals(D).filter(function (x) { return x.type === tp && !used[x.id] && rungOf(x.by) === r }) }   // goals already written on a rung show there, not twice
+  function rungFilled(D, tp, r) { return !!String((LS(D)[tp] || {})[r] || '').trim() || rungGoals(D, tp, r).length > 0 }
+  function linkRung(D, tp, r, plan) {
+    var L = LS(D)[tp], t = String(L[r] || '').trim(); if (!t) return null; L._g = L._g || {};
+    var cur = L._g[r] && allGoals(D).filter(function (x) { return x.id === L._g[r] })[0];
+    if (cur) { if (cur.id !== 'main' && cur.g.text !== t.slice(0, 120)) { cur.g.text = t.slice(0, 120) } return cur.g }
+    var same = allGoals(D).filter(function (x) { return String(x.g.text || '').trim().toLowerCase() === t.toLowerCase() })[0];
+    if (same) { L._g[r] = same.id; return same.g }
+    var g = { id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), typeSet: 1, type: tp, text: t.slice(0, 120), by: rungBy(r, t), amt: (window.GPLAN ? GPLAN.parseTarget(t).amt : rungNum(t)) || undefined, unit: window.GPLAN ? GPLAN.parseTarget(t).unit : 'AED', at: new Date().toISOString().slice(0, 10), rung: r };
+    goalsList(D).push(g); L._g[r] = g.id; if (plan && window.GPLAN) try { GPLAN.autoPlan(D, g, null) } catch (e) {}
+    return g;
+  }
+  function syncRungs(D) { var ch = 0; ['per', 'pro'].forEach(function (tp) { RUNGS.forEach(function (r) { var L = LS(D)[tp]; if (String(L[r[0]] || '').trim() && !((L._g || {})[r[0]] && allGoals(D).some(function (x) { return x.id === L._g[r[0]] }))) { linkRung(D, tp, r[0], false); ch++ } }) }); return ch }
   function rungGoal(D, r) { var id = ((lad(D)._g) || {})[r]; return id ? goalsList(D).filter(function (g) { return g.id === id })[0] : null }
   function ladderHTML(D, edit) {
-    var l = lad(D), nx = -1; RUNGS.forEach(function (r, i) { if (nx < 0 && !String(l[r[0]] || '').trim()) nx = i }); if (edit != null) nx = edit;
+    var l = lad(D), nx = -1; RUNGS.forEach(function (r, i) { if (nx < 0 && !rungFilled(D, ltab(D), r[0])) nx = i }); if (edit != null) nx = edit;
     var tp = ltab(D), EX = LEX[tp];
     var h = '<div class="ob-lad">' + RUNGS.map(function (r, i) {
-      var v = String(l[r[0]] || '').trim(), on = i === nx;
-      return '<div class="ob-r' + (v && !on ? ' ok' : '') + (on ? ' on' : '') + '"><i>' + r[1] + '</i><div style="flex:1;min-width:0"><b>' + r[2].toUpperCase() + '</b>' + (v && !on ? '<span class="notranslate">' + esc(v) + '</span><span style="display:flex;gap:12px;flex-wrap:wrap"><a href="#" data-obe="' + i + '" style="color:#3ce6d2;font:700 12px Montserrat,system-ui,sans-serif">✏️ Edit</a><a href="#" data-obm="' + i + '" style="color:#F3DC97;font:700 12px Montserrat,system-ui,sans-serif">↔ Move to ' + (ltab(D) === 'pro' ? '🏠 Personal' : '💼 Professional') + '</a><a href="#" data-obd="' + i + '" style="color:#ff8fb0;font:700 12px Montserrat,system-ui,sans-serif">🗑 Delete</a></span>' + (function () { var g = rungGoal(D, r[0]); if (g) return rungTrack(D, r[0], v, g) + '<span style="display:block;margin-top:2px;font:700 12px Montserrat,system-ui,sans-serif;color:#3ce6d2">✅ Planned in My goals · <a href="#" data-obg="1" style="color:#3ce6d2">Open ›</a></span>'; return rungTrack(D, r[0], v) + '<a href="#" data-obp="' + i + '" style="display:inline-block;margin-top:4px;color:#ffd23f;font:800 12px Montserrat,system-ui,sans-serif">✨ Make it a goal with a plan</a>' })() : on ? '' : '<em>' + r[3] + '</em>') +
+      var v = String(l[r[0]] || '').trim(), on = i === nx, rg = rungGoals(D, tp, r[0]);
+      var gl = rg.map(function (x) { return '<span style="display:block;margin-top:4px;font:700 13px Montserrat,system-ui,sans-serif;color:#fff" class="notranslate">🎯 ' + esc(x.g.text) + ' <small style="color:#9FB2CF;font-weight:600">· in My goals' + (x.by ? ' · by ' + esc(/^\d{4}-\d{2}$/.test(String(x.by)) ? new Date(+String(x.by).slice(0, 4), +String(x.by).slice(5, 7) - 1, 15).toLocaleString('en-US', { month: 'short', year: 'numeric' }) : String(x.by)) : '') + '</small> <a href="#" data-obg="1" style="color:#3ce6d2;font-size:12px">Open ›</a></span>' }).join('');
+      return '<div class="ob-r' + ((v || rg.length) && !on ? ' ok' : '') + (on ? ' on' : '') + '"><i>' + r[1] + '</i><div style="flex:1;min-width:0"><b>' + r[2].toUpperCase() + '</b>' + (on ? '' : gl) + (v && !on ? '<span class="notranslate">' + esc(v) + '</span><span style="display:flex;gap:12px;flex-wrap:wrap"><a href="#" data-obe="' + i + '" style="color:#3ce6d2;font:700 12px Montserrat,system-ui,sans-serif">✏️ Edit</a><a href="#" data-obm="' + i + '" style="color:#F3DC97;font:700 12px Montserrat,system-ui,sans-serif">↔ Move to ' + (ltab(D) === 'pro' ? '🏠 Personal' : '💼 Professional') + '</a><a href="#" data-obd="' + i + '" style="color:#ff8fb0;font:700 12px Montserrat,system-ui,sans-serif">🗑 Delete</a></span>' + (function () { var g = rungGoal(D, r[0]); if (g) return rungTrack(D, r[0], v, g) + '<span style="display:block;margin-top:2px;font:700 12px Montserrat,system-ui,sans-serif;color:#3ce6d2">✅ Planned in My goals · <a href="#" data-obg="1" style="color:#3ce6d2">Open ›</a></span>'; return rungTrack(D, r[0], v) + '<a href="#" data-obp="' + i + '" style="display:inline-block;margin-top:4px;color:#ffd23f;font:800 12px Montserrat,system-ui,sans-serif">✨ Make it a goal with a plan</a>' })() : on || rg.length ? '' : '<em>' + r[3] + '</em>') +
         (on ? '<span style="font-size:13.5px">' + r[3] + '</span><div class="ob-tip">🎓 ' + r[4] + '<br><b>Examples:</b> ' + EX[i].map(esc).join(' · ') + '</div><input class="in" id="obl" value="' + esc(v) + '" placeholder="' + esc(EX[i][0]) + '"><button class="btn full" id="obls" style="margin-top:8px" data-k="' + r[0] + '">' + (i < 4 ? 'Save and go to “' + RUNGS[i + 1][2].toLowerCase() + '” →' : 'Save my ladder 🏁') + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
     return h;
@@ -244,7 +270,7 @@
     var box = document.createElement('div'); box.innerHTML = ladderHTML(D, edit); c.appendChild(box); wire(D, k, c);
   }
   function wire(D, k, c) {
-    var b = c.querySelector('#obls'); if (b) { var inp = c.querySelector('#obl'); inp.onkeydown = function (e) { if (e.key === 'Enter') b.click() }; b.onclick = function () { var v = inp.value.trim(); if (v.length < 3) { inp.focus(); return } var l = lad(D), was = ladN(D); l[b.getAttribute('data-k')] = v; l.at = new Date().toISOString().slice(0, 10); k.save(); if (ladN(D) === 5 && was < 5 && window.FX && FX.win) FX.win('Your goal ladder is ready 🪜', 'Month → year → 3 → 5 → 10 years'); else if (window.FX && FX.tick) FX.tick(); k.go('home') } }
+    var b = c.querySelector('#obls'); if (b) { var inp = c.querySelector('#obl'); inp.onkeydown = function (e) { if (e.key === 'Enter') b.click() }; b.onclick = function () { var v = inp.value.trim(); if (v.length < 3) { inp.focus(); return } var l = lad(D), was = ladN(D); l[b.getAttribute('data-k')] = v; l.at = new Date().toISOString().slice(0, 10); linkRung(D, ltab(D), b.getAttribute('data-k'), true); k.save(); if (ladN(D) === 5 && was < 5 && window.FX && FX.win) FX.win('Your goal ladder is ready 🪜', 'Month → year → 3 → 5 → 10 years'); else if (window.FX && FX.tick) FX.tick(); k.go('home') } }
     [].forEach.call(c.querySelectorAll('[data-obe]'), function (a) { a.onclick = function (e) { e.preventDefault(); window.__obe = +a.getAttribute('data-obe'); k.go('home') } });
     var other = function () { return LS(D)[ltab(D) === 'pro' ? 'per' : 'pro'] };
     var back = function () { k.go('home'); setTimeout(function () { var x = document.getElementById('hladder'); if (x) x.scrollIntoView({ block: 'start' }) }, 60) };
@@ -262,8 +288,8 @@
     var sw = c.querySelector('[data-obsw]'); if (sw) sw.onclick = function (e) { e.preventDefault(); if (!confirm('Swap everything between your Personal and Professional ladders?')) return; var L = LS(D), a1 = L.per; L.per = L.pro; L.pro = a1; LS(D); goalsList(D).forEach(function (g) { if (g.rung && (L.per._g || {})[g.rung] === g.id) g.type = 'per'; if (g.rung && (L.pro._g || {})[g.rung] === g.id) g.type = 'pro' }); k.save(); back() };
   }
   function ladderCard(D, k) {
-    css(); var e = window.__obe; window.__obe = null;
-    var tp = ltab(D), tn = function (t) { var o = LS(D)[t]; return RUNGS.filter(function (r) { return String((o || {})[r[0]] || '').trim() }).length };
+    css(); var e = window.__obe; window.__obe = null; if (syncRungs(D)) k.save();
+    var tp = ltab(D), tn = function (t) { return RUNGS.filter(function (r) { return rungFilled(D, t, r[0]) }).length };
     var c = k.card('<div class="h2">🪜 My goal ladders</div><p class="sub">Two ladders: your life and your work. Every rung holds up the next one. Check them each month and move them up when you hit them.</p>' +
       '<div class="ob-ch" style="display:flex;gap:6px;margin:10px 0">' + [['per', '🏠 Personal'], ['pro', '💼 Professional']].map(function (x) { return '<button type="button" data-lt="' + x[0] + '" class="' + (tp === x[0] ? 'on' : '') + '" style="flex:1">' + x[1] + ' · ' + tn(x[0]) + '/5</button>' }).join('') + '</div>' +
       '<div style="text-align:right;margin:-4px 0 6px"><a href="#" data-obsw="1" style="color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif">⇄ Swap the two ladders</a></div>' + ladderHTML(D, e != null ? e : null) +
