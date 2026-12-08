@@ -97,7 +97,7 @@
       if (j && j.ok) { if (j.st) me.st = j.st; try { localStorage.setItem(cacheK, String(Date.now())) } catch (e) {} return open() }
       var err = j && j.err, wa = A.wa;
       if (err === 'reg') {
-        var m = modal('<div class="h2">🎬 Register for the Reels Studio</div><p class="sub">Free for members: teleprompter that follows your voice, camera with beauty filter, backgrounds and hook takes. Your free access works on <b>one device</b>: this one.</p>' +
+        var m = modal('<div class="h2">🎬 Register for the Reels Studio</div><p class="sub">Free for members (Sam approves each request): teleprompter that follows your voice, camera with beauty filter, backgrounds and hook takes. Your free access works on <b>one device</b>: this one.</p>' +
           '<label class="lbl">WhatsApp</label><input class="in" id="stph" inputmode="tel" value="' + esc(me.ph || '') + '" placeholder="+971…">' +
           '<label class="lbl">Company / team</label><input class="in" id="stco" placeholder="e.g. SamSurya Realty">' +
           '<p class="sub" style="margin-top:8px">📱 Linked device: <b>' + esc(devName().split(' · linked')[0]) + '</b></p>' +
@@ -106,7 +106,7 @@
         m.querySelector('[data-o]').onclick = function () {
           var co = m.querySelector('#stco').value.trim(), ph = m.querySelector('#stph').value.trim(); if (!co) { m.querySelector('#stmsg').textContent = 'Please add your company or team.'; return }
           m.querySelector('#stmsg').textContent = 'Registering…';
-          call('st_reg', { co: co, ph: ph }).then(function (j2) { m.remove(); if (j2 && j2.ok) { me.st = j2.st; return open() } handle(j2) }).catch(function () { m.querySelector('#stmsg').textContent = 'No connection. Try again.' });
+          call('st_reg', { co: co, ph: ph }).then(function (j2) { m.remove(); if (j2 && j2.st) me.st = j2.st; if (j2 && j2.ok) return open(); handle(j2) }).catch(function () { m.querySelector('#stmsg').textContent = 'No connection. Try again.' });
         };
         return;
       }
@@ -115,6 +115,11 @@
           '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-c>Cancel</button><button class="btn" data-o>Use this device</button></div><div class="sub" id="stmsg"></div>');
         m2.querySelector('[data-c]').onclick = function () { m2.remove() };
         m2.querySelector('[data-o]').onclick = function () { m2.querySelector('#stmsg').textContent = 'Moving…'; call('st_switch').then(function (j3) { m2.remove(); if (j3 && j3.ok) return open(); handle(j3) }).catch(function () { m2.querySelector('#stmsg').textContent = 'No connection. Try again.' }) };
+        return;
+      }
+      if (err === 'pending') {   // registered: waiting for Sam's approval (8 Dec 2026)
+        var mp = modal('<div class="h2">⏳ Waiting for approval</div><p class="sub">Your Reels Studio request has been sent to Sam. You get access as soon as he approves it, usually within 24 hours. Everything else in the Planner is open for you now.</p><a class="btn wa full" target="_blank" rel="noopener" style="margin-top:12px" href="' + wa + encodeURIComponent('Hi Sam, I asked for the Reels Studio in the Planner. Could you approve it?') + '">💬 Remind Sam on WhatsApp</a><button class="btn ghost full" data-c style="margin-top:8px">OK</button>');
+        mp.querySelector('[data-c]').onclick = function () { mp.remove() };
         return;
       }
       var txt = err === 'wait' ? 'You moved the Studio to a new device recently. You can move it again on <b>' + esc(j.next || '') + '</b>, or ask Sam to reset it.' :

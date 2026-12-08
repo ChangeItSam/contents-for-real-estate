@@ -872,7 +872,7 @@ function stActive(v) {
   var acc = String(v[28] || '');
   if (acc === 'free') return 'ok';
   if (acc === 'paid') { var u = stDate(v[31]); return !u || u >= Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd') ? 'ok' : 'expired'; }
-  return acc === 'off' ? 'off' : 'reg';
+  return acc === 'off' ? 'off' : acc === 'pending' ? 'pending' : 'reg';   // pending = registered, waiting for Sam's approval (8 Dec 2026)
 }
 // Studio: idea -> reel script (up to 3 minutes) written by Claude (ANTHROPIC_API_KEY in Script properties; falls back to OPENAI_API_KEY).
 // STUDIO_IDEAS_DAILY scripts per member per day; every request is logged in tab "Studio ideas".
@@ -940,13 +940,13 @@ function stAct(p) {
     return agpOut({ ok: true });
   }
   if (p.a === 'st_reg') {
-    if (!String(v[28] || '')) f.sh.getRange(f.row, 29).setValue('free');
+    if (!String(v[28] || '')) f.sh.getRange(f.row, 29).setValue('pending');   // the Reels Studio needs Sam's approval (8 Dec 2026)
     f.sh.getRange(f.row, 33).setValue(clean(p.co));
     if (p.ph && !String(v[3] || '')) f.sh.getRange(f.row, 4).setValue(clean(p.ph));
     try {
       var to = PropertiesService.getScriptProperties().getProperty('ALERT_TO') || Session.getEffectiveUser().getEmail();
-      if (to) MailApp.sendEmail({ to: to, name: 'Wealth Path Planner', subject: '🎬 Reels Studio sign-up: ' + String(v[1]) + (p.co ? ' · ' + clean(p.co) : ''),
-        body: String(v[1]) + ' (' + String(v[2]) + ', ' + clean(p.ph || v[3]) + ') registered for the Reels Studio' + (p.co ? ' from ' + clean(p.co) : '') + '.\n\nAccess: free, one device.\nChange it (free / paid / off) or reset their device in the Admin tab of the Planner: ' + PL_SITE });
+      if (to) MailApp.sendEmail({ to: to, name: 'Wealth Path Planner', subject: '🎬 Approve Reels Studio request: ' + String(v[1]) + (p.co ? ' · ' + clean(p.co) : ''),
+        body: String(v[1]) + ' (' + String(v[2]) + ', ' + clean(p.ph || v[3]) + ') asked for the Reels Studio' + (p.co ? ' from ' + clean(p.co) : '') + '.\n\nTo approve: open the Planner → 🛡️ Admin → Members → tap their name → Reels Studio → Free (one device) or Paid.\nChange it (free / paid / off) or reset their device in the Admin tab of the Planner: ' + PL_SITE });
     } catch (err) { Logger.log('studio alert failed: ' + err); }
     v = f.sh.getRange(f.row, 1, 1, PL_HEAD.length).getValues()[0]; f.v = v;
   }
@@ -1039,7 +1039,7 @@ function plAdminAct(p) {
   var u = r.v[id - 1];
   if (p.a === 'pl_admin_get') return agpOut({ ok: true, name: String(u[1]), em: String(u[2]), ph: String(u[3]), note: String(u[16] || ''), d: plData(u), st: stInfo(u) });
   if (p.a === 'pl_admin_studio') {
-    if (/^(free|paid|off|)$/.test(String(p.acc))) r.sh.getRange(id, 29).setValue(String(p.acc));
+    if (/^(free|paid|off|pending|)$/.test(String(p.acc))) r.sh.getRange(id, 29).setValue(String(p.acc));
     if (p.until != null) r.sh.getRange(id, 32).setValue(String(p.until).replace(/[^0-9-]/g, '').slice(0, 10));
     if (p.reset) r.sh.getRange(id, 30, 1, 2).setValues([['', '']]);
     if (p.ai != null) r.sh.getRange(id, 35).setValue(p.ai === 'on' ? 'on' : '');

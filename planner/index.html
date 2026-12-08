@@ -226,7 +226,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/path-data.js?v=1"></script>
 <script src="/assets/wealth-skin.js?v=9"></script>
 <script src="/assets/fx.js?v=1"></script>
-<script src="/planner/reels.js?v=24"></script>
+<script src="/planner/reels.js?v=25"></script>
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=21"></script>
 <script src="/planner/onb.js?v=49"></script>
@@ -824,8 +824,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var c=card('<div class="h2">🛡️ Members</div><p class="sub">Loading…</p>');
     post({a:'pl_admin_list',t:S.t}).then(function(j){
       if(!j||!j.ok){c.innerHTML='<p class="sub">No admin access.</p>';return}
-      var u=j.users.sort(function(a,b){return String(b.last).localeCompare(String(a.last))});
-      c.innerHTML='<div class="h2">🛡️ Members ('+u.length+')</div>'+u.map(function(x){return '<div class="usr" data-u="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.ok?'':' <span class="chip">not verified</span>')+(x.st&&x.st.acc?' <span class="chip">🎬 '+esc(x.st.acc)+'</span>':'')+'<small>'+esc(x.sum||(x.lv+' · '+x.st))+'</small><small>Goal: '+esc(x.goal||'–')+' · last active '+esc(dt(x.last))+'</small></div>'}).join('');
+      var u=j.users.sort(function(a,b){var pa=a.st&&a.st.acc==='pending'?1:0,pb=b.st&&b.st.acc==='pending'?1:0;return pb-pa||String(b.last).localeCompare(String(a.last))});
+      c.innerHTML='<div class="h2">🛡️ Members ('+u.length+')</div>'+u.map(function(x){return '<div class="usr" data-u="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.ok?'':' <span class="chip">not verified</span>')+(x.st&&x.st.acc?' <span class="chip"'+(x.st.acc==='pending'?' style="background:#ffd23f;color:#0b1222"':'')+'>🎬 '+(x.st.acc==='pending'?'approve Studio':esc(x.st.acc))+'</span>':'')+'<small>'+esc(x.sum||(x.lv+' · '+x.st))+'</small><small>Goal: '+esc(x.goal||'–')+' · last active '+esc(dt(x.last))+'</small></div>'}).join('');
       [].forEach.call(c.querySelectorAll('[data-u]'),function(d){d.onclick=function(){member(+d.getAttribute('data-u'))}});
     }).catch(function(){c.innerHTML='<p class="sub">No connection.</p>'});
   }
@@ -852,7 +852,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function studioBox(st){
     if(!st)return '<div class="tip" id="stb">🎬 <b>Reels Studio</b><br><span class="sub">Update the Apps Script to manage Studio access here.</span><div id="stm"></div></div>';
-    var lab={'':'Not registered',free:'Free',paid:'Paid'+(st.until?' until '+st.until:''),off:'Removed'}[st.acc]||st.acc;
+    var lab={'':'Not registered',pending:'⏳ Waiting for your approval',free:'Free',paid:'Paid'+(st.until?' until '+st.until:''),off:'Removed'}[st.acc]||st.acc;
     var nx=new Date();nx.setMonth(nx.getMonth()+1);var dflt=st.until||nx.toISOString().slice(0,10);
     return '<div class="tip" id="stb">🎬 <b>Reels Studio: '+esc(lab)+'</b>'+(st.co?'<br><span class="sub">Company: '+esc(st.co)+'</span>':'')+'<br><span class="sub">Device: '+(st.dn?esc(st.dn):'none linked yet')+'</span>'+
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm'+(st.acc==='free'?'':' ghost')+'" data-sa="free">Free</button><button class="btn sm'+(st.acc==='off'?'':' ghost')+'" data-sa="off">Remove access</button><button class="btn ghost sm" data-sa="reset">Reset device</button></div>'+
