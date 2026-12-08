@@ -117,7 +117,7 @@
     setPending(D, x);
   }
   function undoPart(D, x) {
-    var P = parts(x); if (!P.length) return; var last = P[P.length - 1], A = (D.port && D.port.assets) || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0];
+    var P = parts(x); if (!P.length) return; if (window.GROW && GROW.unsplit) GROW.unsplit(D, 'c_' + x.id + (x.parts && P.length > 1 ? '_' + (P.length - 1) : '')); var last = P[P.length - 1], A = (D.port && D.port.assets) || [], acc = A.filter(function (a) { return a.n === 'Commission received' })[0];
     if (acc) acc.v = Math.max(0, (+acc.v || 0) - (+last.amt || 0)); x.parts = P.slice(0, -1); delete x.rcv; x.rcvAmt = paid(x); if (!x.parts.length) { delete x.parts; delete x.rcvAmt; delete x.proof } setPending(D, x);
   }
 
@@ -173,7 +173,7 @@
         var due = commDue(x), late = !x.rcv && due < td, hot = ask.indexOf(x.id) >= 0;
         return '<div class="li" style="flex-wrap:wrap' + (hot ? ';background:rgba(255,210,63,.08);border-radius:10px' : '') + '"><span style="font-size:20px">' + (x.rcv ? '✅' : late ? '⏰' : '⏳') + '</span><span class="tx"><b>' + esc(x.proj || x.dev || 'Deal') + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') +
           '<br><small class="sub">Deal ' + x.date + ' · commission <b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b> · ' + (x.rcv ? 'fully received ' + x.rcv + (parts(x).length > 1 ? ' in ' + parts(x).length + ' parts' : '') + (x.proof ? ' · ' + proofTxt(x) : '') : (paid(x) ? '<b style="color:#3ce6a0">AED ' + fmt(paid(x)) + ' in</b> · <b style="color:#ffd23f">AED ' + fmt(left(x)) + ' to come</b> · ' : '') + (late ? '<b style="color:#ff8fa3">late, expected ' + due + '</b>' : 'expected ' + due)) + (parts(x).length ? '<br>' + parts(x).map(function (q) { return '💰 ' + q.d + ': AED ' + fmt(q.amt) }).join(' · ') : '') + '</small></span>' +
-          (x.rcv ? '<button class="x" data-cun="' + x.id + '" title="Undo the last payment" aria-label="Undo the last payment">↺</button>' :
+          (x.rcv ? '<button class="btn ghost sm" style="flex:none;padding:6px 10px" data-cun="' + x.id + '" title="Mark as not received" aria-label="Mark as not received">↩️ Not received</button>' :
           '<div class="row" style="gap:6px;width:100%;margin-top:6px;flex-wrap:wrap"><input class="in" type="number" inputmode="numeric" data-cam="' + x.id + '" placeholder="Commission AED" value="' + (x.comm || '') + '" style="flex:1;min-width:110px"><input class="in" type="date" data-cdu="' + x.id + '" value="' + due + '" style="flex:1;min-width:130px" title="When I expect it"></div>' +
           '<div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-crv="' + x.id + '">💰 ' + (paid(x) ? 'Next part received' : 'Received') + '</button>' + (paid(x) ? '<button class="btn ghost sm" data-cun="' + x.id + '">↺ Undo last part</button>' : '') + (hot ? '<button class="btn ghost sm" data-cwt="' + x.id + '">⏳ Not yet, remind me</button>' : '') + '</div>') + '</div>' }).join('') :
         '<p class="sub">No deals yet. Record each closed deal (this year\'s too) and its commission here.</p>') +
@@ -185,7 +185,7 @@
     q('[data-cdu]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-cdu')); if (x && e.value) { x.due = e.value; sv() } } });
     q('[data-crv]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-crv')); if (x) rcvForm(D, x, sv) } });
     q('[data-cwt]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cwt')); if (x) { x.nr = nextRem(x, dkey()); sv() } } });
-    q('[data-cun]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cun')); if (!x || !confirm('Undo the last payment of this commission?')) return; undoPart(D, x); sv() } });
+    q('[data-cun]', function (e) { e.onclick = function () { var x = by(e.getAttribute('data-cun')); if (!x || !confirm(parts(x).length > 1 ? 'Undo the last payment of this commission (AED ' + fmt(parts(x)[parts(x).length - 1].amt) + ')? It comes off your goal, money meter and savings split too.' : 'Mark this commission as NOT received? AED ' + fmt(paid(x)) + ' comes off your goal, money meter, Portfolio and savings split.')) return; undoPart(D, x); x.nr = addDy(dkey(), 15); sv(); if (window.FX && FX.toast) FX.toast('↩️ Marked not received · everything updated') } });
     document.getElementById('cadd').onclick = function () { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) b.click() }, 300) };
     return c;
   }

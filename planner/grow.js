@@ -36,12 +36,22 @@
     c.querySelector('#gwok').onclick = function () {
       var a = Math.max(0, +amt.value || 0); if (!a) return; var pr = {}; PARTS.forEach(function (p) { pr[p[0]] = Math.round(a * sp[p[0]] / 100) });
       G.split = G.split || {}; G.split[x.id] = td(); G.log = G.log || []; G.log.push({ id: x.id, src: x.src, amt: a, parts: pr, at: td() }); if (G.log.length > 120) G.log.splice(0, G.log.length - 120);
-      if (pr.sav && D.money) { D.money.saved = D.money.saved || []; D.money.saved.push({ m: ym(), amt: pr.sav }) }
+      if (pr.sav && D.money) { D.money.saved = D.money.saved || []; D.money.saved.push({ m: ym(), amt: pr.sav, src: x.id }) }
       k.save(); if (window.FX && FX.win) FX.win('Every dirham has a job 💸', 'AED ' + fmt(a) + ' split'); k.go('home');
     };
     c.querySelector('#gwlt').onclick = function () { G.snz = G.snz || {}; G.snz[x.id] = td(); k.save(); c.remove() };
     c.querySelector('#gwno').onclick = function () { G.split = G.split || {}; G.split[x.id] = 'skip'; k.save(); k.go('home') };
     return c;
+  }
+  // undo a split when the money turns out not to have landed (commission marked not received): the split, its log line and the savings it added all go (Sam, 8 Dec 2026)
+  function unsplit(D, id) {
+    var G = D.grow = D.grow || {}; if (G.split) delete G.split[id]; if (G.snz) delete G.snz[id];
+    var logs = (G.log || []).filter(function (l) { return l.id === id }); G.log = (G.log || []).filter(function (l) { return l.id !== id });
+    var S = (D.money && D.money.saved) || [];
+    logs.forEach(function (l) { var sav = +((l.parts || {}).sav) || 0; if (!sav) return; var i = -1;
+      S.forEach(function (e, j) { if (i < 0 && e.src === id) i = j }); if (i < 0) S.forEach(function (e, j) { if (i < 0 && !e.src && +e.amt === sav && e.m === String(l.at || '').slice(0, 7)) i = j });
+      if (i >= 0) S.splice(i, 1) });
+    return logs.length;
   }
   // payday setting, on Money
   function paydayCard(D, k) {
@@ -404,5 +414,5 @@
     return c;
   }
 
-  window.GROW = { adminCommunity: adminCommunity, adminUsage: adminUsage, jrLink: jrLink, reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
+  window.GROW = { unsplit: unsplit, adminCommunity: adminCommunity, adminUsage: adminUsage, jrLink: jrLink, reportCard: reportCard, reportHome: reportHome, ask: ask, report: report, boost: boost, guru: guru, welcomeBack: welcomeBack, safety: safety, docAlert: docAlert, familyGoals: familyGoals, rule: rule, review: review, weekStats: weekStats, school: school, splitCard: splitCard, paydayCard: paydayCard, queue: queue };
 })();
