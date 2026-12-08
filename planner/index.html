@@ -274,6 +274,21 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function lvl(){return D.goal.lv||0}
   function P(){var k=L[lvl()].k;D.path[k]=D.path[k]||{stage:1,ans:{},done:{}};return D.path[k]}
   function okA(v){v=(v||'').trim();return v.length>=8&&v.split(/\s+/).length>=2}
+  // monthly ledger: what came in, what went out on expenses and on debt repayments, one record per month
+  function monthLedger(){
+    var M=D.money, A=M.auto=M.auto&&typeof M.auto==='object'?M.auto:{}, PS=(D.port&&D.port.set)||{};
+    var sum=function(a,k){return (a||[]).reduce(function(t,x){return t+(+x[k]||0)},0)};
+    var auto={i:sum(M.inc,'v')||((+PS.earned||0)+(+PS.otherin||0)),e:sum(M.exp,'v')||(+PS.expenses||0),d:sum(D.port&&D.port.debts,'pay')+sum(M.debts,'pay')};
+    var ym=today().slice(0,7), y=+ym.slice(0,4), mo=+ym.slice(5,7), st=String(D.created||ym).slice(0,7), keys=[];
+    for(var i=5;i>=0;i--){var dt=new Date(y,mo-1-i,15),k=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2);if(k>=st)keys.push(k)}
+    var prev=null, mk=function(au){return prev&&prev.ed&&!au?{i:prev.i,e:prev.e,d:prev.d,ed:1,cf:1}:{i:auto.i,e:auto.e,d:auto.d,au:au?1:undefined}};
+    keys.forEach(function(k){var r=A[k];
+      if(k===ym){if(!(r&&r.ed&&!r.cf))A[k]=mk(!!(r&&r.au))}   // this month follows your lists live until you edit it
+      else if(!r||r.i==null)A[k]=r&&r.au?{i:auto.i,e:auto.e,d:auto.d,au:1}:mk(false);   // a month that passed is kept as it was
+      prev=A[k]});
+    var cur=A[ym];
+    return {ym:ym,cur:cur,past:keys.filter(function(k){return k!==ym}).reverse().map(function(k){return {m:k,v:A[k]}})};
+  }
   function savedTotal(){return D.money.saved.reduce(function(a,b){return a+(+b.amt||0)},0)}
   function summary(){var p=P(),a=p.ans['s'+p.stage]||[],c=a.filter(okA).length;return L[lvl()].n.replace('The ','')+' · Stage '+p.stage+' '+SN[p.stage-1]+' · '+c+'/10 steps · saved '+fmt(savedTotal())}
   function jsv(t){var x=document.getElementById('jsv');if(x)x.textContent=t}
@@ -703,7 +718,19 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       $('b_'+key).onclick=function(){var n=$('n_'+key).value.trim(),v=+$('v_'+key).value;if(!n||!v)return;arr.push({n:n,v:v});save();go('money')};
       [].forEach.call(s.querySelectorAll('[data-r]'),function(b){b.onclick=function(){arr.splice(+b.getAttribute('data-r'),1);save();go('money')}});
     }
-    card('<div class="h2">📊 My monthly budget</div><div class="grid2"><div class="stat"><b>'+fmt(inc)+'</b><small>Income</small></div><div class="stat"><b>'+fmt(exp)+'</b><small>Expenses</small></div></div><div class="stat" style="margin-top:10px"><b style="color:'+(inc-exp>=0?'#3ce6d2':'#ff5082')+'">'+fmt(inc-exp)+'</b><small>Left each month to save and invest</small></div>');
+    // Each month worked out by itself (Sam, 8 Dec 2026): income minus expenses minus debt repayments, recorded every month from the member's own lists;
+    // a month they edit keeps their numbers, and those numbers carry into the next months until they change them again.
+    var LG=monthLedger(), cm=LG.cur, left=cm.i-cm.e-cm.d;
+    var bc=card('<div class="h2">📊 My month, worked out for me</div><p class="sub">'+esc(new Date().toLocaleString('en-US',{month:'long',year:'numeric'}))+(cm.ed?' · <b style="color:#ffd23f">your numbers</b>':' · automatic from your income, expenses and debts')+'</p>'+
+      '<div class="pt-row"><span>💵 Income</span><b style="color:#fff">'+fmt(cm.i)+'</b></div><div class="pt-row"><span>🧾 Expenses</span><b style="color:#ff9f43">− '+fmt(cm.e)+'</b></div><div class="pt-row"><span>🏦 Debt repayments</span><b style="color:#ff9f43">− '+fmt(cm.d)+'</b></div>'+
+      '<div class="stat" style="margin-top:10px"><b style="color:'+(left>=0?'#3ce6d2':'#ff5082')+'">'+fmt(left)+'</b><small>Left this month to save and invest</small></div>'+
+      '<div id="mled" style="display:none;margin-top:10px"><div class="grid2"><div><label class="lbl" for="mli">Income</label><input class="in" id="mli" type="number" value="'+Math.round(cm.i)+'"></div><div><label class="lbl" for="mle">Expenses</label><input class="in" id="mle" type="number" value="'+Math.round(cm.e)+'"></div></div><label class="lbl" for="mld">Debt repayments</label><input class="in" id="mld" type="number" value="'+Math.round(cm.d)+'"><button class="btn full" id="mls" style="margin-top:8px">Save this month</button><p class="sub" style="font-size:12px">Saved numbers also carry into the coming months until you change them.</p></div>'+
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost sm" id="mlo">✏️ Edit this month</button>'+(cm.ed?'<button class="btn ghost sm" id="mla">↺ Back to automatic</button>':'')+'</div>'+
+      (LG.past.length?'<div class="lbl" style="margin-top:12px">Past months</div>'+LG.past.map(function(r){var l=r.v.i-r.v.e-r.v.d;return '<div class="pt-row"><span>'+esc(new Date(r.m+'-15T12:00:00').toLocaleString('en-US',{month:'short',year:'numeric'}))+(r.v.ed?' ✏️':'')+'<br><small class="sub">in '+fmt(r.v.i).replace('AED ','')+' · out '+fmt(r.v.e).replace('AED ','')+' · debts '+fmt(r.v.d).replace('AED ','')+'</small></span><b style="color:'+(l>=0?'#3ce6d2':'#ff5082')+'">'+fmt(l)+'</b></div>'}).join(''):'')+
+      '<p class="sub" style="font-size:12px;margin-top:8px">Expenses come from your Expenses list below (or Portfolio living expenses), debt repayments from what you pay a month on each debt in your Portfolio.</p>');
+    $('mlo').onclick=function(){var e=$('mled');e.style.display=e.style.display==='none'?'block':'none'};
+    $('mls').onclick=function(){M.auto[LG.ym]={i:+$('mli').value||0,e:+$('mle').value||0,d:+$('mld').value||0,ed:1};save();go('money');if(window.FX&&FX.toast)FX.toast('✅ Saved for this month and the months after')};
+    if($('mla'))$('mla').onclick=function(){M.auto[LG.ym]={au:1};save();go('money')};
     var PS=D.port&&D.port.set; if(PS&&(PS.earned||PS.otherin||PS.expenses||inc||exp)){var pin=(+PS.earned||0)+(+PS.otherin||0),pex=+PS.expenses||0,same=pin===inc&&pex===exp;
       var lk=card('<div class="h2">🔗 Linked to my Portfolio</div><p class="sub">Your money meter on Home and the Moment of Truth use <b>income AED '+Math.round(pin).toLocaleString('en-US')+'</b> and <b>living expenses AED '+Math.round(pex).toLocaleString('en-US')+'</b> a month.'+(same?' ✅ Same as your lists below.':(inc||exp)?' Your lists below add up to income AED '+Math.round(inc).toLocaleString('en-US')+' and expenses AED '+Math.round(exp).toLocaleString('en-US')+'.':'')+'</p><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'+(!same&&(inc||exp)?'<button class="btn sm" id="lku">Use my lists there</button>':'')+'<button class="btn ghost sm" id="lko">⚖️ Open Moment of Truth</button></div>');
       if($('lku'))$('lku').onclick=function(){if(inc){PS.earned=inc;PS.otherin=0}if(exp){PS.expenses=exp;PS.exb={}}save();go('money')};
