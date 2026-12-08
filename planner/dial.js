@@ -59,7 +59,9 @@
       // his own chain: amount a month ÷ his average deal = deals a month; × meetings a deal; × calls a meeting
       var mAmt = T / months, dM = Math.max(1, Math.ceil(mAmt / Math.max(1, c.avg))), mM = dM * c.mpd, mW = Math.max(1, Math.ceil(mM * 12 / 52)), cW = mW * c.cpm, cD = Math.ceil(cW / c.wd);
       var deals = dM * months, meets = mM * months, calls = cW * Math.ceil(weeks);
-      var got = window.GPLAN && GPLAN.src && GPLAN.track && GPLAN.src(g) !== 'comm' ? GPLAN.track(D, g).got : (P.deals || []).filter(function (d) { return d.t === 'deal' && d.date >= st + '-01' && d.date <= ld(end) }).reduce(function (t, d) { return t + (+d.comm || 0) }, 0);
+      var dealAmt = (P.deals || []).filter(function (d) { return d.t === 'deal' && d.date >= st + '-01' && d.date <= ld(end) }).reduce(function (t, d) { return t + (+d.comm || 0) }, 0);
+      // the commission of every deal closed counts straight away, received or not (Sam, 8 Dec 2026); money-in goals still count other income when that is more
+      var got = Math.max(dealAmt, window.GPLAN && GPLAN.src && GPLAN.track && GPLAN.src(g) !== 'comm' ? (+GPLAN.track(D, g).got || 0) : 0);
       var mDeals = (P.deals || []).filter(function (d) { return d.t === 'deal' && String(d.date).slice(0, 7) === ym }).length;
       var wMeet = 0; for (var i = 0; i < 7; i++) { var dd = new Date(wk + 'T12:00:00'); dd.setDate(dd.getDate() + i); var k2 = ld(dd); if (k2 > today) break; wMeet += logVal(D, k2, 'meet') }
       var tCalls = logVal(D, today, 'q'), pend = function (n, of, w) { var l = Math.max(0, of - n); return n + ' done · ' + (l ? '<b class="gd-pend">' + l + ' ' + w + ' pending</b>' : '✅ done') };
