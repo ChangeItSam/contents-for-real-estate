@@ -155,6 +155,56 @@ input.i:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,1
 footer .lgl a{color:var(--navy);font-weight:700;text-decoration:none}footer .lgl{display:inline-block;margin-top:8px;line-height:2}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 60px}
 .vatn{font-size:13px;color:#5B6678;text-align:center;margin:14px auto 0;max-width:640px;line-height:1.5}.rdisc{background:linear-gradient(135deg,#FFF6DD,#F6E7BE);border:1px solid #C9A24A;border-radius:14px;padding:12px 14px;margin:10px 0;color:#081830}.rdisc b{display:block}.rdisc span{font-size:13.5px;color:#5B4A1A}</style>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style id="dpskin">
+/* DealPro Agent in the Wealth Path Planner look (Dec 2026): deep navy night, teal-edged glass cards, gold and yellow accents, Montserrat */
+:root{--cream:#050B18;--ink:#E8EEF8;--muted:#9FB3D1;--line:rgba(60,230,210,.28);--navy:#0B1F3A;--yel:#ffd23f;--cyan:#3ce6d2}
+body{font-family:Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif!important;background:#050B18!important;color:#E8EEF8!important}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(800px 420px at 85% -5%,rgba(30,91,216,.35),transparent 60%),radial-gradient(700px 500px at -10% 40%,rgba(60,230,210,.12),transparent 60%),radial-gradient(900px 600px at 110% 90%,rgba(212,175,55,.12),transparent 60%),#050B18}
+nav{background:rgba(5,11,24,.86)!important;border-bottom:1px solid rgba(60,230,210,.22)}
+.hero{background:transparent!important}
+.card,.ft,.gl button,.plan,.st,.sg{background:rgba(12,22,44,.86)!important;border:1px solid rgba(60,230,210,.28)!important;color:#E8EEF8!important;box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 30px rgba(60,230,210,.08) inset!important}
+h2,.plan b,.plan big,.st b,.sg b,.rec a b,.trb b,.ft b,.gl button b,.adsoon b,label.f,.ring b{color:#fff!important}
+h2{font-weight:900}
+.muted,.hint,.plan small,.sg small,.trb>span,.ft span,.adsoon span,label.f small,.meter small,.ring b small,.rec a span{color:#9FB3D1!important}
+.ls>.k,.k{color:#ffd23f!important}
+section,.ls,.fin,.faq{background:transparent!important;color:#E8EEF8}
+input.i,.search input,textarea,select{background:rgba(255,255,255,.06)!important;color:#fff!important;border:1.5px solid rgba(60,230,210,.45)!important}
+input.i::placeholder,.search input::placeholder,textarea::placeholder{color:#7f93b3!important}
+input.i:focus,.search input:focus{border-color:#ffd23f!important;box-shadow:0 0 0 4px rgba(255,210,63,.18)!important}
+.gold,.btn.gold{background:linear-gradient(135deg,#ffd23f,#f3dc97 55%,#d4af37)!important;color:#0B1F3A!important;box-shadow:0 8px 24px rgba(255,210,63,.25)}
+.dark,.btn.dark{background:#132E52!important;color:#fff!important;border:1px solid rgba(232,207,142,.4)}
+.ghost{border-color:rgba(232,207,142,.5)!important;color:#fff!important}
+.plan.on{background:linear-gradient(160deg,rgba(255,210,63,.16),rgba(12,22,44,.9))!important;border-color:#ffd23f!important}
+.st.now{background:rgba(255,210,63,.12)!important;border-color:#ffd23f!important}.st i{background:#132E52!important}
+.sg button:hover,.sg button.hi{background:rgba(255,210,63,.12)!important}.sg button{color:#E8EEF8!important;border-color:rgba(255,255,255,.08)!important}
+.ring{background:conic-gradient(#ffd23f calc(var(--v)*1%),rgba(255,255,255,.1) 0)!important}.ring b{background:#0c162c!important}
+.pb{background:#ffd23f!important;color:#0B1F3A!important}
+.warn{background:rgba(255,166,0,.1)!important;border-color:rgba(255,190,80,.6)!important}.warn b{color:#ffd23f!important}
+.trb,.adsoon{background:linear-gradient(160deg,rgba(255,210,63,.14),rgba(12,22,44,.9))!important;border-color:#d4af37!important}
+.fr button,.emsw button{background:rgba(255,255,255,.06)!important;color:#E8EEF8!important;border-color:rgba(60,230,210,.35)!important}
+.fr button:hover{background:rgba(255,210,63,.12)!important}
+/* dashboard tabs: Planner-style tiles */
+.tabs{gap:8px!important}
+.tabs a{background:rgba(12,22,44,.86)!important;color:#E8EEF8!important;border:1px solid rgba(60,230,210,.3)!important;border-radius:16px!important}
+.tabs a.on{background:linear-gradient(135deg,#ffd23f,#f3dc97 55%,#d4af37)!important;color:#0B1F3A!important;border-color:#ffd23f!important}
+.tabs a.hot:not(.on){box-shadow:0 0 0 2px rgba(255,210,63,.35)!important}
+.tabs a.acd,.tabs a.ask,.tabs a.tg,.tabs a.ts{flex:1 0 100%}
+.tabs a.acd:not(.on){background:linear-gradient(135deg,rgba(255,210,63,.16),rgba(12,22,44,.9))!important;border-color:#d4af37!important}
+.tabs a.ask:not(.on){background:linear-gradient(135deg,#0B1F3A,#18406F)!important;border-color:#3ce6d2!important}
+.tabs a.tg:not(.on){background:linear-gradient(135deg,rgba(60,230,210,.18),rgba(12,22,44,.9))!important;border-color:#3ce6d2!important}
+.tabs a.ts:not(.on){background:linear-gradient(135deg,rgba(255,80,130,.16),rgba(12,22,44,.9))!important;border-color:rgba(255,80,130,.6)!important}
+.tabs a small{display:block;font-weight:700;font-size:12px;color:#E8CF8E!important;margin-top:2px}.tabs a.on small{color:#0B1F3A!important}
+/* Goals and Studio (the Planner, shown inside DealPro) */
+.emb iframe{display:block;width:100%;height:min(1400px,calc(100vh - 140px));min-height:620px;border:0;border-radius:16px;background:#050B18;margin-top:12px}
+footer,footer *{color:#9FB3D1}
+.faq details,.how>div,.pc,.pc.best,.pv{background:rgba(12,22,44,.86)!important;border:1px solid rgba(60,230,210,.28)!important;color:#E8EEF8!important}
+.pc.best{border-color:#ffd23f!important;box-shadow:0 0 0 2px rgba(255,210,63,.25),0 10px 40px rgba(0,0,0,.45)!important}
+.faq summary,.how b,.pc .amt,.pc h3,.gtt b,footer .lgl a,.rep li b{color:#fff!important}.how em{background:#ffd23f!important;color:#0B1F3A!important}.pc li:before{background:rgba(60,230,210,.18)!important;color:#3ce6d2!important}
+.rdisc{color:#081830}
+
+.mean{background:rgba(12,22,44,.86)!important;border:1px solid rgba(60,230,210,.28)!important}.mw b{color:#fff!important}.mw span{color:#9FB3D1!important}
+</style>
 </head>
 <body>
 <nav><div class="wrap"><a class="logo" href="/" aria-label="DealPro Agent"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="dpg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B8892E"/><stop offset=".55" stop-color="#E8CF8E"/><stop offset="1" stop-color="#F6E7BE"/></linearGradient><linearGradient id="dpn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18406F"/><stop offset="1" stop-color="#081830"/></linearGradient></defs><rect x="1" y="1" width="118" height="118" rx="27" fill="url(#dpn)" stroke="#E8CF8E" stroke-opacity=".4" stroke-width="2"/><path d="M22 58 L60 26 L98 58" fill="none" stroke="url(#dpg)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="36" y="70" width="11" height="22" rx="3" fill="#E8CF8E" opacity=".55"/><rect x="54.5" y="60" width="11" height="32" rx="3" fill="#E8CF8E" opacity=".8"/><rect x="73" y="48" width="11" height="44" rx="3" fill="url(#dpg)"/><path d="M30 98 H90" stroke="#E8CF8E" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg><span class="lw"><b>DealPro</b><i>AGENT</i></span></a><div class="lk"><a href="https://wa.me/971528728248?text=Hi%2C%20I%20have%20a%20question%20about%20DealPro%20Agent." target="_blank" rel="noopener">💬<span class="sup-t"> Support</span></a><a href="#inside" class="lnav" hidden>What's inside</a><a href="#pricing" class="lnav" hidden>Pricing</a><a href="#" id="navin" hidden>Log in</a><a href="#" id="navout" hidden>↪ Log out</a></div></div></nav>
@@ -434,9 +484,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 60px}
     var rec=ls("sam-agent-recent")||[];
     var EM="dxb", AD=false;   // Abu Dhabi paused: switch hidden (set EM from ls("sam-agent-em") to bring it back)
     function soon(w){ return '<div class="adsoon"><b>🌴 Abu Dhabi '+w+' is on its way</b><span>It switches on as soon as the first ADREC (Abu Dhabi Real Estate Centre) sales file is loaded. Abu Dhabi client reports already work in the 📄 Client reports tab.</span><button type="button" class="emgo" data-em="dxb">🏙️ See Dubai for now</button></div>'; }
-    var TAB=location.hash==="#academy"?"academy":location.hash==="#ask"?"ask":location.hash==="#news"?"news":location.hash==="#supply"?"supply":location.hash==="#market"?"market":location.hash==="#map"?"map":location.hash==="#focus"?"focus":"reports";
-    app.innerHTML='<div class="emsw" hidden style="display:none"><span>Market:</span><button type="button" data-em="dxb"'+(AD?'':' class="on"')+'>🏙️ Dubai</button><button type="button" data-em="auh"'+(AD?' class="on"':'')+'>🌴 Abu Dhabi</button></div><div class="tabs"><a href="#reports" id="t1"'+(TAB==="reports"?' class="on"':'')+'>📄 Client reports</a><a href="#focus" id="t4" class="hot'+(TAB==="focus"?' on':'')+'">🎯 Where to focus</a><a href="#news" id="t6"'+(TAB==="news"?' class="on"':'')+'>📰 News &amp; launches</a><a href="#market" id="t2"'+(TAB==="market"?' class="on"':'')+'>📊 Market statistics</a><a href="#supply" id="t5"'+(TAB==="supply"?' class="on"':'')+'>🏗️ Upcoming supply</a><a href="#map" id="t3"'+(TAB==="map"?' class="on"':'')+'>🗺️ Price map</a><a href="#academy" id="t8" class="acd'+(TAB==="academy"?' on':'')+'">🎓 Leads to Deals Formula <small>Sam\'s video academy · 7 modules + bonus</small></a><a href="#ask" id="t7" class="ask'+(TAB==="ask"?' on':'')+'">🤖 Ask AI Expert Broker <small>off-plan questions, answered</small></a></div>'+
+    var TAB=location.hash==="#goals"?"goals":location.hash==="#studio"?"studio":location.hash==="#academy"?"academy":location.hash==="#ask"?"ask":location.hash==="#news"?"news":location.hash==="#supply"?"supply":location.hash==="#market"?"market":location.hash==="#map"?"map":location.hash==="#focus"?"focus":"reports";
+    app.innerHTML='<div class="emsw" hidden style="display:none"><span>Market:</span><button type="button" data-em="dxb"'+(AD?'':' class="on"')+'>🏙️ Dubai</button><button type="button" data-em="auh"'+(AD?' class="on"':'')+'>🌴 Abu Dhabi</button></div><div class="tabs"><a href="#reports" id="t1"'+(TAB==="reports"?' class="on"':'')+'>📄 Client reports</a><a href="#focus" id="t4" class="hot'+(TAB==="focus"?' on':'')+'">🎯 Where to focus</a><a href="#news" id="t6"'+(TAB==="news"?' class="on"':'')+'>📰 News &amp; launches</a><a href="#market" id="t2"'+(TAB==="market"?' class="on"':'')+'>📊 Market statistics</a><a href="#supply" id="t5"'+(TAB==="supply"?' class="on"':'')+'>🏗️ Upcoming supply</a><a href="#map" id="t3"'+(TAB==="map"?' class="on"':'')+'>🗺️ Price map</a><a href="#goals" id="t9" class="tg'+(TAB==="goals"?' on':'')+'">🏆 My goals &amp; commission <small>deals, EOIs, calls and meetings</small></a><a href="#studio" id="t10" class="ts'+(TAB==="studio"?' on':'')+'">🎬 Studio <small>teleprompter, camera and AI scripts</small></a><a href="#academy" id="t8" class="acd'+(TAB==="academy"?' on':'')+'">🎓 Leads to Deals Formula <small>Sam\'s video academy · 7 modules + bonus</small></a><a href="#ask" id="t7" class="ask'+(TAB==="ask"?' on':'')+'">🤖 Ask AI Expert Broker <small>off-plan questions, answered</small></a></div>'+
       '<div class="card fade" id="focc"'+(TAB==="focus"?'':' hidden')+'><h2>🎯 Where to focus now</h2><p class="muted">The top 3 Dubai areas to work this month: rising prices, high yields, the busiest buyers and off-plan hotspots, plus where supply is piling up. Built from DLD sales and Ejari rents, updated weekly.</p><div'+(AD?'>'+soon("Where to focus"):' id="foroot">')+'</div></div>'+
+      '<div class="card fade emc" id="glc"'+(TAB==="goals"?'':' hidden')+'><h2>🏆 My goals &amp; commission</h2><p class="muted">Set your yearly commission goal: it breaks it down into deals a month, meetings a week and calls a day. Log every deal and EOI with its commission and see what\'s done and what\'s still pending.</p><div class="emb" id="glroot"></div></div>'+
+      '<div class="card fade emc" id="stc"'+(TAB==="studio"?'':' hidden')+'><h2>🎬 Studio</h2><p class="muted">Record your own reels: AI script ideas for off-plan, a teleprompter and your camera in one place.</p><div class="emb" id="stroot"></div></div>'+
       '<div class="card fade" id="acdc"'+(TAB==="academy"?'':' hidden')+'><h2>🎓 Leads to Deals Formula</h2><p class="muted">How Sam Surya turns leads into deals, step by step: short video lessons, the copy-ready line to use, and real case studies. Watch one lesson, try it on your next call, tick the box.</p><div id="acroot"></div></div><div class="card fade" id="nwc"'+(TAB==="news"?'':' hidden')+'><h2>📰 News &amp; launches</h2><p class="muted">The Dubai property news that changes buying decisions (rules, fees, mortgages, visas, prices, supply) and the latest developer launches. Refreshed every 6 hours.</p><div id="nwroot"></div></div>'+
       '<div class="card fade" id="supc"'+(TAB==="supply"?'':' hidden')+'><h2>🏗️ Upcoming property supply</h2><p class="muted">How many apartments, townhouses and villas hand over each year, in any area. Pick an area and a year; tap a type to filter. From the Dubai Land Department project registry, updated weekly.</p><div'+(AD?'>'+soon("upcoming supply"):' id="sproot">')+'</div></div>'+
       '<div class="card fade" id="mapc"'+(TAB==="map"?'':' hidden')+'><h2>🗺️ Dubai price map</h2><p class="muted">Every master community on one map: price per sq ft, 1-year change, rental yield, rent, sales and off-plan share. Tap an area for its unit-type breakdown.</p><div'+(AD?'>'+soon("price map"):' id="dmroot">')+'</div></div>'+
@@ -456,8 +508,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 60px}
       '<p class="hint" style="margin-top:18px">Tap your photo to change it · <a href="#" id="ed">✏️ Edit my details</a> · <a href="#" id="out">Log out</a></p></div>';
     document.getElementById("out").addEventListener("click",function(ev){ ev.preventDefault(); logout(); });
     function toStats(a){ history.replaceState(null,"","#market"); tab("market",a); window.scrollTo({top:0,behavior:"smooth"}); }
-    function tab(t,area){ [["t1","reports"],["t4","focus"],["t6","news"],["t2","market"],["t5","supply"],["t3","map"],["t7","ask"],["t8","academy"]].forEach(function(x){ document.getElementById(x[0]).classList.toggle("on",t===x[1]); });
-      document.getElementById("rpt").hidden=t!=="reports"; document.getElementById("focc").hidden=t!=="focus"; document.getElementById("mkt").hidden=t!=="market"; document.getElementById("mapc").hidden=t!=="map"; document.getElementById("supc").hidden=t!=="supply"; document.getElementById("nwc").hidden=t!=="news"; document.getElementById("acdc").hidden=t!=="academy";
+    function tab(t,area){ [["t1","reports"],["t4","focus"],["t6","news"],["t2","market"],["t5","supply"],["t3","map"],["t7","ask"],["t8","academy"],["t9","goals"],["t10","studio"]].forEach(function(x){ document.getElementById(x[0]).classList.toggle("on",t===x[1]); });
+      document.getElementById("rpt").hidden=t!=="reports"; document.getElementById("focc").hidden=t!=="focus"; document.getElementById("mkt").hidden=t!=="market"; document.getElementById("mapc").hidden=t!=="map"; document.getElementById("supc").hidden=t!=="supply"; document.getElementById("nwc").hidden=t!=="news"; document.getElementById("acdc").hidden=t!=="academy"; document.getElementById("glc").hidden=t!=="goals"; document.getElementById("stc").hidden=t!=="studio";
+      if(t==="goals"||t==="studio") embed(t);
       if(t==="academy") acd();
       if(t==="ask"){ var ak=document.getElementById("dpq"); if(ak){ ak.focus({preventScroll:true}); } }
       if(t==="news") nws();
@@ -469,6 +522,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 60px}
     document.getElementById("t6").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#news"); tab("news"); });
     document.getElementById("t5").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#supply"); tab("supply"); });
     document.getElementById("t8").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#academy"); tab("academy"); });
+    document.getElementById("t9").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#goals"); tab("goals"); });
+    document.getElementById("t10").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#studio"); tab("studio"); });
+    // Goals and Studio come from the Planner (same site, /planner/), shown inside DealPro without its menus; the agent's name and email are filled in for the one-time set-up
+    function embed(t){ var el=document.getElementById(t==="goals"?"glroot":"stroot"); if(!el||el.dataset.on) return; el.dataset.on="1";
+      var u="/planner/?embed=dp&tab="+(t==="goals"?"plan":"studio")+"&n="+encodeURIComponent(A.n||"")+"&em="+encodeURIComponent(A.em||"")+"&ph="+encodeURIComponent(A.ph||"");
+      el.innerHTML='<iframe src="'+u+'" title="'+(t==="goals"?"My goals and commission":"Studio")+'" allow="camera; microphone; clipboard-write" loading="lazy"></iframe>'; }
+    if(TAB==="goals"||TAB==="studio") setTimeout(function(){ embed(TAB); },0);
     document.getElementById("t7").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#ask"); tab("ask"); var bx=document.getElementById("askc"); if(bx) bx.scrollIntoView({behavior:"smooth",block:"start"}); });
     document.getElementById("t3").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#map"); tab("map"); });
     document.getElementById("t1").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#reports"); tab("reports"); });

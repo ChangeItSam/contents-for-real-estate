@@ -194,6 +194,11 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 })();
 </script>
 <script src="i18n.js?v=46"></script>
+<style>
+/* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
+html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side,html.emb .ob-wel{display:none!important}
+html.emb body{padding:0!important}html.emb #app,html.emb #auth{padding-top:6px!important}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -254,6 +259,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     o.querySelector('[data-qo]').onclick=function(){var v=[].map.call(q,function(x){return x.value});close();cb(v)};
     o.addEventListener('keydown',function(e){if(e.key==='Enter')o.querySelector('[data-qo]').click();if(e.key==='Escape')close()});
   };
+  // embed mode: DealPro Agent (same site, /planner/?embed=dp&tab=plan|studio) shows only Goals or Studio, without the Planner's own menus
+  var EMB=(function(){try{var u=new URLSearchParams(location.search);if(u.get('embed')==='dp'){sessionStorage.setItem('pl_emb',u.get('tab')||'plan');['n','em','ph'].forEach(function(k){if(u.get(k))sessionStorage.setItem('pl_emb_'+k,u.get(k))})}return sessionStorage.getItem('pl_emb')||''}catch(e){return ''}})();
+  if(EMB){document.documentElement.classList.add('emb');try{localStorage.setItem('pl_inst','1');localStorage.setItem('pl_welc','"2099"')}catch(e){}}
   var S=ld('pl_s')||null, D=ld('pl_d')||null, tab='home', dirty=0, timer=0; window.PLADMIN=!!(S&&S.admin);
   var ROUT=['Wake up early and get moving','Write today\'s top 3 tasks for your goal','Read or learn for 20 minutes','Exercise or walk for 30 minutes','Check your money: spending and savings','Do one step from your Wealth Path','Reach out to one person who can help you grow','Review your day: what went well?'];
   function blank(){
@@ -318,14 +326,15 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     $('app').hidden=true; nav(); $('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; var c=$('auth'); c.hidden=false;
     var me=ld('wp_me')||{}, r=ld('wt_res')||{};
     var h='<section class="card au">';
-    if(mode==='up') h+='<div class="h2">Create your free Planner 🧭</div><p class="sub">Plan your goal, schedule your steps, track your money and build the daily habits that get you there. Free, no card needed.</p>'+
-      '<label class="lbl">Your name</label><input class="in" id="fn" value="'+esc(me.name||'')+'" autocomplete="name">'+
-      '<label class="lbl">Email</label><input class="in" id="fe" type="email" autocomplete="email">'+
-      '<label class="lbl">WhatsApp</label><input class="in" id="fp" type="tel" value="'+esc(me.phone||'')+'" autocomplete="tel">'+
+    var en=EMB?function(k){try{return sessionStorage.getItem('pl_emb_'+k)||''}catch(e){return ''}}:function(){return ''};
+    if(mode==='up') h+=(EMB?'<div class="h2">'+(EMB==='studio'?'🎬 Set up your Studio':'🎯 Set up your goals & commission tracker')+'</div><p class="sub">One-time set-up: create your free tracker login. Then set your yearly commission goal and it breaks it down into deals, meetings and calls, with every deal and EOI logged.</p>':'<div class="h2">Create your free Planner 🧭</div><p class="sub">Plan your goal, schedule your steps, track your money and build the daily habits that get you there. Free, no card needed.</p>')+
+      '<label class="lbl">Your name</label><input class="in" id="fn" value="'+esc(en('n')||me.name||'')+'" autocomplete="name">'+
+      '<label class="lbl">Email</label><input class="in" id="fe" type="email" autocomplete="email" value="'+esc(en('em'))+'">'+
+      '<label class="lbl">WhatsApp</label><input class="in" id="fp" type="tel" value="'+esc(en('ph')||me.phone||'')+'" autocomplete="tel">'+
       '<label class="lbl">Password (8+ characters)</label><input class="in" id="fw" type="password" autocomplete="new-password">'+
       '<label class="row" style="margin-top:12px;font-size:13px;color:#C9D3E3;align-items:flex-start"><input type="checkbox" id="fc" style="margin-top:3px"> I agree Sam Surya may see my progress and contact me on WhatsApp or email to help me with my goal.</label>'+
       '<button class="btn full" id="go">Create my free Planner →</button><p class="sub" style="font-size:11.5px;text-align:center;margin:8px 0 0">By creating an account you agree to the <a href="/planner/terms/" target="_blank" style="color:#E8CF8E">Terms</a> and <a href="/planner/privacy/" target="_blank" style="color:#E8CF8E">Privacy policy</a>. For education and planning only, not financial advice.</p><div class="sw">Already have one? <a data-m="in">Log in</a></div>';
-    if(mode==='up') h+='</section><section class="card why">'+whyJoin()+'</section><section class="card why">'+howWorks();
+    if(mode==='up'&&!EMB) h+='</section><section class="card why">'+whyJoin()+'</section><section class="card why">'+howWorks();
     else if(mode==='in') h+='<div class="h2">Welcome back 👋</div><p class="sub">Log in to your Wealth Path Planner.</p>'+
       '<label class="lbl">Email</label><input class="in" id="fe" type="email" autocomplete="email" value="'+esc(ld('pl_em')||'')+'">'+
       '<label class="lbl">Password</label><input class="in" id="fw" type="password" autocomplete="current-password">'+
@@ -413,7 +422,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call(document.querySelectorAll('#tabs button,#tabs2 button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.textContent.replace('!','').trim()+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}if(b.getAttribute('data-t')==='more'){more();return}if(window.FX)FX.open();go(b.getAttribute('data-t'))}});
   }
   var navW=innerWidth<1000;addEventListener('resize',function(){var w=innerWidth<1000;if(w!==navW){navW=w;nav()}});
-  function go(t){var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}nav();var R={home:home,plan:function(){if(window.ONB&&ONB.goals)ONB.goals(D,{card:card,save:save,go:go});PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:function(){jr();if(window.GROW&&GROW.jrLink)GROW.jrLink(D,{card:card,save:save,go:go})},admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun();if(window.DIAL){try{var dk={card:card,save:save,go:go};DIAL.panel(D,dk);DIAL.dock(D,dk)}catch(e){}}}
+  function go(t){if(EMB){if(t!=='plan'&&t!=='studio'&&t!=='cal')t=EMB;if(D){D.prof=D.prof||{};if(!D.prof.role){D.prof.role='Real estate agent / broker';D.prof.pay='comm'}}}var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}nav();var R={home:home,plan:function(){if(window.ONB&&ONB.goals)ONB.goals(D,{card:card,save:save,go:go});PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:function(){jr();if(window.GROW&&GROW.jrLink)GROW.jrLink(D,{card:card,save:save,go:go})},admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun();if(window.DIAL){try{var dk={card:card,save:save,go:go};DIAL.panel(D,dk);DIAL.dock(D,dk)}catch(e){}}}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   window.PLFLOW=function(){flow()};
   function flow(){
