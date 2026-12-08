@@ -88,20 +88,6 @@
    ]
   },
   {
-   "name": "Bay Estate",
-   "dev": "Nakheel",
-   "area": "Palm Deira",
-   "comm": "Dubai Islands",
-   "near": "Dubai Islands Beach",
-   "ll": [
-    25.27614,
-    55.30168
-   ],
-   "tags": "dubai islands deira islands villas townhouses",
-   "added": "2026-11-17",
-   "src": "TradeArabia, 5 Oct 2026"
-  },
-  {
    "name": "Palm Jebel Ali Frond F Beach & Coral Collections",
    "dev": "Nakheel",
    "area": "Palm Jabal Ali",
