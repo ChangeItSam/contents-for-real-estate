@@ -299,10 +299,10 @@ async function plApi(request, env, url) {
   }
   if (route === "dask" && request.method === "POST") {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
-    const don = await db.prepare("SELECT v FROM conf WHERE k = 'don'").first(); if (!don || !don.v) return J({ ok: true, ask: false });
+    const don = await db.prepare("SELECT v FROM conf WHERE k = 'don'").first(); const app = !!b.app; if (!app && (!don || !don.v)) return J({ ok: true, ask: false });
     const me = (await plRank(db)).filter(x => x.em === em)[0];
     const ok = !!me && me.since >= DON_DAYS && (me.top || (me.days >= 45 && me.feats >= 6));
-    return J({ ok: true, ask: ok, link: ok ? don.v : "", days: me ? me.days : 0, feats: me ? me.feats : 0 });
+    return J({ ok: true, ask: ok, link: ok && !app ? don.v : "", days: me ? me.days : 0, feats: me ? me.feats : 0 });
   }
   if (route === "conf") {
     if (request.method === "POST") {

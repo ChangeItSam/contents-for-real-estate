@@ -1149,7 +1149,35 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // 💛 donation ask (Sam, 8 Dec 2026): members 6+ months in who use the Planner the most see a friendly message at most once a month.
   // Never inside the Google Play app (Google requires its own billing there), never in DealPro, never for admin, and only once Sam has set a donation link.
   (function(){try{if(/^android-app:\/\//.test(document.referrer||''))localStorage.setItem('pl_twa','1')}catch(e){}
-    function ask(){try{if(!S||!S.t||S.admin||EMB||localStorage.getItem('pl_twa')==='1')return;var nx=+localStorage.getItem('pl_don_nx')||0;if(Date.now()<nx)return}catch(e){return}
+    // Inside the Google Play app: Google Play Billing only (one-time "consumable" products donate_5/10/20/50 in Play Console). Nothing shows until those products exist.
+    var PIDS=['donate_5','donate_10','donate_20','donate_50'],PB='https://play.google.com/billing';
+    function askApp(){try{if(!S||!S.t||S.admin||EMB||!window.getDigitalGoodsService||!window.PaymentRequest)return;var nx=+localStorage.getItem('pl_don_nx')||0;if(Date.now()<nx)return}catch(e){return}
+      var svc;window.getDigitalGoodsService(PB).then(function(g){svc=g;return g.getDetails(PIDS)}).then(function(items){
+        items=(items||[]).filter(function(i){return PIDS.indexOf(i.itemId)>=0}).sort(function(x,y){return PIDS.indexOf(x.itemId)-PIDS.indexOf(y.itemId)});if(!items.length)return;
+        return fetch('/api/pl/dask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:S.t,em:S.em||'',app:1})}).then(function(r){return r.json()}).then(function(j){
+          if(!j||!j.ok||!j.ask||document.querySelector('.ob-wel'))return;
+          var later=function(d){try{localStorage.setItem('pl_don_nx',String(Date.now()+d*864e5))}catch(e){}};later(30);
+          var fmt=function(i){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:i.price.currency}).format(+i.price.value)}catch(e){return i.price.currency+' '+i.price.value}};
+          var o=document.createElement('div');o.className='ob-wel';o.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+          o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center"><div style="font-size:42px">💛</div><div class="h2" style="justify-content:center">Enjoying your Wealth Path Planner?</div>'+
+            '<p class="sub" style="font-size:15px;line-height:1.6">You\'ve used it for <b style="color:#ffd23f">'+j.days+' days</b> across <b style="color:#ffd23f">'+j.feats+' parts</b> of the app. If it\'s helping you reach your goals, please help keep it running.</p>'+
+            '<p class="sub" style="font-size:15px;line-height:1.6">The Planner is free, and I pay for the hosting myself. Pick any amount below. It keeps the app online and growing for you and everyone else. No pressure at all.</p>'+
+            '<p class="sub" style="font-size:15px">Thank you for being here 🙏<br><b style="color:#fff">Sam</b></p>'+
+            '<div class="grid2" id="dntiers" style="margin-top:6px">'+items.map(function(i){return '<button class="btn" data-id="'+esc(i.itemId)+'">💛 '+esc(fmt(i))+'</button>'}).join('')+'</div>'+
+            '<div class="grid2" style="margin-top:8px"><button class="btn ghost" id="dnl">Maybe later</button><button class="btn ghost" id="dnd">I\'ve donated</button></div><p class="sub" id="dnm" style="font-size:13px;margin-top:8px"></p></div>';
+          document.body.appendChild(o);
+          o.querySelector('#dnl').onclick=function(){later(30);o.remove()};
+          o.querySelector('#dnd').onclick=function(){later(180);o.remove()};
+          [].forEach.call(o.querySelectorAll('#dntiers button'),function(bt){bt.onclick=function(){
+            var pr=new PaymentRequest([{supportedMethods:PB,data:{sku:bt.getAttribute('data-id')}}],{total:{label:'Donation',amount:{currency:'USD',value:'0'}}});
+            pr.show().then(function(res){var tok=res.details&&res.details.purchaseToken;return res.complete('success').then(function(){return tok&&svc.consume?svc.consume(tok):null})}).then(function(){
+              later(180);o.querySelector('.card').innerHTML='<div style="font-size:42px">🙏</div><div class="h2" style="justify-content:center">Thank you so much!</div><p class="sub" style="font-size:15px">Your support keeps the Planner running for everyone.<br><b style="color:#fff">Sam</b></p><button class="btn full" id="dnx">Close</button>';o.querySelector('#dnx').onclick=function(){o.remove()};
+            }).catch(function(){var m=o.querySelector('#dnm');if(m)m.textContent='No payment was made.'});
+          }});
+        });
+      }).catch(function(){});
+    }
+    function ask(){try{if(localStorage.getItem('pl_twa')==='1')return askApp();if(!S||!S.t||S.admin||EMB)return;var nx=+localStorage.getItem('pl_don_nx')||0;if(Date.now()<nx)return}catch(e){return}
       fetch('/api/pl/dask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:S.t,em:S.em||''})}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){
         if(!j||!j.ok||!j.ask||!j.link||document.querySelector('.ob-wel'))return;
         var later=function(d){try{localStorage.setItem('pl_don_nx',String(Date.now()+d*864e5))}catch(e){}};later(30);
