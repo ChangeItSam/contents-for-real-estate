@@ -332,6 +332,15 @@
     var c = k.card('<div class="h2">📊 App usage</div><p class="sub">Loading…</p>');
     jget('usage?t=' + encodeURIComponent(t)).then(function (a) {
       if (!a || !a.ok) { c.innerHTML = '<div class="h2">📊 App usage</div><p class="sub">Couldn\'t load. Try again in a minute.</p>'; return }
+      // 🏆 most engaged members and the donation ask (Sam, 8 Dec 2026)
+      try {
+        var R = a.rank || [], dd = a.donDays || 180, rc = k.card('<div class="h2">🏆 Most engaged members</div><p class="sub">Ranked by days active, time spent and how many parts of the Planner they use (Goals, Money, Portfolio, Calendar, Studio, School…). Score = days × 2 + minutes ÷ 10 (max 300) + features used × 10.</p>' +
+          (R.length ? R.slice(0, 30).map(function (x) { return '<div class="pt-row"><span><b style="color:#fff">#' + x.rank + ' ' + esc(x.name || String(x.em).split('@')[0]) + '</b>' + (x.top ? ' <span class="chip">top</span>' : '') + '<br><small class="sub">' + x.days + ' days · ' + x.mins + ' min · ' + x.feats + ' features · member ' + x.since + ' days' + (x.since >= dd ? (x.top || (x.days >= 45 && x.feats >= 6) ? ' · 💛 donation ask on' : '') : ' · ask from day ' + dd) + '</small></span><b style="color:#ffd23f">' + x.score + '</b></div>' }).join('') : '<p class="sub">No members yet.</p>') +
+          '<div class="lbl" style="margin-top:14px">💛 Donation link</div><p class="sub" style="font-size:12px">Top members (top quarter, or 45+ active days and 6+ features) see a friendly donation message once a month after ' + dd + ' days as members. It stays off until you add a link (Ziina, PayPal, Stripe, Buy Me a Coffee…). Not shown inside the Google Play app, where Google requires its own billing.</p>' +
+          '<input class="in" id="donl" placeholder="https://…" value="' + esc(a.don || '') + '"><button class="btn full sm" id="dons" style="margin-top:8px">Save donation link</button><p class="sub" id="donm"></p>');
+        rc.querySelector('#dons').onclick = function () { var v = rc.querySelector('#donl').value.trim(); rc.querySelector('#donm').textContent = 'Saving…';
+          fetch('/api/pl/donlink', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, v: v }) }).then(function (r) { return r.json() }).catch(function () { return null }).then(function (j) { rc.querySelector('#donm').textContent = j && j.ok ? (v ? '✅ Saved. Eligible members will see the message.' : '✅ Removed. The donation message is off.') : 'Could not save: use a full https:// link.' }) };
+      } catch (e) {}
       var U = a.users || [], T = a.tot || {}, mn = function (s) { s = Math.round((+s || 0) / 60); return s < 60 ? s + ' min' : Math.floor(s / 60) + ' h ' + (s % 60) + ' min' };
       var ago = function (iso) { var d = Math.floor((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago' };
       var reg = U.filter(function (u) { return u.days >= 10 && u.secs >= 7200 }).length;

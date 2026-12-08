@@ -145,6 +145,21 @@ async function plWho(db, t, emHint, today) {
   await db.prepare("INSERT INTO toks (t, em, day) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET em = excluded.em, day = excluded.day").bind(th, em, today).run();
   return em;
 }
+// Engagement score (Sam, 8 Dec 2026): who uses the Planner most and uses the most of it.
+// score = active days x 2 + minutes / 10 (max 300) + features used x 10; features = different screens opened (Goals, Money, Portfolio, Calendar, Studio, School...)
+async function plRank(db) {
+  const r = await db.prepare("SELECT u.em, u.name, u.first, u.last, u.days, u.secs, (SELECT GROUP_CONCAT(x.tabs, ',') FROM usage x WHERE x.em = u.em) AS tabs FROM users u").all();
+  const out = r.results.map(u => {
+    const f = new Set(String(u.tabs || "").split(",").map(x => x.trim()).filter(x => x && x !== "admin"));
+    const mins = Math.round((u.secs || 0) / 60), score = (u.days || 0) * 2 + Math.min(300, Math.round(mins / 10)) + f.size * 10;
+    return { em: u.em, name: u.name, first: u.first, last: u.last, days: u.days || 0, mins, feats: f.size, fl: [...f].slice(0, 20).join(", "), score,
+      since: Math.floor((Date.now() - new Date(u.first || Date.now()).getTime()) / 864e5) };
+  }).sort((a, b) => b.score - a.score);
+  out.forEach((x, i) => { x.rank = i + 1; x.top = i < Math.max(10, Math.ceil(out.length * 0.25)) });   // top quarter (at least the top 10)
+  return out;
+}
+// Donation ask: members 6+ months in, in the top quarter (or well used), once a month at most, only when Sam has set a donation link
+const DON_DAYS = 180;
 const unsubTok = async (db, em) => (await sha("u:" + (await mailKey(db)) + ":" + em)).slice(0, 20);
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
@@ -228,7 +243,8 @@ async function plApi(request, env, url) {
     const dl = await db.prepare("SELECT em, name, at FROM dels WHERE done IS NULL ORDER BY at").all();
     const rp = await db.prepare("SELECT id, kind, ref, text, why, at FROM reports WHERE done IS NULL ORDER BY id DESC LIMIT 50").all();
     const bg = await db.prepare("SELECT id, txt, at, st, note FROM bugs ORDER BY id DESC LIMIT 30").all();
-    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, reports: rp.results, bugs: bg.results, key: await mailKey(db) });
+    const don = await db.prepare("SELECT v FROM conf WHERE k = 'don'").first();
+    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, reports: rp.results, bugs: bg.results, key: await mailKey(db), rank: (await plRank(db)).slice(0, 50), don: don ? don.v : "", donDays: DON_DAYS });
   }
   // automated emails: the email script asks who should get which email, then reports what it sent
   if (route === "mailq") {
@@ -275,6 +291,19 @@ async function plApi(request, env, url) {
   // 🐞 bug reports from Planner members (Sam, 8 Dec 2026): anyone can send one; the nightly fixer (00:00-02:00 Dubai) reads the open ones with its key,
   // fixes them in the code and marks them fixed; the member sees the status under "My reports"
   // the support WhatsApp number every "WhatsApp Sam" button in the Planner opens; Sam changes it in Admin (8 Dec 2026)
+  if (route === "donlink" && request.method === "POST") {
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    const v = cut(b.v, 300); if (v && !/^https:\/\/[^\s]+$/.test(v)) return J({ ok: false, err: "url" }, 400);
+    await db.prepare("INSERT INTO conf (k, v) VALUES ('don', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(v).run();
+    return J({ ok: true, v });
+  }
+  if (route === "dask" && request.method === "POST") {
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    const don = await db.prepare("SELECT v FROM conf WHERE k = 'don'").first(); if (!don || !don.v) return J({ ok: true, ask: false });
+    const me = (await plRank(db)).filter(x => x.em === em)[0];
+    const ok = !!me && me.since >= DON_DAYS && (me.top || (me.days >= 45 && me.feats >= 6));
+    return J({ ok: true, ask: ok, link: ok ? don.v : "", days: me ? me.days : 0, feats: me ? me.feats : 0 });
+  }
   if (route === "conf") {
     if (request.method === "POST") {
       if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);

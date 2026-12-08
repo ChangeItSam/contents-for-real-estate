@@ -231,7 +231,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/plan.js?v=21"></script>
 <script src="/planner/onb.js?v=49"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=21"></script>
+<script src="/planner/grow.js?v=22"></script>
 <script src="/planner/gplan.js?v=18"></script><script src="/planner/flowp.js?v=12"></script>
 <script src="/planner/dial.js?v=23"></script>
 <script src="/planner/cele.js?v=4"></script>
@@ -1146,6 +1146,27 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function refresh(){if(vidOn()){setTimeout(refresh,15000);return}if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
   function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
   // a new version of the Planner was published: reload (only when nothing is waiting to save) so an app left open never runs old code
+  // 💛 donation ask (Sam, 8 Dec 2026): members 6+ months in who use the Planner the most see a friendly message at most once a month.
+  // Never inside the Google Play app (Google requires its own billing there), never in DealPro, never for admin, and only once Sam has set a donation link.
+  (function(){try{if(/^android-app:\/\//.test(document.referrer||''))localStorage.setItem('pl_twa','1')}catch(e){}
+    function ask(){try{if(!S||!S.t||S.admin||EMB||localStorage.getItem('pl_twa')==='1')return;var nx=+localStorage.getItem('pl_don_nx')||0;if(Date.now()<nx)return}catch(e){return}
+      fetch('/api/pl/dask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:S.t,em:S.em||''})}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){
+        if(!j||!j.ok||!j.ask||!j.link||document.querySelector('.ob-wel'))return;
+        var later=function(d){try{localStorage.setItem('pl_don_nx',String(Date.now()+d*864e5))}catch(e){}};later(30);
+        var o=document.createElement('div');o.className='ob-wel';o.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+        o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center"><div style="font-size:42px">💛</div><div class="h2" style="justify-content:center">Enjoying your Wealth Path Planner?</div>'+
+          '<p class="sub" style="font-size:15px;line-height:1.6">You\'ve used it for <b style="color:#ffd23f">'+j.days+' days</b> across <b style="color:#ffd23f">'+j.feats+' parts</b> of the app. If it\'s helping you reach your goals, please help keep it running.</p>'+
+          '<p class="sub" style="font-size:15px;line-height:1.6">The Planner is free, and I pay for the hosting myself. Any donation you like, from <b>$5</b> up to whatever feels right, keeps it online and growing for you and everyone else. No pressure at all.</p>'+
+          '<p class="sub" style="font-size:15px">Thank you for being here 🙏<br><b style="color:#fff">Sam</b></p>'+
+          '<a class="btn full" id="dng" href="'+esc(j.link)+'" target="_blank" rel="noopener" style="margin-top:6px">💛 Donate any amount</a>'+
+          '<div class="grid2" style="margin-top:8px"><button class="btn ghost" id="dnl">Maybe later</button><button class="btn ghost" id="dnd">I\'ve donated</button></div></div>';
+        document.body.appendChild(o);
+        o.querySelector('#dng').onclick=function(){later(180);setTimeout(function(){o.remove()},400)};
+        o.querySelector('#dnl').onclick=function(){later(30);o.remove()};
+        o.querySelector('#dnd').onclick=function(){later(180);o.remove();if(window.FX&&FX.toast)FX.toast('Thank you so much 💛')};
+      })}
+    setTimeout(ask,45000);
+  })();
   // usage: active minutes (visible + touched in the last 60 s), sent about once a minute and when the app is hidden
   (function(){var act=Date.now(),acc=0,opened=1;['pointerdown','keydown','scroll','touchstart'].forEach(function(e){addEventListener(e,function(){act=Date.now()},{passive:true,capture:true})});
     var plat=(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'app-':'web-')+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'ios':/Android/.test(navigator.userAgent)?'android':'desktop');
