@@ -196,7 +196,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 <script src="i18n.js?v=46"></script>
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
-html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side,html.emb .ob-wel{display:none!important}
+html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
 html.emb body{padding:0!important}html.emb #gdial{display:none!important}html.emb #app,html.emb #auth{padding-top:6px!important}
 </style>
 </head>
@@ -261,7 +261,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   };
   // embed mode: DealPro Agent (same site, /planner/?embed=dp&tab=plan|studio) shows only Goals or Studio, without the Planner's own menus
   var EMB=(function(){try{var u=new URLSearchParams(location.search);if(u.get('embed')==='dp'){sessionStorage.setItem('pl_emb',u.get('tab')||'plan');['n','em','ph'].forEach(function(k){if(u.get(k))sessionStorage.setItem('pl_emb_'+k,u.get(k))})}return sessionStorage.getItem('pl_emb')||''}catch(e){return ''}})();
-  if(EMB){document.documentElement.classList.add('emb');try{localStorage.setItem('pl_inst','1');localStorage.setItem('pl_welc','"2099"')}catch(e){}}
+  if(EMB){document.documentElement.classList.add('emb');try{localStorage.setItem('pl_inst','1');localStorage.setItem('pl_welc',new Date().toISOString().slice(0,10))}catch(e){}}
   var S=ld('pl_s')||null, D=ld('pl_d')||null, tab='home', dirty=0, timer=0; window.PLADMIN=!!(S&&S.admin);
   var ROUT=['Wake up early and get moving','Write today\'s top 3 tasks for your goal','Read or learn for 20 minutes','Exercise or walk for 30 minutes','Check your money: spending and savings','Do one step from your Wealth Path','Reach out to one person who can help you grow','Review your day: what went well?'];
   function blank(){
