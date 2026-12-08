@@ -197,7 +197,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side,html.emb .ob-wel{display:none!important}
-html.emb body{padding:0!important}html.emb #app,html.emb #auth{padding-top:6px!important}
+html.emb body{padding:0!important}html.emb #gdial{display:none!important}html.emb #app,html.emb #auth{padding-top:6px!important}
 </style>
 </head>
 <body>
@@ -388,7 +388,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     }catch(e){}
     return '';
   }
-  function tick(){var g=$('gtick');if(!g||!window.PLAN||!D)return;var t=PLAN.ticker(D),ng=nextGoal();if(ng)t=ng+'   •   '+t;g.innerHTML='<span class="gtl">⏰ GOALS</span><div class="gtw">'+[0,1].map(function(){return '<span style="--gtd:'+Math.max(70,Math.round(t.length/2.7))+'s">'+esc(t)+'  •  </span>'}).join('')+'</div>';var tb=$('tabs');g.style.top=(tb&&getComputedStyle(tb).top==='0px'&&getComputedStyle(g).position!=='relative'?tb.offsetHeight:0)+'px';g.onclick=function(){go('plan')};g.onkeydown=function(e){if(e.key==='Enter')go('plan')}}
+  function tick(){var g=$('gtick');if(!g||!window.PLAN||!D)return;window.__plD=D;var t=PLAN.ticker(D),ng=nextGoal();if(ng)t=ng+'   •   '+t;g.innerHTML='<span class="gtl">⏰ GOALS</span><div class="gtw">'+[0,1].map(function(){return '<span style="--gtd:'+Math.max(70,Math.round(t.length/2.7))+'s">'+esc(t)+'  •  </span>'}).join('')+'</div>';var tb=$('tabs');g.style.top=(tb&&getComputedStyle(tb).top==='0px'&&getComputedStyle(g).position!=='relative'?tb.offsetHeight:0)+'px';g.onclick=function(){go('plan')};g.onkeydown=function(e){if(e.key==='Enter')go('plan')}}
   var MAIN=['home','plan','cal','studio'];
   function todo(k){   // what still needs doing today, shown as a dot or a line on the phone menu
     try{ if(!D) return '';

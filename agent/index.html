@@ -204,7 +204,6 @@ footer,footer *{color:#9FB3D1}
 .rdisc{color:#081830}
 
 .mean{background:rgba(12,22,44,.86)!important;border:1px solid rgba(60,230,210,.28)!important}.mw b{color:#fff!important}.mw span{color:#9FB3D1!important}
-#dpgt{display:none}body.hasgt #dpgt{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;align-items:center;gap:10px;height:46px;padding:0 0 0 12px;overflow:hidden;cursor:pointer;color:#fff;font:700 14px Montserrat,system-ui,sans-serif;background:linear-gradient(90deg,#0f2a4f,#14365f);border-top:1px solid rgba(243,220,151,.45);box-shadow:0 -6px 24px rgba(0,0,0,.35)}body.hasgt{padding-bottom:52px}#dpgt .gtl{flex:none;background:#ffd23f;color:#0b1222;border-radius:8px;padding:4px 8px;font-weight:900;font-size:12px;letter-spacing:.04em}#dpgt .gtw{flex:1;display:flex;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}#dpgt .gtw span{display:inline-block;flex:none;white-space:pre;padding-right:40px;animation:dpgtm var(--gtd,40s) linear infinite}#dpgt:hover .gtw span{animation-play-state:paused}@keyframes dpgtm{to{transform:translateX(-100%)}}@media (prefers-reduced-motion:reduce){#dpgt .gtw span{animation:none}#dpgt .gtw span+span{display:none}}
 nav .navtabs{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 14px!important;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);padding:0 10px}nav .navtabs::-webkit-scrollbar{display:none}
 nav .navtabs a{flex:none!important;min-width:0!important;width:auto!important;padding:7px 12px!important;font-size:12.5px!important;font-weight:800;border-radius:12px!important;white-space:nowrap;line-height:1.2;margin:0!important}nav .navtabs a small{display:none!important}
 body.hastabs nav .wrap{max-width:1500px}
@@ -542,12 +541,19 @@ body.hastabs nav .wrap{max-width:1500px}
     if(TAB==="goals"||TAB==="studio") setTimeout(function(){ embed(TAB); },0);
     // goal reminders ticker on the footer, like in the Planner app: the goals tracker loads in the background and its "⏰ GOALS" line is copied to a bar at the bottom of the screen
     setTimeout(function(){ embed("goals"); },TAB==="goals"?0:1500);
-    (function(){ var bar=document.createElement("div"); bar.id="dpgt"; bar.setAttribute("role","button"); bar.setAttribute("aria-label","Goal reminders: open My goals"); document.body.appendChild(bar);
-      bar.onclick=function(){ history.replaceState(null,"","#goals"); tab("goals"); var g=document.getElementById("glc"); if(g) g.scrollIntoView({behavior:"smooth",block:"start"}); };
-      var last="";
-      setInterval(function(){ var f=document.querySelector("#glroot iframe"), h="";
-        try{ var g=f&&f.contentDocument&&f.contentDocument.getElementById("gtick"); h=g&&f.contentDocument.body.classList.contains("in")?g.innerHTML:""; }catch(e){}
-        if(h!==last){ last=h; bar.innerHTML=h; document.body.classList.toggle("hasgt",!!h); } },2000); })();
+    (function(){ var bar=document.createElement("div"); bar.id="gdial"; bar.style.display="none"; document.body.appendChild(bar); var last="", lc="";
+      function ifr(){ var f=document.querySelector("#glroot iframe"); try{ return f&&f.contentDocument; }catch(e){ return null; } }
+      // a tap on the footer dial does what it does in the Planner: log deals / meetings / calls, open or fold the dial, my numbers
+      bar.addEventListener("click",function(ev){ var d=ifr(), g=d&&d.getElementById("gdial"); if(!g) return; ev.preventDefault(); ev.stopPropagation();
+        var t=ev.target.closest("[data-gdq],[data-gdmin],[data-gdset]"), sel=t?(t.hasAttribute("data-gdq")?'[data-gdq="'+t.getAttribute("data-gdq")+'"]':t.hasAttribute("data-gdmin")?"[data-gdmin]":"[data-gdset]"):null, tg=sel?g.querySelector(sel):g;
+        var opens=t&&!t.hasAttribute("data-gdmin");
+        if(opens){ history.replaceState(null,"","#goals"); tab("goals"); }
+        if(tg) tg.click(); setTimeout(sync,80); },true);
+      function sync(){ var d=ifr(), g=d&&d.getElementById("gdial"), h=g?g.innerHTML:"", c=g?g.className:"";
+        if(d){ var cs=d.getElementById("gd-css"); if(cs&&!document.getElementById("gd-css")){ var st=document.createElement("style"); st.id="gd-css"; st.textContent=cs.textContent; document.head.appendChild(st); } }
+        if(h===last&&c===lc) return; last=h; lc=c; bar.innerHTML=h; bar.className=c; bar.style.display=h?"":"none"; bar.style.bottom="0";
+        document.body.style.paddingBottom=h?(bar.offsetHeight-10)+"px":""; }
+      setInterval(sync,800); window.addEventListener("resize",function(){ last=""; sync(); }); })();
     document.getElementById("t7").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#ask"); tab("ask"); var bx=document.getElementById("askc"); if(bx) bx.scrollIntoView({behavior:"smooth",block:"start"}); });
     document.getElementById("t3").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#map"); tab("map"); });
     document.getElementById("t1").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#reports"); tab("reports"); });
