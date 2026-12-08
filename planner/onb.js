@@ -50,12 +50,18 @@
   var LT = null;
   function ltype(D) { if (!D.ladT) { var py = prof(D).pay; D.ladT = (D.goal && D.goal.type) || (/manager|director|ceo|founder|head of|executive|owner|lawyer|doctor|engineer|accountant|banker|consultant|real estate|broker|realtor|marketing|hr\b|it \/ software/i.test(prof(D).role || '') || py === 'comm' || py === 'both' || py === 'biz' ? 'pro' : 'per') } return D.ladT }
   function ltab(D) { return LT || ltype(D) }
-  function lad(D) { if (ltab(D) !== ltype(D)) return D.ladder2 = D.ladder2 || {}; return D.ladder = D.ladder || {} }
+  // Each ladder is stored under its own name, Personal or Professional (Sam, 8 Dec 2026): before, the two were stored as "first" and "other",
+  // so a change of main goal or profession could flip which one showed as Personal. D.ladder / D.ladder2 stay as copies for older readers.
+  function LS(D) {
+    if (!D.lads || typeof D.lads !== 'object') { var t = ltype(D), a = D.ladder || {}, b = D.ladder2 || {}; D.lads = { per: t === 'per' ? a : b, pro: t === 'per' ? b : a } }
+    D.lads.per = D.lads.per || {}; D.lads.pro = D.lads.pro || {}; var mt = ltype(D); D.ladder = D.lads[mt]; D.ladder2 = D.lads[mt === 'per' ? 'pro' : 'per']; return D.lads
+  }
+  function lad(D) { return LS(D)[ltab(D)] }
   var LEX = { per: [['Save AED 1,000 this month', 'Walk 30 minutes, 5 days a week', 'Read one book'], ['AED 30,000 saved for a deposit', 'Pay off my car loan', 'A family trip home'], ['Own my first apartment', 'Debt-free', 'Kids in a good school'], ['2 properties, rent pays half my expenses', 'Net worth AED 2 million', 'Buy a home for my parents'], ['Passive income pays all family expenses', 'My number: AED 10 million', 'Retire my parents']],
     pro: [['Make 100 calls and book 5 meetings', 'Close 1 deal', 'Finish one course'], ['Close 12 deals, AED 300,000 commission', 'Get promoted to team leader', 'Earn AED 20,000 a month'], ['Start my own agency or business', 'Become head of sales', 'Top 10 in my company'], ['A team of 10 working with me', 'My business earns AED 1 million a year', 'Known as the expert in my field'], ['My business runs without me', 'A company worth AED 10 million', 'Mentor 100 people']] };
   function profDone(D) { var p = prof(D); return !!p.role || !!p.skip }
   function goalDone(D) { return !!(D.goal && String(D.goal.text || '').trim().length >= 4) }
-  function ladN(D) { var cnt = function (l) { return RUNGS.filter(function (r) { return String((l || {})[r[0]] || '').trim() }).length }; D.ladder = D.ladder || {}; var n = Math.max(cnt(D.ladder), cnt(D.ladder2)); if (n >= 5) D.ladDone = 1; return n }
+  function ladN(D) { var cnt = function (l) { return RUNGS.filter(function (r) { return String((l || {})[r[0]] || '').trim() }).length }; LS(D); var n = Math.max(cnt(D.ladder), cnt(D.ladder2)); if (n >= 5) D.ladDone = 1; return n }
   function stepNow(D) { return !testDone(D) ? 0 : !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 && !D.ladDone ? 3 : 4 }
 
   // ---------- CV reading: in the browser only, nothing is uploaded ----------
@@ -240,7 +246,7 @@
   function wire(D, k, c) {
     var b = c.querySelector('#obls'); if (b) { var inp = c.querySelector('#obl'); inp.onkeydown = function (e) { if (e.key === 'Enter') b.click() }; b.onclick = function () { var v = inp.value.trim(); if (v.length < 3) { inp.focus(); return } var l = lad(D), was = ladN(D); l[b.getAttribute('data-k')] = v; l.at = new Date().toISOString().slice(0, 10); k.save(); if (ladN(D) === 5 && was < 5 && window.FX && FX.win) FX.win('Your goal ladder is ready 🪜', 'Month → year → 3 → 5 → 10 years'); else if (window.FX && FX.tick) FX.tick(); k.go('home') } }
     [].forEach.call(c.querySelectorAll('[data-obe]'), function (a) { a.onclick = function (e) { e.preventDefault(); window.__obe = +a.getAttribute('data-obe'); k.go('home') } });
-    var other = function () { return ltab(D) !== ltype(D) ? (D.ladder = D.ladder || {}) : (D.ladder2 = D.ladder2 || {}) };
+    var other = function () { return LS(D)[ltab(D) === 'pro' ? 'per' : 'pro'] };
     var back = function () { k.go('home'); setTimeout(function () { var x = document.getElementById('hladder'); if (x) x.scrollIntoView({ block: 'start' }) }, 60) };
     [].forEach.call(c.querySelectorAll('[data-obd]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obd')][0]; if (!confirm('Delete this rung? (A goal made from it stays in My goals.)')) return; delete lad(D)[r]; if (lad(D)._g) delete lad(D)._g[r]; k.save(); back() } });
     [].forEach.call(c.querySelectorAll('[data-obm]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obm')][0], L = lad(D), O = other(), v = L[r];
@@ -253,11 +259,11 @@
       var g = { id: 'g' + Date.now().toString(36), typeSet: 1, type: ltab(D), text: t.slice(0, 120), by: rungBy(r, t), amt: (window.GPLAN ? GPLAN.parseTarget(t).amt : rungNum(t)) || undefined, unit: window.GPLAN ? GPLAN.parseTarget(t).unit : 'AED', at: new Date().toISOString().slice(0, 10), rung: r };
       goalsList(D).push(g); (L._g = L._g || {})[r] = g.id; var n = window.GPLAN ? GPLAN.autoPlan(D, g, null) : 0; k.save();
       if (window.FX && FX.win) FX.win('Rung planned ✨', n + ' steps and reminders on your calendar'); back() } });
-    var sw = c.querySelector('[data-obsw]'); if (sw) sw.onclick = function (e) { e.preventDefault(); if (!confirm('Swap everything between your Personal and Professional ladders?')) return; var a1 = D.ladder || {}; D.ladder = D.ladder2 || {}; D.ladder2 = a1; k.save(); back() };
+    var sw = c.querySelector('[data-obsw]'); if (sw) sw.onclick = function (e) { e.preventDefault(); if (!confirm('Swap everything between your Personal and Professional ladders?')) return; var L = LS(D), a1 = L.per; L.per = L.pro; L.pro = a1; LS(D); goalsList(D).forEach(function (g) { if (g.rung && (L.per._g || {})[g.rung] === g.id) g.type = 'per'; if (g.rung && (L.pro._g || {})[g.rung] === g.id) g.type = 'pro' }); k.save(); back() };
   }
   function ladderCard(D, k) {
     css(); var e = window.__obe; window.__obe = null;
-    var tp = ltab(D), tn = function (t) { var o = t === ltype(D) ? D.ladder : D.ladder2; return RUNGS.filter(function (r) { return String((o || {})[r[0]] || '').trim() }).length };
+    var tp = ltab(D), tn = function (t) { var o = LS(D)[t]; return RUNGS.filter(function (r) { return String((o || {})[r[0]] || '').trim() }).length };
     var c = k.card('<div class="h2">🪜 My goal ladders</div><p class="sub">Two ladders: your life and your work. Every rung holds up the next one. Check them each month and move them up when you hit them.</p>' +
       '<div class="ob-ch" style="display:flex;gap:6px;margin:10px 0">' + [['per', '🏠 Personal'], ['pro', '💼 Professional']].map(function (x) { return '<button type="button" data-lt="' + x[0] + '" class="' + (tp === x[0] ? 'on' : '') + '" style="flex:1">' + x[1] + ' · ' + tn(x[0]) + '/5</button>' }).join('') + '</div>' +
       '<div style="text-align:right;margin:-4px 0 6px"><a href="#" data-obsw="1" style="color:#9FB2CF;font:700 12px Montserrat,system-ui,sans-serif">⇄ Swap the two ladders</a></div>' + ladderHTML(D, e != null ? e : null) +
