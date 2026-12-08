@@ -632,7 +632,15 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<button class="btn full" id="fs">I finished this stage ✅</button><p class="sub" style="margin-top:8px">Not on the right stage? <a href="#" id="cs" style="color:#8FE9DE">Change stage</a></p>'); c.classList.add('full');
     function upd(){var n=a.filter(okA).length;$('pc').textContent=n+' of 10 steps done';$('fs').disabled=n<10;$('fs').style.opacity=n<10?.45:1;for(var j=0;j<10;j++)$('i'+j).className='it'+(okA(a[j])?' ok':'')}
     [].forEach.call(c.querySelectorAll('textarea'),function(t){t.oninput=function(){a[+t.getAttribute('data-j')]=t.value;upd();save()}});
-    [].forEach.call(c.querySelectorAll('[data-s]'),function(b){b.onclick=function(){var j=+b.getAttribute('data-s');D.cal.push({id:uid(),date:today(1),time:'',title:'Step '+(j+1)+': '+S1.st[j],done:false});save();b.textContent='✓ Added to tomorrow';b.disabled=true}});
+    // 📅 Plan this step: pick a day (and time) -> it goes into the calendar with a reminder
+    [].forEach.call(c.querySelectorAll('[data-s]'),function(b){b.onclick=function(){var j=+b.getAttribute('data-s'),box=b.nextElementSibling;
+      if(box&&box.classList.contains('pstep')){box.remove();return}
+      box=document.createElement('div');box.className='pstep';box.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px';
+      box.innerHTML='<input class="in" type="date" value="'+today(1)+'" min="'+today()+'" style="flex:1;min-width:150px;margin:0"><input class="in" type="time" value="09:00" style="width:140px;margin:0"><button class="btn sm" style="flex:1 1 100%">🔔 Add with reminder</button>';
+      b.after(box);box.querySelector('button').onclick=function(){var dt=box.querySelector('[type=date]').value||today(1),tm=box.querySelector('[type=time]').value||'09:00';
+        D.cal.push({id:uid(),date:dt,time:tm,title:'Step '+(j+1)+': '+S1.st[j],done:false,remind:1});save();box.remove();
+        b.textContent='✓ In your calendar · '+new Date(dt+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' '+tm;b.disabled=true;
+        if(window.FX&&FX.toast)FX.toast('📅 Added to your calendar with a reminder')}}});
     $('cs').onclick=function(e){e.preventDefault();ASK('Which stage are you on?',[{l:'Stage',v:p.stage+' · '+SN[p.stage-1],o:SN.map(function(n,i){return (i+1)+' · '+n})}],function(v){var s=parseInt(v[0],10);if(s>=1&&s<=5){p.stage=s;save();go('path')}})};
     $('fs').onclick=function(){p.done[p.stage]=today();if(p.stage>=5)p.complete=true;else p.stage++;save();if(window.FX)FX.win(p.complete?'Level complete! 🏆':'Stage '+(p.stage-1)+' done! 🎉',p.complete?'You finished '+lv.n+'. Sam will be in touch.':'On to '+SN[p.stage-1]+'. Keep going!');
       post({a:'callback',name:S.name,phone:S.ph,email:S.em,ready:'',interest:'Wealth Path Planner: '+lv.n+' · Stage '+(p.complete?5:p.stage-1)+' done',date:'',time:'',msg:summary(),page:location.href,title:'Planner',src:'planner',hp:''}).catch(function(){});
