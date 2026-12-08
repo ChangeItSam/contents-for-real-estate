@@ -115,7 +115,8 @@ async function plInit(db) {
     // account deletions: the Planner data is wiped at once; Sam removes the login row from the members sheet and ticks it done
     db.prepare("CREATE TABLE IF NOT EXISTS dels (em TEXT PRIMARY KEY, name TEXT, at TEXT, done TEXT)"),
     // reports from members: a buddy listing, a wins-wall post or an AI-written script they find offensive or wrong (store policy)
-    db.prepare("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, ref TEXT, text TEXT, why TEXT, by TEXT, at TEXT, done TEXT)")
+    db.prepare("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, ref TEXT, text TEXT, why TEXT, by TEXT, at TEXT, done TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS bugs (id INTEGER PRIMARY KEY AUTOINCREMENT, by TEXT, em TEXT, tab TEXT, ver TEXT, ua TEXT, txt TEXT, errs TEXT, at TEXT, st TEXT DEFAULT 'open', note TEXT, fixed TEXT)")
   ]);
   plReady = true;
 }
@@ -144,6 +145,7 @@ async function plWho(db, t, emHint, today) {
   await db.prepare("INSERT INTO toks (t, em, day) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET em = excluded.em, day = excluded.day").bind(th, em, today).run();
   return em;
 }
+const BUGKEY = "3e49b158e2bd3bfc77e464b30818a7ec0be4bcf0ce41fab8c162e80058ed5277";   // sha256("bk:" + key); the key itself lives only in the nightly fixer's private task
 const unsubTok = async (db, em) => (await sha("u:" + (await mailKey(db)) + ":" + em)).slice(0, 20);
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
@@ -226,7 +228,8 @@ async function plApi(request, env, url) {
     ]);
     const dl = await db.prepare("SELECT em, name, at FROM dels WHERE done IS NULL ORDER BY at").all();
     const rp = await db.prepare("SELECT id, kind, ref, text, why, at FROM reports WHERE done IS NULL ORDER BY id DESC LIMIT 50").all();
-    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, reports: rp.results, key: await mailKey(db) });
+    const bg = await db.prepare("SELECT id, txt, at, st, note FROM bugs ORDER BY id DESC LIMIT 30").all();
+    return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, reports: rp.results, bugs: bg.results, key: await mailKey(db) });
   }
   // automated emails: the email script asks who should get which email, then reports what it sent
   if (route === "mailq") {
@@ -268,6 +271,29 @@ async function plApi(request, env, url) {
     const by = cut(b.uid || b.em || "", 80), n = await db.prepare("SELECT COUNT(*) AS n FROM reports WHERE by = ?1 AND at > ?2").bind(by, new Date(Date.now() - 864e5).toISOString()).first();
     if ((n.n || 0) >= 20) return J({ ok: false, err: "limit" }, 429);
     await db.prepare("INSERT INTO reports (kind, ref, text, why, by, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(cut(b.kind, 20), cut(b.ref, 80), cut(b.text, 600), cut(b.why, 300), by, now).run();
+    return J({ ok: true });
+  }
+  // 🐞 bug reports from Planner members (Sam, 8 Dec 2026): anyone can send one; the nightly fixer (00:00-02:00 Dubai) reads the open ones with its key,
+  // fixes them in the code and marks them fixed; the member sees the status under "My reports"
+  if (route === "bug" && request.method === "POST") {
+    const by = cut(b.by || "", 40); if (!okId(by)) return J({ ok: false, err: "id" }, 400);
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM bugs WHERE by = ?1 AND at > ?2").bind(by, new Date(Date.now() - 864e5).toISOString()).first();
+    if ((n.n || 0) >= 10) return J({ ok: false, err: "limit" }, 429);
+    const txt = cut(b.txt, 1500); if (txt.length < 5) return J({ ok: false, err: "short" }, 400);
+    const r = await db.prepare("INSERT INTO bugs (by, em, tab, ver, ua, txt, errs, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)").bind(by, cut(b.em, 120).toLowerCase(), cut(b.tab, 30), cut(b.ver, 200), cut(b.ua, 200), txt, cut(b.errs, 1500), now).run();
+    return J({ ok: true, id: r.meta && r.meta.last_row_id });
+  }
+  if (route === "mybugs") {
+    const by = cut(url.searchParams.get("by"), 40); if (!okId(by)) return J({ ok: false, err: "id" }, 400);
+    const r = await db.prepare("SELECT id, txt, at, st, note, fixed FROM bugs WHERE by = ?1 ORDER BY id DESC LIMIT 20").bind(by).all();
+    return J({ ok: true, bugs: r.results });
+  }
+  if (route === "bugs" || route === "bugset") {
+    const k = url.searchParams.get("k") || b.k || ""; if (!k || (await sha("bk:" + k)) !== BUGKEY) return J({ ok: false, err: "auth" }, 403);
+    if (route === "bugs") { const r = await db.prepare("SELECT id, tab, ver, ua, txt, errs, at, st, note FROM bugs WHERE st IN ('open', 'retry') ORDER BY id LIMIT 40").all(); return J({ ok: true, bugs: r.results }); }
+    const q = (x) => url.searchParams.get(x) || b[x] || "", st = cut(q("st"), 12);
+    if (!/^(fixed|need-info|not-a-bug|idea|retry|open)$/.test(st)) return J({ ok: false, err: "st" }, 400);
+    await db.prepare("UPDATE bugs SET st = ?2, note = ?3, fixed = ?4 WHERE id = ?1").bind(+q("id") || 0, st, cut(q("note"), 400), st === "fixed" ? now : null).run();
     return J({ ok: true });
   }
   if (route === "repdone" && request.method === "POST") {
