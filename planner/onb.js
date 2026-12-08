@@ -250,7 +250,7 @@
     var same = allGoals(D).filter(function (x) { return String(x.g.text || '').trim().toLowerCase() === t.toLowerCase() })[0];
     if (same) { L._g[r] = same.id; return same.g }
     var g = { id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), typeSet: 1, type: tp, text: t.slice(0, 120), by: rungBy(r, t), amt: (window.GPLAN ? GPLAN.parseTarget(t).amt : rungNum(t)) || undefined, unit: window.GPLAN ? GPLAN.parseTarget(t).unit : 'AED', at: new Date().toISOString().slice(0, 10), rung: r };
-    goalsList(D).push(g); L._g[r] = g.id; if (plan && window.GPLAN) try { GPLAN.autoPlan(D, g, null) } catch (e) {}
+    if (!plan) g.auto = 1; goalsList(D).push(g); L._g[r] = g.id; if (plan && window.GPLAN) try { GPLAN.autoPlan(D, g, null) } catch (e) {}
     return g;
   }
   function syncRungs(D) { var ch = 0; ['per', 'pro'].forEach(function (tp) { RUNGS.forEach(function (r) { var L = LS(D)[tp]; if (String(L[r[0]] || '').trim() && !((L._g || {})[r[0]] && allGoals(D).some(function (x) { return x.id === L._g[r[0]] }))) { linkRung(D, tp, r[0], false); ch++ } }) }); return ch }

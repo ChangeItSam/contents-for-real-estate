@@ -284,7 +284,7 @@
     add(end, '09:00', '🏁 Deadline · ' + g.text);
     return n;
   }
-  function autoPlan(D, g, k, style, hr) { gD = D;
+  function autoPlan(D, g, k, style, hr) { gD = D; if (g && g.auto) delete g.auto;
     var kd = kind(g); if (!g.coach) { var K = KQ[kd]; g.coach = { kind: kd, ans: {}, lines: [], stages: K.st({}).map(function (t) { return { t: t, done: 0 } }), at: td(), auto: 1 } }
     var P = g.plan = g.plan || {}; P.style = style || P.style || (horizon(g) === 'm' ? 'coach' : 'steady'); P.hr = hr || P.hr || '07:00'; P.hpd = P.hpd || 1; P.wd = P.wd || 6;
     if (!P.L || P.auto !== 0) { P.L = autoText(g); P.auto = 1 }
