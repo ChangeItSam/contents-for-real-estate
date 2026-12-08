@@ -235,6 +235,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=18"></script><script src="/planner/flowp.js?v=12"></script>
 <script src="/planner/dial.js?v=23"></script>
 <script src="/planner/cele.js?v=4"></script>
+<script src="/planner/money.js?v=1"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -786,7 +787,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var parts=ex.slice(0,6).map(function(x,i){return {n:x.n,v:+x.v,c:COL[i]}}); if(ex.length>6)parts.push({n:'Other',v:ex.slice(6).reduce(function(t,x){return t+(+x.v)},0),c:COL[6]}); if(+cm.d>0)parts.push({n:'Debt payments',v:+cm.d,c:'#ff5d7a'});
     var where=et?'<div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin:8px 0 6px">'+parts.map(function(p){return '<i style="width:'+(p.v/et*100)+'%;background:'+p.c+'"></i>'}).join('')+'</div>'+
       parts.map(function(p){return '<div class="pt-row"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+p.c+';margin-right:8px"></i>'+esc(p.n)+'</span><b style="color:#fff">'+k(p.v)+' <small class="sub">'+Math.round(p.v/et*100)+'%</small></b></div>'}).join(''):'<p class="sub">Add your expenses to see where your money goes.</p>';
-    var P=D.port||{assets:[],debts:[],snaps:[]}, own=(P.assets||[]).reduce(function(t,x){return t+(+x.v||0)},0)+(D.port?0:(M.assets||[]).reduce(function(t,x){return t+(+x.v||0)},0)),
+    var P=D.port||{assets:[],debts:[],snaps:[]}, own=(P.assets||[]).reduce(function(t,x){return t+(+x.v||0)},0)+(D.port?0:(M.assets||[]).reduce(function(t,x){return t+(+x.v||0)},0))+(M.pots||[]).reduce(function(t,x){return t+(+x.s||0)},0),
       owe=(P.debts||[]).reduce(function(t,x){return t+(+x.bal||0)},0)+(D.port?0:(M.debts||[]).reduce(function(t,x){return t+(+x.v||0)},0)), nw=own-owe;
     var sn=(P.snaps||[]).slice(-30).map(function(x){return x.a-x.b}), spark='';
     if(sn.length>1){var lo=Math.min.apply(null,sn),hi=Math.max.apply(null,sn),rg=hi-lo||1;spark='<svg viewBox="0 0 300 50" style="width:100%;height:46px;display:block;margin-top:6px"><polyline fill="none" stroke="#5aa0ff" stroke-width="2.5" points="'+sn.map(function(v,i){return (i/(sn.length-1)*300).toFixed(1)+','+(46-(v-lo)/rg*42).toFixed(1)}).join(' ')+'"/></svg>'}
@@ -797,12 +798,14 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="lbl" style="margin-top:14px">Net worth</div><div class="pt-row" style="border:0"><b style="font-size:24px;color:'+(nw>=0?'#fff':'#ff5d7a')+'">'+fmt(nw)+'</b><span class="sub" style="text-align:right;font-size:12px">own '+k(own)+'<br>owe '+k(owe)+'</span></div>'+spark+
       '<div class="grid2" style="margin-top:10px"><button class="btn ghost sm" id="mdp">📈 Portfolio</button><button class="btn ghost sm" id="mdq">✏️ Redo quick setup</button></div>'+
       (rate<10&&inc?'<p class="sub" style="font-size:12.5px;margin-top:8px">💡 Aim to keep at least 10–20% of your income. Look at your biggest bar under “Where it goes”.</p>':''));
+    if(window.MONEY)MONEY.homeLine(D,{save:save},c,{left:net,nw:nw});
     $('mdp').onclick=function(){go('port')};$('mdc').onclick=function(e){e.preventDefault();curPick()}; $('mdq').onclick=function(){moneyQuiz(1)};
     return c;
   }
   function money(){
     var M0=D.money; if(!M0.qz&&!(M0.inc||[]).length&&!(M0.exp||[]).length&&!EMB)setTimeout(function(){if(tab==='money')moneyQuiz()},300);
-    var APP=$('app'), first=APP.lastElementChild, DASH=moneyDash(monthLedger()), KEEP=[DASH];
+    var APP=$('app'), first=APP.lastElementChild, LG0=monthLedger(), DASH=moneyDash(LG0), KEEP=[DASH];
+    var MGR=window.MONEY?MONEY.render(D,{card:card,save:save,go:go,LG:LG0}):[]; KEEP=KEEP.concat(MGR);
     if(window.PLAN&&PLAN.commCard&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'))PLAN.commCard(D,{card:card,save:save,go:go});
     var M=D.money, tot=savedTotal(), inc=M.inc.reduce(function(a,b){return a+(+b.v||0)},0), exp=M.exp.reduce(function(a,b){return a+(+b.v||0)},0);
     var as=M.assets.reduce(function(a,b){return a+(+b.v||0)},0), db=M.debts.reduce(function(a,b){return a+(+b.v||0)},0);
@@ -844,7 +847,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(window.PLAN&&PLAN.olCard)PLAN.olCard(D,{card:card,save:save,go:go,admin:!!(S&&S.admin)});
     // plain and simple: the dashboard, this month, income and expenses stay; the other money tools fold under one button
     var all=[].slice.call(APP.children), i0=first?all.indexOf(first)+1:0, mine=all.slice(i0), rest=mine.filter(function(x){return KEEP.indexOf(x)<0&&!(x.querySelector&&x.querySelector('#cc_rcv,.comm,[data-comm]'))&&!/Commission|commission/.test((x.querySelector('.h2')||{}).textContent||'')});
-    APP.insertBefore(DASH,mine[0]===DASH?DASH:mine[0]);
+    APP.insertBefore(DASH,mine[0]===DASH?DASH:mine[0]); MGR.slice().reverse().forEach(function(x){APP.insertBefore(x,DASH.nextSibling)});
     if(rest.length){var open=!!(D.ui&&D.ui.mtools);rest.forEach(function(x){x.style.display=open?'':'none'});
       var tb=card('<button class="btn ghost full" id="mtl">'+(open?'▴ Hide money tools':'🧰 More money tools ('+rest.length+'): savings goal, payday split, safety fund, family goals')+'</button>');
       $('mtl').onclick=function(){D.ui=D.ui||{};D.ui.mtools=!open;save();go('money')}}
