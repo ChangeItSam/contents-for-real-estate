@@ -204,6 +204,11 @@ footer,footer *{color:#9FB3D1}
 .rdisc{color:#081830}
 
 .mean{background:rgba(12,22,44,.86)!important;border:1px solid rgba(60,230,210,.28)!important}.mw b{color:#fff!important}.mw span{color:#9FB3D1!important}
+#dpgt{display:none}body.hasgt #dpgt{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;align-items:center;gap:10px;height:46px;padding:0 0 0 12px;overflow:hidden;cursor:pointer;color:#fff;font:700 14px Montserrat,system-ui,sans-serif;background:linear-gradient(90deg,#0f2a4f,#14365f);border-top:1px solid rgba(243,220,151,.45);box-shadow:0 -6px 24px rgba(0,0,0,.35)}body.hasgt{padding-bottom:52px}#dpgt .gtl{flex:none;background:#ffd23f;color:#0b1222;border-radius:8px;padding:4px 8px;font-weight:900;font-size:12px;letter-spacing:.04em}#dpgt .gtw{flex:1;display:flex;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}#dpgt .gtw span{display:inline-block;flex:none;white-space:pre;padding-right:40px;animation:dpgtm var(--gtd,40s) linear infinite}#dpgt:hover .gtw span{animation-play-state:paused}@keyframes dpgtm{to{transform:translateX(-100%)}}@media (prefers-reduced-motion:reduce){#dpgt .gtw span{animation:none}#dpgt .gtw span+span{display:none}}
+nav .navtabs{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 14px!important;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);padding:0 10px}nav .navtabs::-webkit-scrollbar{display:none}
+nav .navtabs a{flex:none!important;min-width:0!important;width:auto!important;padding:7px 12px!important;font-size:12.5px!important;font-weight:800;border-radius:12px!important;white-space:nowrap;line-height:1.2;margin:0!important}nav .navtabs a small{display:none!important}
+body.hastabs nav .wrap{max-width:1500px}
+@media(max-width:900px){body.hastabs nav .wrap{flex-wrap:wrap;height:auto;padding-top:6px;padding-bottom:8px}nav .navtabs{order:3;flex:0 0 100%;margin:6px 0 0!important;padding:0 6px}}
 </style>
 </head>
 <body>
@@ -508,9 +513,15 @@ footer,footer *{color:#9FB3D1}
       '<p class="hint" style="margin-top:18px">Tap your photo to change it · <a href="#" id="ed">✏️ Edit my details</a> · <a href="#" id="out">Log out</a></p></div>';
     document.getElementById("out").addEventListener("click",function(ev){ ev.preventDefault(); logout(); });
     function toStats(a){ history.replaceState(null,"","#market"); tab("market",a); window.scrollTo({top:0,behavior:"smooth"}); }
-    function tab(t,area){ [["t1","reports"],["t4","focus"],["t6","news"],["t2","market"],["t5","supply"],["t3","map"],["t7","ask"],["t8","academy"],["t9","goals"],["t10","studio"]].forEach(function(x){ document.getElementById(x[0]).classList.toggle("on",t===x[1]); });
+    // all sections sit in the fixed top bar, between the DealPro logo and Support
+    (function(){ var tb=app.querySelector(".tabs"), nw=document.querySelector("nav .wrap"), old=document.getElementById("dptabs"); if(old) old.remove(); if(!tb||!nw) return; tb.id="dptabs"; tb.classList.add("navtabs"); nw.insertBefore(tb,nw.querySelector(".lk")); document.body.classList.add("hastabs");
+      setTimeout(function(){ var on=tb.querySelector("a.on"); if(on&&tb.scrollWidth>tb.clientWidth) tb.scrollLeft=on.offsetLeft-tb.clientWidth/2+on.offsetWidth/2; },50); })();
+    tab.n=0; function tab(t,area){ [["t1","reports"],["t4","focus"],["t6","news"],["t2","market"],["t5","supply"],["t3","map"],["t7","ask"],["t8","academy"],["t9","goals"],["t10","studio"]].forEach(function(x){ document.getElementById(x[0]).classList.toggle("on",t===x[1]); });
       document.getElementById("rpt").hidden=t!=="reports"; document.getElementById("focc").hidden=t!=="focus"; document.getElementById("mkt").hidden=t!=="market"; document.getElementById("mapc").hidden=t!=="map"; document.getElementById("supc").hidden=t!=="supply"; document.getElementById("nwc").hidden=t!=="news"; document.getElementById("acdc").hidden=t!=="academy"; document.getElementById("glc").hidden=t!=="goals"; document.getElementById("stc").hidden=t!=="studio";
       if(t==="goals"||t==="studio") embed(t);
+      if(tab.n++){ var cid={reports:"rpt",focus:"focc",market:"mkt",map:"mapc",supply:"supc",news:"nwc",academy:"acdc",goals:"glc",studio:"stc",ask:"askc"}[t], ce=cid&&document.getElementById(cid), nv=document.querySelector("nav");
+        if(ce) setTimeout(function(){ window.scrollTo({top:Math.max(0,window.scrollY+ce.getBoundingClientRect().top-(nv?nv.offsetHeight:0)-10),behavior:"smooth"}); },30);
+        var an=document.querySelector("#dptabs a.on"), tb=document.getElementById("dptabs"); if(an&&tb) tb.scrollTo({left:an.offsetLeft-tb.clientWidth/2+an.offsetWidth/2,behavior:"smooth"}); }
       if(t==="academy") acd();
       if(t==="ask"){ var ak=document.getElementById("dpq"); if(ak){ ak.focus({preventScroll:true}); } }
       if(t==="news") nws();
@@ -527,8 +538,16 @@ footer,footer *{color:#9FB3D1}
     // Goals and Studio come from the Planner (same site, /planner/), shown inside DealPro without its menus; the agent's name and email are filled in for the one-time set-up
     function embed(t){ var el=document.getElementById(t==="goals"?"glroot":"stroot"); if(!el||el.dataset.on) return; el.dataset.on="1";
       var u="/planner/?embed=dp&tab="+(t==="goals"?"plan":"studio")+"&n="+encodeURIComponent(A.n||"")+"&em="+encodeURIComponent(A.em||"")+"&ph="+encodeURIComponent(A.ph||"");
-      el.innerHTML='<iframe src="'+u+'" title="'+(t==="goals"?"My goals and commission":"Studio")+'" allow="camera; microphone; clipboard-write" loading="lazy"></iframe>'; }
+      el.innerHTML='<iframe src="'+u+'" title="'+(t==="goals"?"My goals and commission":"Studio")+'" allow="camera; microphone; clipboard-write"></iframe>'; }
     if(TAB==="goals"||TAB==="studio") setTimeout(function(){ embed(TAB); },0);
+    // goal reminders ticker on the footer, like in the Planner app: the goals tracker loads in the background and its "⏰ GOALS" line is copied to a bar at the bottom of the screen
+    setTimeout(function(){ embed("goals"); },TAB==="goals"?0:1500);
+    (function(){ var bar=document.createElement("div"); bar.id="dpgt"; bar.setAttribute("role","button"); bar.setAttribute("aria-label","Goal reminders: open My goals"); document.body.appendChild(bar);
+      bar.onclick=function(){ history.replaceState(null,"","#goals"); tab("goals"); var g=document.getElementById("glc"); if(g) g.scrollIntoView({behavior:"smooth",block:"start"}); };
+      var last="";
+      setInterval(function(){ var f=document.querySelector("#glroot iframe"), h="";
+        try{ var g=f&&f.contentDocument&&f.contentDocument.getElementById("gtick"); h=g&&f.contentDocument.body.classList.contains("in")?g.innerHTML:""; }catch(e){}
+        if(h!==last){ last=h; bar.innerHTML=h; document.body.classList.toggle("hasgt",!!h); } },2000); })();
     document.getElementById("t7").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#ask"); tab("ask"); var bx=document.getElementById("askc"); if(bx) bx.scrollIntoView({behavior:"smooth",block:"start"}); });
     document.getElementById("t3").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#map"); tab("map"); });
     document.getElementById("t1").addEventListener("click",function(ev){ ev.preventDefault(); history.replaceState(null,"","#reports"); tab("reports"); });
@@ -598,7 +617,7 @@ footer,footer *{color:#9FB3D1}
       if(MODE==="login") setTimeout(function(){ var le=document.getElementById("le"), lp=document.getElementById("lp"); var f=le&&le.value?lp:le; if(f) f.focus({preventScroll:true}); },500); });
     document.getElementById("navin").addEventListener("click",function(ev){ ev.preventDefault(); MODE="login"; render(); window.scrollTo({top:0,behavior:"smooth"}); });
   }
-  function render(){ setTimeout(navOut,0); landing(!(A&&A.t)&&MODE==="land");
+  function render(){ setTimeout(navOut,0); var dt0=document.getElementById("dptabs"); if(dt0){ dt0.remove(); document.body.classList.remove("hastabs"); } landing(!(A&&A.t)&&MODE==="land");
     if(!A||!A.t){ var pv=ls("sam-agent-v"); if(pv&&pv.em&&MODE!=="login"&&MODE!=="signup") return verify(pv.em); return MODE==="land"?null:MODE==="signup"?signup():login(); }
     if(S&&S.st==="active"&&S.until>=today) return dash();
     if(S&&S.st==="trial") return dash();
