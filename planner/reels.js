@@ -6,6 +6,7 @@
   function dkey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) }
   function monday(d) { d = new Date(d || new Date()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d }
   function uid() { return Math.random().toString(36).slice(2, 9) }
+  var TUT = null;
   var ST = { idea: ['💡', 'Idea'], draft: ['✍️', 'Script ready'], rec: ['🎥', 'Recorded'], post: ['✅', 'Posted'] };
   var SEED = { id: 'palm2', title: 'Palm Springs Phase 2', st: 'rec', at: '2026-12-04', bg: 'palm', hooks: ['Before you choose a villa…\nunderstand where Dubai is growing.', 'Not every plot in Palm Springs is equal.\nLet me show you why.', '977 homes sold out in Phase 1.\nSo where does Phase 2 sit?', 'Everyone\'s asking the price.\nI mean… ask WHERE first.', 'This is the masterplan Nakheel just opened.\nWatch the green line.'], text:
     'Before you choose a villa…\nunderstand where Dubai is growing.\n\n977 homes sold out in Phase 1.\nSo where does Phase 2 sit?\n\nSo this is Palm Springs…\nNakheel\'s new community, right next to Palm Jebel Ali.\n\n3.8 million square metres…\n15 neighbourhoods…\nplanned for around 50,000 people.\n\nNow, a community this big…\nyour cluster decides everything.\nYour daily walk, your view, your neighbours…\nand, you know, your resale story later.\n\nSo let me show you exactly where Phase 2 sits.\n\nPhase 2 is six clusters.\nAliso Three… Aliso Four… Aliso Five… Aliso Six… and Aliso Seven.\nThese are the Aliso townhouses… three and four bedrooms.\n\nAnd this one… Rancho Three.\nThe four and five bedroom villas.\nAnd look where it sits… right on Canyon Park.\n\nCanyon Park is the heart of the whole community.\nStreams, ponds, waterfalls… even sandy beaches…\nrunning through every neighbourhood.\n\nOn one side, the Thousand Palms Country Club.\nFurther on, the Silver Spur Racquet Club.\nSo wherever you live here…\nI mean, the lifestyle is a short walk away.\n\nAnd location-wise?\nAbout 14 minutes to Palm Jebel Ali… 20 to Bluewaters… 23 to DWC, the new airport.\nThat\'s the corridor Dubai is growing into.\n\nSo here\'s how I see it.\nLook beyond today\'s best-known addresses.\n\nSo tell me…\npark-side villa… or townhouse closer to the clubs?\nDrop your pick below.\nSave this before you choose your plot…\nand send it to whoever you\'re buying with.' };
@@ -52,8 +53,14 @@
       '<button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + ' reels</button></div>');
     // Planner tutorial series: one tap opens the teleprompter on that script (admin)
     var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
+    // a tutorial reel is done once its finished video is in the Tutorial tab (tutorials.json), not when a take is recorded
+    if (adm && !TUT) fetch('/planner/tutorials.json?' + Date.now()).then(function (r2) { return r2.json() }).then(function (j) {
+      TUT = {}; (j.items || []).forEach(function (it) { if (it.mp4 || it.yt) TUT[it.id] = 1 });
+      [].forEach.call(document.querySelectorAll('[data-ser]'), function (b) { var id = b.getAttribute('data-ser').replace(/^(pl_r\d+).*/, '$1'), d = !!TUT[id];
+        b.classList.toggle('ghost', d); b.innerHTML = (d ? '✅ ' : '🎬 ') + b.innerHTML.replace(/^(✅|🎬) /, '') });
+    }).catch(function () {});
     if (adm) k.card('<div class="h2">🎓 Planner tutorial reels</div><p class="sub">Tap one: the teleprompter opens with only your lines. Hooks are under “Script ▾”. Then press ⏺ Record.</p>' +
-      '<div style="display:grid;gap:8px;margin-top:10px">' + SERIES.map(function (x) { var cur = r.list.filter(function (y) { return y.id === x.id })[0], done = cur && (cur.st === 'rec' || cur.st === 'post');
+      '<div style="display:grid;gap:8px;margin-top:10px">' + SERIES.map(function (x) { var cur = r.list.filter(function (y) { return y.id === x.id })[0], tv = TUT && TUT[x.id.replace(/^(pl_r\d+).*/, '$1')], done = TUT ? !!tv : cur && (cur.st === 'rec' || cur.st === 'post');
         return '<button class="btn ' + (done ? 'ghost ' : '') + 'full" data-ser="' + x.id + '" style="text-align:left;justify-content:flex-start">' + (done ? '✅ ' : '🎬 ') + esc(x.title.replace('Planner reel ', 'Reel ')) + '</button>' }).join('') + '</div>');
     // 3 · work in progress
     k.card('<div class="h2">🛠️ Work in progress <span class="sub" style="font-size:14px">' + todo.length + '</span></div><p class="sub">Scripts waiting to be recorded.</p>' +
