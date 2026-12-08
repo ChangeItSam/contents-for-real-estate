@@ -226,25 +226,28 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/path-data.js?v=1"></script>
 <script src="/assets/wealth-skin.js?v=9"></script>
 <script src="/assets/fx.js?v=1"></script>
-<script src="/planner/reels.js?v=25"></script>
+<script src="/planner/reels.js?v=26"></script>
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=21"></script>
 <script src="/planner/onb.js?v=49"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=20"></script>
+<script src="/planner/grow.js?v=21"></script>
 <script src="/planner/gplan.js?v=18"></script><script src="/planner/flowp.js?v=12"></script>
 <script src="/planner/dial.js?v=23"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
-  var WA='https://wa.me/971528728248?text=';
+  // Support WhatsApp (Sam, 8 Dec 2026): one number for every "WhatsApp Sam" button, changed by Sam in Admin → 💬 Support WhatsApp; members message, they don't call
+  window.PLWA=(function(){try{var v=localStorage.getItem('pl_wa');if(v&&/^\d{8,15}$/.test(v))return v}catch(e){}return '971528728248'})();
+  fetch('/api/pl/conf').then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&/^\d{8,15}$/.test(j.wa||'')){window.PLWA=j.wa;try{localStorage.setItem('pl_wa',j.wa)}catch(e){}}}).catch(function(){});
+  var WA='';Object.defineProperty(window,'__plwa',{get:function(){return 'https://wa.me/'+window.PLWA+'?text='}});
   var $=function(i){return document.getElementById(i)};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function ld(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
   function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   function post(d){return fetch(API,{method:'POST',body:new URLSearchParams(d)}).then(function(r){return r.json()})}
-  window.PLAPI={post:function(d){d.t=S&&S.t;return post(d)},me:function(){return S||{}},wa:'https://wa.me/971528728248?text='};
+  window.PLAPI={post:function(d){d.t=S&&S.t;return post(d)},me:function(){return S||{}},get wa(){return window.__plwa}};
   function today(o){var d=new Date();if(o)d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
   function fmt(n){return 'AED '+Math.round(+n||0).toLocaleString('en-US')}
   function uid(){return Math.random().toString(36).slice(2,9)}
@@ -485,12 +488,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=107';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=108';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=107';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=108';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -508,7 +511,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=107';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=108';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -537,7 +540,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=107';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=108';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -555,7 +558,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="grid2" style="margin-top:12px"><div class="stat"><b>'+rd+'/'+rt+'</b><small>Routine done today</small></div><div class="stat"><b>🔥 '+streak()+'</b><small>Day streak</small></div></div>');
     tdc.id='htoday';ctaWire(tdc,items.map(function(e){return e.title}));var hcx=document.querySelector('#app>.hcol');if(hcx)hcx.appendChild(tdc);
     var ac=$('ac'); if(ac) ac.onclick=function(e){e.preventDefault();go('cal')};
-    card('<div class="h2">Need help? 🙋</div><p class="sub">I\'m here to help you reach your goal. Message me any time.</p><a class="btn wa full" target="_blank" rel="noopener" href="'+WA+encodeURIComponent('Hi Sam, I\'m on the Wealth Path Planner: '+summary())+'">💬 WhatsApp Sam</a>'+
+    card('<div class="h2">Need help? 🙋</div><p class="sub">I\'m here to help you reach your goal. Message me any time.</p><a class="btn wa full" target="_blank" rel="noopener" href="'+window.__plwa+encodeURIComponent('Hi Sam, I\'m on the Wealth Path Planner: '+summary())+'">💬 WhatsApp Sam</a>'+
       '<p class="sub" style="margin-top:12px;font-size:12px">Logged in as '+esc(S.em)+' · <a href="#" id="lo" style="color:#8FE9DE">Log out</a></p>');
     $('lo').onclick=function(e){e.preventDefault();logout()};
     homeOrder();
@@ -777,7 +780,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // ---------- admin ----------
   function feedbackCard(){
     var c=card('<div class="h2">💬 Help make this the best planner</div><p class="sub">What would make the Planner better for you? Anything confusing, missing or loved. Sam reads every message.</p><textarea class="in" id="fbt" rows="3" placeholder="e.g. I wish it could…"></textarea><button class="btn full" id="fbs" style="margin-top:8px">Send to Sam on WhatsApp</button><div class="msg s" id="fbm"></div>');
-    $('fbs').onclick=function(){var v=$('fbt').value.trim();if(!v)return;D.fb=D.fb||[];D.fb.push({at:new Date().toISOString(),t:v.slice(0,800)});save();window.open('https://wa.me/971528728248?text='+encodeURIComponent('Planner feedback: '+v),'_blank');$('fbm').textContent='Thank you ✓ Saved and sent.';$('fbt').value=''};
+    $('fbs').onclick=function(){var v=$('fbt').value.trim();if(!v)return;D.fb=D.fb||[];D.fb.push({at:new Date().toISOString(),t:v.slice(0,800)});save();window.open(window.__plwa+encodeURIComponent('Planner feedback: '+v),'_blank');$('fbm').textContent='Thank you ✓ Saved and sent.';$('fbt').value=''};
     return c;
   }
   function testCard(){
@@ -819,6 +822,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function admin(){
     accountCard();
     testCard();
+    var wc=card('<div class="h2">💬 Support WhatsApp</div><p class="sub">Every "WhatsApp Sam" button in the Planner (and Studio, setup help, feedback) opens a chat with this number. Members are asked to message, not call. Use a separate business number if you like.</p><label class="lbl" for="awa">WhatsApp number with country code</label><input class="in" id="awa" inputmode="tel" value="+'+esc(window.PLWA)+'"><button class="btn full" id="awas" style="margin-top:8px">Save number</button><p class="sub" id="awam"></p>');
+    $('awas').onclick=function(){var v=$('awa').value.replace(/\D/g,'');if(!/^\d{8,15}$/.test(v)){$('awam').textContent='Enter the full number with country code, e.g. +971 5X XXX XXXX.';return}$('awam').textContent='Saving…';
+      fetch('/api/pl/conf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:S.t,wa:v})}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){if(j&&j.ok){window.PLWA=v;try{localStorage.setItem('pl_wa',v)}catch(e){}$('awam').textContent='✅ Saved. All WhatsApp buttons now open +'+v+'.'}else $('awam').textContent='Could not save. Try again.'})};
     if(window.GROW&&GROW.adminUsage)GROW.adminUsage({card:card,go:go});
     if(window.GROW&&GROW.adminCommunity)GROW.adminCommunity({card:card,go:go});
     var c=card('<div class="h2">🛡️ Members</div><p class="sub">Loading…</p>');
@@ -904,7 +910,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   // A step or reminder that asks you to do something gets a button that takes you there.
   var CTA=[
-    [/send me|send sam|tell sam/i,'Send to Sam',function(t){open(WA+encodeURIComponent('Hi Sam, about this step: "'+t+'"\nMy answer: '),'_blank')}],
+    [/send me|send sam|tell sam/i,'Send to Sam',function(t){open(window.__plwa+encodeURIComponent('Hi Sam, about this step: "'+t+'"\nMy answer: '),'_blank')}],
     [/end-of-day|eod report|submit (your|my) report/i,'Submit',function(){goTo('plan','#gsub')}],
     [/commission/i,'Check',function(){goTo('money','#commeter')}],
     [/new leads|raw leads|leads? (today|received)/i,'Log',function(){goTo('plan','#gc_raw')}],

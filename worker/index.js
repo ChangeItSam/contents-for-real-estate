@@ -274,6 +274,17 @@ async function plApi(request, env, url) {
   }
   // 🐞 bug reports from Planner members (Sam, 8 Dec 2026): anyone can send one; the nightly fixer (00:00-02:00 Dubai) reads the open ones with its key,
   // fixes them in the code and marks them fixed; the member sees the status under "My reports"
+  // the support WhatsApp number every "WhatsApp Sam" button in the Planner opens; Sam changes it in Admin (8 Dec 2026)
+  if (route === "conf") {
+    if (request.method === "POST") {
+      if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+      const wa = String(b.wa || "").replace(/\D/g, ""); if (!/^\d{8,15}$/.test(wa)) return J({ ok: false, err: "wa" }, 400);
+      await db.prepare("INSERT INTO conf (k, v) VALUES ('wa', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(wa).run();
+      return J({ ok: true, wa });
+    }
+    const r = await db.prepare("SELECT v FROM conf WHERE k = 'wa'").first();
+    return J({ ok: true, wa: r ? r.v : "971528728248" });
+  }
   if (route === "bug" && request.method === "POST") {
     const by = cut(b.by || "", 40); if (!okId(by)) return J({ ok: false, err: "id" }, 400);
     const n = await db.prepare("SELECT COUNT(*) AS n FROM bugs WHERE by = ?1 AND at > ?2").bind(by, new Date(Date.now() - 864e5).toISOString()).first();

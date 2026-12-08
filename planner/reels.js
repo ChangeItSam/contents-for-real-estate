@@ -98,13 +98,13 @@
       var err = j && j.err, wa = A.wa;
       if (err === 'reg') {
         var m = modal('<div class="h2">🎬 Register for the Reels Studio</div><p class="sub">Free for members (Sam approves each request): teleprompter that follows your voice, camera with beauty filter, backgrounds and hook takes. Your free access works on <b>one device</b>: this one.</p>' +
-          '<label class="lbl">WhatsApp</label><input class="in" id="stph" inputmode="tel" value="' + esc(me.ph || '') + '" placeholder="+971…">' +
+          '<label class="lbl">Your WhatsApp number (needed)</label><input class="in" id="stph" inputmode="tel" value="' + esc(me.ph || '') + '" placeholder="+971…">' +
           '<label class="lbl">Company / team</label><input class="in" id="stco" placeholder="e.g. SamSurya Realty">' +
           '<p class="sub" style="margin-top:8px">📱 Linked device: <b>' + esc(devName().split(' · linked')[0]) + '</b></p>' +
           '<div class="grid2" style="margin-top:12px"><button class="btn ghost" data-c>Not now</button><button class="btn" data-o>Register free</button></div><div class="sub" id="stmsg"></div>');
         m.querySelector('[data-c]').onclick = function () { m.remove() };
         m.querySelector('[data-o]').onclick = function () {
-          var co = m.querySelector('#stco').value.trim(), ph = m.querySelector('#stph').value.trim(); if (!co) { m.querySelector('#stmsg').textContent = 'Please add your company or team.'; return }
+          var co = m.querySelector('#stco').value.trim(), ph = m.querySelector('#stph').value.trim(); if (String(ph).replace(/\D/g, '').length < 8) { m.querySelector('#stmsg').textContent = 'Please add your WhatsApp number: Sam uses it to approve you and help you set up.'; return } if (!co) { m.querySelector('#stmsg').textContent = 'Please add your company or team.'; return }
           m.querySelector('#stmsg').textContent = 'Registering…';
           call('st_reg', { co: co, ph: ph }).then(function (j2) { m.remove(); if (j2 && j2.st) me.st = j2.st; if (j2 && j2.ok) return open(); handle(j2) }).catch(function () { m.querySelector('#stmsg').textContent = 'No connection. Try again.' });
         };
