@@ -274,7 +274,16 @@
     [].forEach.call(c.querySelectorAll('[data-obe]'), function (a) { a.onclick = function (e) { e.preventDefault(); window.__obe = +a.getAttribute('data-obe'); k.go('home') } });
     var other = function () { return LS(D)[ltab(D) === 'pro' ? 'per' : 'pro'] };
     var back = function () { k.go('home'); setTimeout(function () { var x = document.getElementById('hladder'); if (x) x.scrollIntoView({ block: 'start' }) }, 60) };
-    [].forEach.call(c.querySelectorAll('[data-obd]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obd')][0]; if (!confirm('Delete this rung? (A goal made from it stays in My goals.)')) return; delete lad(D)[r]; if (lad(D)._g) delete lad(D)._g[r]; k.save(); back() } });
+    [].forEach.call(c.querySelectorAll('[data-obd]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obd')][0], tp = ltab(D), lg = ((lad(D)._g) || {})[r];
+      // the goals showing on this rung: the one made from it and any from My goals dated in it
+      var ids = rungGoals(D, tp, r).map(function (x) { return x.id }); if (lg && ids.indexOf(lg) < 0) ids.push(lg);
+      var gs = goalsList(D).filter(function (g) { return ids.indexOf(g.id) >= 0 && g.id !== 'main' });
+      if (!confirm(gs.length ? 'Delete this rung and its goal' + (gs.length > 1 ? 's' : '') + ' (' + gs.map(function (g) { return g.text }).join(', ') + ') from My goals too?' : 'Delete this rung?')) return;
+      delete lad(D)[r]; if (lad(D)._g) delete lad(D)._g[r];
+      gs.forEach(function (g) { if (window.GPLAN) GPLAN.clearCal(D, { id: g.id }); if (D.dial && D.dial.gid === g.id) delete D.dial.gid });
+      if (gs.length) D.goals = (D.goals || []).filter(function (g) { return !gs.some(function (x) { return x.id === g.id }) });
+      if (ids.indexOf('main') >= 0 && D.goal && rungOf(D.goal.by || D.goal.year) === r && (D.goal.type === 'pro' ? 'pro' : 'per') === tp) alert('Your main goal is on this rung too. To remove it, delete it in 🎯 My goals.');
+      k.save(); back() } });
     [].forEach.call(c.querySelectorAll('[data-obm]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obm')][0], L = lad(D), O = other(), v = L[r];
       if (String(O[r] || '').trim() && !confirm('The other ladder already has “' + O[r] + '” here. Swap the two?')) return;
       var t = O[r]; O[r] = v; if (String(t || '').trim()) L[r] = t; else delete L[r];
