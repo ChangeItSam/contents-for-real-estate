@@ -46,14 +46,14 @@
   // ---- sheet ----
   function sheet(title, draw) {
     var o = document.createElement('div'); o.className = 'ob-wel msheet';
-    o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.85);display:flex;align-items:flex-end;justify-content:center;padding:0';
+    o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';   // sheets open at the top, wide on tablets (Sam, 9 Dec 2026)
     document.body.appendChild(o);
     var api = {
       el: o,
       redraw: function () {
         var st = (o.querySelector('.msb') || {}).scrollTop || 0;
-        o.innerHTML = '<div class="card" style="text-align:left;max-width:520px;width:100%;margin:0;border-radius:22px 22px 0 0;max-height:92vh;display:flex;flex-direction:column;padding-bottom:0">' +
-          '<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">' + title + '</div><button class="x" data-close style="font-size:20px">✕</button></div>' +
+        o.innerHTML = '<div class="card" style="text-align:left;max-width:min(760px,100%);width:100%;margin:0;border-radius:22px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding-bottom:0">' +
+          '<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">' + title + '</div><button class="btn ghost sm" data-close style="flex:none">✕ Cancel</button></div>' +
           '<div class="msb" style="overflow:auto;padding:8px 2px 18px">' + draw.html() + '</div></div>';
         o.querySelector('[data-close]').onclick = api.close; draw.bind(o, api); o.querySelector('.msb').scrollTop = st;
       },
