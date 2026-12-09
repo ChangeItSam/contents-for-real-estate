@@ -20,7 +20,13 @@
       "The rule of this Academy: watch one, try one, tick one."
      ],
      "tpl": "",
-     "do": "Write down your current closing rate, so you can see it change."
+     "do": "Write down your current closing rate, so you can see it change.",
+     "script": "Hi, I'm Sam Surya. Welcome to the Leads to Deals Formula.\nLet me be honest with you… I don't close because I talk well.\nI mean, I'm not the smoothest guy on the phone.\nI close because I show the data. In the right order.\nAnd that's what this is. The exact path I use, from the moment a lead comes in… to the day they hand me a referral.\nBefore the call. The call. The presentation. Objections. Closing. Follow-up. And after the sale.\nEvery lesson is short. One idea, one line you can copy, one thing to try.\nAnd there's one rule here: watch one, try one, tick one.\nDon't binge it like Netflix. Watch one lesson… try it on your next call… then come back and tick it.\nBefore you start, do one thing for me.\nWrite down your closing rate. Out of your last ten presentations, how many bought?\nBe honest. Nobody sees it but you.\nBecause in 30 days, I want you to look at that number again… and see it change.\nLet's start.",
+     "hooks": [
+      "I don't close because I talk well.",
+      "This is the exact path I use from lead to referral.",
+      "Write down one number before you watch this."
+     ]
     },
     {
      "id": "m1l1",
@@ -33,7 +39,13 @@
       "Write one lead line before every call. It decides your whole pitch."
      ],
      "tpl": "Lead line: [who] · [end-user / investor / visa] · [source] · [area or project] · [best time to call]",
-     "do": "On your next 3 leads, write your one line before you call. Screenshot it. Tick when you have 3."
+     "do": "On your next 3 leads, write your one line before you call. Screenshot it. Tick when you have 3.",
+     "script": "Most agents lose the lead before they even dial.\nWhy? Because they're fast… and blind.\nA lead comes in, they call in ten seconds, and they have no idea who they're talking to.\nSo take two minutes. Just two.\nCheck five things.\nOne… who is it? Name, country, what they do if you can see it.\nTwo… the words they used. This is gold. If they wrote \"home\" or \"family\", that's an end-user. If they wrote \"ROI\" or \"rent\", that's an investor. If they wrote \"golden visa\"… you know the AED 2 million mark matters.\nThree… the source. Portal, Instagram, referral? A referral already trusts you. A portal lead is talking to five agents.\nFour… their time zone. Calling London at 7 in the morning… ah, not a great start.\nFive… the budget signal. What did they look at? What's the price range?\nThen write one line. The lead line.\nWho… end-user, investor or visa… source… area or project… best time to call.\nOne line. And that one line decides your whole pitch.\nTry it on your next three leads. Write the line before you call. Screenshot it. Then tick this lesson.",
+     "hooks": [
+      "Most agents lose the lead before they dial.",
+      "Two minutes before the call. Five things to check.",
+      "The one line I write before every call."
+     ]
     },
     {
      "id": "m1l2",
@@ -46,7 +58,13 @@
       "Open with one fact they don't know; send the full report with your name AFTER the call, not before."
      ],
      "tpl": "\"This project is [x]% below the area average. I'll show you why.\"",
-     "do": "Before your next call, run one Instant Report and pick your one opening fact."
+     "do": "Before your next call, run one Instant Report and pick your one opening fact.",
+     "script": "Here's something that happened to me.\nA client knew the price per square foot… and I didn't.\nAnd in that moment… I lost the room.\nIf the client knows a number before you, you're not the expert anymore. You're just the person with the brochure.\nSo run the report before you call. Not after.\nIt takes one minute in DealPro.\nPrice per square foot, compared to the area. Upcoming supply. The developer, and the escrow. And the exit at handover.\nNow… don't read all of it on the call. That's the mistake.\nPick one fact. One fact they don't know.\nSomething like… \"This project is 8% below the area average. I'll show you why.\"\nThat one line buys you their attention.\nAnd the full report? Send it after the call, with your name on it. Not before.\nBecause if you send it before, they read it alone… and you're not there to explain it.\nSo before your next call, run one Instant Report and pick your one opening fact. Then tick this lesson.",
+     "hooks": [
+      "The client knew the number. I didn't.",
+      "Run this before you call, not after.",
+      "One fact that buys you their attention."
+     ]
     },
     {
      "id": "m1l3",
@@ -59,7 +77,13 @@
       "When will you decide, and what's making you look now? The 'why now' is what you come back to at 'let me think about it'."
      ],
      "tpl": "1. Live in or investment?  2. What budget are you comfortable with, including the fees?  3. When would you like to decide, and what's making you look now?",
-     "do": "Try these three questions on your next two leads. Write the answers down."
+     "do": "Try these three questions on your next two leads. Write the answers down.",
+     "script": "Three questions. That's all.\nThese three decide your whole pitch.\nQuestion one: are you buying to live in, or as an investment?\nI mean, it changes everything. Live in? Now you talk schools, community, commute. Investment? Now it's rent, yield and exit. Same project… completely different presentation.\nQuestion two: what budget are you comfortable with… including the fees?\nSay the fees first. The 4% DLD. Don't hide it, don't leave it for later. It builds trust straight away.\nAnd listen carefully. Are they paying cash, or do they need a mortgage? That changes the projects you show.\nQuestion three, my favourite: when would you like to decide… and what's making you look now?\nThat \"why now\"… write it down. Word for word.\nBecause later, when they say \"let me think about it\"… that's exactly what you come back to. Their reason. Not yours.\nSo here are the three again. Live in or investment? Budget, including the fees? When will you decide, and why now?\nTry them on your next two leads. Write the answers down. And tick this one.",
+     "hooks": [
+      "Three questions decide your whole pitch.",
+      "Ask this, and 'let me think about it' gets easier.",
+      "Say the fees first. Here's why."
+     ]
     }
    ],
    "cases": [
@@ -86,7 +110,13 @@
       "'I'm busy' or 'just WhatsApp me': always trade the WhatsApp for a time. Never end with 'I'll send details'."
      ],
      "tpl": "\"Hi [Name], it's [you]. You asked about [area]. I just ran the numbers: this project is [x]% below the area average, and I wanted to show you why in two minutes. Is now a good time, or shall I call after 6?\"",
-     "do": "Record your own 30-second opening. Use it on 2 calls."
+     "do": "Record your own 30-second opening. Use it on 2 calls.",
+     "script": "You have thirty seconds.\nThirty seconds to prove you're not the fifth agent calling them today.\nSo here's how I open. Three parts.\nOne… who you are, in one line. Not your whole career. One line.\nTwo… why you're calling, with one fact. A real number from the report.\nThree… one question that makes them talk.\nIt sounds like this.\n\"Hi Ahmed, it's Sam. You asked about Dubai South. I just ran the numbers: this project is 8% below the area average, and I wanted to show you why in two minutes. Is now a good time, or shall I call after 6?\"\nSee what happened there? Their name. Their area. One fact. And a choice of time.\nNow… what if they say \"I'm busy\" or \"just WhatsApp me\"?\nNever end with \"okay, I'll send details\". That's the end of the deal.\nTrade the WhatsApp for a time. \"Sure, I'll WhatsApp you the one-page summary. Can we speak for five minutes tomorrow at 11 to go through it?\"\nAlways a time.\nHere's your homework. Record your own thirty-second opening on your phone. Listen to it. Then use it on two calls.",
+     "hooks": [
+      "You have 30 seconds. Here's how I use them.",
+      "Never end a call with 'I'll send details'.",
+      "My exact opening line. Steal it."
+     ]
     },
     {
      "id": "m2l5",
@@ -99,7 +129,13 @@
       "Motive: 'What made you start looking now?' Then be quiet, and write their words down."
      ],
      "tpl": "Live or invest · budget [range] incl. fees · cash or mortgage · decide by [date] · motive: [their words]",
-     "do": "On your next 2 calls, write the full line."
+     "do": "On your next 2 calls, write the full line.",
+     "script": "Every lead says the same three things.\n\"Budget is flexible.\" \"No rush.\" \"Just looking.\"\nAnd none of that is true. I mean… it's not an answer.\nSo here's how I find the real budget, the real timing and the real motive.\nBudget first. Ask: is that including the fees, or before? Cash or mortgage?\nThen my favourite: \"If the right one was at 1.7, would you stretch?\" Now you know where the ceiling really is.\nTiming. \"No rush\" isn't a timeline. Ask: \"Are we talking this month, or next year?\" And then: \"What would make you decide faster?\"\nAnd the motive. This is the big one. \"What made you start looking now?\"\nThen… be quiet.\nSeriously. Stop talking. Let them fill the silence.\nThat's when they tell you about the new baby, the rent going up, the bonus, the visa.\nAnd write their words down. Their words, not yours.\nHere's the full line I write after every call: live or invest… budget range including fees… cash or mortgage… decide by when… and the motive, in their words.\nDo it on your next two calls. Write the full line. Then tick this lesson.",
+     "hooks": [
+      "'Budget is flexible' is not an answer.",
+      "Ask this, then stay quiet.",
+      "How I find the real budget in one question."
+     ]
     },
     {
      "id": "m2l6",
@@ -112,7 +148,13 @@
       "Say what you'll send before the call so the video call has a purpose: a decision, not a chat."
      ],
      "tpl": "\"I can show you the two best options on video call today after 6, or tomorrow at 11. Which is better for you?\"",
-     "do": "Use the two-options close on your next 3 calls. Tick when one is booked."
+     "do": "Use the two-options close on your next 3 calls. Tick when one is booked.",
+     "script": "\"Send me the details.\"\nAnd the agent says… \"Sure!\"\nAnd that's it. The deal is over. They just don't know it yet.\n\"Send details\" is an ending. It's not a next step.\nEvery call ends with a time. Every single one.\nHere's how.\nFirst, summarise in their words. \"So you're looking for a two-bed to live in, around 1.5 including fees, and you want to decide before your lease ends in March. Right?\"\nThey say yes. Now they feel heard.\nThen give two times. Not \"when are you free?\" Because \"when are you free\" gets you \"I'll let you know\".\nSay: \"I can show you the two best options on a video call today after 6, or tomorrow at 11. Which is better for you?\"\nTwo options. They pick one.\nAnd tell them what you'll send before the call. \"I'll send you the one-page report for both projects, so on the call we can decide which one fits.\" Now the call has a purpose. A decision… not a chat.\nUse the two-options close on your next three calls. When one is booked, come back and tick it.",
+     "hooks": [
+      "'Send me the details' is where deals die.",
+      "Never ask 'when are you free?'",
+      "End every call with this one line."
+     ]
     }
    ]
   },
@@ -133,7 +175,13 @@
       "Use the report on screen. Don't read it; point to it."
      ],
      "tpl": "Area → Supply → Developer → Project → Price → Plan → Exit",
-     "do": "Present your next project in this exact order. Don't skip supply or developer."
+     "do": "Present your next project in this exact order. Don't skip supply or developer.",
+     "script": "Never start with the project.\nI know… it's the exciting part. The renders, the pool, the lobby.\nBut the client isn't buying a building. They're buying a location.\nSo I present in the same order. Every single time.\nArea. Supply. Developer. Project. Price. Plan. Exit.\nArea first… where is it, what's around it, what's coming.\nThen supply… how many units are coming in this area. Don't skip this. If you hide it, they'll find it, and you lose trust.\nThen the developer… what have they delivered, on time or not, is the escrow there.\nThen the project… now you show the renders.\nThen price… per square foot, against the area.\nThen the plan… what they pay today, during construction, at handover.\nAnd the exit… if they need to sell, can they?\nWhen you go in this order, every answer is ready before they ask the question.\nAnd one more thing: use the report on the screen. Don't read it. Point to it. \"Look here.\" That's it.\nPresent your next project in this exact order. Don't skip supply. Don't skip the developer. Then tick this lesson.",
+     "hooks": [
+      "Never start your presentation with the project.",
+      "The order that wins the room. Every time.",
+      "Seven steps. Same order. Every client."
+     ]
     },
     {
      "id": "m3l8",
@@ -146,7 +194,13 @@
       "Show growth as flat / 3% / 5%, conservative first: then they trust the optimistic one."
      ],
      "tpl": "\"I can't promise the market. I can show you the data, and you decide.\"",
-     "do": "On your next presentation, show rent, net yield and 3 scenarios. No 'guaranteed'."
+     "do": "On your next presentation, show rent, net yield and 3 scenarios. No 'guaranteed'.",
+     "script": "\"This will double in five years.\"\nPlease… never say that.\nNever say \"guaranteed returns\". Never.\nBecause the client who believes it will hate you later. And the smart client stops trusting you right there.\nSo here's what I do instead.\nI show real rent. What similar units are actually renting for today. Not the developer's brochure. Real rents.\nThen the yield. Gross, and net, after service charges.\nAnd then… I stop. I let the number sit there.\nFor appreciation, I show three scenarios. Flat… 3% a year… 5% a year.\nConservative first. Always.\nBecause when they see you start with the careful number, they trust you when you show the optimistic one.\nAnd the line I use, almost every time: \"I can't promise the market. I can show you the data, and you decide.\"\nHonestly? That line closes more deals than any promise ever did.\nOn your next presentation: show rent, net yield and three scenarios. And don't say \"guaranteed\". Then tick this one.",
+     "hooks": [
+      "Never say 'this will double'.",
+      "The line that closes more than any promise.",
+      "Show the careful number first. Here's why."
+     ]
     },
     {
      "id": "m3l9",
@@ -159,7 +213,13 @@
       "Too much supply means the good ones stand out and the bad ones get stuck."
      ],
      "tpl": "\"There are [n] units coming in this area in the next 3 years. That's why we don't buy any project. We buy the right one.\"",
-     "do": "Check the area's supply number in DealPro and write your 3 filters before your next presentation."
+     "do": "Check the area's supply number in DealPro and write your 3 filters before your next presentation.",
+     "script": "\"There are too many projects in Dubai.\"\nYou'll hear this every week. And most agents get nervous.\nBut supply isn't your enemy. Supply is your filter.\nHere's how I use it.\nFirst, I say the number out loud. \"There are 12,000 units coming in this area in the next three years.\" Don't hide it. You look honest, and they relax.\nThen: \"That's exactly why we don't buy any project. We buy the right one.\"\nAnd I use three filters.\nOne… location inside the area. Not every street is equal. Near the metro, near the park, near the school.\nTwo… a developer who finishes on time. Check the delivered projects.\nThree… price per square foot below the area average.\nWhen there's a lot of supply, the good ones stand out… and the bad ones get stuck.\nSo too much supply is actually a reason to be picky… and to be with an agent who checks the data.\nBefore your next presentation, check the area's supply number in DealPro. Write your three filters. Then tick this lesson.",
+     "hooks": [
+      "'Too many projects in Dubai.' Here's my answer.",
+      "Supply isn't your enemy. It's your filter.",
+      "Three filters I use before I show any project."
+     ]
     },
     {
      "id": "m3l10",
@@ -172,7 +232,13 @@
       "For investors, show how much of the cost the rent covers, on one page."
      ],
      "tpl": "\"Today you pay [amount], including the DLD fee. Nothing hidden. Then [x]% during construction, and [x]% on handover.\"",
-     "do": "Make a one-page payment breakdown for your next client: booking + during + handover + DLD."
+     "do": "Make a one-page payment breakdown for your next client: booking + during + handover + DLD.",
+     "script": "Clients don't buy a price.\nThey buy a monthly payment.\nSo stop saying \"it's 1.4 million\". Show them what they actually pay, and when.\nI break it into three parts.\nBooking. What they pay today… and I say the 4% DLD first. Nothing hidden. \"Today you pay this amount, including the DLD fee.\"\nDuring construction. How much, and how often. Every month, every quarter, at milestones.\nAnd handover. What's left at the keys.\nNow, for investors, add one more thing. How much of the cost does the rent cover after handover? Put it on one page.\nOne page. Booking, during, handover, DLD. That's it.\nWhen a client can see the whole journey on one page, the fear goes away. Because the fear is never the price… it's not knowing what's coming.\nThe line: \"Today you pay this, including the DLD fee. Nothing hidden. Then this percent during construction, and this percent on handover.\"\nMake a one-page payment breakdown for your next client. Then tick this one.",
+     "hooks": [
+      "Clients don't buy a price.",
+      "Show the money on one page. The fear goes away.",
+      "Say the DLD fee first. Every time."
+     ]
     },
     {
      "id": "m3l11",
@@ -185,7 +251,13 @@
       "Ask them to buy on the conservative one. If it doesn't work, it's the wrong project, and you say so."
      ],
      "tpl": "\"I want you to be happy with the conservative one. If you are, the other two are a bonus.\"",
-     "do": "Present the exit with 3 scenarios on your next deal. Lead with conservative."
+     "do": "Present the exit with 3 scenarios on your next deal. Lead with conservative.",
+     "script": "Every presentation ends with one question.\nSometimes they say it. Sometimes they just think it.\n\"If I need to sell… can I?\"\nSo I always end with the exit. Three scenarios at handover.\nConservative. Realistic. Optimistic.\nAnd here's the part most agents don't like… I ask them to buy on the conservative one.\n\"I want you to be happy with the conservative one. If you are, the other two are a bonus.\"\nThink about what that does. You're not selling the dream. You're protecting them.\nAnd if the conservative scenario doesn't work for them? Then it's the wrong project. And you say so.\n\"Honestly, this one doesn't work for you. Let me show you another.\"\nI've lost a few deals saying that. And I've won many more clients for life.\nOn your next deal, present the exit with three scenarios, and lead with conservative. Then tick this lesson.",
+     "hooks": [
+      "'If I need to sell, can I?'",
+      "I ask clients to buy on the conservative number.",
+      "The question every client thinks but doesn't ask."
+     ]
     }
    ]
   },
@@ -206,7 +278,13 @@
       "Offer a small next step with a time, never a vague 'take your time'."
      ],
      "tpl": "\"Of course. What part do you want to think about: the area, the price, or the timing?\"",
-     "do": "Use the 3-step reply (what part + motive + next time) on your next 'let me think about it'."
+     "do": "Use the 3-step reply (what part + motive + next time) on your next 'let me think about it'.",
+     "script": "\"Let me think about it.\"\nIt doesn't mean no.\nIt means: \"I need a reason to decide.\"\nSo don't say \"take your time\". That's the end. Do three things.\nOne. Ask which part. \"Of course. What part do you want to think about: the area, the price, or the timing?\"\nMost of the time, it's one of those three. And now you can actually help.\nTwo. Remind them of their motive. In their own words. Remember the \"why now\" from the first call?\n\"You told me you want to move before the lease ends in March. This one hands over in time. That's why I showed it.\"\nThree. Offer a small next step… with a time.\n\"Shall we do a ten-minute call tomorrow at 7 with the floor plan, just to answer that part?\"\nSmall step. Clear time.\nWhat part, their motive, next time. Three steps.\nUse it on your next \"let me think about it\". Then come back and tick this one.",
+     "hooks": [
+      "'Let me think about it' doesn't mean no.",
+      "Never reply 'take your time'.",
+      "Three steps when they say 'let me think about it'."
+     ]
     },
     {
      "id": "m4l13",
@@ -219,7 +297,13 @@
       "Ask: this project, or the whole market? Then show a cheaper option or the conservative scenario."
      ],
      "tpl": "\"I want you to buy because the numbers work even if you're right about a correction.\"",
-     "do": "Prepare your 'cost of waiting' math for your top project: rent lost + price change."
+     "do": "Prepare your 'cost of waiting' math for your top project: rent lost + price change.",
+     "script": "\"Prices are too high. I'll wait for a correction.\"\nDon't argue. Seriously. You'll lose.\nAgree first. \"You might be right. Let's look at the data together.\"\nNow you're on the same side of the table.\nThen show two things.\nOne… price per square foot of this project against the area. Is this project actually expensive, or is the whole market expensive?\nTwo… the cost of waiting. Nobody calculates this.\nRent they don't collect while they wait. The payment plan that may not be there next time. The next launch that usually comes higher.\nPut a number on it.\nThen ask: \"Is it this project you think is too high, or the whole market?\"\nIf it's the project, show a cheaper option. If it's the market, show the conservative scenario.\nAnd my line: \"I want you to buy because the numbers work even if you're right about a correction.\"\nThat one sentence changes the whole conversation.\nPrepare your cost-of-waiting math for your top project: rent lost plus price change. Then tick this lesson.",
+     "hooks": [
+      "'I'll wait for a correction.' Here's my reply.",
+      "Nobody calculates the cost of waiting.",
+      "Agree first. Then show this."
+     ]
     },
     {
      "id": "m4l14",
@@ -232,7 +316,13 @@
       "If they still don't trust them, suggest another developer. They'll trust YOU more."
      ],
      "tpl": "\"That's a fair concern. Let's check it together.\"",
-     "do": "For your top 3 projects, know the developer's delivered projects, escrow and construction %."
+     "do": "For your top 3 projects, know the developer's delivered projects, escrow and construction %.",
+     "script": "\"I don't trust this developer.\"\nHere's the mistake. The agent starts defending the developer.\n\"No no, they're very good, trust me…\"\nNever do that. You're not their lawyer.\nSay: \"That's a fair concern. Let's check it together.\"\nAnd then show facts. Not opinions.\nWhat have they delivered? Which projects, and were they on time?\nIs the project registered, and is the money going into escrow?\nHow far is the construction right now?\nPull it up, show it, let them decide.\nAnd here's the surprising part. If they still don't trust them… suggest another developer.\n\"No problem. Here's a similar project with a developer who has delivered on time for ten years.\"\nThey'll trust you more. Because you just proved you're not pushing one project.\nFor your top three projects, know the developer's delivered projects, the escrow and the construction percentage. Then tick this one.",
+     "hooks": [
+      "Never defend a developer.",
+      "'Let's check it together.' Then show this.",
+      "Suggest another developer. They'll trust you more."
+     ]
     },
     {
      "id": "m4l15",
@@ -245,7 +335,13 @@
       "Offer to compare like for like, and win on data and after-sale service."
      ],
      "tpl": "\"Send me what they offered. Same unit, same floor, same view. If it's really better, I'll tell you to take it.\"",
-     "do": "Write your discount reply in your own words and practise it once out loud."
+     "do": "Write your discount reply in your own words and practise it once out loud.",
+     "script": "\"Another agent offered me a discount.\"\nDon't panic. And please… don't try to out-discount them.\nAsk one calm question: \"Which discount, and on which unit?\"\nBecause most of the time… it's not the same unit.\nDifferent floor. Different view. Different stack. Or a payment plan with a catch.\nThe developer sets the price. Agents don't magically have cheaper units.\nSo offer to compare, like for like.\n\"Send me what they offered. Same unit, same floor, same view. If it's really better, I'll tell you to take it.\"\nI mean it when I say that. And they can feel it.\nThen win on what actually matters. The data. And the service after the sale… the updates, the handover, the resale later.\nA discount is a one-time thing. You're there for the next ten years.\nWrite your discount reply in your own words, and practise it once out loud. Then tick this lesson.",
+     "hooks": [
+      "'Another agent offered me a discount.'",
+      "Don't out-discount. Ask this instead.",
+      "If it's really better, I tell them to take it."
+     ]
     },
     {
      "id": "m4l16",
@@ -258,7 +354,13 @@
       "Send a short video and the report, and book a 15-minute call with the family. Families trust conservative."
      ],
      "tpl": "\"Of course. Who else needs to see it, and what do they care about most?\"",
-     "do": "On your next family objection, ask who, what they care about, and book a call with them."
+     "do": "On your next family objection, ask who, what they care about, and book a call with them.",
+     "script": "\"My family needs to agree.\"\nMost agents hear that as a no.\nIt's not. It's a buying signal.\nIt means: \"I like it… but I can't decide alone.\"\nSo help them bring the family in.\nAsk two questions. \"Who else needs to see it?\" And: \"What do they care about most?\"\nMaybe the father cares about the developer. Maybe the wife cares about the schools. Maybe the brother just wants to know it's safe.\nNow you know what to show each of them.\nThen make it easy. Send a short video, two minutes, and the one-page report.\nAnd book a fifteen-minute call with the family. With a time.\nOne tip: families trust conservative. Lead with the careful scenario, the escrow, the delivered projects.\nOn your next family objection, ask who, ask what they care about, and book a call with them. Then tick this one.",
+     "hooks": [
+      "'My family needs to agree' is a buying signal.",
+      "Two questions when the family is involved.",
+      "Families trust conservative. Here's how I use it."
+     ]
     }
    ]
   },
@@ -279,7 +381,13 @@
       "Keep presenting after they're ready and you talk them out of it."
      ],
      "tpl": "\"It sounds like you like this one. Shall we check if that unit is still available?\"",
-     "do": "On your next 3 calls, write down which buying signals you heard."
+     "do": "On your next 3 calls, write down which buying signals you heard.",
+     "script": "Most agents lose deals by talking too much.\nThe client is ready… and the agent keeps presenting.\nAnd they talk them right out of it.\nSo learn the five signs.\nOne. They ask about the process. \"What happens after I book?\"\nTwo. They ask about the unit. \"Is the corner one still available?\"\nThree. They ask about the money. \"When is the first payment?\"\nFour. They bring the family. Or they say \"let me show my wife\".\nFive. They ask about the exit. \"If I sell at handover, how does it work?\"\nHear two of them? Stop presenting. Seriously. Stop.\nAnd close softly. \"It sounds like you like this one. Shall we check if that unit is still available?\"\nThat's it. No pressure. Just the next step.\nOn your next three calls, write down which buying signals you heard. Then tick this lesson.",
+     "hooks": [
+      "Most agents talk the client out of it.",
+      "Five signs the client is ready.",
+      "Hear two of these? Stop presenting."
+     ]
     },
     {
      "id": "m5l18",
@@ -292,7 +400,13 @@
       "Ask with two options, send the link while on the call, and stay until it's done."
      ],
      "tpl": "\"Shall we do the EOI today so we don't lose that unit, or tomorrow morning? I can send you the link now.\"",
-     "do": "Practise the close out loud once: confirm unit + EOI + next steps + two options."
+     "do": "Practise the close out loud once: confirm unit + EOI + next steps + two options.",
+     "script": "This is the moment.\nThey're ready. So now… keep it simple.\nStep one. Confirm the choice. Unit, floor, view, and the price including fees. Say it back to them so there's no surprise later.\nStep two. Explain the next steps simply. Booking. Then the SPA. Then Oqood. Then escrow. Four words. Don't give a lecture.\nStep three. Ask with two options.\n\"Shall we do the EOI today so we don't lose that unit, or tomorrow morning? I can send you the link now.\"\nAnd step four. This is the one people skip.\nSend the link while you're on the call. And stay on the call until it's done.\nDon't hang up and wait. People get busy, they get scared, somebody calls them. Stay with them.\nPractise the close once, out loud. Confirm the unit, the EOI, the next steps, two options. Then tick this one.",
+     "hooks": [
+      "Stay on the call until it's done.",
+      "How I ask for the booking. Word for word.",
+      "Four steps to close. Keep it simple."
+     ]
     },
     {
      "id": "m5l19",
@@ -305,7 +419,13 @@
       "Send the SPA summary, payment schedule and next construction-update date, then update them regularly."
      ],
      "tpl": "After booking: 1) SPA summary  2) Payment schedule  3) Next construction-update date",
-     "do": "Create your after-booking checklist and send it to your last client."
+     "do": "Create your after-booking checklist and send it to your last client.",
+     "script": "Most agents disappear after the booking.\nThe money is in… and the agent is gone.\nThat's exactly why they never get referrals.\nSo here's what I do after every booking.\nI walk them through it. The SPA, what it says, in plain words. Oqood, and why it matters. Escrow, and where their money goes. With proof. Screenshots, receipts.\nThen I send three things.\nOne. A short SPA summary.\nTwo. The payment schedule. Dates and amounts.\nThree. The date of the next construction update.\nAnd then I actually send that update. Regularly.\nBecause for the next two or three years, this client is going to talk about their property to everyone they know.\nAnd they'll either say \"my agent disappeared\"… or \"my agent still sends me updates\".\nCreate your after-booking checklist and send it to your last client. Then tick this lesson.",
+     "hooks": [
+      "Most agents disappear after the booking.",
+      "Three things I send after every booking.",
+      "This is why they never get referrals."
+     ]
     }
    ]
   },
@@ -326,7 +446,13 @@
       "Never 'Are you still interested?' Always 'here's what changed, and here's our next time'."
      ],
      "tpl": "\"Hi [Name], since we spoke, [one new fact]. The unit you liked is still available. Shall we keep our call on [day]?\"",
-     "do": "Set Day 1/3/7/30 reminders for your next 3 warm leads."
+     "do": "Set Day 1/3/7/30 reminders for your next 3 warm leads.",
+     "script": "\"Hi, are you still interested?\"\nPlease delete that message from your phone. Forever.\nFollow-up is a system. Not luck. And every message needs two things: something new… and a time.\nHere's my system.\nDay one. The report, and the time we agreed.\nDay three. One new fact. A price move, a unit that sold, a new road.\nDay seven. Proof. A video from the site, a photo, a launch.\nDay thirty. What moved in the area this month.\nNever \"are you still interested?\" Always: here's what changed… and here's our next time.\nLike this: \"Hi Ahmed, since we spoke, two units on your floor sold. The one you liked is still available. Shall we keep our call on Thursday?\"\nNew fact. Next time. Every time.\nSet Day 1, 3, 7 and 30 reminders for your next three warm leads. Then tick this one.",
+     "hooks": [
+      "Delete 'are you still interested?' forever.",
+      "My Day 1, 3, 7, 30 follow-up system.",
+      "Every follow-up needs two things."
+     ]
     },
     {
      "id": "m6l21",
@@ -339,7 +465,13 @@
       "You're the expert who updates them, not the salesman who begs. End with a time."
      ],
      "tpl": "\"I just ran the report again. Two things changed. Can I send you the updated one-page report?\"",
-     "do": "Pick 5 old leads, run updated reports, and send 'here's what changed'."
+     "do": "Pick 5 old leads, run updated reports, and send 'here's what changed'.",
+     "script": "The best reason to call an old lead isn't \"are you ready now?\"\nIt's: what changed.\nSo I run the report again.\nPrice per square foot, now versus when we spoke. How many units sold. How far the construction is. Did the payment plan change.\nUsually… two things changed. Something always changes in Dubai.\nThen I send one message.\n\"I just ran the report again. Two things changed. Can I send you the updated one-page report?\"\nSee the difference? You're not the salesman begging for an answer.\nYou're the expert who updates them.\nAnd they say yes, because it's useful. And then… you end with a time. Always.\nPick five old leads. Run updated reports. Send \"here's what changed\". Then tick this lesson.",
+     "hooks": [
+      "Don't ask old leads 'are you ready now?'",
+      "Two things changed. Here's the message I send.",
+      "Be the expert who updates them."
+     ]
     },
     {
      "id": "m6l22",
@@ -352,7 +484,13 @@
       "One message, one reason, one time. No reply? Wait 30 days and try a different reason."
      ],
      "tpl": "\"No pressure. Just thought you should see it.\"",
-     "do": "List 10 dead leads, give each one a new reason, and send 5 today."
+     "do": "List 10 dead leads, give each one a new reason, and send 5 today.",
+     "script": "A dead lead isn't dead.\nThey just didn't buy that project… at that time.\nSo send them a new reason.\nThree reasons that work.\nA new launch. Something that actually fits what they told you they wanted.\nA price or plan move. A better payment plan, a launch offer, a price change.\nNew data. A new metro line, rents going up, construction milestones.\nAnd the rule: one message, one reason, one time.\nDon't send a wall of text with five projects. One reason.\nAnd keep it light. My favourite line: \"No pressure. Just thought you should see it.\"\nNo reply? That's fine. Wait thirty days and try a different reason.\nList ten dead leads. Give each one a new reason. Send five today. Then tick this lesson.",
+     "hooks": [
+      "A dead lead isn't dead.",
+      "One message. One reason. One time.",
+      "'No pressure. Just thought you should see it.'"
+     ]
     }
    ]
   },
@@ -373,7 +511,13 @@
       "Mark the moments: Oqood done, 50% built, handover near. End with 'Is there anything you need?'"
      ],
      "tpl": "\"Hi [Name], construction update on your unit: they've finished [stage]. Here's a photo. Your next payment is on [date], [amount]. Any questions, I'm here.\"",
-     "do": "Send a construction update to all your booked clients this week."
+     "do": "Send a construction update to all your booked clients this week.",
+     "script": "From booking to handover… that's two, three years.\nDisappear for three years, and they forget your name.\nSo I send one short update. Every month, or every quarter.\nThree things. The construction stage. A photo. And the next payment.\n\"Hi Ahmed, construction update on your unit: they've finished the structure. Here's a photo. Your next payment is on the 15th of March. Any questions, I'm here.\"\nThat's it. Thirty seconds to write.\nAnd I mark the big moments. Oqood done. Fifty percent built. Handover getting close.\nAnd I always end with: \"Is there anything you need?\"\nBecause sometimes they do. A tenant question. A friend asking about Dubai.\nThat's how the referral starts. Not with you asking… with you being there.\nSend a construction update to all your booked clients this week. Then tick this one.",
+     "hooks": [
+      "Disappear for 3 years and they forget your name.",
+      "The 30-second update I send my clients.",
+      "Referrals start with being there."
+     ]
     },
     {
      "id": "m7l24",
@@ -386,7 +530,13 @@
       "Let them choose how to introduce you, and give a small handover gift."
      ],
      "tpl": "\"Who do you know who is thinking about Dubai, even just thinking, who I could help with the data, no pressure?\"",
-     "do": "Write your handover referral script and use it on your next handover."
+     "do": "Write your handover referral script and use it on your next handover.",
+     "script": "Handover day.\nThe happiest moment in the whole journey. The keys, the photos, the family.\nSo first… let them enjoy it. Don't rush to ask for anything.\nThen, at the right moment, I remind them how they found me. And I ask for one person. Just one.\n\"Who do you know who is thinking about Dubai… even just thinking… who I could help with the data? No pressure.\"\n\"Even just thinking\" makes it easy. Everyone knows someone who's thinking.\nAnd let them choose how to introduce you. A WhatsApp group, a call, a dinner. Their way.\nAnd a small handover gift. Nothing big. Something that says thank you.\nWrite your handover referral script. Use it on your next handover. Then tick this lesson.",
+     "hooks": [
+      "Handover day is when I ask for this.",
+      "Ask for one person. 'Even just thinking.'",
+      "The referral question I use at handover."
+     ]
     },
     {
      "id": "m7l25",
@@ -399,7 +549,13 @@
       "Hold, rent or sell: advise on their goal, don't push."
      ],
      "tpl": "\"It's been a year since you bought. I ran your portfolio check. Can I send you 2 minutes on video?\"",
-     "do": "Do a portfolio check for 3 past clients this month."
+     "do": "Do a portfolio check for 3 past clients this month.",
+     "script": "Once a year, I do something most agents never do.\nA free portfolio check for my past clients.\nIt takes me ten minutes. And it makes me their advisor for life.\nThree things.\nWhat's it worth now. Recent sales in the building or the area.\nWhat it rents for now. Real rents, not guesses.\nAnd what to do next. Hold, rent, or sell.\nAnd here's the key… advise on their goal. Don't push.\nIf they want income, maybe hold and rent. If they want to upgrade, maybe sell. If the market's moving, maybe wait. Their goal decides.\nThe message: \"It's been a year since you bought. I ran your portfolio check. Can I send you two minutes on video?\"\nWho says no to that?\nDo a portfolio check for three past clients this month. Then tick this one.",
+     "hooks": [
+      "Once a year, I do this for every past client.",
+      "Ten minutes that make you their advisor for life.",
+      "Hold, rent or sell? Advise on their goal."
+     ]
     },
     {
      "id": "m7l26",
@@ -412,7 +568,13 @@
       "Ask for one, not ten. That's how 200 clients become 600."
      ],
      "tpl": "\"Just forward them this one-page report with my number. I'll look after them like I looked after you.\"",
-     "do": "Ask one past client for one introduction this week."
+     "do": "Ask one past client for one introduction this week.",
+     "script": "I've worked with over 200 clients.\nAnd around half of my business comes from referrals.\nHere's how one client becomes three.\nFamily… after the handover. They're happy, they're proud, the family is watching.\nFriends… after the portfolio check. When you show them their property went up, they tell their friends.\nColleagues… after you help them rent it out or resell. That's when the office hears about you.\nAnd make it easy. Don't say \"please refer me\". Say:\n\"Just forward them this one-page report with my number. I'll look after them like I looked after you.\"\nThey don't have to sell you. The report does it.\nAnd ask for one. Not ten. One.\nThat's how 200 clients become 600.\nAsk one past client for one introduction this week. Then tick this lesson.",
+     "hooks": [
+      "How one client becomes three.",
+      "Don't say 'please refer me'. Say this.",
+      "Ask for one introduction. Not ten."
+     ]
     }
    ]
   },
@@ -433,7 +595,13 @@
       "Report before every call, data in order, the 3 questions: my closing rate tripled. Don't learn more scripts; learn the data."
      ],
      "tpl": "",
-     "do": "Write down your closing rate out of your last 10 presentations. Check it again in 30 days."
+     "do": "Write down your closing rate out of your last 10 presentations. Check it again in 30 days.",
+     "script": "Let me tell you a story.\nWhen I started, I talked a lot. I sent brochures. I sent everything.\nAnd I closed… maybe one in ten presentations.\nThen one evening, I was presenting to a client. Nice guy, investor.\nAnd he asked me: \"What's the price per square foot here compared to the area?\"\nAnd I didn't know.\nHe did. He had checked it before the meeting.\nI mean… I felt it. I lost the room right there.\nThat night I said: never again.\nSo I changed three things.\nI ran the report before every call.\nI presented the data in the same order every time. Area, supply, developer, project, price, plan, exit.\nAnd I asked the three questions. Live or invest. Budget with fees. When, and why now.\nAnd my closing rate went from one in ten… to three in ten.\nSame me. Same market. Different preparation.\nSo my advice: don't learn more scripts. Learn the data.\nWrite down your closing rate out of your last ten presentations. Check it again in thirty days.",
+     "hooks": [
+      "The night a client knew more than me.",
+      "From 1 in 10 to 3 in 10. What changed.",
+      "Don't learn more scripts. Learn the data."
+     ]
     }
    ]
   }
