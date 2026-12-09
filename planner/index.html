@@ -303,9 +303,30 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(Array.isArray(x)&&Array.isArray(y)&&x.concat(y).every(function(i){return i&&typeof i==='object'&&i.id!=null})){var ob={},xb={},yb={},out=[],seen={};(Array.isArray(o)?o:[]).forEach(function(i){ob[i.id]=i});x.forEach(function(i){xb[i.id]=i});y.forEach(function(i){yb[i.id]=i});
       y.concat(x).forEach(function(i){var k=i.id;if(seen[k])return;seen[k]=1;var r=m(ob[k],xb[k],yb[k]);if(r!==undefined)out.push(r)});return out}
     if(x&&y&&typeof x==='object'&&typeof y==='object'&&!Array.isArray(x)&&!Array.isArray(y)){var r={},ks={};Object.keys(x).concat(Object.keys(y)).forEach(function(k){if(ks[k])return;ks[k]=1;var v=m(o&&typeof o==='object'?o[k]:undefined,x[k],y[k]);if(v!==undefined)r[k]=v});return r}
-    if(Array.isArray(x)&&Array.isArray(y)){var u=y.slice();x.forEach(function(i){if(!u.some(function(z){return J(z)===J(i)}))u.push(i)});return u}
+    if(Array.isArray(x)&&Array.isArray(y)&&x.concat(y).every(function(i){return i&&typeof i==='object'&&(i.n!=null||i.d!=null||i.m!=null)})){   // named items (assets, debts, expenses) and dated items (snapshots)
+      var key=function(arr){var c={};return arr.map(function(i){var b=i.n!=null?'n:'+i.n+'|'+(i.cat||''):i.d!=null?'d:'+i.d:'m:'+i.m;c[b]=(c[b]||0)+1;return b+'#'+c[b]})};
+      var kx=key(x),ky=key(y),ko=Array.isArray(o)&&o.every(function(i){return i&&typeof i==='object'})?key(o):[],ob2={},xb2={},yb2={},out2=[],seen2={};
+      (Array.isArray(o)?o:[]).forEach(function(i,j){ob2[ko[j]]=i});x.forEach(function(i,j){xb2[kx[j]]=i});y.forEach(function(i,j){yb2[ky[j]]=i});
+      ky.concat(kx).forEach(function(k){if(seen2[k])return;seen2[k]=1;var r=m(ob2[k],xb2[k],yb2[k]);if(r!==undefined)out2.push(r)});return out2}
+    if(Array.isArray(x)&&Array.isArray(y)){if(x.some(function(i){return i&&typeof i==='object'}))return x;var u=y.slice();x.forEach(function(i){if(!u.some(function(z){return J(z)===J(i)}))u.push(i)});return u}
     return x}
     return m(base,a,b)};
+  // Repair (9 Dec 2026): the old sync joined two versions of the same asset or debt into a list, so items were copied
+  // and net worth grew. Keep one of each: the same name + type (+ bought price for assets) is the same item; the newest copy wins.
+  function fixDup(d){ if(!d||typeof d!=='object')return 0; var n=0;
+    var dd=function(arr,kf){if(!Array.isArray(arr))return arr;var last={},out=[];arr.forEach(function(i,j){if(i&&typeof i==='object')last[kf(i)]=j});
+      arr.forEach(function(i,j){if(!(i&&typeof i==='object')||last[kf(i)]===j)out.push(i);else n++});return out};
+    var P=d.port; if(P){
+      if(P.assets)P.assets=dd(P.assets,function(a){return [a.n,a.cat,a.op||'',a.loc||'',a.u||'',a.mtag||''].join('|')});
+      if(P.debts)P.debts=dd(P.debts,function(x){return [x.n,x.cat].join('|')});
+      if(P.snaps)P.snaps=dd(P.snaps,function(x){return x.d});
+      if(n&&P.snaps&&P.snaps.length){var A=P.assets.reduce(function(t,a){return t+(+a.v||0)},0);P.snaps=P.snaps.filter(function(x){return !(A>0&&+x.a>A*1.5)})}   // drop history points made while items were copied
+      if(P.set&&Array.isArray(P.set.goals))P.set.goals=dd(P.set.goals,function(g){return [g.n||g.t||'',g.amt||'',g.by||''].join('|')});
+    }
+    var M=d.money; if(M){['inc','exp','assets','debts'].forEach(function(k){if(Array.isArray(M[k]))M[k]=dd(M[k],function(x){return [x.n,x.v,x.pay||''].join('|')})});
+      if(Array.isArray(M.subs))M.subs=dd(M.subs,function(x){return [x.n,x.v,x.y?1:0].join('|')}); if(Array.isArray(M.pots))M.pots=dd(M.pots,function(x){return x.n})}
+    return n }
+  if(D&&fixDup(D)){sv('pl_d',D);dirty=1;setTimeout(function(){try{save()}catch(e){}},1500)}
   function save(){
     logAct();if(window.DIAL&&!window.__dk){window.__dk=1;setTimeout(function(){window.__dk=0;try{DIAL.dock(D,{card:card,save:save,go:go})}catch(e){}},60)}
     sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer); jsv('Saving…');
@@ -314,7 +335,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       post({a:'pl_load',t:S.t}).catch(function(){return null}).then(function(sj){
         var srv=sj&&sj.ok&&sj.s&&sj.s.d, mine=Math.max(+window.__base||0,+window.__sent||0);
         // only a newer save from ANOTHER device counts (not this device's own save still on its way); then merge both, never drop what was just added here
-        if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)){ try{D=PLMERGE(window.__baseD?JSON.parse(window.__baseD):null,D,srv)}catch(e){} showNote('🔄 Synced with your other device','Changes from your other phone or computer were added to what you just did here.') }
+        if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)){ try{D=PLMERGE(window.__baseD?JSON.parse(window.__baseD):null,D,srv);fixDup(D)}catch(e){} showNote('🔄 Synced with your other device','Changes from your other phone or computer were added to what you just did here.') }
         D._at=Date.now();window.__sent=D._at;sv('pl_d',D);var sent=JSON.stringify(D);window.__pend=sent;
         return post({a:'pl_save',t:S.t,d:sent,level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}) }).then(function(j){ if(j===null)return;
         if(j&&j.ok&&window.__pend){window.__baseD=window.__pend}
@@ -1254,7 +1275,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   };
   function vidOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement||[].some.call(document.querySelectorAll('video'),function(v){return !v.paused&&!v.ended}))}
   function refresh(){if(vidOn()){setTimeout(refresh,15000);return}if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
-  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
+  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;D=nd;var fx=fixDup(D);sv('pl_d',D);if(fx)setTimeout(function(){try{save()}catch(e){}},500);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
   // a new version of the Planner was published: reload (only when nothing is waiting to save) so an app left open never runs old code
   // 💛 donation ask (Sam, 8 Dec 2026): members 6+ months in who use the Planner the most see a friendly message at most once a month.
   // Never inside the Google Play app (Google requires its own billing there), never in DealPro, never for admin, and only once Sam has set a donation link.
@@ -1290,7 +1311,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':q.get('eod')?'plan':'home');if(q.get('eod'))setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},900);if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
     if(q.get('demo')==='fill')setTimeout(demoFill,2500);
     else if(/^planner\.?samsurya[.+-]?review@gmail\.com$/i.test(String(S.em||'').trim()))setTimeout(function(){if(D&&!((D.money&&D.money.inc||[]).length)&&!(D.goal&&D.goal.text))demoFill()},3000);
-    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
+    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&!dirty){D=j.s.d;var fx2=fixDup(D);sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d);if(fx2)setTimeout(function(){try{save()}catch(e){}},800)}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
 })();
