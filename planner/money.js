@@ -325,6 +325,66 @@
       '<div class="lbl" style="margin-top:10px">🏠 Vastu pointers</div>' + V2.map(function (x) { return '<div class="sub" style="margin:3px 0">• ' + x + '</div>' }).join('') +
       '<p class="sub" style="font-size:11.5px;margin-top:10px;opacity:.85">A tentative reading from your date of birth (sidereal sun sign) and name, following Hindu (Vedic) tradition, for those who believe in it. A full Moon-sign reading needs your exact birth time and place: ask your family pandit. Times are approximate for your city. This is not financial advice.</p></div>';
   }
+  // ---- 🔭 the deeper reading: real chart from birth date, time and place (planner/astro.js + astronomy-engine) ----
+  var DMEAN = { Sun: 'authority, career, recognition, father', Moon: 'mind, home, mother, travel and comfort', Mars: 'property, land, energy and courage', Mercury: 'business, trade, deals and communication', Jupiter: 'growth, wisdom, wealth and children', Venus: 'comfort, vehicles, luxury and relationships', Saturn: 'hard work, discipline, slow and steady gains', Rahu: 'big ambition, foreign lands, sudden changes', Ketu: 'letting go, spirituality, inner work' };
+  function astroLib(cb) { if (window.ASTROCALC && window.Astronomy) return cb(); var n = 0, ok = function () { if (++n === 2) cb() };
+    if (!window.Astronomy) { var a = document.createElement('script'); a.src = '/planner/lib/astronomy.min.js'; a.onload = function () { var b = document.createElement('script'); b.src = '/planner/astro.js?v=2'; b.onload = function () { n = 1; ok() }; document.head.appendChild(b) }; document.head.appendChild(a) }
+    else { var b2 = document.createElement('script'); b2.src = '/planner/astro.js?v=2'; b2.onload = function () { n = 1; ok() }; document.head.appendChild(b2) } }
+  function geo(q, cb) { fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name=' + encodeURIComponent(q)).then(function (r) { return r.json() }).then(function (j) { cb((j.results || []).map(function (x) { return { name: [x.name, x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude, tz: x.timezone } })) }).catch(function () { cb(null) }) }
+  function r0ok(d) { return d.wd === 3 ? 'morning, after sunrise ' + d.rise : 'after ' + d.after }
+  function astroDeep(type) {
+    var A = M.astro = M.astro || {}, R = null, found = { b: null, c: null }; if (!A.cplace) A.cplace = { name: 'Dubai, United Arab Emirates', lat: 25.2048, lon: 55.2708, tz: 'Asia/Dubai' };
+    A.type = type || A.type || 'other';
+    var dd = function (d, tz) { try { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: tz }) } catch (e) { return d.toDateString() } };
+    var ym = function (d) { return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) };
+    sheet('🔭 My full reading', {
+      html: function () {
+        var h = '<p class="sub">The deeper reading works out your real chart from the planets at the moment you were born. The exact birth time makes it precise.</p>' +
+          lbl('Full name') + '<input class="in" id="ad_n" value="' + esc(A.name || '') + '" autocomplete="off">' +
+          '<div class="grid2"><div>' + lbl('Date of birth') + inp('ad_d', A.dob || '', '', 'date') + '</div><div>' + lbl('Birth time') + inp('ad_t', A.tob || '', '', 'time') + '</div></div>' +
+          '<label class="row" style="gap:8px;font-size:13px;margin-top:6px"><input type="checkbox" id="ad_tx"' + (A.notime ? ' checked' : '') + '> I don\'t know my birth time</label>' +
+          lbl('Place of birth') + '<div class="row" style="gap:6px"><input class="in" id="ad_b" value="' + esc(A.bplace ? A.bplace.name : (A.place || '')) + '" placeholder="Town or city" autocomplete="off" style="flex:1"><button class="btn sm" data-geo="b" style="flex:none">🔎</button></div><div id="ad_bl"></div>' +
+          lbl('Where I live now (for the timings)') + '<div class="row" style="gap:6px"><input class="in" id="ad_c" value="' + esc(A.cplace.name) + '" autocomplete="off" style="flex:1"><button class="btn sm" data-geo="c" style="flex:none">🔎</button></div><div id="ad_cl"></div>' +
+          lbl('What are you buying?') + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + [['car', '🚗 Vehicle'], ['prop', '🏠 Property / land'], ['gold', '🪙 Gold / jewellery'], ['other', '📦 Something else']].map(function (x) { return '<button class="btn ' + (A.type === x[0] ? '' : 'ghost ') + 'sm" data-aty="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' +
+          '<button class="btn full" id="ad_go" style="margin-top:12px">🔭 Read my chart</button><div class="sub" id="ad_m" style="text-align:center"></div>';
+        if (!R) return h;
+        if (R.err) return h + '<p class="sub" style="color:#ff9f43">Could not load the star tables. Check your connection and try again.</p>';
+        var cp = A.cplace, tz = cp.tz, cur = R.dasha.cur, sub = R.dasha.sub;
+        h += '<div class="stat" style="margin-top:14px;text-align:left;border:2px solid #ffd23f;background:linear-gradient(135deg,rgba(255,159,67,.18),rgba(255,210,63,.10)),#0b1830">' +
+          '<div style="font:900 19px Montserrat;color:#ffd23f">🪔 ' + esc((A.name || 'Your').split(' ')[0]) + '\'s chart</div>' +
+          row('🌙 Moon sign (rashi)', R.rasi + (R.unsure === 'sign' ? ' *' : '')) + row('⭐ Nakshatra', R.nakName + ' · pada ' + R.pada + (R.unsure ? ' *' : '')) + (R.lagnaName ? row('⬆️ Lagna (rising sign)', R.lagnaName) : '') +
+          row('🔤 Lucky first letter', R.syl) + row('🎨 Lucky colours', R.colours.join(', ')) + row('🔢 Lucky numbers', R.numbers.join(' · ')) +
+          (R.unsure ? '<p class="sub" style="font-size:12px">* The Moon changed ' + (R.unsure === 'sign' ? 'sign' : 'nakshatra') + ' on your birthday. Add your birth time to be sure.</p>' : '') + '</div>';
+        h += '<div class="lbl" style="margin-top:14px">📅 Your best days to buy · ' + esc(cp.name.split(',')[0]) + ' time</div>' + R.best.map(function (d) {
+          return '<div class="stat" style="text-align:left;margin-top:8px;border:1px solid ' + (d.score >= 8 ? '#3ce6d2' : 'rgba(243,220,151,.35)') + '"><b style="font-size:16px;color:#ffd23f">' + dd(d.date, tz) + (d.score >= 8 ? ' · ⭐ very good' : '') + '</b>' +
+            '<div class="sub" style="margin-top:3px">' + esc(d.why.join(' · ')) + '</div>' +
+            (d.abhijit ? row('✅ Best time (Abhijit Muhurat)', d.abhijit, '#3ce6d2') : row('✅ Good time', r0ok(d), '#3ce6d2')) + row('⛔ Avoid (Rahu Kaal)', d.rahu, '#ff9f43') +
+            '<div class="sub" style="font-size:12px">' + esc(d.tithi) + ' · ' + esc(d.nak) + ' · ' + esc(d.yoga) + ' yoga</div></div>' }).join('') +
+          (R.fest.length ? '<div class="lbl" style="margin-top:12px">🪔 Festival days (approximate)</div>' + R.fest.map(function (x) { return row(x.n, dd(x.d, tz)) + '<div class="sub" style="font-size:12px;margin-bottom:6px">' + x.tip + '</div>' }).join('') : '');
+        h += '<div class="lbl" style="margin-top:12px">🪐 Your period now (Vimshottari dasha)</div>' + (cur ? row(cur.lord + ' period', ym(cur.from) + ' – ' + ym(cur.to)) + (sub ? row('↳ ' + sub.lord + ' sub-period', ym(sub.from) + ' – ' + ym(sub.to)) : '') +
+          '<p class="sub">Traditionally a time of <b>' + DMEAN[cur.lord] + '</b>' + (sub && sub.lord !== cur.lord ? ', coloured by ' + DMEAN[sub.lord] : '') + '.</p>' : '') +
+          (R.sade ? '<p class="sub">🪐 <b>Sade Sati</b> (' + R.sade + ' phase): Saturn is passing over your Moon. Tradition says go slow on big risks and finish what you start.</p>' : '<p class="sub">🪐 No Sade Sati now.</p>') +
+          '<p class="sub">🔴 Manglik: <b>' + (R.manglik === 'yes' ? 'yes' : R.manglik === 'mild' ? 'mild' : 'no') + '</b>' + (R.lagnaName ? '' : ' (from the Moon only)') + '.</p>';
+        var T0 = R.today; if (T0) h += '<div class="lbl" style="margin-top:12px">📿 Today\'s panchang · ' + esc(cp.name.split(',')[0]) + '</div>' + row('Tithi', T0.tithi) + row('Nakshatra', T0.nak) + row('Yoga', T0.yoga) + row('Sunrise · sunset', T0.rise + ' · ' + T0.set) + row(T0.abhijit ? 'Abhijit Muhurat' : 'Good time', T0.abhijit || r0ok(T0), '#3ce6d2') + row('Rahu Kaal', T0.rahu, '#ff9f43');
+        h += '<details style="margin-top:12px"><summary class="btn ghost full" style="list-style:none">🪐 Read more: where your planets sit</summary>' + R.planets.map(function (p) { return row(p.b, window.ASTROCALC.RAS[p.sign].split(' ')[0] + ' ' + p.deg.toFixed(1) + '°' + (p.house ? ' · house ' + p.house : '') + ' · ' + window.ASTROCALC.NAK[p.nak]) }).join('') + '</details>';
+        h += '<p class="sub" style="font-size:11.5px;margin-top:12px;opacity:.85">Calculated from real planet positions (Lahiri ayanamsa, whole-sign houses) following Hindu (Vedic) tradition, for those who believe in it. A tentative reading: timings are for ' + esc(cp.name) + '. Not financial advice.</p>';
+        return h;
+      },
+      bind: function (o, api) {
+        var keep = function () { A.name = $(o, '#ad_n').value.trim(); A.dob = $(o, '#ad_d').value; A.notime = $(o, '#ad_tx').checked; A.tob = A.notime ? '' : $(o, '#ad_t').value };
+        [].forEach.call(o.querySelectorAll('[data-aty]'), function (b) { b.onclick = function () { keep(); A.type = b.getAttribute('data-aty'); k.save(); if (R) { R = null; go() } else api.redraw() } });
+        [].forEach.call(o.querySelectorAll('[data-geo]'), function (b) { b.onclick = function () { var w = b.getAttribute('data-geo'), q = $(o, w === 'b' ? '#ad_b' : '#ad_c').value.trim(), box = $(o, w === 'b' ? '#ad_bl' : '#ad_cl'); if (q.length < 2) return; box.innerHTML = '<p class="sub">Searching…</p>';
+          geo(q, function (L) { if (!L) { box.innerHTML = '<p class="sub">No connection.</p>'; return } if (!L.length) { box.innerHTML = '<p class="sub">Not found. Try the nearest town.</p>'; return }
+            box.innerHTML = L.map(function (x, i) { return '<button class="btn ghost sm" data-gp="' + i + '" style="width:100%;margin-top:4px;text-align:left;justify-content:flex-start">📍 ' + esc(x.name) + '</button>' }).join('');
+            [].forEach.call(box.querySelectorAll('[data-gp]'), function (bb) { bb.onclick = function () { keep(); var x = L[+bb.getAttribute('data-gp')]; if (w === 'b') A.bplace = x; else A.cplace = x; k.save(); api.redraw() } }) }) } });
+        var go = function () { keep(); var m = $(o, '#ad_m'); if (!A.dob) { m.textContent = 'Add your date of birth.'; return } if (!A.bplace) { m.textContent = 'Search and pick your place of birth (🔎).'; return } if (!A.notime && !A.tob) { m.textContent = 'Add your birth time, or tick "I don\'t know my birth time".'; return }
+          m.textContent = 'Reading the stars…'; k.save();
+          astroLib(function () { try { R = window.ASTROCALC.calc({ name: A.name, dob: A.dob, tob: A.tob, bplace: A.bplace, cplace: A.cplace, type: A.type, days: 60 }) } catch (e) { R = { err: 1 } } api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'), c = o.querySelector('.msb .stat'); if (s && c) s.scrollTop = c.offsetTop - 60 }, 60) }) };
+        $(o, '#ad_go').onclick = go;
+      }
+    });
+  }
+
   function buy() {
     var B = M.buy = M.buy || { step: 0 }, A = M.astro = M.astro || {};
     var loanCost = function (P, r, y) { if (!P || !y) return 0; var i = (r || 0) / 1200, n = y * 12; if (!i) return 0; var pay = P * i / (1 - Math.pow(1 + i, -n)); return pay * n - P };
@@ -369,7 +429,7 @@
           (A.ask ? '<p class="sub">Tell me a little about you (saved only in your Planner):</p>' + lbl('Full name (as you use it)') + '<input class="in" id="as_n" value="' + esc(A.name || '') + '" autocomplete="off">' +
             '<div class="grid2"><div>' + lbl('Date of birth') + inp('as_d', A.dob || '', '', 'date') + '</div><div>' + lbl('Birth time (optional)') + inp('as_t', A.tob || '', '', 'time') + '</div></div>' +
             lbl('Place of birth') + '<input class="in" id="as_p" value="' + esc(A.place || '') + '" placeholder="e.g. Gorkha, Nepal" autocomplete="off">' +
-            '<button class="btn full" id="as_go" style="margin-top:10px">🪔 Read it for me</button>' + (A.dob ? astroCard(A, B.why === 'inv' ? (B.t === 'prop' || B.t === 'land' ? 'prop' : B.t === 'gold' ? 'gold' : 'other') : B.t) : '')
+            '<button class="btn full" id="as_go" style="margin-top:10px">🪔 Read it for me</button>' + '<button class="btn ghost full" id="as_deep" style="margin-top:8px">🔭 Go deeper: my real chart, best days & dasha</button>' + (A.dob ? astroCard(A, B.why === 'inv' ? (B.t === 'prop' || B.t === 'land' ? 'prop' : B.t === 'gold' ? 'gold' : 'other') : B.t) : '')
             : '<p class="sub">If you believe in astrology, I can give you a tentative reading from your date of birth, name and place of birth: good days, time, colours and Vastu pointers (Hindu / Vedic tradition).</p><div class="grid2"><button class="btn sm" id="as_y">🪔 Yes, read it</button><button class="btn ghost sm" id="as_no">No thanks</button></div>') + '</div>';
         return h;
       },
@@ -385,6 +445,7 @@
           if (cat) P.assets.push({ n: nm, cat: cat, v: +B.p, paid: +B.p, r: 0, at: now });
           if (B.loan) { var lp = Math.max(0, +B.p - (+B.d || 0)); if (lp) P.debts.push({ n: 'Loan: ' + nm, cat: B.t === 'car' ? 'car' : B.t === 'prop' ? 'mort' : 'loan', bal: lp, base: lp, rate: +B.r || 0, pay: Math.round(emi(lp, +B.r, +B.y)), at: now }) }
           k.save(); toast('✅ Added to your Portfolio' + (B.loan ? ' with the loan' : '')); api.redraw() };
+        var dp = $(o, '#as_deep'); if (dp) dp.onclick = function () { A.name = $(o, '#as_n').value.trim() || A.name; A.dob = $(o, '#as_d').value || A.dob; A.tob = $(o, '#as_t').value || A.tob; A.place = $(o, '#as_p').value.trim() || A.place; k.save(); o.remove(); astroDeep(B.why === 'inv' ? (B.t === 'prop' || B.t === 'land' ? 'prop' : B.t === 'gold' ? 'gold' : 'other') : B.t === 'car' ? 'car' : B.t === 'gold' || B.t === 'watch' ? 'gold' : 'other') };
         var ay = $(o, '#as_y'); if (ay) ay.onclick = function () { A.ask = 1; k.save(); api.redraw() };
         var an = $(o, '#as_no'); if (an) an.onclick = function () { A.ask = 0; toast('No problem 🙏'); };
         var ag = $(o, '#as_go'); if (ag) ag.onclick = function () { A.name = $(o, '#as_n').value.trim(); A.dob = $(o, '#as_d').value; A.tob = $(o, '#as_t').value; A.place = $(o, '#as_p').value.trim(); if (!A.dob) { toast('Add your date of birth'); return } k.save(); api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'); if (s) s.scrollTop = s.scrollHeight }, 60) };
@@ -617,11 +678,12 @@
       ['import', '📥', 'Import SMS / PDF', 'No bank login'],
       ['spend', '➕', 'Add a spend', 'Two taps'],
       ['budget', '🧮', 'Budgets', 'Limit per category'],
+      ['astro', '🪔', 'Good time to buy', 'Your chart & muhurat'],
       ['buy', '🛒', 'Invest or buy?', M.buy && M.buy.n ? esc(M.buy.n).slice(0, 22) : 'Asset or liability?', '#ffd23f']];
     if (keys) T = keys.map(function (x) { return T.filter(function (t) { return t[0] === x })[0] }).filter(Boolean);
     var c = k.card('<div class="h2">' + (title || '🧰 My money managers') + '</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
       T.map(function (t) { return '<button class="stat" data-t="' + t[0] + '" style="text-align:left;cursor:pointer;padding:10px 12px;color:inherit;font:inherit"><div style="font-size:22px">' + t[1] + '</div><b style="font-size:14px;display:block">' + esc(t[2]) + '</b><small style="color:' + (t[4] || '#9fb3d1') + ';font-size:11.5px">' + esc(t[3]) + '</small></button>' }).join('') + '</div>');
-    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
+    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, astro: function () { astroDeep() }, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
     [].forEach.call(c.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { F[b.getAttribute('data-t')]() } });
     return c;
   }

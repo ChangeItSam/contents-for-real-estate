@@ -239,7 +239,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=19"></script><script src="/planner/flowp.js?v=13"></script>
 <script src="/planner/dial.js?v=25"></script>
 <script src="/planner/cele.js?v=5"></script>
-<script src="/planner/money.js?v=12"></script>
+<script src="/planner/money.js?v=13"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -1053,7 +1053,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       $('ivadd').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},200)};
       $('ivall').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port')};
       c2.__sec='inv';mine.push(c2);return c2})();
-    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['buy','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
+    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY)mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]));
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
     by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal|main income/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Bonus/.test(h)?3:/Income/.test(h)?2:4};return r(a)-r(b)});
