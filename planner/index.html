@@ -546,6 +546,34 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     // "+ Add an asset" on the net worth card opens the I own view with the form open
     var pg=$('pgo');if(pg&&name==='port')pg.onclick=function(){D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},150)};
   }
+  // ---------- Rich Dad view extras (Sam, 9 Dec 2026): the E-S-B-I quadrant to move up, and the four boxes Assets · Liabilities · Income · Expenses ----------
+  function richExtras(){
+    var P=D.port||{assets:[],debts:[],set:{}},S2=P.set=P.set||{},q=S2.quad||'',sel=window.__esbi||q||'E',M=D.money||{};
+    var sum=function(a,k){return (a||[]).reduce(function(t,x){return t+(+x[k]||0)},0)};
+    var QD={E:['👔','Employee','You have a job','You trade your time for a salary. Safe today, but the day you stop, the money stops.','Move to B or I: keep the job, and with every month\'s savings start something that pays you without you. A small online business, a rental, an investment.',[['＋ Add a side income','inc'],['🎯 Set a goal: start my business','goal']]],
+      S:['🛠️','Self-employed','You own a job','You are your own boss, but if you stop working, the income stops too. Agents, freelancers and shop owners live here.','Move to B: write down how you do the work, hire or train one person, and turn your skill into a system. Then put the profit into I.',[['💼 Record my business as an asset','biz'],['＋ Add an income','inc']]],
+      B:['🏢','Business owner','You own a system that works for you','People and systems make the money. You can step away and it keeps running.','Move to I: take a set % of every month\'s profit and buy assets that pay you: property, shares, a second business.',[['💼 Record my business','biz'],['📈 Add an investment','own']]],
+      I:['💰','Investor','Money works for you','Your assets pay your bills: rent, dividends, profit. This is financial freedom.','Stay here: reinvest what your assets pay, clear bad debt, and add one new asset a year.',[['📈 Add an investment','own'],['⚠️ Reduce a liability','owe']]]};
+    var box=function(k){var x=QD[k],on=k===sel,me=k===q;return '<button data-eq="'+k+'" style="text-align:left;padding:12px;border-radius:14px;border:2px solid '+(on?'#ffd23f':'rgba(255,255,255,.12)')+';background:'+(on?'rgba(255,210,63,.12)':'rgba(255,255,255,.03)')+';color:#fff;font:inherit;cursor:pointer;min-height:104px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font:900 34px Montserrat,system-ui;color:'+(k==='B'||k==='I'?'#3ce6d2':'#ffd23f')+'">'+k+'</b><span style="font-size:22px">'+x[0]+'</span></div><b style="display:block;font-size:13.5px">'+x[1]+(me?' · <span style="color:#3ce6d2">you</span>':'')+'</b><small style="color:#9fb3d1">'+x[2]+'</small></button>'};
+    var d=QD[sel];
+    var c=card('<div class="h2">🧭 Cashflow Quadrant: E · S · B · I</div><p class="sub">From Robert Kiyosaki\'s <i>Cashflow Quadrant</i>. The left side (E, S) works for money; the right side (B, I) has money working for them. Tap a box.</p>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;position:relative">'+box('E')+box('B')+box('S')+box('I')+'</div>'+
+      '<div style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(60,230,210,.07);border:1px solid rgba(60,230,210,.3)"><b style="font-size:15px">'+d[0]+' '+d[1]+': '+d[2]+'</b><p class="sub" style="margin-top:6px;line-height:1.55">'+d[3]+'</p><p style="margin-top:6px;line-height:1.55;color:#ffd23f;font-weight:700">🚀 '+d[4]+'</p>'+
+        '<div class="grid2" style="margin-top:10px">'+d[5].map(function(a){return '<button class="btn sm" data-ea="'+a[1]+'">'+a[0]+'</button>'}).join('')+'</div>'+
+        (q!==sel?'<button class="btn ghost sm full" id="eqme" style="margin-top:8px">📍 This is me now</button>':'<p class="sub" style="margin-top:8px;font-size:12px">📍 This is where you are now.'+(sel!=='I'?' Next stop: <b>'+(sel==='E'||sel==='S'?'B or I':'I')+'</b>.':' Keep going.')+'</p>')+'</div>');
+    [].forEach.call(c.querySelectorAll('[data-eq]'),function(b){b.onclick=function(){window.__esbi=b.getAttribute('data-eq');go('port')}});
+    var eqme=c.querySelector('#eqme');if(eqme)eqme.onclick=function(){S2.quad=sel;save();if(window.FX&&(sel==='B'||sel==='I')&&q!=='B'&&q!=='I')FX.win('You moved to the right side! 🚀',QD[sel][1]);go('port')};
+    var openAdd=function(cat){D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click();if(cat){var pc=$('pac');if(pc){pc.value=cat;pc.dispatchEvent(new Event('change'))}}},200)};
+    var act={inc:function(){D.ui.mtab='inc';save();go('money')},goal:function(){go('plan');setTimeout(function(){var b=document.querySelector('[data-mgadd],#mgadd,#obadd');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})},400)},biz:function(){openAdd('biz')},own:function(){openAdd('')},owe:function(){D.ui.v_port='owe';save();go('port')}};
+    [].forEach.call(c.querySelectorAll('[data-ea]'),function(b){b.onclick=function(){(act[b.getAttribute('data-ea')]||function(){})()}});
+    // the four boxes
+    var A=sum(P.assets,'v'),Lb=sum(P.debts,'bal'),inc=sum(M.inc,'v'),ex=sum(M.exp,'v')+sum(P.debts,'pay');
+    var four=[['✅','Assets','Put money IN your pocket',A,'#3ce6d2','own','Rent, dividends, a business. Buy more of these.'],['⚠️','Liabilities','Take money OUT of your pocket',Lb,'#ff7a8a','owe','Loans, cards, a car. Pay them down; don\'t add new ones.'],['💵','Income','What comes in each month',inc,'#3ce6d2','inc','Grow it, then send part of it to Assets every month.'],['🧾','Expenses','What goes out each month',ex,'#ff9f43','exp','Keep them below income. The gap is what builds wealth.']];
+    var c2=card('<div class="h2">📘 My money map</div><p class="sub">Rich Dad\'s lesson: the rich buy assets; the poor and middle class buy liabilities they think are assets. Tap a box.</p>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+four.map(function(f,i){return '<button data-fb="'+i+'" style="text-align:left;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#fff;font:inherit;cursor:pointer"><span style="font-size:20px">'+f[0]+'</span><b style="display:block;font-size:14px;margin-top:2px">'+f[1]+'</b><b style="display:block;font-size:18px;color:'+f[4]+'">'+fmt(f[3])+'</b><small style="color:#9fb3d1">'+f[2]+'</small></button>'}).join('')+'</div>'+
+      '<p class="sub" style="margin-top:10px;font-size:13px">'+(A>Lb?'💪 Your assets are bigger than your liabilities. Keep feeding the Assets box.':'⚠️ Your liabilities are bigger than your assets. Pay down the most expensive one first.')+(inc>ex?' You keep <b>'+fmt(inc-ex)+'</b> a month: send part of it to Assets.':' You spend more than you earn: cut one expense this month.')+'</p>');
+    [].forEach.call(c2.querySelectorAll('[data-fb]'),function(b){b.onclick=function(){var f=four[+b.getAttribute('data-fb')];if(f[5]==='own')openAdd('');else if(f[5]==='owe'){D.ui.v_port='owe';save();go('port')}else{D.ui.mtab=f[5];save();go('money')}}});
+  }
   var PDEF=[['sum','📈','Summary',['🔎','📈 My net worth','🔮 My Future']],['own','✅','I own',['✅ What I own']],['owe','⚠️','I owe',['⚠️ What I owe']],['goals','🎯','Goals',['🎯 My money goals']],['truth','⚖️','In vs out',['⚖️ Moment of Truth']],['rich','📘','Rich Dad',['📘 Rich Dad check']]];
   var FDEF=[['proj','🔮','Projections',['🔮 Projections']],['fun','🌪️','Wealth funnel',['🌪️']],['fam','👨‍👩‍👧','Family freedom',['👨‍👩‍👧']]];
   // open a tab and land on one part of it (used by the Home overview)
@@ -584,7 +612,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.PLCD=PLCD;
   function port(){
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
-    if(window.PORT){PORT.render(D,k);secNav();viewTabs('port',PDEF,'📈 My net worth');return}
+    if(window.PORT){PORT.render(D,k);secNav();viewTabs('port',PDEF,'📈 My net worth');if(D.ui&&D.ui.v_port==='rich')richExtras();return}
     card('<p class="sub">Loading your portfolio…</p>');
     var sc=document.createElement('script');sc.src='/planner/port.js?v=115';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
