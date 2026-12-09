@@ -43,6 +43,7 @@ a{color:var(--blue)}
 .ssr{text-transform:none;display:inline-flex;align-items:center;gap:9px;text-decoration:none}.ssr .mk{width:44px;height:27px;flex:none}.ssr .wm{display:flex;flex-direction:column;line-height:1}.ssr .wm b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:23px;letter-spacing:.3px;color:#fff}.ssr .wm b i{font-style:normal;color:#C9A24A}.ssr .wm small{font-family:Montserrat,system-ui,sans-serif;font-weight:600;font-size:8.5px;letter-spacing:4.2px;color:#E8CF8E;margin-top:3px;padding-left:2px}.top .ssr .mk{width:38px;height:23px}.top .ssr .wm b{font-size:20px}
 .hero{background:radial-gradient(circle at 20% 0,#1b3a66,var(--navy) 60%);color:#fff;padding:26px 18px 28px;text-align:center}
 .pill{display:inline-block;background:var(--yel);color:var(--navy);font-weight:800;font-size:12px;letter-spacing:1px;border-radius:20px;padding:4px 12px;text-transform:uppercase}
+body.tmoney #side,body.tmoney .hero .ww,body.tmoney .hero .wwcd,body.tmoney .hero>.pill,body.tmoney .hero>h1,body.tmoney .hero>p{display:none!important}body.tmoney .hero{padding-top:6px;padding-bottom:0}.mtabs::-webkit-scrollbar{display:none}
 .hero h1{font-size:30px;line-height:1.15;font-weight:900;margin-top:12px}
 .hero h1 .k{color:var(--cyan)}.hero h1 .f{color:var(--pink)}
 .hero p{color:#D5DDEA;font-size:15.5px;margin-top:10px}
@@ -235,7 +236,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=18"></script><script src="/planner/flowp.js?v=12"></script>
 <script src="/planner/dial.js?v=23"></script>
 <script src="/planner/cele.js?v=4"></script>
-<script src="/planner/money.js?v=6"></script>
+<script src="/planner/money.js?v=7"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -473,7 +474,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     [].forEach.call(document.querySelectorAll('#tabs button,#tabs2 button'),function(b){b.onclick=function(){if(!(S&&S.t)){auth('in',['Log in first to open '+b.textContent.replace('!','').trim()+' 👇',1]);var A=$('auth');scrollTo(0,A.getBoundingClientRect().top+scrollY-74);return}if(b.getAttribute('data-t')==='more'){more();return}if(window.FX)FX.open();go(b.getAttribute('data-t'))}});
   }
   var navW=innerWidth<1000;addEventListener('resize',function(){var w=innerWidth<1000;if(w!==navW){navW=w;nav()}});
-  function go(t){if(EMB){if(t!=='plan'&&t!=='studio'&&t!=='cal')t=EMB;if(D){D.prof=D.prof||{};if(!D.prof.role){D.prof.role='Real estate agent / broker';D.prof.pay='comm'}}}var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}nav();var R={home:home,plan:function(){if(window.ONB&&ONB.goals)ONB.goals(D,{card:card,save:save,go:go});PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:function(){jr();if(window.GROW&&GROW.jrLink)GROW.jrLink(D,{card:card,save:save,go:go})},admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun();if(window.DIAL){try{var dk={card:card,save:save,go:go};DIAL.panel(D,dk);DIAL.dock(D,dk)}catch(e){}}}
+  function go(t){if(EMB){if(t!=='plan'&&t!=='studio'&&t!=='cal')t=EMB;if(D){D.prof=D.prof||{};if(!D.prof.role){D.prof.role='Real estate agent / broker';D.prof.pay='comm'}}}var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}document.body.classList.toggle('tmoney',t==='money');[].forEach.call(document.querySelectorAll('.hero .mdash'),function(x){x.remove()});nav();var R={home:home,plan:function(){if(window.ONB&&ONB.goals)ONB.goals(D,{card:card,save:save,go:go});PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:function(){jr();if(window.GROW&&GROW.jrLink)GROW.jrLink(D,{card:card,save:save,go:go})},admin:admin,notif:notif};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();side();tick();if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun();if(window.DIAL){try{var dk={card:card,save:save,go:go};DIAL.panel(D,dk);DIAL.dock(D,dk)}catch(e){}}}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   window.PLFLOW=function(){flow()};
   function flow(){
@@ -892,12 +893,25 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     list('🧾 Expenses','exp','Rent, food, transport…','Tip: list your biggest expenses first, then find one to cut.'); KEEP.push(APP.lastElementChild);
     if(window.GROW){var gk={card:card,save:save,go:go};GROW.paydayCard(D,gk);GROW.safety(D,gk);GROW.familyGoals(D,gk)}
     if(window.PLAN&&PLAN.olCard)PLAN.olCard(D,{card:card,save:save,go:go,admin:!!(S&&S.admin)});
-    // plain and simple: the dashboard, this month, income and expenses stay; the other money tools fold under one button
-    var all=[].slice.call(APP.children), i0=first?all.indexOf(first)+1:0, mine=all.slice(i0), rest=mine.filter(function(x){return KEEP.indexOf(x)<0&&!(x.querySelector&&x.querySelector('#cc_rcv,.comm,[data-comm]'))&&!/Commission|commission/.test((x.querySelector('.h2')||{}).textContent||'')});
-    APP.insertBefore(DASH,mine[0]===DASH?DASH:mine[0]); MGR.slice().reverse().forEach(function(x){APP.insertBefore(x,DASH.nextSibling)});
-    if(rest.length){var open=!!(D.ui&&D.ui.mtools);rest.forEach(function(x){x.style.display=open?'':'none'});
-      var tb=card('<button class="btn ghost full" id="mtl">'+(open?'▴ Hide money tools':'🧰 More money tools ('+rest.length+'): savings goal, payday split, safety fund, family goals')+'</button>');
-      $('mtl').onclick=function(){D.ui=D.ui||{};D.ui.mtools=!open;save();go('money')}}
+    // Money in five views (Sam, 9 Dec 2026): Summary · Income · Expenses · Manage · Savings, one line under SamAI / Report.
+    var all=[].slice.call(APP.children), i0=first?all.indexOf(first)+1:0, mine=all.slice(i0), mk={card:card,save:save,go:go,LG:LG0};
+    var sec=function(x){if(x===DASH)return 'sum';if(MGR.indexOf(x)>=0||/Expenses/.test(hd(x)))return 'exp';if(x===c)return 'sav';if(x===bc||x===lk)return 'man';var h=hd(x);
+      if(/Income/.test(h)&&!/Online|online/.test(h))return 'inc';if(/ommission|deal/i.test(h))return 'inc';if(/online|side income|earn/i.test(h))return 'inc';if(/payday|split|pay myself/i.test(h))return 'man';if(/safety|emergency|family|saving/i.test(h))return 'sav';return 'man'};
+    function hd(x){return ((x.querySelector&&x.querySelector('.h2'))||{}).textContent||''}
+    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['report','coach','multi','import','budget'],'🧮 Manage my money'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
+    if(TILES[V]&&window.MONEY)mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]));
+    var by={sum:[],inc:[],exp:[],man:[],sav:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
+    by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Income/.test(h)?2:3};return r(a)-r(b)});
+    mine.forEach(function(x){x.style.display='none'});
+    var TABS=[['sum','📊','Summary'],['inc','💵','Income'],['exp','🧾','Expenses'],['man','🧮','Manage'],['sav','🏦','Savings']];
+    var nav2=document.createElement('div');nav2.className='mtabs';nav2.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;grid-column:1/-1';
+    nav2.innerHTML=TABS.map(function(t){return '<button class="btn '+(t[0]===V?'':'ghost ')+'sm" data-mt="'+t[0]+'" style="flex:1 0 auto;white-space:nowrap">'+t[1]+' '+t[2]+'</button>'}).join('');
+    APP.insertBefore(nav2,mine[0]||null);
+    // big screens: the money summary takes the place of the wheel on the left; the right side shows the chosen view
+    var HERO=document.querySelector('.hero'), wide=innerWidth>=1000&&HERO&&!EMB;
+    if(wide){DASH.classList.add('mdash');DASH.style.display='';DASH.style.margin='0';DASH.style.textAlign='left';HERO.appendChild(DASH);if(V==='sum'){by.sum=[bc].concat(MGR)}}
+    (by[V]||[]).forEach(function(x){if(x===DASH&&wide)return;x.style.display='';APP.appendChild(x)});
+    [].forEach.call(nav2.querySelectorAll('[data-mt]'),function(b){b.onclick=function(){D.ui=D.ui||{};var t2=b.getAttribute('data-mt');D.ui.mtab=t2===V&&t2!=='sum'?'sum':t2;save();go('money')}});
   }
   // ---------- routine ----------
   function day(){

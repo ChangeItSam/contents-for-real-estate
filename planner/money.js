@@ -461,7 +461,7 @@
   }
 
   // ---- tools grid ----
-  function toolsCard() {
+  function toolsCard(keys, title) {
     var ym = td().slice(0, 7), due = M.bills.filter(function (b) { var d = daysTo(nextDue(b)); return d <= 7 }).length, sb = M.subs.reduce(function (s, x) { return s + (+x.v || 0) / (x.y ? 12 : 1) }, 0),
       db = debts().reduce(function (s, d) { return s + d.bal }, 0), cd = debts().filter(function (d) { return /card/i.test(d.n) }), mt = month(), em = (mt.e + mt.d) ? liquid() / (mt.e + mt.d) : 0, gr = gratCalc(M.grat), R = M.rent,
       remY = M.rem.filter(function (x) { return String(x.d).slice(0, 4) === ym.slice(0, 4) }).reduce(function (s, x) { return s + (+x.v || 0) }, 0), newRep = M.repSeen !== lastYm() && reportData(lastYm()).i;
@@ -483,7 +483,8 @@
       ['import', '📥', 'Import SMS / PDF', 'No bank login'],
       ['spend', '➕', 'Add a spend', 'Two taps'],
       ['budget', '🧮', 'Budgets', 'Limit per category']];
-    var c = k.card('<div class="h2">🧰 My money managers</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
+    if (keys) T = keys.map(function (x) { return T.filter(function (t) { return t[0] === x })[0] }).filter(Boolean);
+    var c = k.card('<div class="h2">' + (title || '🧰 My money managers') + '</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
       T.map(function (t) { return '<button class="stat" data-t="' + t[0] + '" style="text-align:left;cursor:pointer;padding:10px 12px;color:inherit;font:inherit"><div style="font-size:22px">' + t[1] + '</div><b style="font-size:14px;display:block">' + esc(t[2]) + '</b><small style="color:' + (t[4] || '#9fb3d1') + ';font-size:11.5px">' + esc(t[3]) + '</small></button>' }).join('') + '</div>');
     var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
     [].forEach.call(c.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { F[b.getAttribute('data-t')]() } });
@@ -525,7 +526,8 @@
 
     // spending logged this month beyond the plan, per category: the dashboard uses the bigger of plan and real
     actual: function (Dd) { D = Dd; init(); var ym = td().slice(0, 7), by = {}; M.tx.forEach(function (t) { if (ymOf(t.d) === ym) by[t.c] = (by[t.c] || 0) + (+t.v || 0) }); return by },
-    render: function (Dd, kk) { D = Dd; k = kk; init(); return [budgetCard(), toolsCard()] },
+    render: function (Dd, kk) { D = Dd; k = kk; init(); return [budgetCard()] },
+    tiles: function (Dd, kk, keys, title) { D = Dd; k = kk; init(); return toolsCard(keys, title) },
     homeLine: function (Dd, kk, el, vals) { D = Dd; k = kk; init(); if (!M.showHome) return; var hc = homeCur(), b = CUR(); if (hc === b) return;
       rate(b, hc, function (r) { if (!r || !el.isConnected) return; var p = document.createElement('p'); p.className = 'sub'; p.setAttribute('data-aed', '1'); p.style.cssText = 'font-size:12.5px;margin:6px 0 0;text-align:center';
         p.textContent = '≈ ' + hc + ' ' + Math.round(vals.left * r).toLocaleString('en-US') + ' left over · net worth ' + hc + ' ' + Math.round(vals.nw * r).toLocaleString('en-US'); var g = el.querySelector('.grid2'); if (g) g.parentNode.insertBefore(p, g.nextSibling) }) },
