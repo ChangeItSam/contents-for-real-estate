@@ -313,14 +313,14 @@
       var draw = function (q) { q = (q || '').toLowerCase(); o.querySelector('#cul').innerHTML = CURS.filter(function (c) { return !q || (c[0] + ' ' + c[1]).toLowerCase().indexOf(q) >= 0 }).map(function (c) {
         return '<button class="btn ' + (c[0] === C ? '' : 'ghost ') + 'sm" data-c="' + c[0] + '" style="width:100%;display:flex;justify-content:space-between"><b>' + c[0] + '</b><small style="opacity:.75;font-size:10.5px;text-align:right">' + c[1] + '</small></button>' }).join('') };
       draw(); o.querySelector('#cuq').oninput = function () { draw(this.value) };
-      var set = function (c) { try { localStorage.setItem('pl_cur', c) } catch (e) {} location.reload() };
+      var set = function (c, wait) { try { localStorage.setItem('pl_cur', c) } catch (e) {} setTimeout(function () { location.reload() }, wait ? 2500 : 0) };
       o.onclick = function (e) {
         var u = e.target.closest('[data-u]'); if (u && undo) { if (confirm(undo.text + '?')) { u.textContent = 'Undoing…'; undo.run() } return }
         var b = e.target.closest('[data-c],[data-x],[data-k],[data-v]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return }
         if (!b) return;
         if (b.hasAttribute('data-k')) { set(b.getAttribute('data-k')); return }
         if (b.hasAttribute('data-v')) { var to = b.getAttribute('data-v'); b.textContent = 'Converting…';
-          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; if (onConvert) onConvert(r, C, to); set(to) }).catch(function () { b.textContent = 'Could not get the rate. Try again, or keep my numbers.' }); return }
+          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; if (onConvert) onConvert(r, C, to); set(to, 1) }).catch(function () { b.textContent = 'Could not get the rate. Try again, or keep my numbers.' }); return }
         var c = b.getAttribute('data-c'); if (c === C) { o.remove(); return }
         var box = o.querySelector('#cuc'); box.style.display = 'block';
         box.innerHTML = '<p class="sub" style="font-size:13px">Your saved amounts are in <b>' + C + '</b>. What should happen to them?</p>' +

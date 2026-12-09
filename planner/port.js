@@ -59,7 +59,7 @@
   function debtNow(d) {
     if (!d.at) return d.bal;
     // only regular loans pay down by themselves each month; other debts (payment plans, money owed to people) stay as entered until you change them
-    if (!/^(car|loan|mort|card)$/.test(d.cat || '')) return d.base != null ? d.base : d.bal;
+    if (!/^(car|loan|mort)$/.test(d.cat || '')) return d.base != null ? d.base : d.bal;
     var a = new Date(d.at), n = new Date(), m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate() ? 1 : 0), b = d.base != null ? d.base : d.bal;
     for (var i = 0; i < Math.max(0, m) && b > 0; i++) b = b * (1 + (d.rate || 0) / 1200) - (d.pay || 0);
     return Math.max(0, Math.round(b));
@@ -536,11 +536,11 @@
         if (a.crypto && a.crypto.sym && nm(a.n).indexOf(nm(a.crypto.sym)) < 0 && nm(a.crypto.name || '').indexOf(nm(a.n)) < 0) f.push('priced as ' + a.crypto.sym);
         if (a.v > tot * 0.4 && p.assets.length > 3) f.push(Math.round(a.v / tot * 100) + '% of everything');
         return f };
-      var bad = L.filter(function (x) { return flag(x.a).length }).length, open = !!(S.nwchk || bad);
+      var bad = L.filter(function (x) { return flag(x.a).length }).length + p.debts.filter(function (d) { return !(+d.bal > 0) }).length, open = !!(S.nwchk || bad);
       var rowsA = L.map(function (x) { var a = x.a, f = flag(a), src = a.crypto ? (a.crypto.q + ' ' + a.crypto.sym + ' × ' + fmt(a.crypto.p || 0)) : a.land ? ('land · ' + (a.land.cur || 'AED')) : a.gold ? (a.gold.g + ' g gold') : (CAT[a.cat] || ['', ''])[1];
         return '<div class="li" style="align-items:center' + (f.length ? ';background:rgba(255,93,122,.08);border-radius:10px' : '') + '"><span class="tx" style="font-size:13px"><b>' + esc(a.n) + '</b><br><small class="sub">' + esc(src) + (f.length ? ' · <span style="color:#ff8fb0">⚠️ ' + esc(f.join(' · ')) + '</span>' : '') + '</small></span>' +
           '<input class="in" type="number" data-ckv="' + x.i + '" value="' + Math.round(+a.v || 0) + '" style="max-width:118px;margin:0;font-size:13px"><button class="x" data-ckx="' + x.i + '" title="Remove">✕</button></div>' }).join('');
-      var rowsD = p.debts.map(function (d, i) { return '<div class="li" style="align-items:center"><span class="tx" style="font-size:13px"><b>' + esc(d.n) + '</b><br><small class="sub">pays ' + fmt(d.pay || 0) + '/month</small></span><input class="in" type="number" data-ckd="' + i + '" value="' + Math.round(+d.bal || 0) + '" style="max-width:118px;margin:0;font-size:13px"><button class="x" data-ckdx="' + i + '">✕</button></div>' }).join('');
+      var rowsD = p.debts.map(function (d, i) { var z = !(+d.bal > 0); return '<div class="li" style="align-items:center' + (z ? ';background:rgba(255,93,122,.08);border-radius:10px' : '') + '"><span class="tx" style="font-size:13px"><b>' + esc(d.n) + '</b><br><small class="sub">pays ' + fmt(d.pay || 0) + '/month' + (z ? ' · <span style="color:#ff8fb0">⚠️ 0: type the balance from your statement</span>' : '') + '</small></span><input class="in" type="number" data-ckd="' + i + '" value="' + Math.round(+d.bal || 0) + '" style="max-width:118px;margin:0;font-size:13px"><button class="x" data-ckdx="' + i + '">✕</button></div>' }).join('');
       var c = card('<div class="h2" style="justify-content:space-between">🔎 Check my net worth' + (bad ? ' <span style="color:#ff8fb0;font-size:13px">⚠️ ' + bad + ' to check</span>' : ' <span style="color:#3ce6d2;font-size:13px">✓ looks right</span>') + '</div>' +
         '<p class="sub">Everything counted in your net worth, biggest first. Fix a wrong value here, or ✕ remove something that should not be there.</p>' +
         '<button class="btn ghost sm" id="ckt">' + (open ? '▴ Hide the list' : '▾ Show all ' + p.assets.length + ' assets and ' + p.debts.length + ' debts') + '</button>' +
