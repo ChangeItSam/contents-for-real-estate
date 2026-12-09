@@ -36,7 +36,7 @@
     r.list.forEach(function (x) { if (x.id === 'palm2' && !x.hooks) { x.hooks = SEED.hooks; if (!x.bg) x.bg = 'palm' } });
     try { if (window.PLAPI && PLAPI.me().admin) { r.seeded = r.seeded || {}; if (!r.seeded.plser) { r.seeded.plser = 1; var have = {}; r.list.forEach(function (x) { have[x.id] = 1 }); r.list = SERIES.filter(function (x) { return !have[x.id] }).map(function (x) { return JSON.parse(JSON.stringify(x)) }).concat(r.list) } } } catch (e) {}
     if (!r.goal) r.goal = 7;
-    if (!r.set) r.set = { speed: 40, size: 34, mirror: 0 };
+    if (!r.set) r.set = { speed: 55, size: 34, mirror: 0 };
     r.log = r.log || {};
     return r;
   }
@@ -327,7 +327,7 @@
   var LIPO = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], LIPI = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
 
   function prompter(r, s, cam, save) {
-    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
+    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
     if (!set.cd) set.cd = 3; if (set.beep == null) set.beep = 1; if (set.trim == null) set.trim = 1; if (!set.fx) set.fx = 'off'; if (set.fxs == null) set.fxs = 70; if (!set.who) set.who = 'off';
     var hooks = (s.hooks || []).filter(function (x) { return String(x).trim() }), part = 0; // 0 = full script, 1.. = hook n
     var partText = function () { return part ? hooks[part - 1] : s.text || '' };
@@ -443,8 +443,8 @@
         flushQ();
         if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
-        var el = sp[Math.max(0, Math.min(cur - 1, sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
-        if (!dg) y += (ty - y) * Math.min(1, dt * 8);
+        var el = sp[Math.max(0, Math.min(cur - 1 + (cur ? 3 : 0), sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
+        if (!dg) y += (ty - y) * Math.min(1, dt * 12);
       }
       if (y < 0) y = 0; if (!dg) t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
       if (rec) $('.tprec span').textContent = Math.floor((Date.now() - t0) / 60000) + ':' + pad(Math.floor((Date.now() - t0) / 1000) % 60);
