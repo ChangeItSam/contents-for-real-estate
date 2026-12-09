@@ -416,7 +416,7 @@
       var c = align(base, ws), top = q.length ? q[q.length - 1][0] : cur;
       if (c > top) q.push([c, performance.now()]);
     };
-    var flushQ = function () { var now = performance.now(); while (q.length && now - q[0][1] >= 250) { cur = Math.max(cur, q.shift()[0]); curF = cur } };
+    var flushQ = function () { var now = performance.now(); while (q.length && now - q[0][1] >= 0) { cur = Math.max(cur, q.shift()[0]); curF = cur } };
     var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); curF = cur; base = cur; uIdx = -2; shown = -1; mark();
       var el = sp[Math.max(0, cur - 1)]; if (el && !keepY) { y = Math.max(0, el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2); t.style.transform = 'translateY(' + (-y) + 'px)' } };
     var startSR = function () {
@@ -442,6 +442,7 @@
       else {
         flushQ();
         if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
+        if (set.mode === 'words' && srOn && tk && performance.now() - lastSR > 300) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 2); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1 + (cur ? 3 : 0), sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
         if (!dg) y += (ty - y) * Math.min(1, dt * 12);
