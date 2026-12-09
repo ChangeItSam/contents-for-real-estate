@@ -303,7 +303,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.PLCUR = {
     list: CURS, get: function () { return C },
-    picker: function (onConvert, undo) {
+    picker: function (onConvert, undo, onKeep) {
       var o = document.createElement('div'); o.setAttribute('data-aed', '1');
       o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
       o.innerHTML = '<div class="card" style="max-width:380px;width:100%;margin:0"><div class="h2">💱 My currency</div><p class="sub">The money you earn and spend in. Every amount in the Planner shows in it.</p>' +
@@ -318,14 +318,15 @@
         var u = e.target.closest('[data-u]'); if (u && undo) { if (confirm(undo.text + '?')) { u.textContent = 'Undoing…'; undo.run() } return }
         var b = e.target.closest('[data-c],[data-x],[data-k],[data-v]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return }
         if (!b) return;
-        if (b.hasAttribute('data-k')) { set(b.getAttribute('data-k')); return }
+        if (b.hasAttribute('data-k')) { if (onKeep) onKeep(C, b.getAttribute('data-k')); set(b.getAttribute('data-k'), !!onKeep); return }
         if (b.hasAttribute('data-v')) { var to = b.getAttribute('data-v'); b.textContent = 'Converting…';
-          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; if (onConvert) onConvert(r, C, to); set(to, 1) }).catch(function () { b.textContent = 'Could not get the rate. Try again, or keep my numbers.' }); return }
+          var go = function (r) { if (onConvert && onConvert(r, C, to) === false) { b.textContent = 'Could not get today\'s rate. Check your internet and try again.'; return } set(to, 1) };
+          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; go(r) }).catch(function () { go(0) }); return }
         var c = b.getAttribute('data-c'); if (c === C) { o.remove(); return }
         var box = o.querySelector('#cuc'); box.style.display = 'block';
         box.innerHTML = '<p class="sub" style="font-size:13px">Your saved amounts are in <b>' + C + '</b>. What should happen to them?</p>' +
-          (onConvert ? '<button class="btn full" data-v="' + c + '">🔁 Convert them to ' + c + ' at today\'s rate</button>' : '') +
-          '<button class="btn ghost full" data-k="' + c + '" style="margin-top:6px">✏️ Keep my numbers, just show ' + c + '</button>';
+          (onConvert ? '<button class="btn full" data-v="' + c + '">🔁 Convert them to ' + c + ' (recommended)</button>' : '') +
+          '<button class="btn ghost full" data-k="' + c + '" style="margin-top:6px">✏️ Only change the label to ' + c + '</button><p class="sub" style="font-size:11.5px;margin-top:4px">Use this only if your numbers were already typed in ' + c + '. Otherwise choose Convert.</p>';
       };
     }
   };

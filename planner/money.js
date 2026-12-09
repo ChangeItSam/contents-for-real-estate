@@ -520,7 +520,7 @@
     sync: function (Dd, save) { D = Dd; init(); if (sync() && save) save() },
     // every money amount, for a currency change
     amounts: function (Dd, m) { D = Dd; init(); M.tx.forEach(function (x) { m(x, ['v']) }); M.bills.forEach(function (x) { m(x, ['v']) }); M.subs.forEach(function (x) { m(x, ['v']) });
-      M.rem.forEach(function (x) { m(x, ['v']) }); M.pots.forEach(function (x) { m(x, ['t', 's']) }); Object.keys(M.bud).forEach(function (c) { if (+M.bud[c]) M.bud[c] = Math.round(M.bud[c] * m.r) });
+      M.rem.forEach(function (x) { m(x, ['v']) }); M.pots.forEach(function (x) { m(x, ['t', 's']) }); Object.keys(M.bud).forEach(function (c) { if (+M.bud[c]) M.bud[c] = Math.round(M.bud[c] * m.r * 1e6) / 1e6 });
       if (M.rent) m(M.rent, ['a', 's']); if (M.grat) m(M.grat, ['b']); if (M.chal) m(M.chal, ['a']); m(M, ['dExtra', 'coP']); M.fxc = {} },
 
     // spending logged this month beyond the plan, per category: the dashboard uses the bigger of plan and real

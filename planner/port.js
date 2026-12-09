@@ -508,21 +508,23 @@
     if (!p.snaps.length && (s.a || s.d)) snap(p, k);
     // gold assets follow today's gold price
     var cids = p.assets.filter(function (a) { return a.crypto }).map(function (a) { return a.crypto.id });
-    if (cids.length) setTimeout(function () { coinPrice(cids, function (P) {
+    // live prices come in AED; members who chose another currency see them in that currency (× today's rate)
+    var UC = (window.PLCUR && PLCUR.get()) || 'AED', ucr = function (R) { return UC === 'AED' ? 1 : (+R[UC] || 1) };
+    if (cids.length) setTimeout(function () { fxRate(function (R) { var cr = ucr(R); coinPrice(cids, function (P) {
       var ch = false, nr = false;
-      p.assets.forEach(function (a) { if (!a.crypto || !P[a.crypto.id]) return; var pr = P[a.crypto.id].p, v = Math.round(a.crypto.q * pr); if (a.crypto.p !== pr) { a.crypto.p = pr; nr = true } if (v !== a.v) { a.v = v; ch = true } });
+      p.assets.forEach(function (a) { if (!a.crypto || !P[a.crypto.id]) return; var pr = P[a.crypto.id].p, v = Math.round(a.crypto.q * pr * cr); if (a.crypto.p !== pr) { a.crypto.p = pr; nr = true } if (v !== a.v) { a.v = v; ch = true } });
       if (ch) put(); else if (nr) k.go(GT);
-    }) }, 0);
+    }) }) }, 0);
     if (p.assets.some(function (a) { return a.land })) setTimeout(function () { fxRate(function (R) {
-      var ch = false;
-      p.assets.forEach(function (a) { if (!a.land) return; var L = a.land, r = L.cur === 'NPR' ? R.NPR : 1, v = Math.round(landNow(L) / r), op = Math.round(L.paid / r); a.r = L.g; if (v !== a.v || op !== a.op) { a.v = v; a.op = op; ch = true } });
+      var ch = false, cr = ucr(R);
+      p.assets.forEach(function (a) { if (!a.land) return; var L = a.land, r = L.cur === 'NPR' ? R.NPR : 1, v = Math.round(landNow(L) / r * cr), op = Math.round(L.paid / r * cr); a.r = L.g; if (v !== a.v || op !== a.op) { a.v = v; a.op = op; ch = true } });
       if (ch) put();
     }) }, 0);
-    if (p.assets.some(function (a) { return a.gold })) setTimeout(function () { goldPrice(function (G) {
+    if (p.assets.some(function (a) { return a.gold })) setTimeout(function () { fxRate(function (R) { var cr = ucr(R); goldPrice(function (G) {
       if (!G) return; var ch = false, nr = false;
-      p.assets.forEach(function (a) { if (!a.gold) return; var r = G.g[a.gold.k] || G.g[24], v = Math.round(a.gold.g * r); if (a.gold.rate !== r) { a.gold.rate = r; nr = true } if (v !== a.v) { a.v = v; ch = true } });
+      p.assets.forEach(function (a) { if (!a.gold) return; var r = G.g[a.gold.k] || G.g[24], v = Math.round(a.gold.g * r * cr); if (a.gold.rate !== r) { a.gold.rate = r; nr = true } if (v !== a.v) { a.v = v; ch = true } });
       if (ch) put(); else if (nr) k.go(GT);
-    }) }, 0);
+    }) }) }, 0);
     if (!k.future) {
     // 0 · net worth check (Sam, 9 Dec 2026): every asset and debt, biggest first, with anything that looks wrong flagged,
     // so a wrong number (a copy, a coin matched to the wrong token, land in rupees counted as dirhams) is found and fixed in one tap
