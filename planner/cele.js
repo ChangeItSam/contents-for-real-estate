@@ -70,6 +70,8 @@
         var m = PORT.money(D), S = D.port.set || {}, cash = m.cash + m.pend;
         (S.goals || []).forEach(function (g) { if (+g.amt > 0 && cash >= +g.amt) hit('g:' + g.n + ':' + g.amt, 'Goal funded! 🎯', g.n + ': AED ' + fmt(g.amt)) });
         if (+S.target > 0 && m.nw >= +S.target) hit('num:' + S.target, 'You hit your number! 🏁', 'Net worth AED ' + fmt(m.nw));
+        // a celebration that is no longer true (e.g. net worth was inflated by a wrong currency conversion) is taken back (Sam, 9 Dec 2026)
+        else if (seen['num:' + S.target]) { delete seen['num:' + S.target]; D.cele = list(D).filter(function (c) { return !(c.t === 'goal' && /^You hit your number/.test(c.msg || '')) }) }
         if (PORT.retireWith) { var r = PORT.retireWith(D, 0); if (r.m === 0) hit('retire', 'Financial freedom! 🏖️', 'Your recurring income covers your expenses and your net worth reached your number') }
       }
     } catch (e) {}

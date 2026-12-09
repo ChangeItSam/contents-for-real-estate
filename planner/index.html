@@ -233,12 +233,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=29"></script>
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=21"></script>
-<script src="/planner/onb.js?v=54"></script>
+<script src="/planner/onb.js?v=56"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=22"></script>
 <script src="/planner/gplan.js?v=19"></script><script src="/planner/flowp.js?v=13"></script>
 <script src="/planner/dial.js?v=25"></script>
-<script src="/planner/cele.js?v=4"></script>
+<script src="/planner/cele.js?v=5"></script>
 <script src="/planner/money.js?v=11"></script>
 <script>
 (function(){
@@ -1343,6 +1343,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var otb=document.querySelectorAll('#tabs .tbme,#tabs2 .tbme');[].forEach.call(otb,function(x){x.remove()});
     var tbx=innerWidth>=1000?$('tabs'):$('tabs2');
     if(bme0&&tbx&&!tbx.hidden){bme0.classList.add('tbme');var bdg=bme0.querySelector('i');bme0.removeAttribute('style');bme0.className='tbme';bme0.innerHTML='<span>⚙️</span>Settings';if(bdg)bme0.appendChild(bdg);bme0.style.position='relative';tbx.appendChild(bme0);b.style.display='none'}
+    if(tab==='plan'&&window.ONB&&ONB.cats){var gct=ONB.cats(D,{go:go,save:save,tab:tab});$('app').appendChild(gct);if(window.HSCROLL)HSCROLL(gct.querySelector('.ob-sr'))}
     if(tab==='plan'&&window.ONB&&ONB.strip){var bts=ONB.strip({go:go});$('app').appendChild(bts);if(window.HSCROLL)HSCROLL(bts.querySelector('.ob-sr'))}
     if($('bbug'))$('bbug').onclick=function(){PLBUG()};
     $('bsai').onclick=function(){var x=this;if(talking()){hush();x.textContent='🤖 SamAI';return}sv('pl_bh',today()+'|'+slot().i);x.classList.remove('pulse');say(briefing());x.textContent='⏹ Stop';var w=setInterval(function(){if(!talking()){clearInterval(w);x.textContent='🤖 SamAI'}},500)};

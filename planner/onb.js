@@ -355,6 +355,88 @@
       else if (to === 'ladder') { k.go('home'); setTimeout(function () { var e = document.getElementById('honb') || document.getElementById('hladder') || document.getElementById('hgoal'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 300) }
       else k.go(to) };
   }
+  // ---------- goal categories (Sam, 9 Dec 2026): life areas like the best goal apps, each with ready-made goal ideas ----------
+  var GCATS = [
+    ['money', '💰', 'Money & wealth', /sav|invest|debt|loan|income|earn|money|wealth|net worth|emergency|fund|salary|stock|crypto|gold/i, [
+      ['🛟', 'Emergency fund', 'Save AED 30,000 as my emergency fund', 'AED', 'per', 'Aim for 3 to 6 months of your expenses.'],
+      ['🐷', 'Save every month', 'Save AED 5,000 every month this year', 'AED', 'per', ''],
+      ['💳', 'Be debt-free', 'Pay off my credit card and loans', 'AED', 'per', 'Put the total you owe as the target.'],
+      ['📈', 'Start investing', 'Invest AED 50,000 by the end of the year', 'AED', 'per', ''],
+      ['💵', 'Grow my income', 'Earn AED 30,000 a month', 'AED', 'pro', ''],
+      ['🏆', 'My net worth number', 'Reach a net worth of AED 1,000,000', 'AED', 'per', '']]],
+    ['prop', '🏠', 'Property', /propert|apartment|villa|home|house|flat|deposit|handover|rent|off.?plan|plot|land|mortgage|studio/i, [
+      ['🔑', 'My first home', 'Own my first Dubai apartment', 'AED', 'per', 'Put the deposit you need as the target.'],
+      ['💰', 'Down payment', 'Save AED 200,000 for my down payment', 'AED', 'per', 'Off-plan: booking + 4% DLD.'],
+      ['🏗️', 'Handover payment', 'Ready for my handover payment', 'AED', 'per', ''],
+      ['🏢', 'Investment property', 'Buy my first investment property', 'AED', 'per', ''],
+      ['📬', 'Rental income', 'Earn AED 8,000 a month in rent', 'AED', 'per', ''],
+      ['🏡', 'Property back home', 'Buy land or a house back home', 'AED', 'per', '']]],
+    ['work', '💼', 'Career & business', /career|job|promot|commission|deal|client|sales|business|company|licen|head of|manager|employee of|award|lead/i, [
+      ['🎯', 'Commission target', 'Earn AED 500,000 commission this year', 'AED', 'pro', ''],
+      ['🤝', 'Close more deals', 'Close 24 deals this year', 'deals', 'pro', ''],
+      ['📈', 'Get promoted', 'Get promoted to team leader', '', 'pro', ''],
+      ['🏅', 'Win an award', 'Become Employee of the Year', '', 'pro', ''],
+      ['🚀', 'Start a business', 'Start my own business', '', 'pro', ''],
+      ['📜', 'New skill or licence', 'Finish my certification', '', 'pro', '']]],
+    ['health', '❤️', 'Health & fitness', /health|fit|gym|weight|kg|run|walk|steps|sleep|diet|eat|marathon|yoga|swim/i, [
+      ['⚖️', 'Reach my weight', 'Lose 8 kg', 'kg', 'per', ''],
+      ['🏋️', 'Train every week', 'Go to the gym 4 times a week', 'sessions', 'per', ''],
+      ['🚶', 'Walk more', 'Walk 10,000 steps a day', 'steps', 'per', ''],
+      ['🏃', 'Run a race', 'Run my first half marathon', 'km', 'per', ''],
+      ['😴', 'Sleep better', 'Sleep 7 hours every night', 'nights', 'per', ''],
+      ['🥗', 'Eat well', 'Cook at home 5 days a week', 'days', 'per', '']]],
+    ['family', '👨‍👩‍👧', 'Family & relationships', /family|wife|husband|kid|child|son|daughter|parent|mother|father|mom|dad|wedding|marri|friend|love|date night/i, [
+      ['🎓', "Kids' education fund", "Save AED 100,000 for my children's education", 'AED', 'per', ''],
+      ['🙏', 'Support my parents', 'Send my parents AED 2,000 every month', 'AED', 'per', ''],
+      ['🍽️', 'Family time', 'One family day every week', 'days', 'per', ''],
+      ['💍', 'Wedding', 'Save AED 60,000 for our wedding', 'AED', 'per', ''],
+      ['❤️', 'Date nights', 'Two date nights a month', 'dates', 'per', ''],
+      ['🎁', 'A special gift', 'Buy a special gift for my partner', 'AED', 'per', '']]],
+    ['learn', '📚', 'Learning & growth', /read|book|course|learn|study|language|skill|habit|meditat|journal|degree|class|exam/i, [
+      ['📖', 'Read books', 'Read 12 books this year', 'books', 'per', ''],
+      ['🎓', 'Take a course', 'Finish an online course', 'courses', 'per', ''],
+      ['🗣️', 'New language', 'Speak basic Arabic', 'lessons', 'per', ''],
+      ['🧘', 'Daily habit', 'Meditate 10 minutes a day', 'days', 'per', ''],
+      ['✍️', 'Journal daily', 'Write my journal every day', 'days', 'per', ''],
+      ['🎤', 'Speak with confidence', 'Record 50 videos of myself talking', 'videos', 'pro', '']]],
+    ['life', '✈️', 'Lifestyle & travel', /travel|trip|holiday|vacation|\bcar\b|watch|phone|laptop|visit|tour|cruise|bike/i, [
+      ['✈️', 'Dream trip', 'Save AED 15,000 for a trip to Japan', 'AED', 'per', ''],
+      ['🚗', 'New car', 'Buy my car in cash', 'AED', 'per', ''],
+      ['⌚', 'A reward for me', 'Buy the watch I want', 'AED', 'per', ''],
+      ['🏖️', 'Holiday with family', 'Take my family on holiday', 'AED', 'per', ''],
+      ['🌍', 'New countries', 'Visit 3 new countries', 'countries', 'per', '']]],
+    ['give', '🌱', 'Giving & legacy', /charit|give|donat|zakat|temple|church|mosque|volunteer|legacy|\bwill\b|village|communit/i, [
+      ['🤲', 'Give to charity', 'Give AED 10,000 to charity this year', 'AED', 'per', ''],
+      ['🏫', 'Build for my village', 'Help build a school back home', 'AED', 'per', ''],
+      ['🤝', 'Volunteer', 'Volunteer 20 hours this year', 'hours', 'per', ''],
+      ['📜', 'Make my will', 'Make my will and protect my family', '', 'per', ''],
+      ['👨‍🏫', 'Mentor someone', 'Mentor 3 people this year', 'people', 'pro', '']]]];
+  function gcatOf(g) { if (g.cat) return g.cat; var t = String(g.text || ''), O = ['prop', 'work', 'health', 'family', 'learn', 'life', 'give', 'money']; for (var i = 0; i < O.length; i++) { var c = GCATS.filter(function (x) { return x[0] === O[i] })[0]; if (c[3].test(t)) return c[0] } return g.type === 'pro' ? 'work' : (g.unit && g.unit !== 'AED' ? 'learn' : 'money') }
+  function cats(D, k) {
+    css(); var all = [];
+    if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) all.push(D.goal);
+    goalsList(D).forEach(function (g) { if (!g.done) all.push(g) });
+    var n = {}; all.forEach(function (g) { var c = gcatOf(g); n[c] = (n[c] || 0) + 1 });
+    var d = document.createElement('div'); d.className = 'ob-strip';
+    d.innerHTML = '<div class="ob-sl">🧭 Goal categories · tap one for ideas</div><div class="ob-sr gcats">' + GCATS.map(function (c) { return '<button data-gcat="' + c[0] + '"><span class="gce">' + c[1] + '</span>' + c[2] + (n[c[0]] ? ' <i>' + n[c[0]] + '</i>' : '') + '</button>' }).join('') + '</div>';
+    [].forEach.call(d.querySelectorAll('[data-gcat]'), function (b) { b.onclick = function () { catBox(D, k, b.getAttribute('data-gcat'), all) } });
+    return d;
+  }
+  function catBox(D, k, id, all) {
+    var c = GCATS.filter(function (x) { return x[0] === id })[0]; if (!c) return; css();
+    var mine = all.filter(function (g) { return gcatOf(g) === id });
+    var m = document.createElement('div'); m.className = 'ob-wel';
+    m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">' + c[1] + ' ' + esc(c[2]) + '</h2>' +
+      (mine.length ? '<div class="lbl">My goals here · ' + mine.length + '</div>' + mine.map(function (g) { return '<div class="li" style="display:block"><b class="notranslate">' + esc(g.text) + '</b></div>' }).join('') : '<p class="sub" style="text-align:center">No goals here yet. Pick an idea to start one.</p>') +
+      '<div class="lbl" style="margin-top:12px">💡 Goal ideas · tap one</div><div class="gidea">' + c[4].map(function (x, i) { return '<button data-gi="' + i + '"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>' }).join('') + '</div>' +
+      '<button class="btn ghost full" data-gown style="margin-top:10px">✍️ Write my own goal here</button>' +
+      '<div style="text-align:center;margin-top:10px"><a href="#" data-gcx class="sub" style="color:#9FB2CF">Close</a></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('[data-gcx]').onclick = function (e) { e.preventDefault(); m.remove() };
+    m.onclick = function (e) { if (e.target === m) m.remove() };
+    [].forEach.call(m.querySelectorAll('[data-gi]'), function (b) { b.onclick = function () { var x = c[4][+b.getAttribute('data-gi')]; m.remove(); addGoal(D, k, null, { type: x[4], text: x[2], unit: x[3] || 'AED', amt: +((x[2].match(/(\d[\d,]*)/) || [])[1] || '').replace(/,/g, '') || '', cat: id, tip: x[5] || 'Change the words and the number to make it yours.' }) } });
+    m.querySelector('[data-gown]').onclick = function () { m.remove(); addGoal(D, k, null, { type: id === 'work' ? 'pro' : 'per', text: '', cat: id }) };
+  }
   function strip(k) {
     css(); var d = document.createElement('div'); d.className = 'ob-strip';
     d.innerHTML = '<div class="ob-sl">🏆 Brian Tracy Goal Formula</div><div class="ob-sr">' + BT.map(function (x, i) { return '<button data-bts="' + i + '"><b>' + (i + 1) + '</b> ' + x[0] + ' ' + x[1] + '</button>' }).join('') + '</div>';
@@ -366,6 +448,7 @@
     '.gtitle{display:block;color:#fff;font:800 19px/1.3 Montserrat,system-ui,sans-serif}.gstrike{text-decoration:line-through}.gmeta{display:block;margin-top:4px;font-size:13.5px}' +
     '.gbar{height:10px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}.gbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#3ce6d2,#ffd23f)}.gbarl{display:flex;justify-content:space-between;margin-top:5px;font-size:13px;color:#AFC0D8}.gbarl b{color:#ffd23f;font-size:15px}' +
     '.gquick{gap:8px;margin-top:10px}.gquick .btn{flex:1}.gmore{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.12);font-size:16px;line-height:1.5}.gmore .sub,.gmore small{font-size:14.5px}.gmore table{font-size:13px;width:100%;border-collapse:collapse}.gmore td,.gmore th{padding:3px 4px;vertical-align:top}';
+  CSS += '.gcats button{display:inline-flex;align-items:center;gap:6px}.gcats .gce{font-size:18px}.gcats i{font-style:normal;background:#ffd23f;color:#08142a;border-radius:999px;padding:0 7px;font:900 11px/18px Montserrat,system-ui}.gidea{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gidea button{background:#0f1d36;border:1px solid rgba(243,220,151,.3);border-radius:14px;color:#fff;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:Montserrat,system-ui,sans-serif}.gidea button span{font-size:22px}.gidea button b{font-size:14px}.gidea button small{font-size:11.5px;color:#AFC0D8;line-height:1.3}';
   CSS += '.gbtns .btn{width:100%;min-height:52px;white-space:normal;line-height:1.2;padding:8px 6px!important;display:flex;align-items:center;justify-content:center;text-align:center}';
   CSS += '.ob-strip{margin:8px 16px 0;grid-column:1/-1;min-width:0}.ob-sl{color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin:0 2px 6px}.ob-sr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}.ob-sr::-webkit-scrollbar{display:none}.ob-sr button{flex:0 0 auto;border:1px solid rgba(243,220,151,.4);background:rgba(255,210,63,.08);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;border-radius:20px;padding:8px 12px;cursor:pointer;white-space:nowrap}.ob-sr button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#0b1222;font-size:11px;margin-right:4px}.ob-sr button:hover{border-color:#ffd23f}.ob-sbx>div{max-width:460px}';
   function retest(k) { RT = true; TA = {}; TI = 0; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
@@ -498,17 +581,17 @@
       k.save(); k.go('plan') } });
     return c;
   }
-  function addGoal(D, k, ed) {
-    css(); var tp = ed ? ed.type : null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
+  function addGoal(D, k, ed, pre) {
+    css(); var tp = ed ? ed.type : pre ? pre.type : null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
     var yrs = [0, 1, 2, 3, 5, 10].map(function (d) { return yr + d }); if (ed && +ed.by && yrs.indexOf(+ed.by) < 0) yrs.push(+ed.by); yrs.sort();
     var gp0 = ed ? (ed.main ? D.goal.plan : (goalsList(D).filter(function (x) { return x.id === ed.id })[0] || {}).plan) : null, sty = (gp0 && gp0.style) || 'steady', phr = (gp0 && gp0.hr) || '07:00';
     var ymNow = new Date().toISOString().slice(0, 7), selB = ed && ed.by ? String(ed.by) : (yr + 1) + '-' + ymNow.slice(5, 7);
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">' + (ed ? '✏️ Edit my goal' : '➕ A new goal') + '</h2><p class="sub" style="text-align:center">' + (ed ? 'Change anything and save.' : 'First: is it about your life or your work?') + '</p>' +
       '<div class="ob-ch" style="display:flex;gap:8px;margin:10px 0"><button type="button" data-nt="per" class="' + (tp === 'per' ? 'on' : '') + '" style="flex:1;padding:14px 8px">🏠 Personal<br><small style="font-weight:600;opacity:.8">home, family, health, savings</small></button><button type="button" data-nt="pro" class="' + (tp === 'pro' ? 'on' : '') + '" style="flex:1;padding:14px 8px">💼 Professional<br><small style="font-weight:600;opacity:.8">career, sales, team, business</small></button></div>' +
-      '<div id="ngf" style="' + (tp ? '' : 'display:none') + '"><label class="lbl" for="ngt">My goal</label><input class="in" id="ngt" autocomplete="off" value="' + esc(ed ? ed.text : '') + '">' +
+      '<div id="ngf" style="' + (tp ? '' : 'display:none') + '"><label class="lbl" for="ngt">My goal</label><input class="in" id="ngt" autocomplete="off" value="' + esc(ed ? ed.text : pre ? pre.text : '') + '">' + (pre && pre.tip ? '<div class="sub" style="margin-top:4px;color:#E8CF8E">💡 ' + esc(pre.tip) + '</div>' : '') +
       '<label class="lbl" for="ngy">By when (month and year)</label><input class="in" type="month" id="ngy" min="' + ymNow + '" value="' + esc(/^\d{4}$/.test(selB) ? selB + '-12' : selB) + '">' +
       '<div class="ob-ch" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + [['0', 'This month'], ['6', '6 months'], ['12', '1 year'], ['36', '3 years'], ['60', '5 years'], ['120', '10 years']].map(function (x) { return '<button type="button" data-nqm="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div><div class="sub" id="ngdl" style="color:#3ce6d2;font-weight:700"></div>' +
-      '<div class="grid2"><div><label class="lbl" for="nga">Target number (optional)</label><input class="in" id="nga" inputmode="decimal" autocomplete="off" placeholder="e.g. 50000 or 12" value="' + (ed && ed.amt ? ed.amt : '') + '"></div><div><label class="lbl" for="ngu">Counted in</label><input class="in" id="ngu" autocomplete="off" list="ngul" value="' + esc((ed && ed.unit) || 'AED') + '"><datalist id="ngul"><option value="AED"><option value="deals"><option value="clients"><option value="meetings"><option value="calls"><option value="kg"><option value="books"><option value="hours"></datalist></div></div>' +
+      '<div class="grid2"><div><label class="lbl" for="nga">Target number (optional)</label><input class="in" id="nga" inputmode="decimal" autocomplete="off" placeholder="e.g. 50000 or 12" value="' + (ed && ed.amt ? ed.amt : pre && pre.amt ? pre.amt : '') + '"></div><div><label class="lbl" for="ngu">Counted in</label><input class="in" id="ngu" autocomplete="off" list="ngul" value="' + esc((ed && ed.unit) || (pre && pre.unit) || 'AED') + '"><datalist id="ngul"><option value="AED"><option value="deals"><option value="clients"><option value="meetings"><option value="calls"><option value="kg"><option value="books"><option value="hours"></datalist></div></div>' +
       '<label class="lbl" for="ngsrc">💰 Source of funds for this goal</label><select class="sel" id="ngsrc">' + [['', '✨ Automatic (money goals: all money coming in)'], ['in', '💵 All money coming in (commission received + other income)'], ['comm', '💼 Commission from my deals only'], ['deals', '🤝 Number of deals I close'], ['save', '🐷 Savings: money I set aside'], ['sp_fun', '🎁 My split: Personal / treats bucket'], ['sp_sav', '🏦 My split: Savings bucket'], ['sp_me', '🎓 My split: Invest in me bucket'], ['sp_fam', '👨‍👩‍👧 My split: Family bucket'], ['sp_prop', '🏠 My split: Property bucket'], ['sp_oth', '📈 My split: Shares, crypto, business bucket'], ['sp_liv', '🧾 My split: Living costs bucket'], ['debt', '💳 A loan / debt'], ['nw', '📈 My net worth (Portfolio)'], ['propV', '🏢 Property value in my Portfolio'], ['propN', '🏠 Number of properties in my Portfolio'], ['pas', '💸 Passive income (Portfolio)'], ['man', '✍️ I log it myself']].map(function (o) { return '<option value="' + o[0] + '"' + (((ed && ed.src) || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>' }).join('') + '</select><p class="sub" style="font-size:12px;margin:4px 0 0">Every money goal counts all the money coming in from the day you set it to its deadline. If this goal has its own fund, pick it here: savings, a bucket of your split, or a loan.</p>' +
         '<div id="ngdebt" style="display:' + ((ed && ed.src) === 'debt' ? 'block' : 'none') + '"><div class="grid2"><div><label class="lbl" for="ngln">Loan amount (AED)</label><input class="in" id="ngln" inputmode="numeric" value="' + ((ed && ed.loan) || '') + '"></div><div><label class="lbl" for="ngemi">Repay a month (AED)</label><input class="in" id="ngemi" inputmode="numeric" value="' + ((ed && ed.emi) || '') + '"></div></div><label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="nglt"' + (ed && ed.loanTaken ? ' checked' : '') + '> Loan already taken</label></div>' +
       '<label class="lbl">How should I push you?</label><div class="ob-ch" style="display:flex;flex-direction:column;gap:6px;margin:6px 0">' + (window.GPLAN ? Object.keys(GPLAN.STY).map(function (k2) { var st = GPLAN.STY[k2]; return '<button type="button" data-nsy="' + k2 + '" class="' + (k2 === sty ? 'on' : '') + '" style="text-align:left">' + st.n + ' <small style="font-weight:600;opacity:.8">· ' + st.s + '</small></button>' }).join('') : '') + '</div>' +
@@ -530,7 +613,7 @@
       if (t.length < 4) { m.querySelector('#ngm').textContent = 'Write your goal first.'; return }
       var srcV = m.querySelector('#ngsrc').value; if (ed && ed.main) { D.goal.typeSet = 1; D.goal.src = srcV || undefined; D.goal.text = t; D.goal.year = +String(y).slice(0, 4); D.goal.by = y; D.goal.type = tp; D.goal.amt = a || undefined; D.goal.unit = un }
       else if (ed) { var g = goalsList(D).filter(function (x) { return x.id === ed.id })[0]; if (g) { g.typeSet = 1; g.src = srcV || undefined; g.text = t; g.by = y; g.type = tp; g.amt = a || undefined; g.unit = un } }
-      else { var ng = { id: 'g' + Date.now().toString(36), typeSet: 1, src: srcV || undefined, type: tp, text: t, by: y, amt: a || undefined, unit: un, at: (function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) })(new Date()) }; goalsList(D).push(ng) }
+      else { var ng = { id: 'g' + Date.now().toString(36), typeSet: 1, src: srcV || undefined, type: tp, text: t, by: y, amt: a || undefined, unit: un, cat: pre && pre.cat || undefined, at: (function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) })(new Date()) }; goalsList(D).push(ng) }
       var tg = ng || (ed && ed.main ? D.goal : ed ? goalsList(D).filter(function (x) { return x.id === ed.id })[0] : null);
       if (tg) { if (srcV === 'debt') { tg.loan = +String(m.querySelector('#ngln').value).replace(/[^\d.]/g, '') || undefined; tg.emi = +String(m.querySelector('#ngemi').value).replace(/[^\d.]/g, '') || undefined; tg.loanTaken = m.querySelector('#nglt').checked ? 1 : 0 } else { delete tg.loan; delete tg.emi; delete tg.loanTaken } }
       var hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
@@ -547,5 +630,5 @@
     g.amt = +ng.amt || g.amt; g.unit = 'AED'; g.flow = 1; if (g === D.goal) { D.goal.by = by; D.goal.year = +by.slice(0, 4) } else g.by = by;
     if (window.GPLAN) GPLAN.autoPlan(D, g, null); k.save();
   }
-  window.ONB = { fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  window.ONB = { fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
