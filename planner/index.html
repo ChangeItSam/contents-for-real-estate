@@ -196,7 +196,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=50"></script>
+<script src="i18n.js?v=51"></script>
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
@@ -345,6 +345,17 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(!dc){D.cur=lc;return} if(!D.cur)D.cur=dc;
     if(D.cur!==lc){var n=0;try{n=+sessionStorage.getItem('pl_curr')||0}catch(e){} if(n<2){try{localStorage.setItem('pl_cur',D.cur);sessionStorage.setItem('pl_curr',String(n+1))}catch(e){} location.reload()}} }
   curFromD();
+  // language sets the currency (Sam, 9 Dec 2026): choosing Nepali shows rupees, Hindi rupees (INR) and so on, converted through USD; the member can still pick any other currency after
+  var LANGCUR={ne:'NPR',hi:'INR',ur:'PKR',ar:'AED',bn:'BDT',ta:'INR',te:'INR',ml:'INR',kn:'INR',mr:'INR',gu:'INR',pa:'INR',si:'LKR',tl:'PHP',id:'IDR',ms:'MYR',th:'THB',vi:'VND','zh-CN':'CNY',ja:'JPY',ko:'KRW',ru:'RUB',tr:'TRY',fr:'EUR',de:'EUR',es:'EUR',it:'EUR',nl:'EUR',pt:'EUR',el:'EUR',sw:'KES',am:'ETB'};
+  function convertTo(to,done){ if(!D)return; var from=D.cur||'AED'; if(from===to){if(done)done(true);return}
+    var L2=D.curLog=D.curLog||[],back=-1,fin=function(){D.cur=to;D._at=Date.now();save();try{localStorage.setItem('pl_cur',to)}catch(e){}if(done)done(true);setTimeout(function(){location.reload()},2500)};
+    for(var i=0;i<L2.length;i++)if(L2[i].from===to){back=i;break}
+    if(back>=0){for(var j=L2.length-1;j>=back;j--)convAll(1/L2[j].r,L2[j].v2);L2.splice(back);fin();return}   // back to a currency you had: exact, no rate drift
+    fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json()}).then(function(j){var R=j&&j.rates,r=R&&R[to]&&R[from]?R[to]/R[from]:0;if(!r)throw 0;convAll(r,1);L2.push({from:from,to:to,r:r,v2:1,at:today(),usd:1});fin()}).catch(function(){if(done)done(false)});
+  }
+  (function(){ if(!D||!window.PLLANG)return; var L0=PLLANG.get(); if(D.lastLang==null){D.lastLang=L0;return} if(D.lastLang===L0)return;
+    D.lastLang=L0; var to=LANGCUR[L0]; if(!to||to===(D.cur||'AED')){save();return}
+    setTimeout(function(){convertTo(to,function(ok){if(ok&&typeof showNote==='function')showNote('💱 Showing '+to,'Your language is set, so your numbers are now in '+to+'. Change it any time: Money → 💱.')})},800) })();
   setInterval(function(){if(window.__dupN&&typeof showNote==='function'){var k=window.__dupN;window.__dupN=0;try{showNote('🧹 Removed '+k+' duplicate'+(k>1?'s':''),'Copies made by syncing between your devices were removed. The first one you entered is kept.')}catch(e){}}},3000);
   function save(){
     logAct();if(window.DIAL&&!window.__dk){window.__dk=1;setTimeout(function(){window.__dk=0;try{DIAL.dock(D,{card:card,save:save,go:go})}catch(e){}},60)}

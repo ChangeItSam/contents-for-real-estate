@@ -321,7 +321,7 @@
         if (b.hasAttribute('data-k')) { if (onKeep) onKeep(C, b.getAttribute('data-k')); set(b.getAttribute('data-k'), !!onKeep); return }
         if (b.hasAttribute('data-v')) { var to = b.getAttribute('data-v'); b.textContent = 'Converting…';
           var go = function (r) { if (onConvert && onConvert(r, C, to) === false) { b.textContent = 'Could not get today\'s rate. Check your internet and try again.'; return } set(to, 1) };
-          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; go(r) }).catch(function () { go(0) }); return }
+          fetch('https://open.er-api.com/v6/latest/USD').then(function (r) { return r.json() }).then(function (j) { var R = j && j.rates, r = R && R[to] && R[C] ? R[to] / R[C] : 0; if (!r) throw 0; go(r) }) /* every rate worked out through the base currency, USD */.catch(function () { go(0) }); return }
         var c = b.getAttribute('data-c'); if (c === C) { o.remove(); return }
         var box = o.querySelector('#cuc'); box.style.display = 'block';
         box.innerHTML = '<p class="sub" style="font-size:13px">Your saved amounts are in <b>' + C + '</b>. What should happen to them?</p>' +
