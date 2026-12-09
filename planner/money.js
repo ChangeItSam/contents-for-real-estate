@@ -93,7 +93,8 @@
   function budgetCard() {
     var ym = td().slice(0, 7), C = cats(), tot = 0, used = 0, dl = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1;
     var rows = C.map(function (c) { var b = budOf(c), s = spent(ym, c); tot += b; used += s; if (!b && !s) return ''; var p = b ? s / b * 100 : 100, col = p >= 100 ? '#ff5d7a' : p >= 80 ? '#ff9f43' : '#3ce6d2';
-      return '<div style="margin:8px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>' + esc(c) + '</span><span><b style="color:' + col + '">' + kf(s) + '</b> <small class="sub">/ ' + (b ? kf(b) : 'no budget') + '</small> <button class="btn ghost sm" data-qs="' + esc(c) + '" style="padding:2px 9px;min-height:0">＋</button></span></div>' + bar(p, col) + '</div>' }).join('');
+      var ex0 = (M.exp || []).filter(function (x) { return x.n === c })[0], au = ex0 && isAutoExp(ex0) && !s; var ldm = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
+      return '<div style="margin:8px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>' + esc(c) + (ex0 ? ' <small style="color:' + (isAutoExp(ex0) ? '#3ce6d2' : '#9fb3d1') + ';font-size:11px">' + (isAutoExp(ex0) ? '🔁 auto' + (au ? ' · end of month' : '') : '✋ manual') + '</small>' : '') + '</span><span><b style="color:' + col + '">' + kf(s) + '</b> <small class="sub">/ ' + (b ? kf(b) : 'no budget') + '</small> <button class="btn ghost sm" data-qs="' + esc(c) + '" style="padding:2px 9px;min-height:0">＋</button></span></div>' + bar(p, col) + '</div>' }).join('');
     var c = k.card('<div class="h2" style="justify-content:space-between">🧮 This month\'s budget <button class="btn sm" id="mb_add" style="padding:6px 12px">＋ Spend</button></div>' +
       '<p class="sub">' + kf(used) + ' spent of ' + kf(tot) + ' · ' + dl + ' day' + (dl > 1 ? 's' : '') + ' left' + (tot > used ? ' · about <b style="color:#ffd23f">' + kf((tot - used) / dl) + '/day</b> to stay on budget' : '') + '</p>' + bar(tot ? used / tot * 100 : 0, used > tot ? '#ff5d7a' : '#ffd23f') +
       (rows || '<p class="sub">Add your expenses (quick setup) to get a budget for each one.</p>') +
@@ -495,8 +496,24 @@
   // ---- keep Money, Portfolio, net worth and Future in one set of numbers ----
   function debtNow(d) { if (!d.at) return d.bal; if (!/^(car|loan|mort)$/.test(d.cat || '')) return d.base != null ? d.base : d.bal; var a = new Date(d.at), n = new Date(), m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate() ? 1 : 0), b = d.base != null ? d.base : d.bal;
     for (var i = 0; i < Math.max(0, m) && b > 0; i++) b = b * (1 + (d.rate || 0) / 1200) - (d.pay || 0); return Math.max(0, Math.round(b)) }
+  function isAutoExp(x) { return x.auto != null ? !!x.auto : /rent|housing|subscri|travel|school|fees|loan|insurance|bills?\b|phone|internet|dewa/i.test(x.n) }
+  // 🔁 Auto expenses are taken off by themselves on the last day of each month (from the month this started), so the 1st shows the full picture
+  function autoDeduct() {
+    var t = td(), ym = t.slice(0, 7), ch = false; M.adDone = M.adDone || {}; if (!M.autoFrom) { M.autoFrom = ym; ch = true }
+    var lastDay = function (k) { var y = +k.slice(0, 4), m = +k.slice(5, 7); return k + '-' + ('0' + new Date(y, m, 0).getDate()).slice(-2) };
+    var k = M.autoFrom;
+    while (k <= ym) {
+      var ld = lastDay(k);
+      if (t >= ld && !M.adDone[k]) {
+        (M.exp || []).forEach(function (x) { if (!isAutoExp(x) || !(+x.v > 0)) return; var id = 'ad' + k + '|' + x.n; if (M.tx.some(function (y) { return y.id === id })) return; M.tx.push({ id: id, d: ld, c: x.n, v: +x.v, n: '🔁 auto', au: 1 }) });
+        M.adDone[k] = 1; ch = true;
+      }
+      var d = new Date(+k.slice(0, 4), +k.slice(5, 7), 1); k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+    }
+    return ch;
+  }
   function sync() {
-    var ch = false, sum = function (a, key) { return (a || []).reduce(function (t, x) { return t + (+x[key] || 0) }, 0) };
+    var ch = autoDeduct(), sum = function (a, key) { return (a || []).reduce(function (t, x) { return t + (+x[key] || 0) }, 0) };
     // subscriptions count as one expense line
     var sb = Math.round(M.subs.reduce(function (s, x) { return s + (+x.v || 0) / (x.y ? 12 : 1) }, 0)), si = -1; (M.exp || []).forEach(function (x, i) { if (x.sub) si = i });
     if (sb && si < 0) { M.exp = M.exp || []; M.exp.push({ n: 'Subscriptions', v: sb, sub: 1 }); ch = true } else if (si >= 0 && +M.exp[si].v !== sb) { if (sb) M.exp[si].v = sb; else M.exp.splice(si, 1); ch = true }

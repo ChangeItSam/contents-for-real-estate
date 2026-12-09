@@ -236,7 +236,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=18"></script><script src="/planner/flowp.js?v=12"></script>
 <script src="/planner/dial.js?v=23"></script>
 <script src="/planner/cele.js?v=4"></script>
-<script src="/planner/money.js?v=7"></script>
+<script src="/planner/money.js?v=8"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -284,7 +284,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function monthLedger(){
     var M=D.money, A=M.auto=M.auto&&typeof M.auto==='object'?M.auto:{}, PS=(D.port&&D.port.set)||{};
     var sum=function(a,k){return (a||[]).reduce(function(t,x){return t+(+x[k]||0)},0)};
-    var auto={i:sum(M.inc,'v')||((+PS.earned||0)+(+PS.otherin||0)),e:sum(M.exp,'v')||(+PS.expenses||0),d:D.port?sum(D.port.debts,'pay'):sum(M.debts,'pay')};
+    var bon=(Array.isArray(M.bonus)?M.bonus:[]).filter(function(x){return String(x.d).slice(0,7)===today().slice(0,7)}).reduce(function(t,x){return t+(+x.v||0)},0);
+    var auto={i:(sum(M.inc,'v')||((+PS.earned||0)+(+PS.otherin||0)))+bon,e:sum(M.exp,'v')||(+PS.expenses||0),d:D.port?sum(D.port.debts,'pay'):sum(M.debts,'pay')};
     var ym=today().slice(0,7), y=+ym.slice(0,4), mo=+ym.slice(5,7), st=String(D.created||ym).slice(0,7), keys=[];
     for(var i=5;i>=0;i--){var dt=new Date(y,mo-1-i,15),k=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2);if(k>=st)keys.push(k)}
     var prev=null, mk=function(au){return prev&&prev.ed&&!au?{i:prev.i,e:prev.e,d:prev.d,ed:1,cf:1}:{i:auto.i,e:auto.e,d:auto.d,au:au?1:undefined}};
@@ -889,10 +890,29 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     $('mb').onclick=function(){var a=+$('ma').value;if(!a)return;var b0=savedTotal();M.saved.push({m:$('mm').value,amt:a});if(window.FX&&M.target&&b0<M.target&&savedTotal()>=M.target)FX.win('Savings goal reached! 💰','AED '+fmt(savedTotal())+' saved');save();go('money')};
     [].forEach.call(c.querySelectorAll('[data-sx]'),function(b){b.onclick=function(){M.saved.splice(+b.getAttribute('data-sx'),1);save();go('money')}});
     function list(title,key,ph,hint){
-      var arr=M[key], s=card('<div class="h2">'+title+'</div>'+arr.map(function(x,i){return '<div class="li"><span class="tx">'+esc(x.n)+'</span><b style="color:#fff">'+fmt(x.v)+'</b><button class="x" data-r="'+i+'">✕</button></div>'}).join('')+
+      // expenses: each one is 🔁 Auto (taken off by itself on the last day of the month) or ✋ Manual (you log what you spend); income: 🔁 every month
+      var arr=M[key], ex=key==='exp', isAuto=function(x){return x.auto!=null?!!x.auto:/rent|housing|subscri|travel|school|fees|loan|insurance|bills?\b|phone|internet|dewa/i.test(x.n)};
+      var s=card('<div class="h2">'+title+'</div>'+(ex?'<p class="sub" style="font-size:12.5px">🔁 <b>Auto</b> is taken off by itself on the last day of the month, so the 1st shows a clear picture. ✋ <b>Manual</b>: log what you really spend with ＋ Spend.</p>':'<p class="sub" style="font-size:12.5px">🔁 These come in every month by themselves (salary and other regular income). A bonus or one-off goes in “Bonus &amp; other income”.</p>')+
+        arr.map(function(x,i){return '<div class="li" style="align-items:center"><span class="tx">'+esc(x.n)+(x.sub?' <small class="sub">(from Subscriptions)</small>':'')+'</span><b style="color:#fff">'+fmt(x.v)+'</b>'+
+          (ex?'<button class="btn '+(isAuto(x)?'':'ghost ')+'sm" data-am="'+i+'" style="padding:4px 9px;min-height:0;font-size:11.5px;margin-left:6px">'+(isAuto(x)?'🔁 Auto':'✋ Manual')+'</button>':'<small class="sub" style="margin-left:6px">🔁 monthly</small>')+
+          '<button class="x" data-r="'+i+'">✕</button></div>'}).join('')+
         '<div class="grid2" style="margin-top:6px"><input class="in" placeholder="'+ph+'" id="n_'+key+'"><input class="in" type="number" placeholder="AED" id="v_'+key+'"></div><button class="btn ghost sm" style="margin-top:8px" id="b_'+key+'">+ Add</button>'+(hint?'<p class="sub" style="margin-top:6px;font-size:12px">'+hint+'</p>':''));
       $('b_'+key).onclick=function(){var n=$('n_'+key).value.trim(),v=+$('v_'+key).value;if(!n||!v)return;arr.push({n:n,v:v});save();go('money')};
       [].forEach.call(s.querySelectorAll('[data-r]'),function(b){b.onclick=function(){arr.splice(+b.getAttribute('data-r'),1);save();go('money')}});
+      [].forEach.call(s.querySelectorAll('[data-am]'),function(b){b.onclick=function(){var x=arr[+b.getAttribute('data-am')];x.auto=!isAuto(x);save();go('money')}});
+      return s;
+    }
+    // 🎁 bonus and one-off income: counted in the month it arrives, on top of the regular income
+    function bonusCard(){
+      var B=M.bonus=Array.isArray(M.bonus)?M.bonus:[], ym=today().slice(0,7), cur=B.filter(function(x){return String(x.d).slice(0,7)===ym}), tc=cur.reduce(function(t,x){return t+(+x.v||0)},0);
+      var bx=card('<div class="h2">🎁 Bonus &amp; other income</div><p class="sub">Anything apart from your regular income: a bonus, commission you received, a gift, a refund, a side job. It counts in the month it came in.</p>'+
+        '<div class="stat" style="margin:8px 0"><b style="color:#3ce6d2">'+fmt(tc)+'</b><small>extra income this month</small></div>'+
+        B.slice().sort(function(a,b){return a.d<b.d?1:-1}).slice(0,12).map(function(x){return '<div class="li"><span class="tx">'+esc(x.n)+'<br><small class="sub">'+esc(x.d)+'</small></span><b style="color:#3ce6d2">+'+fmt(x.v)+'</b><button class="x" data-bx="'+esc(x.id)+'">✕</button></div>'}).join('')+
+        '<div class="grid2" style="margin-top:6px"><input class="in" id="bo_n" placeholder="e.g. Year-end bonus"><input class="in" id="bo_v" type="number" placeholder="AED"></div><input class="in" id="bo_d" type="date" value="'+today()+'" style="margin-top:6px"><button class="btn ghost sm" style="margin-top:8px" id="bo_s">+ Add income</button>');
+      $('bo_s').onclick=function(){var n=$('bo_n').value.trim(),v=+$('bo_v').value,d=$('bo_d').value||today();if(!n||!v)return;B.push({id:'b'+Date.now().toString(36),n:n.slice(0,50),v:v,d:d});
+        var k2=d.slice(0,7),A=M.auto||{};if(k2<ym&&A[k2]&&A[k2].i!=null)A[k2].i=(+A[k2].i||0)+v;save();go('money')};
+      [].forEach.call(bx.querySelectorAll('[data-bx]'),function(b){b.onclick=function(){var id=b.getAttribute('data-bx'),x=B.filter(function(y){return y.id===id})[0];if(!x)return;var k2=String(x.d).slice(0,7),A=M.auto||{};if(k2<ym&&A[k2]&&A[k2].i!=null)A[k2].i=Math.max(0,(+A[k2].i||0)-x.v);M.bonus=B.filter(function(y){return y.id!==id});save();go('money')}});
+      bx.__sec='inc'; return bx;
     }
     // Each month worked out by itself (Sam, 8 Dec 2026): income minus expenses minus debt repayments, recorded every month from the member's own lists;
     // a month they edit keeps their numbers, and those numbers carry into the next months until they change them again.
@@ -912,7 +932,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       var lk=card('<div class="h2">🔗 Linked to my Portfolio</div><p class="sub">Your money meter on Home and the Moment of Truth use <b>income AED '+Math.round(pin).toLocaleString('en-US')+'</b> and <b>living expenses AED '+Math.round(pex).toLocaleString('en-US')+'</b> a month.'+(same?' ✅ Same as your lists below.':(inc||exp)?' Your lists below add up to income AED '+Math.round(inc).toLocaleString('en-US')+' and expenses AED '+Math.round(exp).toLocaleString('en-US')+'.':'')+'</p><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'+(!same&&(inc||exp)?'<button class="btn sm" id="lku">Use my lists there</button>':'')+'<button class="btn ghost sm" id="lko">⚖️ Open Moment of Truth</button></div>');
       if($('lku'))$('lku').onclick=function(){if(inc){PS.earned=inc;PS.otherin=0}if(exp){PS.expenses=exp;PS.exb={}}save();go('money')};
       $('lko').onclick=function(){goTo('port','truth')};}
-    var nInc=APP.children.length; list('💵 Income','inc','Salary, side income…'); KEEP.push(APP.lastElementChild);
+    var nInc=APP.children.length; list('💵 Income','inc','Salary, side income…'); KEEP.push(APP.lastElementChild); KEEP.push(bonusCard());
     list('🧾 Expenses','exp','Rent, food, transport…','Tip: list your biggest expenses first, then find one to cut.'); KEEP.push(APP.lastElementChild);
     if(window.GROW){var gk={card:card,save:save,go:go};GROW.paydayCard(D,gk);GROW.safety(D,gk);GROW.familyGoals(D,gk)}
     if(window.PLAN&&PLAN.olCard)PLAN.olCard(D,{card:card,save:save,go:go,admin:!!(S&&S.admin)});
@@ -924,7 +944,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['report','coach','multi','import','budget'],'🧮 Manage my money'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY)mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]));
     var by={sum:[],inc:[],exp:[],man:[],sav:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
-    by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Income/.test(h)?2:3};return r(a)-r(b)});
+    by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Bonus/.test(h)?3:/Income/.test(h)?2:4};return r(a)-r(b)});
     mine.forEach(function(x){x.style.display='none'});
     var TABS=[['sum','📊','Summary'],['inc','💵','Income'],['exp','🧾','Expenses'],['man','🧮','Manage'],['sav','🏦','Savings']];
     var nav2=document.createElement('div');nav2.className='mtabs';nav2.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;grid-column:1/-1';
