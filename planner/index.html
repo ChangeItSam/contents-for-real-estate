@@ -207,7 +207,7 @@ html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,ht
 html.emb body{padding:0!important}html.emb #gdial{display:none!important}html.emb #app,html.emb #auth{padding-top:6px!important}
 
 /* status-bar area (iPhone/iPad app): the top menu covers it so pages don't show through above it (Sam, 9 Dec 2026) */
-#tabs{padding-top:calc(6px + env(safe-area-inset-top))!important}@media (max-width:999px){body{padding-top:calc(64px + env(safe-area-inset-top))!important}.secbar{top:calc(64px + env(safe-area-inset-top))}}@media (min-width:1000px){body.in{padding-top:calc(58px + env(safe-area-inset-top))!important}.secbar{top:calc(58px + env(safe-area-inset-top))}}
+#tabs{padding-top:calc(6px + env(safe-area-inset-top))!important;box-shadow:0 -120px 0 0 #050b18}#tabs::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:120px;background:#050b18}   /* anything above the top menu (iPad status bar, window controls, pull-down bounce) is painted over */@media (max-width:999px){body{padding-top:calc(64px + env(safe-area-inset-top))!important}.secbar{top:calc(64px + env(safe-area-inset-top))}}@media (min-width:1000px){body.in{padding-top:calc(58px + env(safe-area-inset-top))!important}.secbar{top:calc(58px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
