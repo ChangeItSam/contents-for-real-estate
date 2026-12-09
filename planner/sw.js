@@ -19,8 +19,9 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   var same = u.origin === location.origin, font = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
-  if ((same && /[?&]v=/.test(u.search) && /\.(js|css)$/.test(u.pathname)) || font) {
-    e.respondWith(caches.open(CN).then(function (ca) { return ca.match(r).then(function (m) { return m || fetch(r).then(function (res) { if (res && (res.ok || res.type === 'opaque')) { ca.put(r, res.clone()); if (same) ca.keys().then(function (ks) { ks.forEach(function (k) { var ku = new URL(k.url); if (ku.pathname === u.pathname && ku.search !== u.search) ca.delete(k) }) }) } return res }) }) }));
+  var img = same && /^\/planner\/(img|bg)\//.test(u.pathname) && /\.(jpg|png|webp)$/.test(u.pathname);   // pictures never change (a new picture gets a new name)
+  if ((same && /[?&]v=/.test(u.search) && /\.(js|css)$/.test(u.pathname)) || font || img) {
+    e.respondWith(caches.open(CN).then(function (ca) { return ca.match(r).then(function (m) { return m || fetch(r).then(function (res) { if (res && (res.ok || res.type === 'opaque')) { ca.put(r, res.clone()); if (same && !img) ca.keys().then(function (ks) { ks.forEach(function (k) { var ku = new URL(k.url); if (ku.pathname === u.pathname && ku.search !== u.search) ca.delete(k) }) }) } return res }) }) }));
   }
 });
 function OFF() {
