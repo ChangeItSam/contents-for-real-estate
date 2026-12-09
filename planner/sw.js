@@ -9,8 +9,10 @@ self.addEventListener('fetch', function (e) {
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) if ('focus' in cs[i]) return cs[i].focus();
-    return self.clients.openWindow('/planner/');
+  var d = e.notification.data || {}, tab = d.tab || 'notif';
+  // open the page the reminder is about (Sam, 9 Dec 2026)
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) if ('focus' in cs[i] && /\/planner\//.test(cs[i].url)) { cs[i].postMessage({ go: tab, id: d.id || '' }); return cs[i].focus(); }
+    return self.clients.openWindow('/planner/?go=' + encodeURIComponent(tab));
   }));
 });

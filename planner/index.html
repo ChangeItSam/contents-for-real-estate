@@ -413,7 +413,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
         // only a newer save from ANOTHER device counts (not this device's own save still on its way); then merge both, never drop what was just added here
         if(srv&&srv.v&&acctNewer(srv)){takeAcct(srv);return null}
         if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)&&curSig(srv)!==curSig(D)){ D=srv; sv('pl_d',D); try{localStorage.setItem('pl_cur',D.cur||'AED')}catch(e){} dirty=0; $('sv').textContent='Saved'; setTimeout(function(){location.reload()},300); return null }
-        if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)){ try{D=PLMERGE(window.__baseD?JSON.parse(window.__baseD):null,D,srv);fixDup(D)}catch(e){} showNote('🔄 Synced with your other device','Changes from your other phone or computer were added to what you just did here.') }
+        if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)){ try{D=PLMERGE(window.__baseD?JSON.parse(window.__baseD):null,D,srv);fixDup(D)}catch(e){} (Date.now()-(+localStorage.getItem('pl_syncn')||0)>18e5&&(localStorage.setItem('pl_syncn',String(Date.now())),showNote('🔄 Synced with your other device','Changes from your other phone or computer were added to what you just did here.'))) }
         D._at=Date.now();window.__sent=D._at;sv('pl_d',D);var sent=JSON.stringify(D);window.__pend=sent;
         return post({a:'pl_save',t:S.t,d:sent,level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}) }).then(function(j){ if(j===null)return;
         if(j&&j.ok&&window.__pend){window.__baseD=window.__pend}
@@ -1288,7 +1288,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function briefPing(){   // while the Planner is open: pop the briefing when a briefing time arrives
     if(!D||!BR().on) return; var s=slot(), k=today()+'|'+s.i; if(s.i<0||ld('pl_bs')===k) return;
     var at=s.t[s.i], now=hm(); sv('pl_bs',k); if(now>at.slice(0,3)+('0'+Math.min(59,+at.slice(3)+30)).slice(-2)) return; // only within 30 min of the time
-    var b=briefing(); showNote('🤖 '+b.tag,b.L.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n'));
+    var b=briefing(); showNote('🤖 SamAI briefing · '+b.tag,b.L.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n'),{remind:1,tab:'home',act:function(){go('home');setTimeout(function(){var x=$('bsai');if(x)x.click()},400)}});
   }
   setInterval(briefPing,60000);
   function icsBrief(t){
@@ -1369,15 +1369,39 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     $('bsnd').onclick=function(){if(window.FX)this.textContent=FX.toggle()?'🔊':'🔇'};
     var bi=$('bi'); if(bi) bi.onclick=function(){go('notif');setTimeout(function(){var x=$('inst');if(x)x.scrollIntoView({behavior:'smooth'})},80)};
   }
-  function showNote(title,body){
-    if(!('Notification' in window)||Notification.permission!=='granted') return;
-    var o={body:body,icon:'/planner/icon-192.png',badge:'/planner/icon-192.png',tag:'wpp'};
-    if(navigator.serviceWorker&&navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(r){r.showNotification(title,o)}).catch(function(){try{new Notification(title,o)}catch(e){}});
-    else try{new Notification(title,o)}catch(e){}
+  // Sam (9 Dec 2026): a reminder must say what it is and open where it belongs. While the Planner is on screen it shows as a banner
+  // (logo, app name, what it is, an Open button) instead of a system pop-up with only a sound; status messages never ring at all.
+  // opt: {remind:1} for real reminders (system notification when the app is in the background), {tab:'notif'} or {act:fn} for Open.
+  window.__noteAct={};
+  function noteBanner(title,body,opt){
+    var old=document.getElementById('nban');if(old)old.remove();
+    var b=document.createElement('div');b.id='nban';b.setAttribute('role','alert');
+    b.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.2,1.2,.4,1);z-index:2000;width:min(440px,calc(100vw - 20px));background:rgba(12,22,44,.97);border:1px solid rgba(255,210,63,.55);border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.55);padding:10px 12px;display:flex;gap:10px;align-items:flex-start;font-family:Montserrat,system-ui,sans-serif;color:#fff;backdrop-filter:blur(8px)';
+    var can=!!(opt&&(opt.tab||opt.act));
+    b.innerHTML='<img src="/planner/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex:none"><div style="flex:1;min-width:0"><div style="font:800 11px Montserrat,system-ui;color:#E8CF8E;letter-spacing:.06em;text-transform:uppercase">Wealth Path Planner · '+(opt&&opt.remind?'Reminder':'Info')+'</div><div style="font:800 15px/1.3 Montserrat,system-ui;margin-top:2px">'+esc(title)+'</div>'+(body?'<div style="font:600 13px/1.4 Montserrat,system-ui;color:#C9D5E6;margin-top:3px;white-space:pre-line">'+esc(body)+'</div>':'')+(can?'<button class="btn sm" data-nbo style="margin-top:8px">Open ›</button>':'')+'</div><button data-nbx aria-label="Close" style="flex:none;background:none;border:0;color:#9FB2CF;font-size:18px;cursor:pointer">✕</button>';
+    document.body.appendChild(b);requestAnimationFrame(function(){b.style.transform='translate(-50%,0)'});
+    var bye=function(){b.style.transform='translate(-50%,-140%)';setTimeout(function(){b.remove()},400)};
+    b.querySelector('[data-nbx]').onclick=bye;var o=b.querySelector('[data-nbo]');if(o)o.onclick=function(){bye();if(opt.act)opt.act();else go(opt.tab)};
+    setTimeout(bye,opt&&opt.remind?14000:6000);
+    if(opt&&opt.remind&&window.FX&&FX.on&&FX.on())try{FX.coin()}catch(e){}
   }
+  function showNote(title,body,opt){
+    opt=opt||{};var on=document.visibilityState==='visible';
+    if(on||!opt.remind){if(on)noteBanner(title,body,opt);return}   // in the app: banner; status messages in the background: nothing
+    if(!('Notification' in window)||Notification.permission!=='granted') return;
+    var id='n'+Date.now();if(opt.act)window.__noteAct[id]=opt.act;
+    var o={body:body,icon:'/planner/icon-192.png',badge:'/planner/icon-192.png',tag:'wpp-'+(opt.tab||'note'),data:{tab:opt.tab||'notif',id:id}};
+    title='Wealth Path Planner · '+title;
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(r){r.showNotification(title,o)}).catch(function(){try{new Notification(title,o)}catch(e){}});
+    else try{var n=new Notification(title,o);n.onclick=function(){focus();go(opt.tab||'notif');n.close()}}catch(e){}
+  }
+  window.PLNOTE=showNote;
+  // a tap on a system notification opens the page it is about
+  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d&&d.go){if(d.id&&window.__noteAct[d.id])window.__noteAct[d.id]();else go(d.go)}});
+  try{var gq=new URLSearchParams(location.search).get('go');if(gq)setTimeout(function(){if(S&&S.t)go(gq)},900)}catch(e){}
   function daily(){   // once a day, when they open the Planner: a notification with what's left today
     if(!D||ld('pl_nd')===today()) return; var a=alerts(); if(!a.length) return;
-    showNote('Your goal today 🧭',a.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n')); sv('pl_nd',today());
+    showNote('Your goal today: '+a.length+' thing'+(a.length>1?'s':'')+' left',a.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n'),{remind:1,tab:'notif'}); sv('pl_nd',today());
   }
   function notif(){
     var a=alerts();
@@ -1397,8 +1421,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
        ns==='granted'?'<p class="sub">✅ Notifications are on. Each day you open the Planner, you get a reminder of what\'s left.</p><button class="btn ghost sm" id="nt">Send me a test</button>':
        ns==='denied'?'<p class="sub">Notifications are blocked. Turn them on in your browser settings for this site.</p>':
        '<p class="sub">Get a pop-up with your tasks and steps left.</p><button class="btn full" id="np">🔔 Turn on notifications</button>'));
-    var np=$('np'); if(np) np.onclick=function(){Notification.requestPermission().then(function(r){if(r==='granted')showNote('Notifications are on ✅','You\'ll get reminders for your goal here.');go('notif')})};
-    var nt=$('nt'); if(nt) nt.onclick=function(){showNote('Your goal today 🧭',(alerts()[0]||['','You\'re all set'])[1])};
+    var np=$('np'); if(np) np.onclick=function(){Notification.requestPermission().then(function(r){if(r==='granted')showNote('Notifications are on ✅','You\'ll get reminders for your goal here.',{remind:1,tab:'notif'});go('notif')})};
+    var nt=$('nt'); if(nt) nt.onclick=function(){showNote('Test: your goal today',(alerts()[0]||['','You\'re all set'])[1],{remind:1,tab:'notif'})};
     var feed='https://samsuryarealty.com/api/ics?k='+(S.ck||''), wc=feed.replace(/^https:/,'webcal:');
     card('<div class="h2">📅 Connect your calendar</div><p class="sub">Your Planner tasks show up in your phone\'s calendar, with alarms.</p>'+
       (S.ck?'<a class="btn full" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid='+encodeURIComponent(wc)+'">➕ Add to Google Calendar</a><a class="btn ghost full" href="'+wc+'">🍎 Add to iPhone / Apple Calendar</a><button class="btn ghost full" id="cpy">📋 Copy calendar link (Outlook, others)</button>'+
