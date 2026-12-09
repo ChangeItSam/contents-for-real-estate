@@ -443,8 +443,8 @@
       var z = window.__fnk; if (!z) return; view = 'mile'; z.D.ui = z.D.ui || {}; z.D.ui.v_future = 'proj'; z.k.save(); z.k.go('future');
       setTimeout(function () { var x = document.getElementById('pst'); if (x) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); x.focus(); x.select && x.select() } }, 300) }) }
     var F = fnSet(D, p), sm = fnSim(D, p), S = p.set, esc = k.esc, L = (window.PLLANG && PLLANG.get()) || 'en';
-    var cur = F.cur || LCUR[L] || 'AED', R = (FX && FX[cur]) || (cur === 'AED' ? 1 : 0);
-    if (!R) { cur = 'AED'; R = 1; if (!FX) fxRate(function () { k.go(GT) }) }
+    // the number follows the screen currency now (Sam, 9 Dec 2026): saved in the main currency, shown in the screen currency
+    var cur = window.PLCUR && PLCUR.lab ? PLCUR.lab() : 'AED', R = window.PLCUR && PLCUR.cv ? PLCUR.cv(1) : 1;
     var cv = function (v) { return v * R }, big = function (v) { v = cv(v); var a = Math.abs(v); return cur + ' ' + (a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(a >= 1e8 ? 0 : 1) + 'M' : a >= 1e4 ? Math.round(v / 1e3) + 'K' : Math.round(v).toLocaleString('en-US')) };
     var full = function (v) { return cur + ' ' + Math.round(cv(v)).toLocaleString('en-US') };
     var rows = sm.rows, now = rows[0], yE = Math.max(sm.y0 + 1, +F.yr || 2030), last = rows[Math.min(rows.length - 1, yE - sm.y0 + 1)];

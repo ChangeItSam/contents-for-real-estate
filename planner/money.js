@@ -8,8 +8,9 @@
   var td = function (o) { var d = new Date(); d.setDate(d.getDate() + (o || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) };
   var ymOf = function (s) { return String(s).slice(0, 7) };
   var CUR = function () { return (window.PLCUR && PLCUR.get()) || 'AED' };
-  var f = function (n) { return CUR() + ' ' + Math.round(+n || 0).toLocaleString('en-US') };
-  var kf = function (n) { n = Math.round(+n || 0); var a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'K' : a.toLocaleString('en-US')) };
+  var V = function (n) { return window.PLCUR && PLCUR.cv ? PLCUR.cv(n) : +n || 0 }, LB = function () { return window.PLCUR && PLCUR.lab ? PLCUR.lab() : CUR() };   // screen currency (saved amounts never change)
+  var f = function (n) { return LB() + ' ' + Math.round(V(n)).toLocaleString('en-US') };
+  var kf = function (n) { n = Math.round(V(n)); var a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'K' : a.toLocaleString('en-US')) };
   var num = function (v) { v = +String(v || '').replace(/,/g, ''); return isFinite(v) ? v : 0 };
   var uid = function () { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
   var mAdd = function (ds, n) { var d = new Date(ds + 'T12:00:00'); var day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return d.toISOString().slice(0, 10) };

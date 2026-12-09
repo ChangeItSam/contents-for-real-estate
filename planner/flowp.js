@@ -7,7 +7,7 @@
   function td() { return ld(new Date()) }
   function f(n) { n = +n || 0; return n >= 100 ? Math.round(n).toLocaleString('en-US') : n >= 10 ? String(Math.round(n * 10) / 10) : String(Math.round(n * 100) / 100) }
   function cnt(n) { n = +n || 0; return n <= 0 ? '0' : n < 1 ? f(n) : String(Math.ceil(n - 1e-9)) }   // whole actions, rounded up
-  function A(n) { return 'AED ' + Math.round(+n || 0).toLocaleString('en-US') }
+  function A(n) { return (window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED') + ' ' + Math.round((window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n || 0))).toLocaleString('en-US') }
   function due(g) {
     var b = String(g.by || g.year || ''), m = b.match(/^(\d{4})-(\d{2})/);
     if (m) return new Date(+m[1], +m[2], 0, 23, 59); if (/^\d{4}$/.test(b)) return new Date(+b, 11, 31, 23, 59);

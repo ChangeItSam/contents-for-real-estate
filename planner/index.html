@@ -197,7 +197,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=53"></script>
+<script src="i18n.js?v=54"></script>
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
@@ -236,10 +236,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/onb.js?v=52"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=22"></script>
-<script src="/planner/gplan.js?v=19"></script><script src="/planner/flowp.js?v=12"></script>
-<script src="/planner/dial.js?v=24"></script>
+<script src="/planner/gplan.js?v=19"></script><script src="/planner/flowp.js?v=13"></script>
+<script src="/planner/dial.js?v=25"></script>
 <script src="/planner/cele.js?v=4"></script>
-<script src="/planner/money.js?v=9"></script>
+<script src="/planner/money.js?v=10"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -254,7 +254,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function post(d){return fetch(API,{method:'POST',body:new URLSearchParams(d)}).then(function(r){return r.json()})}
   window.PLAPI={post:function(d){d.t=S&&S.t;return post(d)},me:function(){return S||{}},get wa(){return window.__plwa}};
   function today(o){var d=new Date();if(o)d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
-  function fmt(n){return 'AED '+Math.round(+n||0).toLocaleString('en-US')}
+  function fmt(n){return (window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+Math.round((window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n||0))).toLocaleString('en-US')}
   function uid(){return Math.random().toString(36).slice(2,9)}
   var SN=WP.stages, L=WP.levels;
   // in-app question box (replaces the browser's prompt(), which looks broken in the installed app)
@@ -639,12 +639,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);viewTabs('future',FDEF,'🔮 Projections');return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=115';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=116';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=115';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=116';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -662,7 +662,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();viewTabs('port',PDEF,'📈 My net worth');if(D.ui&&D.ui.v_port==='rich')richExtras();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=115';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=116';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -691,7 +691,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=115';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=116';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -738,20 +738,20 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var o=$('hover');if(!o||!window.PORT||!PORT.money)return;
     var m=PORT.money(D),p=P(),c=(p.ans['s'+p.stage]||[]).filter(okA).length,td=today(),rl=(D.routine.log[td]||[]).length,rt=D.routine.items.length;
     var j=D.journal.filter(function(x){return x.date===td&&(x.win||x.grat||x.lesson)})[0],ev=D.cal.filter(function(e){return e.date>=td&&!e.done}).sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''))})[0];
-    var f=function(n){return Math.round(+n||0).toLocaleString('en-US')},mon=function(k){var d=new Date();d.setMonth(d.getMonth()+k);return d.toLocaleString('en-US',{month:'short',year:'numeric'})};
+    var f=function(n){return Math.round((window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n||0))).toLocaleString('en-US')},mon=function(k){var d=new Date();d.setMonth(d.getMonth()+k);return d.toLocaleString('en-US',{month:'short',year:'numeric'})};
     var nA=(D.port&&D.port.assets||[]).length,nD=(D.port&&D.port.debts||[]).filter(function(d){return d.bal>0}).length;
     var R=[
       ['🎯','My goal',D.goal.text?esc(D.goal.text):'Not written yet','By '+esc(D.goal.year),'goal'],
       ['🎯','Goal Plan',(function(){var g=PLAN.pend(D);return 'Today '+g.d.n+' · week '+g.w.n+' · month '+g.m.n+' pending'})(),'Open','plan'],
       ['🧭','My path',esc(L[lvl()].n)+' · Stage '+p.stage+' of 5',c+'/10 steps','path'],
       ['💰','Savings log',fmt(savedTotal())+(D.money.target?' of '+fmt(D.money.target):''),D.money.target?Math.min(100,Math.round(savedTotal()/D.money.target*100))+'%':'Set a target','money'],
-      ['✅','What I own',nA+' asset'+(nA===1?'':'s'),'AED '+f(m.A),'port:own'],
-      ['⚠️','What I owe',nD?nD+' debt'+(nD>1?'s':'')+(m.dfM?' · debt-free '+mon(m.dfM):''):'No debts','AED '+f(m.D),'port:owe'],
-      ['📈','Net worth','Owned minus owed','AED '+f(m.nw),'port:worth'],
-      ['⚖️','In vs out each month','In '+f(m.inc)+' · out '+f(m.out),(m.spare<0?'−':'+')+'AED '+f(Math.abs(m.spare)),'port:truth'],
-      ['🏁','Money goals',m.G.length?m.G.length+' goal'+(m.G.length>1?'s':'')+' · AED '+f(m.need):'None yet',m.need?m.pct+'% ready':'Add one','port:goals'],
-      ['💸','Money coming in',m.pend?'Pending commission, bonus…':'Nothing added','AED '+f(m.pend),'port:goals'],
-      ['📘','Passive income','From assets that pay you','AED '+f(m.pas)+'/mo','port:rich'],
+      ['✅','What I own',nA+' asset'+(nA===1?'':'s'),(window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+f(m.A),'port:own'],
+      ['⚠️','What I owe',nD?nD+' debt'+(nD>1?'s':'')+(m.dfM?' · debt-free '+mon(m.dfM):''):'No debts',(window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+f(m.D),'port:owe'],
+      ['📈','Net worth','Owned minus owed',(window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+f(m.nw),'port:worth'],
+      ['⚖️','In vs out each month','In '+f(m.inc)+' · out '+f(m.out),(m.spare<0?'−':'+')+(window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+f(Math.abs(m.spare)),'port:truth'],
+      ['🏁','Money goals',m.G.length?m.G.length+' goal'+(m.G.length>1?'s':'')+' · '+(window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+f(m.need):'None yet',m.need?m.pct+'% ready':'Add one','port:goals'],
+      ['💸','Money coming in',m.pend?'Pending commission, bonus…':'Nothing added',(window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+f(m.pend),'port:goals'],
+      ['📘','Passive income','From assets that pay you',(window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+f(m.pas)+'/mo','port:rich'],
       ['🔮','Projections','When you hit your number','See →','port:future'],
       ['📅','Next on my calendar',ev?esc(ev.title):'Nothing planned',ev?(ev.date===td?'Today':esc(ev.date.slice(5)))+(ev.time?' '+esc(ev.time):''):'Plan','cal'],
       ['☀️','Routine today',rl+' of '+rt+' done','🔥 '+streak(),'day'],
@@ -937,7 +937,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var mon=function(k){return new Date(k+'-15T12:00:00').toLocaleString('en-US',{month:'short'})};
     var rows=LG.past.slice().reverse().filter(function(r){return (+r.v.i||0)+(+r.v.e||0)+(+r.v.d||0)>0}).concat([{m:ym,v:cm}]).slice(-6);
     var inc=+cm.i||0, out=(+cm.e||0)+(+cm.d||0), net=inc-out, rate=inc?Math.round(net/inc*100):0;
-    var k=function(n){n=Math.round(+n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':Math.abs(n)>=1e4?Math.round(n/1e3)+'K':n.toLocaleString('en-US')};
+    var k=function(n){n=Math.round(window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n||0));return Math.abs(n)>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':Math.abs(n)>=1e4?Math.round(n/1e3)+'K':n.toLocaleString('en-US')};
     var tile=function(v,l,c){return '<div class="stat" style="text-align:center;padding:12px 6px"><b style="color:'+c+';font-size:20px">'+v+'</b><small style="display:block;font-size:10.5px;letter-spacing:.06em;font-weight:800;opacity:.75">'+l+'</small></div>'};
     var mx=Math.max.apply(null,rows.map(function(r){return Math.max(+r.v.i||0,(+r.v.e||0)+(+r.v.d||0))}).concat([1]));
     var W=320,H=120,bw=W/rows.length;
@@ -989,7 +989,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<label class="lbl">Add what I saved this month</label><div class="grid2"><input class="in" id="mm" type="month" value="'+today().slice(0,7)+'"><input class="in" id="ma" type="number" placeholder="AED"></div><button class="btn full" id="mb">+ Add saving</button>'+
       M.saved.slice().reverse().slice(0,12).map(function(s,i){return '<div class="li"><span class="tx">'+esc(s.m)+'</span><b style="color:#ffd23f">'+fmt(s.amt)+'</b><button class="x" data-sx="'+(M.saved.length-1-i)+'">✕</button></div>'}).join(''));
     $('mt').onchange=function(){M.target=+this.value||0;save();go('money')};
-    $('mb').onclick=function(){var a=+$('ma').value;if(!a)return;var b0=savedTotal();M.saved.push({m:$('mm').value,amt:a});if(window.FX&&M.target&&b0<M.target&&savedTotal()>=M.target)FX.win('Savings goal reached! 💰','AED '+fmt(savedTotal())+' saved');save();go('money')};
+    $('mb').onclick=function(){var a=+$('ma').value;if(!a)return;var b0=savedTotal();M.saved.push({m:$('mm').value,amt:a});if(window.FX&&M.target&&b0<M.target&&savedTotal()>=M.target)FX.win('Savings goal reached! 💰',fmt(savedTotal())+' saved');save();go('money')};
     [].forEach.call(c.querySelectorAll('[data-sx]'),function(b){b.onclick=function(){M.saved.splice(+b.getAttribute('data-sx'),1);save();go('money')}});
     function list(title,key,ph,hint){
       // expenses: each one is 🔁 Auto (taken off by itself on the last day of the month) or ✋ Manual (you log what you spend); income: 🔁 every month

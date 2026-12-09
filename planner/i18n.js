@@ -324,8 +324,8 @@
   function pill() {
     if (V === C || document.getElementById('vwpill')) return;
     var b = document.createElement('button'); b.id = 'vwpill'; b.setAttribute('data-aed', '1'); b.className = 'notranslate';
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 74px);z-index:60;background:#0f2a4f;color:#ffd23f;border:1px solid #ffd23f55;border-radius:999px;padding:6px 12px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.4)';
-    b.textContent = '👁 Showing ' + V + (RATE ? '' : ' (rate loading…)') + ' · saved in ' + C + ' · tap for ' + C;
+    b.style.cssText = 'position:fixed;right:10px;top:' + (innerWidth < 1000 ? 'calc(env(safe-area-inset-top) + 72px)' : '62px') + ';max-width:70vw;z-index:61;background:#0f2a4f;color:#ffd23f;border:1px solid #ffd23f55;border-radius:999px;padding:5px 10px;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,.4)';
+    b.textContent = '👁 ' + V + (RATE ? '' : ' (loading rate…)') + ' · tap for ' + C;
     b.onclick = function () { if (window.PLCUR && PLCUR.onView) PLCUR.onView(C); else { try { localStorage.setItem('pl_view', C) } catch (e) {} location.reload() } };
     document.body.appendChild(b);
   }
@@ -338,6 +338,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.PLCUR = {
     list: CURS, get: function () { return C }, view: function () { return V }, rate: function () { return RATE },
+    // for amounts the app prints WITHOUT a currency code next to them (tiles like "42K"): cv() turns a saved amount into the screen
+    // currency, lab() is the code to print with it (marked so the text layer does not convert it a second time)
+    cv: function (n) { n = +n || 0; return V !== C && RATE ? n * RATE : n }, lab: function () { return V !== C && RATE ? V + WJ : C },
     onView: null,
     // opts: { main, view, setView(c), setMain(c) }
     picker: function (opts) {
