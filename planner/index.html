@@ -959,12 +959,21 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var sec=function(x){if(x===DASH)return 'sum';if(MGR.indexOf(x)>=0||/Expenses/.test(hd(x)))return 'exp';if(x===c)return 'sav';if(x===bc||x===lk)return 'man';var h=hd(x);
       if(/Income/.test(h)&&!/Online|online/.test(h))return 'inc';if(/ommission|deal/i.test(h))return 'inc';if(/online|side income|earn/i.test(h))return 'inc';if(/payday|split|pay myself/i.test(h))return 'man';if(/safety|emergency|family|saving/i.test(h))return 'sav';return 'man'};
     function hd(x){return ((x.querySelector&&x.querySelector('.h2'))||{}).textContent||''}
+    // 📈 Invest: the top 5 things you own that grow, linked to Portfolio (Sam, 9 Dec 2026)
+    var invC=(function(){var A=((D.port&&D.port.assets)||(M.assets||[])).filter(function(x){return x&&+x.v>0&&x.cat!=='bank'}).slice().sort(function(a,b){return b.v-a.v}),top=A.slice(0,5),tot=A.reduce(function(t,x){return t+(+x.v||0)},0),ic={prop:'🏠',land:'🏞️',inv:'📈',shares:'📊',gold:'🪙',crypto:'🪙',ret:'🧓',biz:'💼',watch:'⌚',car:'🚗'};
+      var c2=card('<div class="h2">📈 My investments</div><p class="sub">Your top '+Math.min(5,A.length||5)+' by value. They live in Portfolio, so a change there shows here too.</p>'+
+        (A.length?'<div class="stat" style="margin:8px 0"><b style="color:#3ce6d2">'+fmt(tot)+'</b><small>invested and growing · '+A.length+' item'+(A.length>1?'s':'')+'</small></div>':'<p class="sub">Nothing yet. Add a property, land, shares, gold or crypto.</p>')+
+        top.map(function(x){var g=+x.op>0?x.v-x.op:0;return '<div class="li"><span class="tx">'+(ic[x.cat]||'💠')+' '+esc(x.n)+(g?'<br><small style="color:'+(g>0?'#3ce6d2':'#ff5d7a')+'">'+(g>0?'▲ +':'▼ −')+fmt(Math.abs(g))+' on what you paid</small>':'')+'</span><b style="color:#fff">'+fmt(x.v)+'</b></div>'}).join('')+
+        '<div class="grid2" style="margin-top:10px"><button class="btn" id="ivadd">＋ Add an investment</button><button class="btn ghost" id="ivall">All in Portfolio ›</button></div>');
+      $('ivadd').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},200)};
+      $('ivall').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port')};
+      c2.__sec='inv';mine.push(c2);return c2})();
     var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['report','coach','multi','import','budget'],'🧮 Manage my money'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY)mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]));
-    var by={sum:[],inc:[],exp:[],man:[],sav:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
+    var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
     by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Bonus/.test(h)?3:/Income/.test(h)?2:4};return r(a)-r(b)});
     mine.forEach(function(x){x.style.display='none'});
-    var TABS=[['sum','📊','Summary'],['inc','💵','Income'],['exp','🧾','Expenses'],['man','🧮','Manage'],['sav','🏦','Savings']];
+    var TABS=[['sum','📊','Summary'],['inc','💵','Income'],['exp','🧾','Expenses'],['man','🧮','Manage'],['sav','🏦','Savings'],['inv','📈','Invest']];
     var nav2=document.createElement('div');nav2.className='mtabs';nav2.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;grid-column:1/-1';
     nav2.innerHTML=TABS.map(function(t){return '<button class="btn '+(t[0]===V?'':'ghost ')+'sm" data-mt="'+t[0]+'" style="flex:1 0 auto;white-space:nowrap">'+t[1]+' '+t[2]+'</button>'}).join('');
     APP.insertBefore(nav2,mine[0]||null);
