@@ -205,6 +205,9 @@ html.fs2 #acm .btn,html.fs3 #acm .btn{font-size:14px!important}html.fs2 #acm .bt
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
 html.emb body{padding:0!important}html.emb #gdial{display:none!important}html.emb #app,html.emb #auth{padding-top:6px!important}
+
+/* status-bar area (iPhone/iPad app): the top menu covers it so pages don't show through above it (Sam, 9 Dec 2026) */
+#tabs{padding-top:calc(6px + env(safe-area-inset-top))!important}@media (max-width:999px){body{padding-top:calc(64px + env(safe-area-inset-top))!important}.secbar{top:calc(64px + env(safe-area-inset-top))}}@media (min-width:1000px){body.in{padding-top:calc(58px + env(safe-area-inset-top))!important}.secbar{top:calc(58px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
