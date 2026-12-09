@@ -1320,8 +1320,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var a=[], td=today();
     if(S.note) a.push(['💬','Message from Sam: '+S.note]);
     var t=D.cal.filter(function(e){return occurs(e,td)&&!(e.rep?(e.dl||{})[td]:e.done)});
-    if(t.length) a.push(['📅',t.length+' task'+(t.length>1?'s':'')+' for today: '+t.slice(0,3).map(function(e){return e.title}).join(' · ')]);
-    if(window.PLAN){var gp=PLAN.pend(D);if(gp.d.n)a.push(['🎯',gp.d.n+' goal task'+(gp.d.n>1?'s':'')+' left today: '+gp.d.list.slice(0,2).map(function(x){return x.replace(/<[^>]+>/g,'')}).join(' · ')]);if(gp.w.n)a.push(['📆',gp.w.n+' left this week'])}
+    if(t.length){var tt=[],sn={};t.forEach(function(e){var x=String(e.title||'').split(' · ')[0].replace(/\s+/g,' ').trim();if(x.length>48)x=x.slice(0,46)+'…';if(x&&!sn[x.toLowerCase()]){sn[x.toLowerCase()]=1;tt.push(x)}});   // one line per task, no motivation quotes, no repeats (Sam, 9 Dec 2026)
+      a.push(['📅',t.length+' task'+(t.length>1?'s':'')+' today: '+tt.slice(0,2).join(' · ')+(tt.length>2?' +'+(tt.length-2)+' more':'')])}
+    if(window.PLAN){var gp=PLAN.pend(D);if(gp.d.n)a.push(['🎯',gp.d.n+' goal task'+(gp.d.n>1?'s':'')+' left today: '+gp.d.list.slice(0,2).map(function(x){x=x.replace(/<[^>]+>/g,'').replace(/\s*\([^)]*\)/g,'');return x.length>48?x.slice(0,46)+'…':x}).join(' · ')]);if(gp.w.n)a.push(['📆',gp.w.n+' left this week'])}
     var p=P(), left=10-(p.ans['s'+p.stage]||[]).filter(okA).length;
     if(!p.complete&&left) a.push(['🧭',left+' step'+(left>1?'s':'')+' left in Stage '+p.stage+' · '+SN[p.stage-1]]);
     var rl=(D.routine.log[td]||[]).length, rn=D.routine.items.length; if(rn&&rl<rn) a.push(['☀️','Daily routine: '+rl+' of '+rn+' done today']);
@@ -1404,7 +1405,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   try{var gq=new URLSearchParams(location.search).get('go');if(gq)setTimeout(function(){if(S&&S.t)go(gq)},900)}catch(e){}
   function daily(){   // once a day, when they open the Planner: a notification with what's left today
     if(!D||ld('pl_nd')===today()) return; var a=alerts(); if(!a.length) return;
-    showNote('Your goal today: '+a.length+' thing'+(a.length>1?'s':'')+' left',a.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n'),{remind:1,tab:'notif'}); sv('pl_nd',today());
+    showNote('Today\'s plan',a.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n'),{remind:1,tab:'notif'}); sv('pl_nd',today());
   }
   function notif(){
     var a=alerts();
