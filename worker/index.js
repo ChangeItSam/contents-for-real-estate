@@ -17,7 +17,7 @@ export default {
     if (p === "/api/ics") {
       const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
       const r = await fetch("https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec?a=pl_ics&k=" + k, { redirect: "follow" });
-      return new Response(await r.text(), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "max-age=900" } });
+      return new Response(icsTidy(await r.text()), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "max-age=900" } });
     }
     // Wealth Path Planner lives at planner.samsuryarealty.com (and samsuryarealty.com/planner/): the subdomain's root serves /planner/.
     if (/^planner\./.test(url.hostname) && (p === "/" || p === "/index.html")) {
@@ -161,6 +161,25 @@ async function plRank(db) {
 // Donation ask: members 6+ months in, in the top quarter (or well used), once a month at most, only when Sam has set a donation link
 const DON_DAYS = 180;
 const unsubTok = async (db, em) => (await sha("u:" + (await mailKey(db)) + ":" + em)).slice(0, 20);
+// Planner feed clean-up (Sam, 9 Dec 2026): steps that "Plan it for me" puts on the calendar (UID gp...) show in the
+// phone calendar but no longer pop a reminder, and copies of the same step (same title, start and repeat) appear once.
+function icsTidy(t) {
+  const parts = String(t || "").split(/(?=BEGIN:VEVENT)/), seen = new Set();
+  let out = "";
+  parts.forEach((p, i) => {
+    if (i === 0 || !p.startsWith("BEGIN:VEVENT")) { out += p; return; }
+    const end = p.indexOf("END:VEVENT"); if (end < 0) { out += p; return; }
+    let ev = p.slice(0, end + 10); const rest = p.slice(end + 10);
+    const get = (k) => ((ev.match(new RegExp("^" + k + "[^\\r\\n]*", "m")) || [""])[0]).replace(/^[^:]*:/, "");
+    const key = get("SUMMARY") + "|" + get("DTSTART") + "|" + get("RRULE");
+    if (seen.has(key)) { out += rest.replace(/^\r?\n/, ""); return; }
+    seen.add(key);
+    if (/^UID:gp/m.test(ev)) ev = ev.replace(/BEGIN:VALARM[\s\S]*?END:VALARM\r?\n?/g, "");
+    out += ev + rest;
+  });
+  return out;
+}
+
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db);

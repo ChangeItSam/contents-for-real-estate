@@ -293,7 +293,7 @@
     [].forEach.call(c.querySelectorAll('[data-obp]'), function (a) { a.onclick = function (e) { e.preventDefault(); var r = RUNGS[+a.getAttribute('data-obp')][0], L = lad(D), t = String(L[r] || '').trim(); if (!t) return;
       var g = { id: 'g' + Date.now().toString(36), typeSet: 1, type: ltab(D), text: t.slice(0, 120), by: rungBy(r, t), amt: (window.GPLAN ? GPLAN.parseTarget(t).amt : rungNum(t)) || undefined, unit: window.GPLAN ? GPLAN.parseTarget(t).unit : 'AED', at: new Date().toISOString().slice(0, 10), rung: r };
       goalsList(D).push(g); (L._g = L._g || {})[r] = g.id; var n = window.GPLAN ? GPLAN.autoPlan(D, g, null) : 0; k.save();
-      if (window.FX && FX.win) FX.win('Rung planned ✨', n + ' steps and reminders on your calendar'); back() } });
+      if (window.FX && FX.win) FX.win('Rung planned ✨', n + ' steps on your calendar, no pop-up alerts'); back() } });
     var sw = c.querySelector('[data-obsw]'); if (sw) sw.onclick = function (e) { e.preventDefault(); if (!confirm('Swap everything between your Personal and Professional ladders?')) return; var L = LS(D), a1 = L.per; L.per = L.pro; L.pro = a1; LS(D); goalsList(D).forEach(function (g) { if (g.rung && (L.per._g || {})[g.rung] === g.id) g.type = 'per'; if (g.rung && (L.pro._g || {})[g.rung] === g.id) g.type = 'pro' }); k.save(); back() };
   }
   function ladderCard(D, k) {
@@ -460,7 +460,7 @@
     [].forEach.call(c.querySelectorAll('[data-mgt]'), function (b) { b.onclick = function () { var t = b.getAttribute('data-mgt'), m = c.querySelector('[data-mgm="' + t + '"]'); moreOpen(t, m && m.style.display === 'none') } });
     var sel = c.querySelector('#mgsel'); if (sel) sel.onchange = function () { var id = sel.value; if (!id) return; var e = document.getElementById(id); if (!e) return; var m = e.closest('.mg-more'); if (m) moreOpen(m.getAttribute('data-mgm'), true);
       e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.style.transition = 'box-shadow .4s'; e.style.borderRadius = '12px'; e.style.boxShadow = '0 0 0 3px #F3C448, 0 0 24px rgba(243,196,72,.55)'; setTimeout(function () { e.style.boxShadow = '' }, 2600); sel.value = '' };
-    [].forEach.call(c.querySelectorAll('[data-pgp]'), function (b) { b.onclick = function () { var g = PG.filter(function (x) { return x.id === b.getAttribute('data-pgp') })[0]; if (!g) return; if (g.plan) GPLAN.wizard(D, g, k, function () { k.go('plan') }); else { var n = GPLAN.autoPlan(D, g, null); k.save(); if (window.FX && FX.win) FX.win('Planned ✨', n + ' steps and reminders on your calendar'); k.go('plan') } } });
+    [].forEach.call(c.querySelectorAll('[data-pgp]'), function (b) { b.onclick = function () { var g = PG.filter(function (x) { return x.id === b.getAttribute('data-pgp') })[0]; if (!g) return; if (g.plan) GPLAN.wizard(D, g, k, function () { k.go('plan') }); else { var n = GPLAN.autoPlan(D, g, null); k.save(); if (window.FX && FX.win) FX.win('Planned ✨', n + ' steps on your calendar, no pop-up alerts'); k.go('plan') } } });
     [].forEach.call(c.querySelectorAll('[data-mgo]'), function (b) { b.onclick = function () { var t = b.getAttribute('data-mgo'); if (t === 'plan') { var e = document.querySelector('[data-gs]') || document.querySelector('.gm'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }) } else k.go(t) } });
     var real = function (id) { return id === 'main' ? D.goal : L.filter(function (x) { return x.id === id })[0] };
     [].forEach.call(c.querySelectorAll('[data-mgb]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mgb')); if (g) GPLAN.wizard(D, g, k, function (ok) { if (ok) k.go('plan') }) } });
@@ -500,7 +500,7 @@
         '<div id="ngdebt" style="display:' + ((ed && ed.src) === 'debt' ? 'block' : 'none') + '"><div class="grid2"><div><label class="lbl" for="ngln">Loan amount (AED)</label><input class="in" id="ngln" inputmode="numeric" value="' + ((ed && ed.loan) || '') + '"></div><div><label class="lbl" for="ngemi">Repay a month (AED)</label><input class="in" id="ngemi" inputmode="numeric" value="' + ((ed && ed.emi) || '') + '"></div></div><label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="nglt"' + (ed && ed.loanTaken ? ' checked' : '') + '> Loan already taken</label></div>' +
       '<label class="lbl">How should I push you?</label><div class="ob-ch" style="display:flex;flex-direction:column;gap:6px;margin:6px 0">' + (window.GPLAN ? Object.keys(GPLAN.STY).map(function (k2) { var st = GPLAN.STY[k2]; return '<button type="button" data-nsy="' + k2 + '" class="' + (k2 === sty ? 'on' : '') + '" style="text-align:left">' + st.n + ' <small style="font-weight:600;opacity:.8">· ' + st.s + '</small></button>' }).join('') : '') + '</div>' +
       '<label class="lbl" for="nghr">My power hour starts at</label><input class="in" type="time" id="nghr" value="' + esc(phr) + '">' +
-      '<div class="ob-tip" style="margin-top:8px">✨ Save it and I do the rest: I break it into ' + 'quarters, months, weeks, days and hours, put the steps and reminders on your calendar and check in with you.</div><button class="btn full" id="ngs" style="margin-top:10px">Save my goal →</button><div class="sub" id="ngm" style="text-align:center"></div></div>' +
+      '<div class="ob-tip" style="margin-top:8px">✨ Save it and I do the rest: I break it into ' + 'quarters, months, weeks, days and hours, put the steps on your calendar and check in with you.</div><button class="btn full" id="ngs" style="margin-top:10px">Save my goal →</button><div class="sub" id="ngm" style="text-align:center"></div></div>' +
       '<div style="text-align:center;margin-top:10px"><a href="#" id="ngc" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     document.body.appendChild(m);
     var ng = null, EXN = { per: 'e.g. Save AED 50,000 for a deposit', pro: 'e.g. Become head of sales' };
@@ -522,7 +522,7 @@
       if (tg) { if (srcV === 'debt') { tg.loan = +String(m.querySelector('#ngln').value).replace(/[^\d.]/g, '') || undefined; tg.emi = +String(m.querySelector('#ngemi').value).replace(/[^\d.]/g, '') || undefined; tg.loanTaken = m.querySelector('#nglt').checked ? 1 : 0 } else { delete tg.loan; delete tg.emi; delete tg.loanTaken } }
       var hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
       if (tg && window.GPLAN) { if (tg.plan) { tg.plan.style = sty; tg.plan.hr = hrv } nrem = GPLAN.autoPlan(D, tg, null, sty, hrv) }
-      k.save(); m.remove(); if (window.FX && FX.win) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps and reminders on your calendar'); k.go('plan');
+      k.save(); m.remove(); if (window.FX && FX.win) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps on your calendar, no pop-up alerts'); k.go('plan');
       if (ng && window.FLOWP) setTimeout(function () { FLOWP.edit(D, ng, k, function () { k.go('plan') }) }, 600);
       setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
     };

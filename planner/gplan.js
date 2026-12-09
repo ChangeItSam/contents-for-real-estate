@@ -149,7 +149,7 @@
     var need = open(D).filter(function (g) { return !g.plan }); if (!need.length) return null;
     var g = need[0];
     var c = k.card('<div class="h2">✨ Let the Planner plan your goal</div><p class="sub"><b class="notranslate" style="color:#fff">' + esc(g.text) + '</b>' + (need.length > 1 ? ' · +' + (need.length - 1) + ' more' : '') + '</p><p class="sub">One tap: I break it into ' + (horizon(g) === 'm' ? 'weeks, days and hours' : 'quarters, months, weeks, days and hours') + ', put the steps and reminders on your calendar and check in with you.</p><button class="btn full" id="gpzn">✨ Plan it for me</button>');
-    c.id = 'hgplan'; c.querySelector('#gpzn').onclick = function () { var n = autoPlan(D, g, k); if (window.FX && FX.win) FX.win('Your goal is planned ✨', n + ' reminders on your calendar'); k.go('home') };
+    c.id = 'hgplan'; c.querySelector('#gpzn').onclick = function () { var n = autoPlan(D, g, k); if (window.FX && FX.win) FX.win('Your goal is planned ✨', n + ' steps on your calendar, no pop-up alerts'); k.go('home') };
     return c;
   }
 
@@ -289,7 +289,24 @@
     var P = g.plan = g.plan || {}; P.style = style || P.style || (horizon(g) === 'm' ? 'coach' : 'steady'); P.hr = hr || P.hr || '07:00'; P.hpd = P.hpd || 1; P.wd = P.wd || 6;
     if (!P.L || P.auto !== 0) { P.L = autoText(g); P.auto = 1 }
     P.wk = planWk(); P.at = P.at || td(); P.upd = td();
-    var n = autoCal(D, g); if (k) k.save(); return n;
+    var n = autoCal(D, g); tidyCal(D); if (k) k.save(); return n;
+  }
+  // Sam (9 Dec 2026): no pile-up of calendar steps. Drops the future/repeating steps of goals that no longer exist
+  // (deleted, finished or merged copies) and keeps one of any step that appears twice (same day or repeat, time and title).
+  function tidyCal(D) {
+    if (!D || !D.cal || !D.cal.length) return 0;
+    var ids = { main: 1 }, t = td(), seen = {}, n0 = D.cal.length;
+    (D.goals || []).forEach(function (g) { if (g && g.id && !g.done) ids[g.id] = 1 });
+    try { portGoals(D).forEach(function (g) { if (g && g.id) ids[g.id] = 1 }) } catch (e) {}
+    if (D.goal && D.goal.id) ids[D.goal.id] = 1;
+    D.cal = D.cal.filter(function (e) {
+      if (!e) return false;
+      if (e.gid && !ids[e.gid] && (e.rep || (!e.done && e.date >= t))) return false;
+      if (e.done) return true;
+      var k = (e.rep ? 'r' + e.rep : e.date) + '|' + (e.time || '') + '|' + String(e.title || '').trim().toLowerCase();
+      if (seen[k]) return false; seen[k] = 1; return true;
+    });
+    return n0 - D.cal.length;
   }
   function clearCal(D, g) { var gid = g.id || 'main', t = td(); D.cal = (D.cal || []).filter(function (e) { return !(e.gid === gid && (e.rep || (!e.done && e.date >= t))) }) }
   // Home: today's action for each goal, days left, a line of motivation
@@ -301,5 +318,5 @@
     c.id = 'hgtoday'; return c;
   }
   function briefLines(D) { return open(D).filter(function (g) { return g.plan && g.plan.L }).slice(0, 3).map(function (g) { var dl = Math.max(0, Math.ceil((due(g) - new Date()) / 864e5)); return ['🎯', g.text + ': today, ' + (g.plan.L.d || 'one step') + '. ' + dl + ' days left.'] }) }
-  window.GPLAN = { portGoals: portGoals, ready: ready, track: track, parseTarget: parseTarget, pace: pace, src: src, refresh: refresh, autoPlan: autoPlan, clearCal: clearCal, today: today, briefLines: briefLines, STY: STY, coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
+  window.GPLAN = { portGoals: portGoals, ready: ready, track: track, parseTarget: parseTarget, pace: pace, src: src, refresh: refresh, autoPlan: autoPlan, clearCal: clearCal, tidyCal: tidyCal, today: today, briefLines: briefLines, STY: STY, coach: coach, coachHTML: coachHTML, toFlow: toFlow, kind: kind, wizard: wizard, summary: summary, logProgress: logProgress, nudge: nudge, levels: levels, split: split, horizon: horizon, wkKey: wkKey };
 })();

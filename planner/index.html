@@ -232,10 +232,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=27"></script>
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=21"></script>
-<script src="/planner/onb.js?v=51"></script>
+<script src="/planner/onb.js?v=52"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=22"></script>
-<script src="/planner/gplan.js?v=18"></script><script src="/planner/flowp.js?v=12"></script>
+<script src="/planner/gplan.js?v=19"></script><script src="/planner/flowp.js?v=12"></script>
 <script src="/planner/dial.js?v=23"></script>
 <script src="/planner/cele.js?v=4"></script>
 <script src="/planner/money.js?v=9"></script>
@@ -317,7 +317,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     return m(base,a,b)};
   // Repair (9 Dec 2026): the old sync joined two versions of the same asset or debt into a list, so items were copied
   // and net worth grew. Keep one of each: the same name + type (+ bought price for assets) is the same item; the newest copy wins.
-  function fixDup(d){ if(!d||typeof d!=='object')return 0; var n=0, gone=[];
+  function fixDup(d){ if(!d||typeof d!=='object')return 0; var n=0, gone=[]; try{if(window.GPLAN&&GPLAN.tidyCal)n+=GPLAN.tidyCal(d)}catch(e){}
     var nm=function(x){return String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim()};
     // keep the FIRST one of each (the one entered first); later copies are removed (Sam, 9 Dec 2026)
     var dd=function(arr,kf,where){if(!Array.isArray(arr))return arr;var seen={},out=[];arr.forEach(function(i){if(!(i&&typeof i==='object')){out.push(i);return}var k=kf(i);if(seen[k]){n++;gone.push({w:where,i:i});return}seen[k]=1;out.push(i)});return out};
