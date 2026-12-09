@@ -264,7 +264,8 @@
     list: LANGS, get: function () { return L }, rtl: function () { return !!RTL[L] },
     speech: function () { return (LANGS.filter(function (x) { return x[0] === L })[0] || LANGS[0])[3] },
     t: function (s) { return D[String(s).toLowerCase()] || s },
-    set: function (l) { try { localStorage.setItem('pl_lang', l) } catch (e) {} cookie(l === 'en' ? null : '/en/' + l); location.reload() },
+    set: function (l) { try { localStorage.setItem('pl_lang', l); localStorage.setItem('pl_lang_chg', String(Date.now())) } catch (e) {} cookie(l === 'en' ? null : '/en/' + l); location.reload() },
+    adopt: function (l) { try { localStorage.setItem('pl_lang', l) } catch (e) {} cookie(l === 'en' ? null : '/en/' + l); location.reload() },
     picker: function () {
       var o = document.createElement('div'); o.className = 'notranslate'; o.setAttribute('translate', 'no');
       o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';

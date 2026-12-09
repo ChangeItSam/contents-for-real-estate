@@ -196,7 +196,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=51"></script>
+<script src="i18n.js?v=52"></script>
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
@@ -343,22 +343,34 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // the currency belongs to the account (synced), not to one phone: every device shows the same currency the numbers are in (Sam, 9 Dec 2026)
   function curFromD(){ if(!D)return; var lg=D.curLog||[], dc=D.cur||(lg.length?lg[lg.length-1].to:null), lc='AED'; try{lc=localStorage.getItem('pl_cur')||'AED'}catch(e){}
     if(!dc){D.cur=lc;return} if(!D.cur)D.cur=dc;
+    if(D.cur===lc){try{sessionStorage.removeItem('pl_curr')}catch(e){}return}
     if(D.cur!==lc){var n=0;try{n=+sessionStorage.getItem('pl_curr')||0}catch(e){} if(n<2){try{localStorage.setItem('pl_cur',D.cur);sessionStorage.setItem('pl_curr',String(n+1))}catch(e){} location.reload()}} }
   curFromD();
   // language sets the currency (Sam, 9 Dec 2026): choosing Nepali shows rupees, Hindi rupees (INR) and so on, converted through USD; the member can still pick any other currency after
   var LANGCUR={ne:'NPR',hi:'INR',ur:'PKR',ar:'AED',bn:'BDT',ta:'INR',te:'INR',ml:'INR',kn:'INR',mr:'INR',gu:'INR',pa:'INR',si:'LKR',tl:'PHP',id:'IDR',ms:'MYR',th:'THB',vi:'VND','zh-CN':'CNY',ja:'JPY',ko:'KRW',ru:'RUB',tr:'TRY',fr:'EUR',de:'EUR',es:'EUR',it:'EUR',nl:'EUR',pt:'EUR',el:'EUR',sw:'KES',am:'ETB'};
   function convertTo(to,done){ if(!D)return; var from=D.cur||'AED'; if(from===to){if(done)done(true);return}
-    var L2=D.curLog=D.curLog||[],back=-1,fin=function(){D.cur=to;D._at=Date.now();save();try{localStorage.setItem('pl_cur',to)}catch(e){}if(done)done(true);setTimeout(function(){location.reload()},2500)};
+    var L2=D.curLog=D.curLog||[],back=-1,fin=function(){D.cur=to;D._at=D.curAt=Date.now();save();try{localStorage.setItem('pl_cur',to)}catch(e){}if(done)done(true);setTimeout(function(){location.reload()},2500)};
     for(var i=0;i<L2.length;i++)if(L2[i].from===to){back=i;break}
     if(back>=0){for(var j=L2.length-1;j>=back;j--)convAll(1/L2[j].r,L2[j].v2);L2.splice(back);fin();return}   // back to a currency you had: exact, no rate drift
     fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json()}).then(function(j){var R=j&&j.rates,r=R&&R[to]&&R[from]?R[to]/R[from]:0;if(!r)throw 0;convAll(r,1);L2.push({from:from,to:to,r:r,v2:1,at:today(),usd:1});fin()}).catch(function(){if(done)done(false)});
   }
-  (function(){ if(!D||!window.PLLANG)return; var L0=PLLANG.get(), LL=null; try{LL=localStorage.getItem('pl_lastLang')}catch(e){}
-    // per device (Sam, 9 Dec 2026): the synced D.lastLang made a phone in one language and a computer in another convert the numbers back and forth on every open
-    if(D.lastLang!=null)delete D.lastLang;
-    if(LL==null){try{localStorage.setItem('pl_lastLang',L0)}catch(e){}return} if(LL===L0)return;
-    try{localStorage.setItem('pl_lastLang',L0)}catch(e){} var to=LANGCUR[L0]; if(!to||to===(D.cur||'AED'))return;
-    setTimeout(function(){convertTo(to,function(ok){if(ok&&typeof showNote==='function')showNote('💱 Showing '+to,'Your language is set, so your numbers are now in '+to+'. Change it any time: Money → 💱.')})},800) })();
+  // language belongs to the account (Sam, 9 Dec 2026): a change on one device is copied to the others, so an older
+  // device never undoes it. pl_lang_chg marks a change made on THIS device; otherwise this device follows the account.
+  function syncLang(){ if(!D||!window.PLLANG)return; var L0=PLLANG.get(), chg=0; try{chg=+localStorage.getItem('pl_lang_chg')||0}catch(e){}
+    if(chg){ try{localStorage.removeItem('pl_lang_chg')}catch(e){}
+      D.lang=L0; D.langAt=chg; var was=D.lastLang; D.lastLang=L0; var to=LANGCUR[L0]; D._at=Date.now(); sv('pl_d',D);
+      if(was===L0||!to||to===(D.cur||'AED')){D._at=Date.now();save();return}
+      setTimeout(function(){convertTo(to,function(ok){if(ok&&typeof showNote==='function')showNote('💱 Showing '+to,'Your language is set, so your numbers are now in '+to+'. Change it any time: Money → 💱.')})},800); return }
+    if(!D.lang){D.lang=D.lastLang||L0;D.langAt=D.langAt||0}
+    D.lastLang=D.lang;
+    if(D.lang!==L0){ var n=0;try{n=+sessionStorage.getItem('pl_langr')||0}catch(e){} if(n<2){try{sessionStorage.setItem('pl_langr',String(n+1))}catch(e){} if(PLLANG.adopt)PLLANG.adopt(D.lang)} }
+    else{try{sessionStorage.removeItem('pl_langr')}catch(e){}} }
+  syncLang();
+  // another device changed the currency or language more recently than this copy knows: take the account's copy whole
+  // (the money on this device is still in the old currency, so merging would mix the two) and reload to show it
+  function acctNewer(srv){ return srv&&D&&((+srv.curAt||0)>(+D.curAt||0)||(+srv.langAt||0)>(+D.langAt||0)) }
+  function takeAcct(srv){ D=srv; try{sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(srv)}catch(e){} dirty=0;
+    try{if(D.cur)localStorage.setItem('pl_cur',D.cur);if(D.lang&&window.PLLANG&&D.lang!==PLLANG.get()){PLLANG.adopt(D.lang);return}}catch(e){} location.reload() }
   setInterval(function(){if(window.__dupN&&typeof showNote==='function'){var k=window.__dupN;window.__dupN=0;try{showNote('🧹 Removed '+k+' duplicate'+(k>1?'s':''),'Copies made by syncing between your devices were removed. The first one you entered is kept.')}catch(e){}}},3000);
   // which currency a copy is in, and how it got there: two copies with different signatures must never be mixed field by field
   function curSig(d){var l=(d&&d.curLog)||[];return ((d&&d.cur)||'AED')+'|'+l.length+'|'+(l.length?l[l.length-1].to+l[l.length-1].r:'')}
@@ -370,6 +382,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       post({a:'pl_load',t:S.t}).catch(function(){return null}).then(function(sj){
         var srv=sj&&sj.ok&&sj.s&&sj.s.d, mine=Math.max(+window.__base||0,+window.__sent||0);
         // only a newer save from ANOTHER device counts (not this device's own save still on its way); then merge both, never drop what was just added here
+        if(srv&&srv.v&&acctNewer(srv)){takeAcct(srv);return null}
         if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)&&curSig(srv)!==curSig(D)){ D=srv; sv('pl_d',D); try{localStorage.setItem('pl_cur',D.cur||'AED')}catch(e){} dirty=0; $('sv').textContent='Saved'; setTimeout(function(){location.reload()},300); return null }
         if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)){ try{D=PLMERGE(window.__baseD?JSON.parse(window.__baseD):null,D,srv);fixDup(D)}catch(e){} showNote('🔄 Synced with your other device','Changes from your other phone or computer were added to what you just did here.') }
         D._at=Date.now();window.__sent=D._at;sv('pl_d',D);var sent=JSON.stringify(D);window.__pend=sent;
@@ -830,12 +843,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var LOG=D.curLog||[], undo=null;
     if(LOG.length){var tot=LOG.reduce(function(t,x){return t*x.r},1), base=LOG[0].from;
       undo={text:'↩️ Undo '+(LOG.length>1?'all '+LOG.length+' conversions':'the conversion')+' ('+LOG.map(function(x){return x.from+'→'+x.to}).join(', ')+') and go back to '+base,
-        run:function(){for(var i=LOG.length-1;i>=0;i--)convAll(1/LOG[i].r,LOG[i].v2);D.curLog=[];D.cur=base;D._at=Date.now();save();try{localStorage.setItem('pl_cur',base)}catch(e){}setTimeout(function(){location.reload()},2500)}}}
+        run:function(){for(var i=LOG.length-1;i>=0;i--)convAll(1/LOG[i].r,LOG[i].v2);D.curLog=[];D.cur=base;D._at=D.curAt=Date.now();save();try{localStorage.setItem('pl_cur',base)}catch(e){}setTimeout(function(){location.reload()},2500)}}}
     PLCUR.picker(function(r,from,to){var L2=D.curLog=D.curLog||[],back=-1;for(var i=0;i<L2.length;i++)if(L2[i].from===to){back=i;break}
         // going back to a currency you were in before: undo the exact steps, so the numbers return exactly (no rate drift)
         if(back>=0){for(var j=L2.length-1;j>=back;j--)convAll(1/L2[j].r,L2[j].v2);L2.splice(back);D.cur=to}
         else{if(!(r>0))return false;convAll(r,1);L2.push({from:from,to:to,r:r,v2:1,at:today()});D.cur=to}
-        D._at=Date.now();save()},undo,function(from,to){(D.curLog=D.curLog||[]).push({from:from,to:to,r:1,v2:1,lab:1,at:today()});D.cur=to;D._at=Date.now();save()})}
+        D._at=D.curAt=Date.now();save()},undo,function(from,to){(D.curLog=D.curLog||[]).push({from:from,to:to,r:1,v2:1,lab:1,at:today()});D.cur=to;D._at=D.curAt=Date.now();save()})}
   // ---------- money: quick setup questions, then a plain dashboard (Sam, 9 Dec 2026: "plain and simple, like Monarch") ----------
   function moneyQuiz(again){
     var M=D.money, ex=document.querySelector('.ob-wel'); if(ex)return;
@@ -1438,7 +1451,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   };
   function vidOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement||[].some.call(document.querySelectorAll('video'),function(v){return !v.paused&&!v.ended}))}
   function refresh(){if(vidOn()){setTimeout(refresh,15000);return}if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
-  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;if(D&&(+D._at||0)>(+nd._at||0)){save();return}D=nd;var fx=fixDup(D);sv('pl_d',D);curFromD();if(fx)setTimeout(function(){try{save()}catch(e){}},500);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
+  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;if(acctNewer(nd)){takeAcct(nd);return}if(D&&(+D._at||0)>(+nd._at||0)){save();return}D=nd;var fx=fixDup(D);sv('pl_d',D);curFromD();syncLang();if(fx)setTimeout(function(){try{save()}catch(e){}},500);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
   // a new version of the Planner was published: reload (only when nothing is waiting to save) so an app left open never runs old code
   // 💛 donation ask (Sam, 8 Dec 2026): members 6+ months in who use the Planner the most see a friendly message at most once a month.
   // Never inside the Google Play app (Google requires its own billing there), never in DealPro, never for admin, and only once Sam has set a donation link.
@@ -1469,12 +1482,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     setInterval(send,60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')send();else opened=1});setTimeout(send,8000);window.PLUSE=send})();
   var __ver=null;function verChk(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;if(__ver===null){__ver=h;return}if(h!==__ver&&!dirty&&!vidOn()&&!document.querySelector('.ob-wel')){location.reload()}}).catch(function(){})}
   verChk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')verChk()});setInterval(verChk,300000);
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});addEventListener('focus',pull);setInterval(function(){if(document.visibilityState==='visible')pull()},120000);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});addEventListener('focus',pull);setInterval(function(){if(document.visibilityState==='visible')pull()},30000);
   if(q.get('verify')&&q.get('e')){sv('pl_em',q.get('e'));auth('verify')}
   else if(S&&S.t){ D=D||blank(); $('auth').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(q.get('rec')?'studio':q.get('eod')?'plan':'home');if(q.get('eod'))setTimeout(function(){var x=document.getElementById('gsub');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})},900);if(q.get('brief'))setTimeout(function(){var x=$('brief');if(x){x.scrollIntoView({behavior:'smooth'});try{say(briefing());var v=$('bfv');if(v&&talking())v.textContent='⏹ Stop'}catch(e){}}},900);
     if(q.get('demo')==='fill')setTimeout(demoFill,2500);
     else if(/^planner\.?samsurya[.+-]?review@gmail\.com$/i.test(String(S.em||'').trim()))setTimeout(function(){if(D&&!((D.money&&D.money.inc||[]).length)&&!(D.goal&&D.goal.text))demoFill()},3000);
-    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&!dirty){if(D&&D.v&&(+D._at||0)>(+j.s.d._at||0)){window.__baseD=JSON.stringify(j.s.d);window.__base=+j.s.d._at||0;setTimeout(function(){try{save()}catch(e){}},500)}   // this phone has newer changes that did not reach the server yet: keep them and send them
+    post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&acctNewer(j.s.d)){takeAcct(j.s.d);return}if(j.s.d&&j.s.d.v&&!dirty){if(D&&D.v&&((+D._at||0)>(+j.s.d._at||0)||(+D.langAt||0)>(+j.s.d.langAt||0)||(+D.curAt||0)>(+j.s.d.curAt||0))){window.__baseD=JSON.stringify(j.s.d);window.__base=+j.s.d._at||0;setTimeout(function(){try{save()}catch(e){}},500)}   // this phone has newer changes that did not reach the server yet: keep them and send them
       else{D=j.s.d;var fx2=fixDup(D);sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d);if(fx2)setTimeout(function(){try{save()}catch(e){}},800);curFromD()}}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
