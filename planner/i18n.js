@@ -303,11 +303,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.PLCUR = {
     list: CURS, get: function () { return C },
-    picker: function (onConvert) {
+    picker: function (onConvert, undo) {
       var o = document.createElement('div'); o.setAttribute('data-aed', '1');
       o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
       o.innerHTML = '<div class="card" style="max-width:380px;width:100%;margin:0"><div class="h2">💱 My currency</div><p class="sub">The money you earn and spend in. Every amount in the Planner shows in it.</p>' +
-        '<input class="in" id="cuq" placeholder="Search, e.g. INR or rupee" style="margin-top:8px"><div id="cul" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:46vh;overflow:auto;margin-top:8px"></div>' +
+        (undo ? '<button class="btn full" data-u style="margin-top:8px;background:#ff9f43">' + undo.text + '</button>' : '') + '<input class="in" id="cuq" placeholder="Search, e.g. INR or rupee" style="margin-top:8px"><div id="cul" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:46vh;overflow:auto;margin-top:8px"></div>' +
         '<div id="cuc" style="display:none;margin-top:10px"></div><button class="btn ghost full" data-x style="margin-top:8px">Close</button></div>';
       document.body.appendChild(o);
       var draw = function (q) { q = (q || '').toLowerCase(); o.querySelector('#cul').innerHTML = CURS.filter(function (c) { return !q || (c[0] + ' ' + c[1]).toLowerCase().indexOf(q) >= 0 }).map(function (c) {
@@ -315,11 +315,12 @@
       draw(); o.querySelector('#cuq').oninput = function () { draw(this.value) };
       var set = function (c) { try { localStorage.setItem('pl_cur', c) } catch (e) {} location.reload() };
       o.onclick = function (e) {
+        var u = e.target.closest('[data-u]'); if (u && undo) { if (confirm(undo.text + '?')) { u.textContent = 'Undoing…'; undo.run() } return }
         var b = e.target.closest('[data-c],[data-x],[data-k],[data-v]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return }
         if (!b) return;
         if (b.hasAttribute('data-k')) { set(b.getAttribute('data-k')); return }
         if (b.hasAttribute('data-v')) { var to = b.getAttribute('data-v'); b.textContent = 'Converting…';
-          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; if (onConvert) onConvert(r); set(to) }).catch(function () { b.textContent = 'Could not get the rate. Try again, or keep my numbers.' }); return }
+          fetch('https://open.er-api.com/v6/latest/' + C).then(function (r) { return r.json() }).then(function (j) { var r = j && j.rates && j.rates[to]; if (!r) throw 0; if (onConvert) onConvert(r, C, to); set(to) }).catch(function () { b.textContent = 'Could not get the rate. Try again, or keep my numbers.' }); return }
         var c = b.getAttribute('data-c'); if (c === C) { o.remove(); return }
         var box = o.querySelector('#cuc'); box.style.display = 'block';
         box.innerHTML = '<p class="sub" style="font-size:13px">Your saved amounts are in <b>' + C + '</b>. What should happen to them?</p>' +

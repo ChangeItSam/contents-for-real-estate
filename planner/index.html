@@ -193,7 +193,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=47"></script>
+<script src="i18n.js?v=48"></script>
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
@@ -235,7 +235,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=18"></script><script src="/planner/flowp.js?v=12"></script>
 <script src="/planner/dial.js?v=23"></script>
 <script src="/planner/cele.js?v=4"></script>
-<script src="/planner/money.js?v=3"></script>
+<script src="/planner/money.js?v=4"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -737,15 +737,25 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   // ---------- money ----------
   // currency: pick one; optionally convert every saved amount once at today's rate
-  function curPick(){ if(!window.PLCUR)return; PLCUR.picker(function(r){
+  // currency: pick one; optionally convert every saved amount once at today's rate. Every conversion is logged so it can be undone.
+  function convAll(r,v2){
     var m=function(o,ks){if(!o)return;ks.forEach(function(k){if(o[k]!=null&&!isNaN(+o[k])&&+o[k]!==0)o[k]=Math.round(+o[k]*r*100)/100})};
+    var live=function(x){return x&&(x.crypto||x.land||x.gold)};
     var M=D.money||{};['inc','exp','assets','debts'].forEach(function(k){(M[k]||[]).forEach(function(x){m(x,['v','pay'])})});
     (M.saved||[]).forEach(function(x){m(x,['amt'])}); m(M,['target']); Object.keys(M.auto||{}).forEach(function(k){m(M.auto[k],['i','e','d'])});
-    var P=D.port; if(P){(P.assets||[]).forEach(function(x){m(x,['v','op'])});(P.debts||[]).forEach(function(x){m(x,['bal','pay'])});(P.snaps||[]).forEach(function(x){m(x,['a','b'])});m(P.set,['monthly','target','expenses','earned','otherin','price','extra'])}
+    var P=D.port; if(P){(P.assets||[]).forEach(function(x){m(x,live(x)&&v2?['op']:['v','op'])});(P.debts||[]).forEach(function(x){m(x,['bal','pay','base'])});(P.snaps||[]).forEach(function(x){m(x,['a','b'])});m(P.set,['monthly','target','expenses','earned','otherin','price','extra','moAuto'])}
     (D.goals||[]).forEach(function(g){if((g.unit||'AED')==='AED')m(g,['amt'])});
+    if(v2){((D.plan||{}).deals||[]).forEach(function(x){m(x,['comm','amt','price'])});if(D.dial)m(D.dial,['avg'])}
     m.r=r; if(window.MONEY)MONEY.amounts(D,m);
-    save();
-  })}
+  }
+  function curPick(){ if(!window.PLCUR)return;
+    // one-time (9 Dec 2026): Sam's own numbers were converted AED→NPR and then AED→USD before conversions were logged; make them undoable
+    if(S&&S.admin&&!D.curLog&&(function(){try{return localStorage.getItem('pl_cur')==='USD'}catch(e){return false}})())D.curLog=[{from:'AED',to:'NPR',r:40.3759,at:'2026-12-09'},{from:'AED',to:'USD',r:0.272294,at:'2026-12-09'}];
+    var LOG=D.curLog||[], undo=null;
+    if(LOG.length){var tot=LOG.reduce(function(t,x){return t*x.r},1), base=LOG[0].from;
+      undo={text:'↩️ Undo '+(LOG.length>1?'all '+LOG.length+' conversions':'the conversion')+' ('+LOG.map(function(x){return x.from+'→'+x.to}).join(', ')+') and go back to '+base,
+        run:function(){for(var i=LOG.length-1;i>=0;i--)convAll(1/LOG[i].r,LOG[i].v2);D.curLog=[];save();try{localStorage.setItem('pl_cur',base)}catch(e){}setTimeout(function(){location.reload()},600)}}}
+    PLCUR.picker(function(r,from,to){convAll(r,1);(D.curLog=D.curLog||[]).push({from:from,to:to,r:r,v2:1,at:today()});save()},undo)}
   // ---------- money: quick setup questions, then a plain dashboard (Sam, 9 Dec 2026: "plain and simple, like Monarch") ----------
   function moneyQuiz(again){
     var M=D.money, ex=document.querySelector('.ob-wel'); if(ex)return;

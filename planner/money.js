@@ -521,7 +521,7 @@
     // every money amount, for a currency change
     amounts: function (Dd, m) { D = Dd; init(); M.tx.forEach(function (x) { m(x, ['v']) }); M.bills.forEach(function (x) { m(x, ['v']) }); M.subs.forEach(function (x) { m(x, ['v']) });
       M.rem.forEach(function (x) { m(x, ['v']) }); M.pots.forEach(function (x) { m(x, ['t', 's']) }); Object.keys(M.bud).forEach(function (c) { if (+M.bud[c]) M.bud[c] = Math.round(M.bud[c] * m.r) });
-      if (M.rent) m(M.rent, ['a', 's']); if (M.grat) m(M.grat, ['b']); if (M.chal) m(M.chal, ['a']); m(M, ['dExtra', 'coP']); if (D.port) (D.port.debts || []).forEach(function (x) { m(x, ['base']) }); M.fxc = {} },
+      if (M.rent) m(M.rent, ['a', 's']); if (M.grat) m(M.grat, ['b']); if (M.chal) m(M.chal, ['a']); m(M, ['dExtra', 'coP']); M.fxc = {} },
 
     // spending logged this month beyond the plan, per category: the dashboard uses the bigger of plan and real
     actual: function (Dd) { D = Dd; init(); var ym = td().slice(0, 7), by = {}; M.tx.forEach(function (t) { if (ymOf(t.d) === ym) by[t.c] = (by[t.c] || 0) + (+t.v || 0) }); return by },
