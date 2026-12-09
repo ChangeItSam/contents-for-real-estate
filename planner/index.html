@@ -896,7 +896,19 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(window.MONEY)MONEY.sync(D,save);
     var APP=$('app'), first=APP.lastElementChild, LG0=monthLedger(), DASH=moneyDash(LG0), KEEP=[DASH];
     var MGR=window.MONEY?MONEY.render(D,{card:card,save:save,go:go,LG:LG0}):[]; KEEP=KEEP.concat(MGR);
-    if(window.PLAN&&PLAN.commCard&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'))PLAN.commCard(D,{card:card,save:save,go:go});
+    var hasComm=!!(window.PLAN&&PLAN.commCard&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'));
+    if(hasComm)PLAN.commCard(D,{card:card,save:save,go:go});
+    // master income (Sam, 9 Dec 2026): Income opens with what each member mainly lives on: the commission meter for agents, otherwise their main income
+    else (function(){var Mi=D.money,L=(Mi.inc||[]).filter(function(x){return +x.v>0}).slice().sort(function(a,b){return b.v-a.v}),top=L[0],tot=L.reduce(function(t,x){return t+(+x.v||0)},0),ym=today().slice(0,7),y=ym.slice(0,4);
+      var bon=(Array.isArray(Mi.bonus)?Mi.bonus:[]).filter(function(x){return String(x.d).slice(0,4)===y}),bm=bon.filter(function(x){return String(x.d).slice(0,7)===ym}).reduce(function(t,x){return t+(+x.v||0)},0);
+      var A=Mi.auto||{},ytd=Object.keys(A).filter(function(k){return k.slice(0,4)===y&&k<ym}).reduce(function(t,k){return t+(+A[k].i||0)},0)+tot+bm;
+      var PT={salary:'💼 Salary',comm:'🤝 Commission',mix:'🔀 Salary + commission',irreg:'🌊 Income that changes'},pt=PT[Mi.payType]||((D.prof&&D.prof.pay==='comm')?PT.comm:'💼 Salary');
+      var mc=card('<div class="h2">💵 My main income</div><p class="sub">'+pt+(top?' · biggest: <b>'+esc(top.n)+'</b>':'')+'</p>'+
+        (tot?'<div class="grid2" style="margin-top:8px"><div class="stat"><b style="color:#3ce6d2">'+fmt(tot+bm)+'</b><small>this month'+(bm?' (incl. '+fmt(bm)+' extra)':'')+'</small></div><div class="stat"><b>'+fmt(ytd)+'</b><small>so far in '+y+'</small></div></div>'+
+          L.map(function(x){return '<div class="pt-row"><span>'+esc(x.n)+'</span><b>'+fmt(x.v)+' <small class="sub">'+Math.round(x.v/tot*100)+'%</small></b></div>'}).join('')+
+          (L.length===1?'<p class="sub" style="font-size:12.5px;margin-top:6px">💡 All your income comes from one place. A second stream (online income, rent, a side job) makes you safer.</p>':'')
+        :'<p class="sub">Add your salary or main income below and it fills itself in every month.</p>'));
+      mc.__sec='inc';})();
     var M=D.money, tot=savedTotal(), inc=M.inc.reduce(function(a,b){return a+(+b.v||0)},0), exp=M.exp.reduce(function(a,b){return a+(+b.v||0)},0);
     var as=M.assets.reduce(function(a,b){return a+(+b.v||0)},0), db=M.debts.reduce(function(a,b){return a+(+b.v||0)},0);
     var c=card('<div class="h2">💰 My savings goal</div><div class="grid2"><div class="stat"><b>'+fmt(tot)+'</b><small>Saved so far</small></div><div class="stat"><b>'+(M.target?Math.min(100,Math.round(tot/M.target*100))+'%':'–')+'</b><small>of '+(M.target?fmt(M.target):'your target')+'</small></div></div>'+
@@ -971,7 +983,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['report','coach','multi','import','budget'],'🧮 Manage my money'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY)mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]));
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
-    by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Bonus/.test(h)?3:/Income/.test(h)?2:4};return r(a)-r(b)});
+    by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal|main income/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Bonus/.test(h)?3:/Income/.test(h)?2:4};return r(a)-r(b)});
     mine.forEach(function(x){x.style.display='none'});
     var TABS=[['sum','📊','Summary'],['inc','💵','Income'],['exp','🧾','Expenses'],['man','🧮','Manage'],['sav','🏦','Savings'],['inv','📈','Invest']];
     var nav2=document.createElement('div');nav2.className='mtabs';nav2.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;grid-column:1/-1';
