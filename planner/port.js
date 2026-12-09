@@ -322,7 +322,7 @@
     return (D.port = p);
   }
   function sums(p) {
-    var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += x.v; wr += x.v * x.r; if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
+    var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += +x.v || 0; wr += (+x.v || 0) * (+x.r || 0); if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
     var d = p.debts.reduce(function (s, x) { return s + x.bal }, 0);
     return { a: a, d: d, nw: a - d, liq: l, r: a ? wr / a : 5, gain: gain };
   }
