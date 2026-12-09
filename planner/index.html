@@ -353,10 +353,15 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(back>=0){for(var j=L2.length-1;j>=back;j--)convAll(1/L2[j].r,L2[j].v2);L2.splice(back);fin();return}   // back to a currency you had: exact, no rate drift
     fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json()}).then(function(j){var R=j&&j.rates,r=R&&R[to]&&R[from]?R[to]/R[from]:0;if(!r)throw 0;convAll(r,1);L2.push({from:from,to:to,r:r,v2:1,at:today(),usd:1});fin()}).catch(function(){if(done)done(false)});
   }
-  (function(){ if(!D||!window.PLLANG)return; var L0=PLLANG.get(); if(D.lastLang==null){D.lastLang=L0;return} if(D.lastLang===L0)return;
-    D.lastLang=L0; var to=LANGCUR[L0]; if(!to||to===(D.cur||'AED')){save();return}
+  (function(){ if(!D||!window.PLLANG)return; var L0=PLLANG.get(), LL=null; try{LL=localStorage.getItem('pl_lastLang')}catch(e){}
+    // per device (Sam, 9 Dec 2026): the synced D.lastLang made a phone in one language and a computer in another convert the numbers back and forth on every open
+    if(D.lastLang!=null)delete D.lastLang;
+    if(LL==null){try{localStorage.setItem('pl_lastLang',L0)}catch(e){}return} if(LL===L0)return;
+    try{localStorage.setItem('pl_lastLang',L0)}catch(e){} var to=LANGCUR[L0]; if(!to||to===(D.cur||'AED'))return;
     setTimeout(function(){convertTo(to,function(ok){if(ok&&typeof showNote==='function')showNote('💱 Showing '+to,'Your language is set, so your numbers are now in '+to+'. Change it any time: Money → 💱.')})},800) })();
   setInterval(function(){if(window.__dupN&&typeof showNote==='function'){var k=window.__dupN;window.__dupN=0;try{showNote('🧹 Removed '+k+' duplicate'+(k>1?'s':''),'Copies made by syncing between your devices were removed. The first one you entered is kept.')}catch(e){}}},3000);
+  // which currency a copy is in, and how it got there: two copies with different signatures must never be mixed field by field
+  function curSig(d){var l=(d&&d.curLog)||[];return ((d&&d.cur)||'AED')+'|'+l.length+'|'+(l.length?l[l.length-1].to+l[l.length-1].r:'')}
   function save(){
     logAct();if(window.DIAL&&!window.__dk){window.__dk=1;setTimeout(function(){window.__dk=0;try{DIAL.dock(D,{card:card,save:save,go:go})}catch(e){}},60)}
     sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer); jsv('Saving…');
@@ -365,6 +370,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       post({a:'pl_load',t:S.t}).catch(function(){return null}).then(function(sj){
         var srv=sj&&sj.ok&&sj.s&&sj.s.d, mine=Math.max(+window.__base||0,+window.__sent||0);
         // only a newer save from ANOTHER device counts (not this device's own save still on its way); then merge both, never drop what was just added here
+        if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)&&curSig(srv)!==curSig(D)){ D=srv; sv('pl_d',D); try{localStorage.setItem('pl_cur',D.cur||'AED')}catch(e){} dirty=0; $('sv').textContent='Saved'; setTimeout(function(){location.reload()},300); return null }
         if(srv&&srv.v&&(+srv._at||0)>mine&&JSON.stringify(srv)!==JSON.stringify(D)){ try{D=PLMERGE(window.__baseD?JSON.parse(window.__baseD):null,D,srv);fixDup(D)}catch(e){} showNote('🔄 Synced with your other device','Changes from your other phone or computer were added to what you just did here.') }
         D._at=Date.now();window.__sent=D._at;sv('pl_d',D);var sent=JSON.stringify(D);window.__pend=sent;
         return post({a:'pl_save',t:S.t,d:sent,level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}) }).then(function(j){ if(j===null)return;
@@ -821,7 +827,6 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function curPick(){ if(!window.PLCUR)return;
     // one-time (9 Dec 2026): Sam's own numbers were converted AED→NPR and then AED→USD before conversions were logged; make them undoable
-    if(S&&S.admin&&!D.curLog&&(function(){try{return localStorage.getItem('pl_cur')==='USD'}catch(e){return false}})())D.curLog=[{from:'AED',to:'NPR',r:40.3759,at:'2026-12-09'},{from:'AED',to:'USD',r:0.272294,at:'2026-12-09'}];
     var LOG=D.curLog||[], undo=null;
     if(LOG.length){var tot=LOG.reduce(function(t,x){return t*x.r},1), base=LOG[0].from;
       undo={text:'↩️ Undo '+(LOG.length>1?'all '+LOG.length+' conversions':'the conversion')+' ('+LOG.map(function(x){return x.from+'→'+x.to}).join(', ')+') and go back to '+base,
