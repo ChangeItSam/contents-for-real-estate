@@ -13,6 +13,7 @@
   function goals(D) {   // open goals with a number, earliest deadline first
     var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.push({ id: 'main', g: D.goal });
     (D.goals || []).forEach(function (g) { if (!g.done && !g.auto) L.push({ id: g.id, g: g }) });   // ladder rungs copied into My goals (auto) stay off the dial unless planned
+    L.forEach(function (x) { var a = +x.g.amt; if (a >= 1000) { var m = Math.pow(10, Math.floor(Math.log(a) / Math.LN10) - 2), r = Math.round(a / m) * m; if (r !== a && Math.abs(r - a) / a < 3e-4) x.g.amt = r } });   // 700,015 → 700,000: leftovers of old currency round trips (Sam, 9 Dec 2026)
     L.forEach(function (x) { if (!(+x.g.amt > 0) && window.GPLAN && GPLAN.parseTarget) { var t = GPLAN.parseTarget(x.g.text); if (t.amt) { x.g.amt = t.amt; x.g.unit = x.g.unit || t.unit } } });
     return L.filter(function (x) { return +x.g.amt > 0 }).sort(function (a, b) { return due(a.g) - due(b.g) });
   }
@@ -50,7 +51,7 @@
       var pend2 = function (r) { var need = Math.ceil(r.need - 1e-9), l = Math.max(0, need - r.done); return f(r.done) + ' done · ' + (l ? '<b class="gd-pend">' + l + ' ' + esc(String(r.n).toLowerCase()) + ' pending</b>' : '✅ done') };
       var mk = function (k, ic, r, when, col) { var need = Math.ceil(r.need - 1e-9), mp = (g.chain.L[r.i] || {}).m; return { lg: mp === 'deals' ? 'deal' : mp === 'meet' ? 'meet' : mp === 'q' ? 'q' : 'fp', k: k, ic: ic, lab: 'Each ' + (k === 'm' ? 'month' : k === 'w' ? 'week' : 'day') + ': ' + need + ' ' + String(r.n).toLowerCase(), t: need + ' ' + r.n, v: r.done, of: need, show: when + ': ' + pend2(r), col: col, nm: r.n } };
       if (mid) { mid.per = 'w'; mid.need = mid.w; mid.done = mid.done }
-      R.mode = 'flow'; R.rows = [{ k: 'goal', ic: '🏆', lab: 'Goal', t: fu(F.target) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: F.got, of: F.target, show: fu(F.got) + ' of ' + fu(F.target) + (isM ? ' · ' + A(F.left / F.M) + ' a month' : ''), col: '#F3C448' }, mk('m', '📅', top, 'This month', '#FFD23F')].concat(mid ? [mk('w', '🗓️', mid, 'This week', '#3CE6D2')] : []).concat([mk('d', '☀️', last, 'Today', '#7CF29C')]);
+      R.mode = 'flow'; R.rows = [{ k: 'goal', ic: '🏆', lab: 'Goal', t: fu(F.target) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: F.got, of: F.target, show: fu(F.got) + ' of ' + fu(F.target) + (isM ? ' · ' + A(F.left / F.M) + ' a month' : ''), col: '#F3C448' }, mk('m', '📅', top, 'This month', '#4DA3FF')].concat(mid ? [mk('w', '🗓️', mid, 'This week', '#3CE6D2')] : []).concat([mk('d', '☀️', last, 'Today', '#7CF29C')]);
       var sh = function (n) { n = String(n); return n.length > 9 ? n.slice(0, 8) + '…' : n };
       R.lbm = R.rows.map(function (r, i) { return i === 0 ? '🏆 Goal' : r.ic + ' ' + esc(r.nm) + (r.k === 'm' ? ' this month' : r.k === 'w' ? ' this week' : ' today') }); R.lbs = R.rows.map(function (r, i) { return i === 0 ? '🏆 Goal' : r.ic + ' ' + esc(sh(r.nm)) + (r.k === 'm' ? '/mo' : r.k === 'w' ? '/wk' : '/day') }); R.units = R.rows.map(function (r) { return esc(String(r.nm || '').toLowerCase()) });
       R.rows.forEach(function (r) { r.pct = r.of && r.v != null ? Math.min(100, Math.round(r.v / r.of * 100)) : null });
@@ -69,7 +70,7 @@
       R.mode = 'comm'; R.need = { deals: deals, meets: meets, calls: calls, dM: dM, mM: mM, mW: mW, cW: cW, cD: cD, mAmt: mAmt };
       R.rows = [
         { k: 'goal', ic: '🏆', lab: 'Goal', t: A(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: got, of: T, show: A(got) + ' of ' + A(T) + ' · ' + A(mAmt) + ' a month', col: '#F3C448' },
-        { lg: 'deal', k: 'm', ic: '📅', lab: 'Each month: ' + dM + ' deal' + (dM > 1 ? 's' : ''), t: dM + ' deals a month', v: mDeals, of: dM, show: 'This month: ' + pend(mDeals, dM, dM - mDeals === 1 ? 'deal' : 'deals'), col: '#FFD23F' },
+        { lg: 'deal', k: 'm', ic: '📅', lab: 'Each month: ' + dM + ' deal' + (dM > 1 ? 's' : ''), t: dM + ' deals a month', v: mDeals, of: dM, show: 'This month: ' + pend(mDeals, dM, dM - mDeals === 1 ? 'deal' : 'deals'), col: '#4DA3FF' },
         { lg: 'meet', k: 'w', ic: '🗓️', lab: 'Each week: ' + mW + ' meeting' + (mW > 1 ? 's' : ''), t: mW + ' meetings a week', v: wMeet, of: mW, show: 'This week: ' + pend(wMeet, mW, mW - wMeet === 1 ? 'meeting' : 'meetings'), col: '#3CE6D2' },
         { lg: 'q', k: 'd', ic: '📞', lab: 'Each day: ' + cD + ' calls', t: cD + ' calls a day (' + cW + ' a week)', v: tCalls, of: cD, show: 'Today: ' + pend(tCalls, cD, 'calls') + ' · ' + cW + ' calls a week', col: '#7CF29C' }];
     } else {
@@ -77,7 +78,7 @@
       R.mode = 'amt'; var u = g.unit || 'AED', fmtU = function (n) { return u === 'AED' ? A(n) : f(n) + ' ' + u };
       R.rows = [
         { k: 'goal', ic: '🏆', lab: 'Goal', t: fmtU(T) + ' by ' + end.toLocaleString('en-US', { month: 'short', year: 'numeric' }), v: tr.got, of: T, show: fmtU(tr.got) + ' of ' + fmtU(T), col: '#F3C448' },
-        { k: 'm', ic: '📅', lab: 'Each month', t: fmtU(left / months), v: null, of: 0, show: fmtU(left / months) + ' a month', col: '#FFD23F' },
+        { k: 'm', ic: '📅', lab: 'Each month', t: fmtU(left / months), v: null, of: 0, show: fmtU(left / months) + ' a month', col: '#4DA3FF' },
         { k: 'w', ic: '🗓️', lab: 'Each week', t: fmtU(left / weeks), v: null, of: 0, show: fmtU(left / weeks) + ' a week', col: '#3CE6D2' },
         { k: 'd', ic: '☀️', lab: 'Each working day', t: fmtU(left / wdays), v: null, of: 0, show: fmtU(left / wdays) + ' a day', col: '#7CF29C' }];
     }
@@ -169,7 +170,7 @@
   function panel(D, k) {
     var R = calc(D); if (!R) return null; css();
     var c = R.c, eq = R.mode === 'comm' ? '<div style="font:900 17px Montserrat,system-ui;color:#F3DC97">🏆 ' + A(R.T) + ' <small style="font-weight:700;color:#AFC0D8">by ' + R.end.toLocaleString('en-US', { month: 'short', year: 'numeric' }) + '</small></div><div style="color:#AFC0D8;margin-bottom:6px">= ' + A(R.need.mAmt) + ' a month · 1 deal ≈ ' + A(c.avg) + '</div>' +
-      '📅 Each month: <b style="font-size:16px;color:#FFD23F">' + R.need.dM + ' deal' + (R.need.dM > 1 ? 's' : '') + '</b><br>🗓️ Each week: <b style="font-size:16px;color:#3CE6D2">' + R.need.mW + ' meeting' + (R.need.mW > 1 ? 's' : '') + '</b> <small>(' + R.need.mM + ' a month · ' + c.mpd + ' meetings = 1 deal)</small><br>📞 Each day: <b style="font-size:16px;color:#7CF29C">' + R.need.cD + ' calls</b> <small>(' + R.need.cW + ' a week · ' + c.cpm + ' calls = 1 meeting)</small>'
+      '📅 Each month: <b style="font-size:16px;color:#4DA3FF">' + R.need.dM + ' deal' + (R.need.dM > 1 ? 's' : '') + '</b><br>🗓️ Each week: <b style="font-size:16px;color:#3CE6D2">' + R.need.mW + ' meeting' + (R.need.mW > 1 ? 's' : '') + '</b> <small>(' + R.need.mM + ' a month · ' + c.mpd + ' meetings = 1 deal)</small><br>📞 Each day: <b style="font-size:16px;color:#7CF29C">' + R.need.cD + ' calls</b> <small>(' + R.need.cW + ' a week · ' + c.cpm + ' calls = 1 meeting)</small>'
       : '🏆 <b>' + esc(R.rows[0].t) + '</b><br>' + R.rows.slice(1).map(function (r) { return r.ic + ' ' + esc(r.lab) + ': <b>' + (R.mode === 'amt' ? esc(r.show) : r.show) + '</b>' }).join('<br>');
     var el = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">⌚ My goal dial</div><button class="btn ghost sm" data-gdset2>⚙️ My numbers</button></div><p class="sub notranslate" style="color:#fff;font-weight:800">' + esc(R.g.text) + '</p>' +
       (R.started ? '' : '<p class="sub" style="color:#3ce6d2">🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' }) + '. Use the ' + R.startsIn + ' days before to build your pipeline.</p>') +
