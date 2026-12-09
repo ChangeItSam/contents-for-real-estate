@@ -438,6 +438,10 @@
     return { F: F, T: T, rows: rows, hit: hit >= 0 ? Math.round(hit) : -1, when: when, free: free, out: out, y0: y0 };
   }
   function fnCard(D, p, k, GT) {
+    window.__fnk = { k: k, D: D };
+    if (!window.__fnchg) { window.__fnchg = 1; document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('#fnchg'); if (!t) return; e.preventDefault();
+      var z = window.__fnk; if (!z) return; view = 'mile'; z.D.ui = z.D.ui || {}; z.D.ui.v_future = 'proj'; z.k.save(); z.k.go('future');
+      setTimeout(function () { var x = document.getElementById('pst'); if (x) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); x.focus(); x.select && x.select() } }, 300) }) }
     var F = fnSet(D, p), sm = fnSim(D, p), S = p.set, esc = k.esc, L = (window.PLLANG && PLLANG.get()) || 'en';
     var cur = F.cur || LCUR[L] || 'AED', R = (FX && FX[cur]) || (cur === 'AED' ? 1 : 0);
     if (!R) { cur = 'AED'; R = 1; if (!FX) fxRate(function () { k.go(GT) }) }
@@ -464,6 +468,7 @@
       (hit ? '<div class="fn-cd"><span><b id="fnc_y">0</b>y</span><span><b id="fnc_m">0</b>m</span><span><b id="fnc_d">0</b>d</span><span id="fnc_t">00:00:00</span></div><span>' + (sm.hit ? 'Your future worth reaches it in <b>' + ym(sm.hit) + '</b>' : 'Reached! 🎉') + '</span>'
         : '<span>Not reached in 60 years with this plan. Raise income or the property share.</span>') +
       '<div class="gmb" style="height:8px;margin:6px auto 0;width:80%"><i style="width:' + (pc * 100).toFixed(2) + '%;background:#ffd23f"></i></div><span>' + (pc * 100).toFixed(pc < 0.01 ? 3 : 1) + '% there</span>';
+    spout += '<a href="#" id="fnchg" style="display:block;margin-top:8px;color:#ffd23f;font-weight:800;font-size:13px">✏️ Change my number</a>';
     var n = L0.length, W = function (i) { return 100 - (100 - 62) * i / n };
     var html = '<div class="fn"><div class="h2" style="text-align:center">🌪️ My wealth funnel</div><p class="sub" style="text-align:center">' + (D.plan && (D.plan.pro === 'realestate' || D.plan.pro === 'sales') ? 'Commission' : 'Your income') + ' goes in at the top. 50% is invested, rent and growth are put back in, and your property count multiplies all the way down to your number.</p><div class="fn-f">' +
       '<div class="fn-drop" aria-hidden="true"><i>🪙</i><i>💵</i><i>🏠</i><i>🪙</i><i>💵</i></div>' +
