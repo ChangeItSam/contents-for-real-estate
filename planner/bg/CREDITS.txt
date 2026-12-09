@@ -1,2 +1,4 @@
 Background photos: public-domain (CC0) images found via Openverse (openverse.org), resized and lightly blurred for use as video backgrounds.
 burj.jpg, skyline.jpg, burjarab.jpg, marina.jpg, palm.jpg, villa.jpg
+
+Goal pictures (planner/img/goals): AI-generated for the Planner with Frameo, 9 Dec 2026.
