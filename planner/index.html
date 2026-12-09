@@ -349,7 +349,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // language sets the currency (Sam, 9 Dec 2026): choosing Nepali shows rupees, Hindi rupees (INR) and so on, converted through USD; the member can still pick any other currency after
   var LANGCUR={ne:'NPR',hi:'INR',ur:'PKR',ar:'AED',bn:'BDT',ta:'INR',te:'INR',ml:'INR',kn:'INR',mr:'INR',gu:'INR',pa:'INR',si:'LKR',tl:'PHP',id:'IDR',ms:'MYR',th:'THB',vi:'VND','zh-CN':'CNY',ja:'JPY',ko:'KRW',ru:'RUB',tr:'TRY',fr:'EUR',de:'EUR',es:'EUR',it:'EUR',nl:'EUR',pt:'EUR',el:'EUR',sw:'KES',am:'ETB'};
   function convertTo(to,done){ if(!D)return; var from=D.cur||'AED'; if(from===to){if(done)done(true);return}
-    var L2=D.curLog=D.curLog||[],back=-1,fin=function(){D.cur=to;D._at=D.curAt=Date.now();save();try{localStorage.setItem('pl_cur',to)}catch(e){}if(done)done(true);setTimeout(function(){location.reload()},2500)};
+    var L2=D.curLog=D.curLog||[],back=-1,fin=function(){D.cur=to;if(D.langCurDue)delete D.langCurDue;D._at=D.curAt=Date.now();save();try{localStorage.setItem('pl_cur',to)}catch(e){}if(done)done(true);var w=0,rl=function(){if(dirty&&w++<20){setTimeout(rl,500);return}location.reload()};setTimeout(rl,1500)};   // reload once the save has reached the account (max ~11 s)
     for(var i=0;i<L2.length;i++)if(L2[i].from===to){back=i;break}
     if(back>=0){for(var j=L2.length-1;j>=back;j--)convAll(1/L2[j].r,L2[j].v2);L2.splice(back);fin();return}   // back to a currency you had: exact, no rate drift
     fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json()}).then(function(j){var R=j&&j.rates,r=R&&R[to]&&R[from]?R[to]/R[from]:0;if(!r)throw 0;convAll(r,1);L2.push({from:from,to:to,r:r,v2:1,at:today(),usd:1});fin()}).catch(function(){if(done)done(false)});
@@ -360,11 +360,14 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(chg){ try{localStorage.removeItem('pl_lang_chg')}catch(e){}
       D.lang=L0; D.langAt=chg; var was=D.lastLang; D.lastLang=L0; var to=LANGCUR[L0]; D._at=Date.now(); sv('pl_d',D);
       if(was===L0||!to||to===(D.cur||'AED')){D._at=Date.now();save();return}
-      setTimeout(function(){convertTo(to,function(ok){if(ok&&typeof showNote==='function')showNote('💱 Showing '+to,'Your language is set, so your numbers are now in '+to+'. Change it any time: Money → 💱.')})},800); return }
+      D.langCurDue=to;   // remembered until the conversion is done, so a failed rate lookup or a reload mid-way is retried on the next open
+      setTimeout(function(){convertTo(to,function(ok){if(!ok){if(typeof showNote==='function')showNote('💱 Currency not changed yet','Could not get today\'s exchange rate. It will try again next time you open the Planner.');return}if(typeof showNote==='function')showNote('💱 Showing '+to,'Your language is set, so your numbers are now in '+to+'. Change it any time: Money → 💱.')})},800); return }
     if(!D.lang){D.lang=D.lastLang||L0;D.langAt=D.langAt||0}
     D.lastLang=D.lang;
     if(D.lang!==L0){ var n=0;try{n=+sessionStorage.getItem('pl_langr')||0}catch(e){} if(n<2){try{sessionStorage.setItem('pl_langr',String(n+1))}catch(e){} if(PLLANG.adopt)PLLANG.adopt(D.lang)} }
-    else{try{sessionStorage.removeItem('pl_langr')}catch(e){}} }
+    else{try{sessionStorage.removeItem('pl_langr')}catch(e){}
+      if(D.langCurDue&&D.langCurDue!==(D.cur||'AED')&&LANGCUR[L0]===D.langCurDue){var due=D.langCurDue;setTimeout(function(){convertTo(due,function(ok){if(ok&&typeof showNote==='function')showNote('💱 Showing '+due,'Your numbers are now in '+due+' to match your language.')})},1200)}
+      else if(D.langCurDue)delete D.langCurDue} }
   syncLang();
   // another device changed the currency or language more recently than this copy knows: take the account's copy whole
   // (the money on this device is still in the old currency, so merging would mix the two) and reload to show it
