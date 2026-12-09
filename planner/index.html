@@ -350,6 +350,23 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(S&&S.admin&&cur!=='AED'&&lg.length&&lg[0].from==='AED'){ try{localStorage.setItem('pl_prehome_bak',JSON.stringify(D))}catch(e){}
       for(var i=lg.length-1;i>=0;i--)convAll(1/lg[i].r,lg[i].v2); cur='AED'; D._at=Date.now() }
     if(lg.length)D.curLogOld=lg; D.curLog=[]; D.home=cur; D.cur=cur; return 1 }
+  // Sam (9 Dec 2026): "Still in INR, fix the net worth." His main currency is AED. If his account still carries another currency,
+  // check his numbers against the two amounts he confirmed (152K owed, rent 4,200 AED): if they already match AED only the label is
+  // wrong; if they match AED × that currency's rate they were converted, so divide back once. Backup kept on the device.
+  function fixHomeAED(){ try{ if(!D||!S||!S.admin||D.fixHomeAED)return 0; var h=D.home||D.cur||'AED';
+    if(h==='AED'&&!D.view)return 0;
+    var RK={INR:25.235107,NPR:40.3759,USD:0.272294,PKR:76.2,EUR:0.2347,BDT:32.6}, r=RK[h]||0;
+    var owe=((D.port||{}).debts||[]).reduce(function(t,x){return t+(+x.bal||0)},0);
+    var rent=0;(((D.money||{}).exp)||[]).forEach(function(x){if(!rent&&/rent|housing/i.test(x.n||''))rent=+x.v||0});
+    var near=function(a,b,tol){return a>0&&b>0&&Math.abs(a/b-1)<tol}, act='label';
+    if(h!=='AED'&&r&&(near(owe,152000*r,.2)||near(rent,4200*r,.06))&&!(near(owe,152000,.2)||near(rent,4200,.06))) act='convert';
+    try{localStorage.setItem('pl_fixhome_bak',JSON.stringify(D))}catch(e){}
+    if(act==='convert')convAll(1/r,1);
+    D.home=D.cur='AED'; delete D.view; D.curLog=[]; D.fixHomeAED={from:h,act:act,r:r,owe:owe,rent:rent,at:new Date().toISOString()};
+    D._at=D.curAt=Date.now(); try{localStorage.setItem('pl_cur','AED');localStorage.setItem('pl_view','AED')}catch(e){}
+    try{save()}catch(e){}
+    setTimeout(function(){if(typeof showNote==='function')showNote('✅ Back in AED','Your main currency is AED again'+(act==='convert'?' and your amounts were taken back from '+h+' to AED.':'. Your amounts were already in AED; only the label was wrong.'))},1500);
+    return 1 }catch(e){return 0} }
   function curWait(){var w=0,rl=function(){if(dirty&&w++<20){setTimeout(rl,500);return}location.reload()};setTimeout(rl,1200)}   // reload once the save reached the account (max ~11 s)
   function setView(c){ if(!D||!c)return; var h=D.home||'AED'; if(c===h)delete D.view; else D.view=c; D._at=D.curAt=Date.now(); save();
     try{localStorage.setItem('pl_cur',h);localStorage.setItem('pl_view',c)}catch(e){} curWait() }
@@ -357,7 +374,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     try{localStorage.setItem('pl_cur',c);localStorage.setItem('pl_view',c)}catch(e){} curWait() }
   if(window.PLCUR)PLCUR.onView=setView;
   // every device shows what the account says (main + screen currency); a phone that still has an old setting follows it
-  function curFromD(){ if(!D)return; homeInit(); var h=D.home||'AED', v=D.view||h, lh='AED', lv='';
+  function curFromD(){ if(!D)return; homeInit(); if(fixHomeAED()){curWait();return} var h=D.home||'AED', v=D.view||h, lh='AED', lv='';
     try{lh=localStorage.getItem('pl_cur')||'AED';lv=localStorage.getItem('pl_view')||lh}catch(e){}
     if(lh===h&&lv===v){try{sessionStorage.removeItem('pl_curr')}catch(e){}return}
     var n=0;try{n=+sessionStorage.getItem('pl_curr')||0}catch(e){} if(n<2){try{localStorage.setItem('pl_cur',h);localStorage.setItem('pl_view',v);sessionStorage.setItem('pl_curr',String(n+1))}catch(e){} location.reload()} }
