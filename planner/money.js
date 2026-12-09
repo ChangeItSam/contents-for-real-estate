@@ -292,6 +292,106 @@
     });
   }
 
+  // ======== 🛒 invest or buy? (Sam, 9 Dec 2026) ========
+  // An investment goes to the asset side. A purchase for use is a liability: it shows what it really costs. A business purchase shows its payback.
+  // Then, for those who believe in it, a tentative astrology reading (Hindu / Vedic tradition) for a good day, time and colour, with Vastu pointers.
+  var BUYT = { car: ['🚗', 'Car', 15, 1200, 'car'], phone: ['📱', 'Phone / laptop', 35, 0, 'other'], watch: ['⌚', 'Watch / jewellery', 3, 0, 'watch'], home: ['🛋️', 'Furniture / home', 20, 0, 'other'], gold: ['🪙', 'Gold', -4, 0, 'gold'], trip: ['✈️', 'Trip / wedding / event', 100, 0, ''], other: ['📦', 'Something else', 20, 0, 'other'] };
+  var RASHI = [['Makara (Capricorn)', 1, 14, 'Saturn'], ['Kumbha (Aquarius)', 2, 13, 'Saturn'], ['Meena (Pisces)', 3, 14, 'Jupiter'], ['Mesha (Aries)', 4, 14, 'Mars'], ['Vrishabha (Taurus)', 5, 15, 'Venus'], ['Mithuna (Gemini)', 6, 15, 'Mercury'], ['Karka (Cancer)', 7, 17, 'Moon'], ['Simha (Leo)', 8, 17, 'Sun'], ['Kanya (Virgo)', 9, 17, 'Mercury'], ['Tula (Libra)', 10, 17, 'Venus'], ['Vrischika (Scorpio)', 11, 16, 'Mars'], ['Dhanu (Sagittarius)', 12, 16, 'Jupiter']];
+  var LORD = { Sun: [0, 'Sunday', ['Gold', 'Orange', 'Red'], 1], Moon: [1, 'Monday', ['White', 'Silver', 'Cream'], 2], Mars: [2, 'Tuesday', ['Red', 'Coral', 'Maroon'], 9], Mercury: [3, 'Wednesday', ['Green', 'Emerald', 'Light green'], 5], Jupiter: [4, 'Thursday', ['Yellow', 'Gold', 'Saffron'], 3], Venus: [5, 'Friday', ['White', 'Pink', 'Light blue'], 6], Saturn: [6, 'Saturday', ['Navy blue', 'Black', 'Dark grey'], 8] };
+  var RAHU = ['16:30–18:00', '07:30–09:00', '15:00–16:30', '12:00–13:30', '13:30–15:00', '10:30–12:00', '09:00–10:30'];   // Rahu Kaal by weekday (Sun..Sat), for a 6 am–6 pm day
+  function rashiOf(dob) { var d = new Date(dob + 'T12:00:00'); if (isNaN(d)) return null; var m = d.getMonth() + 1, day = d.getDate(), r = null;
+    for (var i = RASHI.length - 1; i >= 0; i--) { var x = RASHI[i]; if (m > x[1] || (m === x[1] && day >= x[2])) { r = x; break } }
+    return r || RASHI[11] }   // before 14 Jan: Dhanu
+  function nameNum(n) { var C = { a: 1, i: 1, j: 1, q: 1, y: 1, b: 2, k: 2, r: 2, c: 3, g: 3, l: 3, s: 3, d: 4, m: 4, t: 4, e: 5, h: 5, n: 5, x: 5, u: 6, v: 6, w: 6, o: 7, z: 7, f: 8, p: 8 }, t = 0;
+    String(n || '').toLowerCase().replace(/[^a-z]/g, '').split('').forEach(function (c) { t += C[c] || 0 }); while (t > 9) t = String(t).split('').reduce(function (a, b) { return a + +b }, 0); return t || null }
+  function goodDays(wd) { var L = [], d = new Date(); for (var i = 1; i <= 35 && L.length < 4; i++) { d.setDate(d.getDate() + 1); var w = d.getDay(); if (w === wd || w === 4) L.push(new Date(d)) } return L }
+  var VASTU = {
+    car: ['Take delivery on a good day and time, and do a small puja or break a coconut before the first drive if that is your custom.', 'Many keep a small idol or a lemon-and-chilli charm in the car.', 'Your lucky colours below are a good guide for the car colour.'],
+    prop: ['Main door facing North, East or North-East is seen as best.', 'Master bedroom in the South-West, kitchen in the South-East, prayer room in the North-East.', 'Do the Griha Pravesh on a good day and time before you move in.'],
+    gold: ['Akshaya Tritiya and Dhanteras are the traditional days to buy gold.', 'Keep jewellery in a locker in the South-West, facing North.'],
+    phone: ['Keep electronics in the South-East of the room (the fire corner).'], watch: ['Thursday (Jupiter) and Friday (Venus) are traditional days for jewellery and watches.'],
+    home: ['Heavy furniture in the South and West; keep the North-East light and open.'], trip: ['Start the journey at the good time below; many avoid starting travel in Rahu Kaal.'], other: ['Bring it home at the good time below, and keep the entrance clean and bright.'] };
+  function astroCard(a, type) {
+    var r = rashiOf(a.dob); if (!r) return '';
+    var L = LORD[r[3]], nn = nameNum(a.name), days = goodDays(L[0]), V2 = (VASTU[type] || VASTU.other);
+    return '<div class="stat" style="margin-top:12px;text-align:left;border:2px solid #ffd23f;background:linear-gradient(135deg,rgba(255,159,67,.16),rgba(255,210,63,.10)),#0b1830">' +
+      '<div style="font:900 18px Montserrat,system-ui;color:#ffd23f">🪔 Your tentative reading, ' + esc((a.name || '').split(' ')[0]) + '</div>' +
+      '<div class="sub" style="margin-top:4px">' + esc(r[0]) + ' · ruled by ' + r[3] + (a.place ? ' · born in ' + esc(a.place) : '') + (nn ? ' · name number ' + nn : '') + '</div>' +
+      '<div class="lbl" style="margin-top:10px">📅 Good days to buy (next weeks)</div>' + days.map(function (d) { return '<div class="pt-row"><span><b style="color:#ffd23f">' + d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</b></span><span style="color:#AFC0D8;font-size:12.5px">avoid ' + RAHU[d.getDay()] + '</span></div>' }).join('') +
+      '<div class="sub" style="font-size:12.5px;margin-top:4px">' + L[1] + ' is your planet\'s day; Thursday (Guru) is good for buying in general.</div>' +
+      '<div class="lbl" style="margin-top:10px">⏰ Good time</div><div style="font:800 15px Montserrat,system-ui">Abhijit Muhurat, around 11:50 am – 12:40 pm</div><div class="sub" style="font-size:12.5px">And stay out of Rahu Kaal, the "avoid" time next to each day.</div>' +
+      '<div class="lbl" style="margin-top:10px">🎨 Lucky colours</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + L[2].map(function (c) { return '<span style="padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);font:800 13px Montserrat">' + c + '</span>' }).join('') + '</div>' +
+      '<div class="lbl" style="margin-top:10px">🔢 Lucky numbers</div><div style="font:800 15px Montserrat">' + [L[3], nn].filter(function (x, i, A) { return x && A.indexOf(x) === i }).join(' · ') + '</div><div class="sub" style="font-size:12.5px">For a car plate, flat number or the date.</div>' +
+      '<div class="lbl" style="margin-top:10px">🏠 Vastu pointers</div>' + V2.map(function (x) { return '<div class="sub" style="margin:3px 0">• ' + x + '</div>' }).join('') +
+      '<p class="sub" style="font-size:11.5px;margin-top:10px;opacity:.85">A tentative reading from your date of birth (sidereal sun sign) and name, following Hindu (Vedic) tradition, for those who believe in it. A full Moon-sign reading needs your exact birth time and place: ask your family pandit. Times are approximate for your city. This is not financial advice.</p></div>';
+  }
+  function buy() {
+    var B = M.buy = M.buy || { step: 0 }, A = M.astro = M.astro || {};
+    var loanCost = function (P, r, y) { if (!P || !y) return 0; var i = (r || 0) / 1200, n = y * 12; if (!i) return 0; var pay = P * i / (1 - Math.pow(1 + i, -n)); return pay * n - P };
+    var emi = function (P, r, y) { if (!P || !y) return 0; var i = (r || 0) / 1200, n = y * 12; return i ? P * i / (1 - Math.pow(1 + i, -n)) : P / n };
+    sheet('🛒 Invest or buy?', {
+      html: function () {
+        var h = '<p class="sub">Before you spend big, check: does it put money in your pocket, or take money out?</p>' +
+          lbl('What is it?') + '<input class="in" id="by_n" autocomplete="off" value="' + esc(B.n || '') + '" placeholder="e.g. Toyota Land Cruiser, 1BR in JVC, gold bar">' +
+          lbl('Price') + inp('by_p', B.p || '', 'e.g. 250000') +
+          lbl('Why are you buying it?') + '<div style="display:grid;gap:6px">' + [['inv', '📈 To invest', 'it grows in value or pays me income'], ['use', '🛍️ To use or enjoy', 'car, phone, watch, furniture, a trip…'], ['biz', '💼 For my business', 'it should help me earn more']].map(function (x) { return '<button class="btn ' + (B.why === x[0] ? '' : 'ghost ') + 'full" data-bw="' + x[0] + '" style="text-align:left;justify-content:flex-start;display:block"><b>' + x[1] + '</b><br><small style="font-weight:600;opacity:.8">' + x[2] + '</small></button>' }).join('') + '</div>';
+        if (!B.why) return h;
+        if (B.why !== 'inv') h += lbl('What kind?') + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + Object.keys(BUYT).map(function (x) { return '<button class="btn ' + (B.t === x ? '' : 'ghost ') + 'sm" data-bt="' + x + '">' + BUYT[x][0] + ' ' + BUYT[x][1] + '</button>' }).join('') + '</div>';
+        else h += lbl('What kind of asset?') + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + [['prop', '🏠 Property'], ['land', '🏞️ Land'], ['shares', '📊 Shares'], ['gold', '🪙 Gold'], ['crypto', '🪙 Crypto'], ['biz', '💼 Business'], ['other', '📦 Other']].map(function (x) { return '<button class="btn ' + (B.t === x[0] ? '' : 'ghost ') + 'sm" data-bt="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
+        h += lbl('How will you pay?') + '<div style="display:flex;gap:6px"><button class="btn ' + (B.loan ? 'ghost ' : '') + 'sm" data-bl="0" style="flex:1">💵 Cash</button><button class="btn ' + (B.loan ? '' : 'ghost ') + 'sm" data-bl="1" style="flex:1">🏦 Loan / instalments</button></div>' +
+          (B.loan ? '<div class="grid2"><div>' + lbl('Down payment') + inp('by_d', B.d || '', '0') + '</div><div>' + lbl('Interest % a year') + inp('by_r', B.r || '', 'e.g. 4.5') + '</div></div>' + lbl('Years') + inp('by_y', B.y || '', 'e.g. 5') : '') +
+          (B.why === 'biz' ? lbl('Extra income it brings a month (your best guess)') + inp('by_i', B.i || '', 'e.g. 3000') : '') +
+          (B.why === 'use' && B.t ? lbl('Running cost a month (fuel, insurance, service…)') + inp('by_c', B.c != null ? B.c : (BUYT[B.t] || BUYT.other)[3] || '', '0') : '') +
+          '<button class="btn full" id="by_go" style="margin-top:12px">Check it →</button>';
+        if (!B.done || !B.p) return h;
+        var P = +B.p, loanP = B.loan ? Math.max(0, P - (+B.d || 0)) : 0, int = loanCost(loanP, +B.r, +B.y), mo = emi(loanP, +B.r, +B.y), opp = P * (Math.pow(1.08, 10) - 1);
+        if (B.why === 'inv') {
+          h += '<div class="stat" style="margin-top:14px;border:2px solid #3ce6d2;text-align:left"><div style="font:900 19px Montserrat;color:#3ce6d2">📈 This is an ASSET</div><p class="sub" style="margin:4px 0 0">It should grow or pay you. It goes on the asset side of your net worth' + (B.loan ? ', and the loan goes on the debt side' : '') + '.</p>' +
+            (B.loan ? row('Loan', f(loanP)) + row('Monthly instalment', f(mo)) + row('Total interest', f(int), '#ff9f43') : '') +
+            '<p class="sub" style="font-size:12.5px">Check the 10 factors before you buy property: the Off-Plan Stress Test.</p><button class="btn full" id="by_add" style="margin-top:6px">➕ Add it to my assets</button></div>';
+        } else if (B.why === 'use') {
+          var T = BUYT[B.t] || BUYT.other, dep = T[2], resale = dep >= 100 ? 0 : P * Math.pow(1 - dep / 100, 5), run = (+B.c || 0) * 60, tot = P + int + run - resale;
+          h += '<div class="stat" style="margin-top:14px;border:2px solid #ff5d7a;text-align:left"><div style="font:900 19px Montserrat;color:#ff5d7a">🧾 This is a LIABILITY</div><p class="sub" style="margin:4px 0 0">It takes money out of your pocket every month. Here is what it really costs you over 5 years:</p>' +
+            row('Price', f(P)) + (B.loan ? row('Loan interest', f(int), '#ff9f43') + row('Instalment', f(mo) + '/month') : '') + (run ? row('Running costs (5 years)', f(run), '#ff9f43') : '') + (dep < 100 ? row(dep < 0 ? 'Likely worth in 5 years' : 'Worth after 5 years (' + dep + '% a year)', f(resale), '#3ce6d2') : '') +
+            row('Real cost to you', f(tot), '#ff5d7a') +
+            '<p class="sub">💡 The same ' + f(P) + ' invested at 8% a year could grow by about <b style="color:#ffd23f">' + f(opp) + '</b> in 10 years.</p>' +
+            '<p style="font-weight:700;margin:6px 0 0">If it\'s a well-thought-out decision, and it helps your main business or your family, go ahead with a clear mind. 🙏</p>' +
+            '<button class="btn ghost full" id="by_add" style="margin-top:10px">➕ Record it in my Portfolio' + (B.loan ? ' (with the loan)' : '') + '</button></div>';
+        } else {
+          var inc = +B.i || 0, cost = (B.loan ? mo : 0), net = inc - cost, pb = inc > 0 ? Math.ceil((B.loan ? (+B.d || 0) : P) / Math.max(1, net)) : 0;
+          h += '<div class="stat" style="margin-top:14px;border:2px solid #ffd23f;text-align:left"><div style="font:900 19px Montserrat;color:#ffd23f">💼 A business tool</div><p class="sub" style="margin:4px 0 0">A liability that can pay for itself, if it really brings the income.</p>' +
+            (B.loan ? row('Instalment', f(mo) + '/month') + row('Total interest', f(int), '#ff9f43') : '') + row('Extra income', f(inc) + '/month', '#3ce6d2') + row('Net each month', f(net), net >= 0 ? '#3ce6d2' : '#ff5d7a') +
+            (inc ? (net > 0 ? '<p class="sub">✅ Pays for itself in about <b>' + pb + ' months</b>.</p>' : '<p class="sub" style="color:#ff9f43">⚠️ The income doesn\'t cover the cost yet. Check your numbers before you buy.</p>') : '<p class="sub">Add the extra income it brings to see the payback.</p>') +
+            '<button class="btn ghost full" id="by_add" style="margin-top:10px">➕ Record it in my Portfolio</button></div>';
+        }
+        // astrology, for those who believe in it
+        h += '<div class="stat" style="margin-top:14px;text-align:left;border:1px solid rgba(255,159,67,.6)"><div style="font:900 17px Montserrat;color:#ff9f43">🪔 A good time to buy?</div>' +
+          (A.ask ? '<p class="sub">Tell me a little about you (saved only in your Planner):</p>' + lbl('Full name (as you use it)') + '<input class="in" id="as_n" value="' + esc(A.name || '') + '" autocomplete="off">' +
+            '<div class="grid2"><div>' + lbl('Date of birth') + inp('as_d', A.dob || '', '', 'date') + '</div><div>' + lbl('Birth time (optional)') + inp('as_t', A.tob || '', '', 'time') + '</div></div>' +
+            lbl('Place of birth') + '<input class="in" id="as_p" value="' + esc(A.place || '') + '" placeholder="e.g. Gorkha, Nepal" autocomplete="off">' +
+            '<button class="btn full" id="as_go" style="margin-top:10px">🪔 Read it for me</button>' + (A.dob ? astroCard(A, B.why === 'inv' ? (B.t === 'prop' || B.t === 'land' ? 'prop' : B.t === 'gold' ? 'gold' : 'other') : B.t) : '')
+            : '<p class="sub">If you believe in astrology, I can give you a tentative reading from your date of birth, name and place of birth: good days, time, colours and Vastu pointers (Hindu / Vedic tradition).</p><div class="grid2"><button class="btn sm" id="as_y">🪔 Yes, read it</button><button class="btn ghost sm" id="as_no">No thanks</button></div>') + '</div>';
+        return h;
+      },
+      bind: function (o, api) {
+        var keep = function () { var n = $(o, '#by_n'); if (n) B.n = n.value.trim(); ['p', 'd', 'r', 'y', 'i', 'c'].forEach(function (x) { var e = $(o, '#by_' + x); if (e) B[x] = num(e.value) }) };
+        [].forEach.call(o.querySelectorAll('[data-bw]'), function (b) { b.onclick = function () { keep(); B.why = b.getAttribute('data-bw'); B.t = ''; B.done = 0; k.save(); api.redraw() } });
+        [].forEach.call(o.querySelectorAll('[data-bt]'), function (b) { b.onclick = function () { keep(); B.t = b.getAttribute('data-bt'); delete B.c; B.done = 0; k.save(); api.redraw() } });
+        [].forEach.call(o.querySelectorAll('[data-bl]'), function (b) { b.onclick = function () { keep(); B.loan = +b.getAttribute('data-bl'); B.done = 0; k.save(); api.redraw() } });
+        var g = $(o, '#by_go'); if (g) g.onclick = function () { keep(); if (!B.p) { toast('Put the price first'); return } if (!B.t) B.t = B.why === 'inv' ? 'other' : 'other'; B.done = 1; k.save(); api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'); if (s) s.scrollTop = s.scrollHeight * 0.45 }, 50) };
+        var ad = $(o, '#by_add'); if (ad) ad.onclick = function () {
+          D.port = D.port || { assets: [], debts: [], snaps: [] }; var P = D.port, now = td(), nm = B.n || (BUYT[B.t] ? BUYT[B.t][1] : 'New asset');
+          var cat = B.why === 'inv' ? (B.t || 'other') : B.why === 'biz' ? 'biz' : ((BUYT[B.t] || BUYT.other)[4] || '');
+          if (cat) P.assets.push({ n: nm, cat: cat, v: +B.p, paid: +B.p, r: 0, at: now });
+          if (B.loan) { var lp = Math.max(0, +B.p - (+B.d || 0)); if (lp) P.debts.push({ n: 'Loan: ' + nm, cat: B.t === 'car' ? 'car' : B.t === 'prop' ? 'mort' : 'loan', bal: lp, base: lp, rate: +B.r || 0, pay: Math.round(emi(lp, +B.r, +B.y)), at: now }) }
+          k.save(); toast('✅ Added to your Portfolio' + (B.loan ? ' with the loan' : '')); api.redraw() };
+        var ay = $(o, '#as_y'); if (ay) ay.onclick = function () { A.ask = 1; k.save(); api.redraw() };
+        var an = $(o, '#as_no'); if (an) an.onclick = function () { A.ask = 0; toast('No problem 🙏'); };
+        var ag = $(o, '#as_go'); if (ag) ag.onclick = function () { A.name = $(o, '#as_n').value.trim(); A.dob = $(o, '#as_d').value; A.tob = $(o, '#as_t').value; A.place = $(o, '#as_p').value.trim(); if (!A.dob) { toast('Add your date of birth'); return } k.save(); api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'); if (s) s.scrollTop = s.scrollHeight }, 60) };
+      }
+    });
+  }
+
   // ======== 9 · gratuity ========
   function gratCalc(G) { if (!G || !G.st || !G.b) return null; var y = (new Date(td()) - new Date(G.st)) / (365.25 * 864e5); if (y < 1) return { y: y, v: 0, d: 0 };
     var days = Math.min(y, 5) * 21 + Math.max(0, y - 5) * 30, v = G.b / 30 * days; return { y: y, d: days, v: Math.min(v, G.b * 24) } }
@@ -516,11 +616,12 @@
       ['coach', '🤖', 'SamAI coach', 'Ask about your money'],
       ['import', '📥', 'Import SMS / PDF', 'No bank login'],
       ['spend', '➕', 'Add a spend', 'Two taps'],
-      ['budget', '🧮', 'Budgets', 'Limit per category']];
+      ['budget', '🧮', 'Budgets', 'Limit per category'],
+      ['buy', '🛒', 'Invest or buy?', M.buy && M.buy.n ? esc(M.buy.n).slice(0, 22) : 'Asset or liability?', '#ffd23f']];
     if (keys) T = keys.map(function (x) { return T.filter(function (t) { return t[0] === x })[0] }).filter(Boolean);
     var c = k.card('<div class="h2">' + (title || '🧰 My money managers') + '</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
       T.map(function (t) { return '<button class="stat" data-t="' + t[0] + '" style="text-align:left;cursor:pointer;padding:10px 12px;color:inherit;font:inherit"><div style="font-size:22px">' + t[1] + '</div><b style="font-size:14px;display:block">' + esc(t[2]) + '</b><small style="color:' + (t[4] || '#9fb3d1') + ';font-size:11.5px">' + esc(t[3]) + '</small></button>' }).join('') + '</div>');
-    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
+    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
     [].forEach.call(c.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { F[b.getAttribute('data-t')]() } });
     return c;
   }
