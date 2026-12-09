@@ -9,6 +9,7 @@
  *   welcome  - once, after their first visit
  *   nudge    - once, if they used it and then stopped for 4+ days (again only after 3 weeks)
  *   weekly   - Sundays, to people active in the last 7 days: their minutes and days that week
+ *   remind   - every day: reminders a member switched on (rent cheques 2 weeks before the date), one email per person
  *   support  - OFF until you set SUPPORT_ON = true: a "support the app" email to regulars (10+ days, 2+ hours)
  * Gmail limit: about 100 emails a day on a normal Gmail account, 1,500 on Google Workspace. The script stops at the limit
  * and carries on the next day.
@@ -37,6 +38,17 @@ function run() {
   var r = JSON.parse(UrlFetchApp.fetch(API + '?k=' + encodeURIComponent(key), { muteHttpExceptions: true }).getContentText());
   if (!r.ok) throw new Error('Planner said: ' + r.err);
   var q = r.q, sent = {}, sunday = Utilities.formatDate(new Date(), 'Asia/Dubai', 'u') === '7';
+  // reminders members asked for (rent cheques 2 weeks ahead…): one email per person with everything due
+  var byEm = {};
+  (q.remind || []).forEach(function (x) { (byEm[x.em] = byEm[x.em] || { u: x, L: [] }).L.push(x); });
+  Object.keys(byEm).forEach(function (em) {
+    if (MailApp.getRemainingDailyQuota() < 2) return;
+    var g = byEm[em], n = first(g.u);
+    var h = '<p>Hi ' + n + ',</p><p>Here is your reminder from your Wealth Path Planner:</p><ul>' + g.L.map(function (x) { return '<li><b>' + x.title + '</b>' + (x.note ? '<br>' + x.note : '') + '</li>'; }).join('') + '</ul>' + btn('Open my Planner');
+    MailApp.sendEmail({ to: em, name: FROM_NAME, subject: g.L.length === 1 ? '⏰ ' + g.L[0].title : '⏰ ' + g.L.length + ' reminders from your Planner', htmlBody: wrap(h, g.u.unsub) });
+    UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: em, kind: 'remind', ids: g.L.map(function (x) { return x.id; }) }), muteHttpExceptions: true });
+    sent[em] = 1;
+  });
   var order = [['welcome', q.welcome], ['nudge', q.nudge]];
   if (sunday) order.push(['weekly', q.weekly]);
   if (SUPPORT_ON) order.push(['support', q.regulars]);

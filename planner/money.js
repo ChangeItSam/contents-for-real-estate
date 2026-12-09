@@ -251,22 +251,43 @@
   }
 
   // ======== 8 · rent cheques ========
+  // Sam (9 Dec 2026): the cheque dates and amounts come first; one tap puts them in the calendar with a reminder 2 weeks before,
+  // on the phone calendar and by email
+  function rentList(R) { var L = []; if (!(R.a && R.n && R.f)) return L; var each = R.a / R.n; for (var i = 0; i < R.n; i++) L.push({ i: i, d: mAdd(R.f, i * 12 / R.n), v: each }); return L }
+  function rentRems(R, on) {
+    var me = window.PLAPI ? PLAPI.me() : {}; if (!me || !me.t) return;
+    var L = on ? rentList(R).filter(function (x) { return daysTo(x.d) >= 0 }).map(function (x) {
+      var dd = new Date(x.d + 'T12:00:00'); dd.setDate(dd.getDate() - 14); var day = dd.toISOString().slice(0, 10);
+      return { id: x.d, day: day < td() ? td() : day, title: 'Rent cheque ' + (x.i + 1) + ': ' + f(x.v) + ' on ' + nice(x.d), note: 'Your rent cheque of ' + f(x.v) + ' clears on ' + nice(x.d) + '. Make sure the money is in the account before then.' } }) : [];
+    fetch('/api/pl/rems', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: me.t, em: me.em || '', kind: 'rent', list: L }) }).catch(function () {});
+  }
   function rent() {
-    sheet('🏠 Rent cheques planner', {
-      html: function () { var R = M.rent || {}, h = lbl('Yearly rent') + inp('rc_a', R.a || '', 'e.g. 60000') + lbl('Number of cheques') + '<div style="display:flex;gap:6px">' + [1, 2, 4, 6, 12].map(function (n) { return '<button class="btn ' + (+R.n === n ? '' : 'ghost ') + 'sm" data-n="' + n + '" style="flex:1">' + n + '</button>' }).join('') + '</div>' + lbl('First cheque date (contract start)') + inp('rc_f', R.f || td(), '', 'date');
-        if (R.a && R.n && R.f) { var each = R.a / R.n, step = 12 / R.n, L = [], nx = null; for (var i = 0; i < R.n; i++) { var d = mAdd(R.f, i * step); L.push(d); if (!nx && d >= td()) nx = d }
-          var mo = R.a / 12, dn = nx ? daysTo(nx) : 0, saved = +R.s || 0, needBy = nx ? Math.max(0, each - saved) : 0, mLeft = nx ? Math.max(1, Math.ceil(dn / 30)) : 1;
-          h += '<div class="stat" style="margin-top:12px;text-align:center"><small>Next cheque</small><b style="display:block;font-size:20px;color:#ffd23f">' + (nx ? f(each) + ' · ' + nice(nx) : 'All cheques for this contract are past') + '</b>' + (nx ? '<small>in ' + dn + ' days</small>' : '') + '</div>' +
+    sheet('🏠 Rent cheques', {
+      html: function () { var R = M.rent || {}, h = '', L = rentList(R);
+        if (L.length) { var nx = L.filter(function (x) { return x.d >= td() })[0], mo = R.a / 12, saved = +R.s || 0, needBy = nx ? Math.max(0, nx.v - saved) : 0, mLeft = nx ? Math.max(1, Math.ceil(daysTo(nx.d) / 30)) : 1, left = L.filter(function (x) { return x.d >= td() });
+          h += '<div class="stat" style="text-align:center"><small>Next cheque</small><b style="display:block;font-size:22px;color:#ffd23f">' + (nx ? f(nx.v) + ' · ' + nice(nx.d) : 'All cheques for this contract are past') + '</b>' + (nx ? '<small>in ' + daysTo(nx.d) + ' days</small>' : '') + '</div>' +
+            '<div class="lbl" style="margin-top:12px">📋 Cheque dates · money going out</div>' +
+            L.map(function (x) { var past = x.d < td(), nxt = nx && x.d === nx.d; return '<div class="pt-row"' + (nxt ? ' style="background:rgba(255,210,63,.1);border-radius:10px;padding-left:8px;padding-right:8px"' : '') + '><span>' + (past ? '✓ ' : nxt ? '👉 ' : '') + 'Cheque ' + (x.i + 1) + ' · ' + nice(x.d) + (past ? '' : ' <small style="color:#9fb3d1">(' + daysTo(x.d) + ' days)</small>') + '</span><b style="color:' + (past ? '#9fb3d1' : '#fff') + '">' + f(x.v) + '</b></div>' }).join('') +
+            row('Still to pay on this contract', f(left.length * (R.a / R.n)), '#ff9f43') +
+            '<label class="row" style="gap:8px;margin-top:10px;font-size:13.5px;align-items:flex-start"><input type="checkbox" id="rc_em"' + (R.em === 0 ? '' : ' checked') + ' style="margin-top:2px"> 📧 Email me 2 weeks before each cheque</label>' +
+            '<button class="btn full" id="rc_c" style="margin-top:8px">' + (R.cal ? '📅 Update the cheque dates in my Calendar' : '📅 Put all cheque dates in my Calendar') + '</button>' +
+            '<p class="sub" style="font-size:12px;margin-top:6px">Each cheque goes in your Calendar with a reminder 2 weeks before. If your phone calendar is linked to the Planner, it reminds you there too.</p>' +
             row('Put aside every month', f(mo), '#3ce6d2') + (nx ? row('Saved for the next cheque', f(saved)) + row('Still needed', f(needBy), needBy ? '#ff9f43' : '#3ce6d2') + (needBy ? '<p class="sub">Put aside about <b>' + f(needBy / mLeft) + '</b> a month until then.</p>' : '') : '') +
             lbl('I have saved for the next cheque') + inp('rc_s', saved || '', '0') +
-            '<div class="lbl" style="margin-top:10px">All cheques</div>' + L.map(function (d, i) { return row((i + 1) + '. ' + nice(d) + (d < td() ? ' ✓' : ''), kf(each), d < td() ? '#9fb3d1' : '#fff') }).join('') +
-            '<button class="btn ghost full" id="rc_c" style="margin-top:8px">📅 Put all cheque dates in my Calendar</button>' }
+            '<div class="lbl" style="margin-top:16px">✏️ My rent details</div>' }
+        h += lbl('Yearly rent') + inp('rc_a', R.a || '', 'e.g. 60000') + lbl('Number of cheques') + '<div style="display:flex;gap:6px">' + [1, 2, 4, 6, 12].map(function (n) { return '<button class="btn ' + (+R.n === n ? '' : 'ghost ') + 'sm" data-n="' + n + '" style="flex:1">' + n + '</button>' }).join('') + '</div>' + lbl('First cheque date (contract start)') + inp('rc_f', R.f || td(), '', 'date');
         return h + '<button class="btn full" id="rc_v" style="margin-top:10px">Save</button>' },
       bind: function (o, api) {
         var R = M.rent = M.rent || {};
-        [].forEach.call(o.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { R.a = num($(o, '#rc_a').value) || R.a; R.f = $(o, '#rc_f').value || R.f; R.n = +b.getAttribute('data-n'); k.save(); api.redraw() } });
-        $(o, '#rc_v').onclick = function () { R.a = num($(o, '#rc_a').value); R.f = $(o, '#rc_f').value; R.n = R.n || 4; var s = $(o, '#rc_s'); if (s) R.s = num(s.value); k.save(); api.redraw() };
-        var c = $(o, '#rc_c'); if (c) c.onclick = function () { var n = 0, each = R.a / R.n; for (var i = 0; i < R.n; i++) { var d = mAdd(R.f, i * 12 / R.n); if (d >= td() && calAdd('rent' + R.f + i, d, '🏠 Rent cheque ' + (i + 1) + ' · ' + f(each))) n++ } k.save(); toast('📅 ' + n + ' cheque date' + (n === 1 ? '' : 's') + ' added') };
+        var resync = function () { if (R.cal) { putCal(); rentRems(R, R.em !== 0) } };
+        var putCal = function () { var n = 0; D.cal = (D.cal || []).filter(function (e) { return !(/^(rent|rmd_rent)/.test(e.id || '') && !e.done && e.date >= td()) });
+          rentList(R).forEach(function (x) { if (x.d < td()) return; if (calAdd('rent' + R.f + x.i, x.d, '🏠 Rent cheque ' + (x.i + 1) + ' · ' + f(x.v))) n++;
+            var w = new Date(x.d + 'T12:00:00'); w.setDate(w.getDate() - 14); var wd = w.toISOString().slice(0, 10); if (wd >= td()) calAdd('rmd_rent' + R.f + x.i, wd, '⏰ Rent cheque in 2 weeks · ' + f(x.v) + ' on ' + nice(x.d)) });
+          return n };
+        [].forEach.call(o.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { R.a = num($(o, '#rc_a').value) || R.a; R.f = $(o, '#rc_f').value || R.f; R.n = +b.getAttribute('data-n'); resync(); k.save(); api.redraw() } });
+        $(o, '#rc_v').onclick = function () { R.a = num($(o, '#rc_a').value); R.f = $(o, '#rc_f').value; R.n = R.n || 4; var s = $(o, '#rc_s'); if (s) R.s = num(s.value); resync(); k.save(); api.redraw() };
+        var em = $(o, '#rc_em'); if (em) em.onchange = function () { R.em = em.checked ? 1 : 0; if (R.cal) rentRems(R, em.checked); k.save() };
+        var c = $(o, '#rc_c'); if (c) c.onclick = function () { var n = putCal(); R.cal = 1; var mail = !em || em.checked; R.em = mail ? 1 : 0; rentRems(R, mail); k.save(); toast('📅 ' + n + ' cheque date' + (n === 1 ? '' : 's') + ' in your Calendar' + (mail ? ' · 📧 email 2 weeks before' : '')); api.redraw() };
       }
     });
   }

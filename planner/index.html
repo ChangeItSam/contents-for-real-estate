@@ -239,7 +239,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=19"></script><script src="/planner/flowp.js?v=13"></script>
 <script src="/planner/dial.js?v=25"></script>
 <script src="/planner/cele.js?v=4"></script>
-<script src="/planner/money.js?v=10"></script>
+<script src="/planner/money.js?v=11"></script>
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec';
@@ -588,6 +588,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var nv=document.createElement('div');nv.className='mtabs';nv.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;grid-column:1/-1';
     nv.innerHTML=avail.map(function(d){return '<button class="btn '+(d[0]===V?'':'ghost ')+'sm" data-vt="'+d[0]+'" style="flex:1 0 auto;white-space:nowrap">'+d[1]+' '+d[2]+'</button>'}).join('');
     var row=A.firstChild&&A.firstChild.classList&&A.firstChild.classList.contains('row')?A.firstChild:null;A.insertBefore(nv,row?row.nextSibling:A.firstChild);
+    if(window.HSCROLL){HSCROLL(nv);if(nv.parentNode)nv.parentNode.style.gridColumn='1/-1'}var von=nv.querySelector('.btn:not(.ghost)');if(von)setTimeout(function(){nv.scrollLeft=Math.max(0,von.offsetLeft-nv.offsetLeft-60)},30);
     if(hero&&!wide&&by[V].indexOf(hero)>0){by[V].splice(by[V].indexOf(hero),1);by[V].unshift(hero)}   // phone: the summary card comes first
     by[V].forEach(function(c){c.style.display='';A.appendChild(c)});
     [].forEach.call(nv.querySelectorAll('[data-vt]'),function(b){b.onclick=function(){D.ui['v_'+name]=b.getAttribute('data-vt');save();go(tab)}});
@@ -1061,6 +1062,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var nav2=document.createElement('div');nav2.className='mtabs';nav2.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;grid-column:1/-1';
     nav2.innerHTML=TABS.map(function(t){return '<button class="btn '+(t[0]===V?'':'ghost ')+'sm" data-mt="'+t[0]+'" style="flex:1 0 auto;white-space:nowrap">'+t[1]+' '+t[2]+'</button>'}).join('');
     APP.insertBefore(nav2,mine[0]||null);
+    // side arrows on the tab strip so Savings / Invest are easy to reach on a phone (Sam, 9 Dec 2026)
+    if(window.HSCROLL){HSCROLL(nav2);if(nav2.parentNode)nav2.parentNode.style.gridColumn='1/-1'}var mon=nav2.querySelector('.btn:not(.ghost)');if(mon)setTimeout(function(){nav2.scrollLeft=Math.max(0,mon.offsetLeft-nav2.offsetLeft-60)},30);
     // big screens: the money summary takes the place of the wheel on the left; the right side shows the chosen view
     var HERO=document.querySelector('.hero'), wide=innerWidth>=1000&&HERO&&!EMB;
     if(wide){DASH.classList.add('mdash');DASH.style.display='';DASH.style.margin='0';DASH.style.textAlign='left';HERO.appendChild(DASH);if(V==='sum'){by.sum=[bc].concat(MGR)}}
