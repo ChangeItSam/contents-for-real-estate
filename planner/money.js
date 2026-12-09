@@ -26,7 +26,8 @@
   function spent(ym, c) { return M.tx.filter(function (t) { return ymOf(t.d) === ym && (!c || t.c === c) }).reduce(function (s, t) { return s + (+t.v || 0) }, 0) }
   function debts() { if (D.port) return (D.port.debts || []).map(function (d) { return { n: d.n, bal: +d.bal || 0, rate: +d.rate || 0, pay: +d.pay || 0, ref: d } }); return (D.money.debts || []).map(function (d) { return { n: d.n, bal: +d.v || 0, rate: +d.rate || 0, pay: +d.pay || 0, ref: d } }) }
   function assets() { return D.port ? (D.port.assets || []) : (M.assets || []) }
-  function liquid() { var a = assets().filter(function (x) { return !D.port || x.cat === 'bank' || x.qz }).reduce(function (s, x) { return s + (+x.v || 0) }, 0); var sv = (M.saved || []).reduce(function (s, x) { return s + (+x.amt || 0) }, 0); return Math.max(a, sv) + M.pots.reduce(function (s, p) { return s + (+p.s || 0) }, 0) }
+  function liquid() { var a = assets().filter(function (x) { return !D.port || x.cat === 'bank' || x.qz }).reduce(function (s, x) { return s + (+x.v || 0) }, 0); var sv = (M.saved || []).reduce(function (s, x) { return s + (+x.amt || 0) }, 0); return Math.max(a, sv) }   // savings pots are money set aside inside these savings, so they are not added again
+  function potsTotal() { return M.pots.reduce(function (s, p) { return s + (+p.s || 0) }, 0) }
   function month() { var L = k.LG ? k.LG.cur : { i: 0, e: 0, d: 0 }; return { i: +L.i || 0, e: +L.e || 0, d: +L.d || 0 } }
   function netWorth() { var a = assets().reduce(function (s, x) { return s + (+x.v || 0) }, 0), d = debts().reduce(function (s, x) { return s + x.bal }, 0); return a - d }
   function upsertAsset(tag, row) { var A = assets(), i = -1; A.forEach(function (x, j) { if (x.mtag === tag) i = j }); row.mtag = tag; if (D.port) row.cat = row.cat || 'other'; if (i >= 0) A[i] = Object.assign(A[i], row); else A.push(row) }
@@ -208,7 +209,7 @@
       bind: function (o, api) {
         $(o, '#cc_s').onclick = function () { var n = $(o, '#cc_n').value.trim() || 'Credit card'; if (!/card/i.test(n)) n += ' (card)'; var b = num($(o, '#cc_b').value), p = num($(o, '#cc_p').value), r = num($(o, '#cc_r').value) || 36; if (!b) return;
           var T = D.port ? D.port.debts : (M.debts = M.debts || []), i = -1; T.forEach(function (x, j) { if (x.n === n) i = j });
-          var rw = D.port ? { n: n, cat: 'card', bal: b, rate: r, pay: p } : { n: n, v: b, rate: r, pay: p }; if (i >= 0) T[i] = rw; else T.push(rw); k.save(); api.redraw() };
+          var rw = D.port ? { n: n, cat: 'card', bal: b, base: b, at: td(), rate: r, pay: p } : { n: n, v: b, rate: r, pay: p }; if (i >= 0) T[i] = rw; else T.push(rw); k.save(); api.redraw() };
       }
     });
   }
@@ -295,7 +296,7 @@
   function pots() {
     var SUG = [['✈️', 'Flight home'], ['🌙', 'Eid / festivals'], ['🎒', 'School fees'], ['🚗', 'Car renewal & insurance'], ['🏠', 'Next rent cheque'], ['🎁', 'Gifts'], ['🩺', 'Medical']];
     sheet('🫙 Savings pots', {
-      html: function () { return '<p class="sub">Small pots for big known costs, so they never surprise you.</p>' + M.pots.map(function (p, i) { var ml = p.by ? Math.max(1, Math.ceil(daysTo(p.by) / 30)) : 0, need = Math.max(0, p.t - (p.s || 0)), pc = p.t ? (p.s || 0) / p.t * 100 : 0;
+      html: function () { return '<p class="sub">Small pots for big known costs, so they never surprise you. Pots are part of your savings (' + f(liquid()) + '), marked for a purpose: ' + f(Math.max(0, liquid() - potsTotal())) + ' is still free.</p>' + M.pots.map(function (p, i) { var ml = p.by ? Math.max(1, Math.ceil(daysTo(p.by) / 30)) : 0, need = Math.max(0, p.t - (p.s || 0)), pc = p.t ? (p.s || 0) / p.t * 100 : 0;
           return '<div class="stat" style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>' + esc(p.n) + '</b><button class="x" data-px="' + i + '">✕</button></div>' + bar(pc, pc >= 100 ? '#3ce6d2' : '#ffd23f') +
             '<small>' + kf(p.s || 0) + ' of ' + kf(p.t) + (p.by ? ' · by ' + nice(p.by) : '') + (need && ml ? ' · put in <b style="color:#ffd23f">' + kf(need / ml) + '/month</b>' : pc >= 100 ? ' · ✅ ready' : '') + '</small>' +
             '<div class="row" style="gap:6px;margin-top:6px"><input class="in" style="margin:0" type="number" placeholder="Amount" data-pa="' + i + '"><button class="btn sm" data-pin="' + i + '">＋ Add</button><button class="btn ghost sm" data-pout="' + i + '">− Use</button></div></div>' }).join('') +
@@ -315,10 +316,10 @@
   // ======== 12 · emergency fund ========
   function emerg() {
     sheet('🛟 Emergency fund', {
-      html: function () { var mt = month(), need = mt.e + mt.d, have = liquid(), mo = need ? have / need : 0, goal = +M.efGoal || 6;
+      html: function () { var mt = month(), need = mt.e + mt.d, pt = potsTotal(), have = Math.max(0, liquid() - pt), mo = need ? have / need : 0, goal = +M.efGoal || 6;
         return '<p class="sub">Money you can reach in a day if you lose your job or get sick. Aim for 3–6 months of what you spend.</p>' +
           '<div class="stat" style="text-align:center"><b style="font-size:30px;color:' + (mo >= goal ? '#3ce6d2' : mo >= 3 ? '#ffd23f' : '#ff9f43') + '">' + mo.toFixed(1) + '</b><small style="display:block">months covered</small></div>' + bar(mo / goal * 100, mo >= goal ? '#3ce6d2' : '#ffd23f') +
-          row('Cash & savings (incl. pots)', f(have)) + row('You spend a month', f(need)) + row('Target (' + goal + ' months)', f(need * goal)) + (need * goal > have ? row('Still to build', f(need * goal - have), '#ff9f43') : '<p style="color:#3ce6d2">✅ Fully built. Keep it safe and separate.</p>') +
+          row('Cash & savings, not in pots', f(have)) + (pt ? '<p class="sub" style="font-size:12px">' + f(pt) + ' is set aside in savings pots for planned costs, so it is not counted as emergency money.</p>' : '') + row('You spend a month', f(need)) + row('Target (' + goal + ' months)', f(need * goal)) + (need * goal > have ? row('Still to build', f(need * goal - have), '#ff9f43') : '<p style="color:#3ce6d2">✅ Fully built. Keep it safe and separate.</p>') +
           lbl('My target') + '<div style="display:flex;gap:6px">' + [3, 4, 6, 9, 12].map(function (n) { return '<button class="btn ' + (goal === n ? '' : 'ghost ') + 'sm" data-g="' + n + '" style="flex:1">' + n + 'm</button>' }).join('') + '</div>' +
           (need * goal > have && (mt.i - need) > 0 ? '<p class="sub" style="margin-top:8px">Putting half your left-over (' + f((mt.i - need) / 2) + ') in each month, you get there in about <b>' + Math.ceil((need * goal - have) / ((mt.i - need) / 2)) + ' months</b>.</p>' : '') },
       bind: function (o, api) { [].forEach.call(o.querySelectorAll('[data-g]'), function (b) { b.onclick = function () { M.efGoal = +b.getAttribute('data-g'); k.save(); api.redraw() } }) }
@@ -490,7 +491,38 @@
   }
 
   // ---- what the Money tab and the dashboard use ----
+  // ---- keep Money, Portfolio, net worth and Future in one set of numbers ----
+  function debtNow(d) { if (!d.at) return d.bal; var a = new Date(d.at), n = new Date(), m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate() ? 1 : 0), b = d.base != null ? d.base : d.bal;
+    for (var i = 0; i < Math.max(0, m) && b > 0; i++) b = b * (1 + (d.rate || 0) / 1200) - (d.pay || 0); return Math.max(0, Math.round(b)) }
+  function sync() {
+    var ch = false, sum = function (a, key) { return (a || []).reduce(function (t, x) { return t + (+x[key] || 0) }, 0) };
+    // subscriptions count as one expense line
+    var sb = Math.round(M.subs.reduce(function (s, x) { return s + (+x.v || 0) / (x.y ? 12 : 1) }, 0)), si = -1; (M.exp || []).forEach(function (x, i) { if (x.sub) si = i });
+    if (sb && si < 0) { M.exp = M.exp || []; M.exp.push({ n: 'Subscriptions', v: sb, sub: 1 }); ch = true } else if (si >= 0 && +M.exp[si].v !== sb) { if (sb) M.exp[si].v = sb; else M.exp.splice(si, 1); ch = true }
+    if (D.port) {
+      var P = D.port, S = P.set = P.set || {};
+      // debts go down by their monthly payment, the same way Portfolio counts them
+      (P.debts || []).forEach(function (x) { if (!x.at) { x.at = td(); x.base = x.bal; ch = true } var nb = debtNow(x); if (nb !== x.bal) { x.bal = nb; ch = true } });
+      // Money is where income and living costs are kept: Portfolio, the money meter and Future use the same numbers
+      var inc = sum(M.inc, 'v'), exp = sum(M.exp, 'v'), dp = sum(P.debts, 'pay'), left = Math.max(0, Math.round(inc - exp - dp));
+      if (inc && (+S.earned !== inc || +S.otherin)) { S.earned = inc; S.otherin = 0; ch = true }
+      if (exp && +S.expenses !== exp) { S.expenses = exp; S.exb = {}; ch = true }
+      // "what I can add each month" follows your left-over until you type your own number in Portfolio
+      if (inc && (S.monthly == null || S.monthly === '' || +S.monthly === 0 || (S.moAuto != null && +S.monthly === +S.moAuto)) && +S.monthly !== left) { S.monthly = left; S.moAuto = left; ch = true }
+      // net worth history (also kept by Portfolio)
+      var a = sum(P.assets, 'v'), b = sum(P.debts, 'bal'), sn = P.snaps = P.snaps || [], last = sn[sn.length - 1];
+      if (!last || last.d !== td()) { sn.push({ d: td(), a: a, b: b }); ch = true } else if (last.a !== a || last.b !== b) { last.a = a; last.b = b; ch = true }
+      if (sn.length > 400) sn.splice(0, sn.length - 400);
+    }
+    return ch;
+  }
   window.MONEY = {
+    sync: function (Dd, save) { D = Dd; init(); if (sync() && save) save() },
+    // every money amount, for a currency change
+    amounts: function (Dd, m) { D = Dd; init(); M.tx.forEach(function (x) { m(x, ['v']) }); M.bills.forEach(function (x) { m(x, ['v']) }); M.subs.forEach(function (x) { m(x, ['v']) });
+      M.rem.forEach(function (x) { m(x, ['v']) }); M.pots.forEach(function (x) { m(x, ['t', 's']) }); Object.keys(M.bud).forEach(function (c) { if (+M.bud[c]) M.bud[c] = Math.round(M.bud[c] * m.r) });
+      if (M.rent) m(M.rent, ['a', 's']); if (M.grat) m(M.grat, ['b']); if (M.chal) m(M.chal, ['a']); m(M, ['dExtra', 'coP']); if (D.port) (D.port.debts || []).forEach(function (x) { m(x, ['base']) }); M.fxc = {} },
+
     // spending logged this month beyond the plan, per category: the dashboard uses the bigger of plan and real
     actual: function (Dd) { D = Dd; init(); var ym = td().slice(0, 7), by = {}; M.tx.forEach(function (t) { if (ymOf(t.d) === ym) by[t.c] = (by[t.c] || 0) + (+t.v || 0) }); return by },
     render: function (Dd, kk) { D = Dd; k = kk; init(); return [budgetCard(), toolsCard()] },

@@ -315,8 +315,8 @@
   function init(D) {
     if (D.port) return D.port;
     var M = D.money || {}, p = { assets: [], debts: [], snaps: [], set: { monthly: (D.goal && D.goal.mo) || 0, target: 1000000, expenses: 10000, age: 0, extra: 0, price: 1000000, dep: 20 } };
-    (M.assets || []).forEach(function (a) { p.assets.push({ n: a.n, cat: 'other', v: +a.v || 0, r: 0 }) });
-    (M.debts || []).forEach(function (a) { p.debts.push({ n: a.n, cat: 'other', bal: +a.v || 0, rate: 0, pay: 0 }) });
+    (M.assets || []).forEach(function (a) { p.assets.push({ n: a.n, cat: a.qz || /saving/i.test(a.n) ? 'bank' : a.mtag === 'grat' ? 'ret' : 'other', v: +a.v || 0, r: a.qz ? 2 : 0, mtag: a.mtag, qz: a.qz }) });
+    (M.debts || []).forEach(function (a) { p.debts.push({ n: a.n, cat: /card/i.test(a.n) ? 'card' : /car/i.test(a.n) ? 'car' : /mortgage/i.test(a.n) ? 'mort' : /loan/i.test(a.n) ? 'loan' : 'other', bal: +a.v || 0, rate: +a.rate || (/card/i.test(a.n) ? 36 : 0), pay: +a.pay || 0 }) });
     return (D.port = p);
   }
   function sums(p) {
