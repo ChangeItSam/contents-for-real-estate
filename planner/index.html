@@ -529,7 +529,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     m.onclick=function(e){var b=e.target.closest('[data-m]');if(b){m.remove();if(window.FX)FX.open();go(b.getAttribute('data-m'));return}if(e.target===m)m.remove()};
   }
   function nav(){
-    var t=TABS.slice(); if(S&&S.admin) t.push(['admin','🛡️','Admin']);
+    var t=TABS.slice(); if(S&&S.admin&&innerWidth<1000) t.push(['admin','🛡️','Admin']);   // desktop: ⚙️ Settings takes Admin's place; Admin opens from its menu (Sam, 9 Dec 2026)
     var B=function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+(todo(x[0])[0]?'<b class="dot">!</b>':'')+'</button>'};
     if(innerWidth<1000){
       var TOP=['home','plan','cal','studio','day','jr'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
