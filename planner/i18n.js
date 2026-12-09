@@ -288,46 +288,82 @@
     ['CNY', 'Chinese yuan'], ['JPY', 'Japanese yen'], ['KRW', 'Korean won'], ['SGD', 'Singapore dollar'], ['HKD', 'Hong Kong dollar'], ['AUD', 'Australian dollar'],
     ['CAD', 'Canadian dollar'], ['CHF', 'Swiss franc'], ['RUB', 'Russian ruble'], ['TRY', 'Turkish lira'], ['EGP', 'Egyptian pound'], ['JOD', 'Jordanian dinar'],
     ['LBP', 'Lebanese pound'], ['NGN', 'Nigerian naira'], ['KES', 'Kenyan shilling'], ['ZAR', 'South African rand'], ['ETB', 'Ethiopian birr'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso']];
-  var C = 'AED'; try { C = localStorage.getItem('pl_cur') || 'AED' } catch (e) {}
-  var RX = /\bAED\b/g;
+  // Main currency + screen currency (Sam, 9 Dec 2026): every amount is SAVED in the member's main currency (C, fixed, chosen by
+  // them) and never rewritten. Choosing another currency (V) only changes what the screen shows: each "AED 1,234" (or "<main> 1,234")
+  // drawn by the app is shown converted at today's rate. Typing still happens in the main currency.
+  var C = 'AED', V = ''; try { C = localStorage.getItem('pl_cur') || 'AED'; V = localStorage.getItem('pl_view') || '' } catch (e) {}
+  if (!V) V = C;
+  var WJ = '⁠', RATE = 0, RT = null;   // WJ (invisible) marks an amount already converted, so it is never converted twice
+  try { RT = JSON.parse(localStorage.getItem('pl_rates') || 'null') } catch (e) {}
+  var setRate = function () { var R = RT && RT.R; RATE = V === C ? 1 : (R && R[V] && R[C] ? R[V] / R[C] : 0) }; setRate();
+  var codes = C === 'AED' ? 'AED' : 'AED|' + C;
+  var RXL = new RegExp('\\b(' + codes + ')\\b(?!' + WJ + ')', 'g');
+  var RXN = new RegExp('\\b(?:' + codes + ')\\b(?!' + WJ + ')(\\s?[-−]?)([\\d][\\d,]*(?:\\.\\d+)?)(\\s?(?:[KMB]\\b|bn\\b|mn\\b|million\\b|billion\\b))?', 'g');
+  var MUL = { k: 1e3, m: 1e6, b: 1e9, bn: 1e9, mn: 1e6, million: 1e6, billion: 1e9 };
+  function num(n, d) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) }
+  function conv(t) {
+    var out = t.replace(RXN, function (all, sp, n, suf) {
+      if (!RATE) return V === C ? C + sp + n + (suf || '') : all;
+      var v = +n.replace(/,/g, ''), dec = (n.split('.')[1] || '').length, u = suf ? suf.trim() : '';
+      if (V === C) return C + sp + n + (suf || '');
+      v = v * (u ? MUL[u.toLowerCase()] : 1) * RATE;
+      var s;
+      if (u) { var a = Math.abs(v), k = a >= 1e9 ? ['B', 1e9] : a >= 1e6 ? ['M', 1e6] : a >= 1e3 ? ['K', 1e3] : ['', 1]; var x = v / k[1]; s = num(x, x >= 100 || k[1] === 1 ? 0 : 1).replace(/\.0$/, '') + (suf.charAt(0) === ' ' ? ' ' : '') + k[0] }
+      else s = num(v, Math.min(dec, 2));
+      return V + WJ + sp + s;
+    });
+    return out.replace(RXL, function () { return RATE && V !== C ? C : C });   // a bare currency label (e.g. "Rent (AED)") is for typing: main currency
+  }
   function fix(n) {
-    if (C === 'AED' || !n) return;
-    if (n.nodeType === 3) { var p = n.parentNode; if (!p || (p.closest && p.closest('[data-aed],script,style,textarea'))) return; if (RX.test(n.nodeValue)) { RX.lastIndex = 0; n.nodeValue = n.nodeValue.replace(RX, C) } RX.lastIndex = 0; return }
+    if ((C === 'AED' && V === 'AED') || !n) return;
+    if (n.nodeType === 3) { var p = n.parentNode; if (!p || (p.closest && p.closest('[data-aed],script,style,textarea'))) return; var t = n.nodeValue; if (!/[A-Z]{3}/.test(t)) return; var o = conv(t); if (o !== t) n.nodeValue = o; return }
     if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName) || (n.closest && n.closest('[data-aed]'))) return;
     var w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, null), x, a = []; while ((x = w.nextNode())) a.push(x); a.forEach(fix);
-    [].forEach.call(n.querySelectorAll ? n.querySelectorAll('[placeholder],[aria-label]') : [], function (e) { ['placeholder', 'aria-label'].forEach(function (k) { var v = e.getAttribute(k); if (v && /\bAED\b/.test(v)) e.setAttribute(k, v.replace(RX, C)) }) });
+    [].forEach.call(n.querySelectorAll ? n.querySelectorAll('[placeholder],[aria-label]') : [], function (e) { ['placeholder', 'aria-label'].forEach(function (k) { var v = e.getAttribute(k); if (v && RXL.test(v)) { RXL.lastIndex = 0; e.setAttribute(k, v.replace(RXL, C)) } RXL.lastIndex = 0 }) });
+  }
+  function pill() {
+    if (V === C || document.getElementById('vwpill')) return;
+    var b = document.createElement('button'); b.id = 'vwpill'; b.setAttribute('data-aed', '1'); b.className = 'notranslate';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 74px);z-index:60;background:#0f2a4f;color:#ffd23f;border:1px solid #ffd23f55;border-radius:999px;padding:6px 12px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.4)';
+    b.textContent = '👁 Showing ' + V + (RATE ? '' : ' (rate loading…)') + ' · saved in ' + C + ' · tap for ' + C;
+    b.onclick = function () { if (window.PLCUR && PLCUR.onView) PLCUR.onView(C); else { try { localStorage.setItem('pl_view', C) } catch (e) {} location.reload() } };
+    document.body.appendChild(b);
   }
   function start() {
-    if (C === 'AED') return; fix(document.body);
+    if (C === 'AED' && V === 'AED') return; fix(document.body); pill();
     new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'childList') [].forEach.call(m.addedNodes, fix); else fix(m.target) }) }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (V !== C && (!RT || RT.d !== new Date().toISOString().slice(0, 10) || !RATE))
+      fetch('https://open.er-api.com/v6/latest/USD').then(function (r) { return r.json() }).then(function (j) { if (!j || !j.rates) return; var had = RATE; RT = { d: new Date().toISOString().slice(0, 10), R: j.rates }; try { localStorage.setItem('pl_rates', JSON.stringify(RT)) } catch (e) {} setRate(); if (!had && RATE) location.reload() }).catch(function () {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.PLCUR = {
-    list: CURS, get: function () { return C },
-    picker: function (onConvert, undo, onKeep) {
+    list: CURS, get: function () { return C }, view: function () { return V }, rate: function () { return RATE },
+    onView: null,
+    // opts: { main, view, setView(c), setMain(c) }
+    picker: function (opts) {
+      opts = opts || {}; var main = opts.main || C, view = opts.view || V, mode = 'v';
       var o = document.createElement('div'); o.setAttribute('data-aed', '1');
       o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
-      o.innerHTML = '<div class="card" style="max-width:380px;width:100%;margin:0"><div class="h2">💱 My currency</div><p class="sub">The money you earn and spend in. Every amount in the Planner shows in it.</p>' +
-        (undo ? '<button class="btn full" data-u style="margin-top:8px;background:#ff9f43">' + undo.text + '</button>' : '') + '<input class="in" id="cuq" placeholder="Search, e.g. INR or rupee" style="margin-top:8px"><div id="cul" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:46vh;overflow:auto;margin-top:8px"></div>' +
-        '<div id="cuc" style="display:none;margin-top:10px"></div><button class="btn ghost full" data-x style="margin-top:8px">Close</button></div>';
+      o.innerHTML = '<div class="card" style="max-width:400px;width:100%;margin:0"><div class="h2">💱 Currency</div>' +
+        '<p class="sub">🏠 Main currency: <b style="color:#ffd23f">' + main + '</b>. Your amounts are saved in it and never change.</p>' +
+        '<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-m="v" style="flex:1">👁 Show in…</button><button class="btn ghost sm" data-m="h" style="flex:1">🏠 Main currency…</button></div>' +
+        '<p class="sub" id="cuh" style="font-size:12px;margin-top:6px"></p>' +
+        '<input class="in" id="cuq" placeholder="Search, e.g. INR or rupee" style="margin-top:4px"><div id="cul" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:44vh;overflow:auto;margin-top:8px"></div>' +
+        '<button class="btn ghost full" data-x style="margin-top:8px">Close</button></div>';
       document.body.appendChild(o);
-      var draw = function (q) { q = (q || '').toLowerCase(); o.querySelector('#cul').innerHTML = CURS.filter(function (c) { return !q || (c[0] + ' ' + c[1]).toLowerCase().indexOf(q) >= 0 }).map(function (c) {
-        return '<button class="btn ' + (c[0] === C ? '' : 'ghost ') + 'sm" data-c="' + c[0] + '" style="width:100%;display:flex;justify-content:space-between"><b>' + c[0] + '</b><small style="opacity:.75;font-size:10.5px;text-align:right">' + c[1] + '</small></button>' }).join('') };
-      draw(); o.querySelector('#cuq').oninput = function () { draw(this.value) };
-      var set = function (c, wait) { try { localStorage.setItem('pl_cur', c) } catch (e) {} setTimeout(function () { location.reload() }, wait ? 2500 : 0) };
+      var hint = function () { o.querySelector('#cuh').innerHTML = mode === 'v' ? 'Only the screen changes, at today\'s rate. Your saved numbers stay in <b>' + main + '</b>. Showing now: <b>' + view + '</b>.' : 'Pick the currency you type your amounts in. Your numbers are <b>not</b> converted; only the label changes. Use this if your amounts are really in another currency.';
+        [].forEach.call(o.querySelectorAll('[data-m]'), function (b) { b.className = 'btn ' + (b.getAttribute('data-m') === mode ? '' : 'ghost ') + 'sm' }) };
+      var draw = function (q) { q = (q || '').toLowerCase(); var cur = mode === 'v' ? view : main; o.querySelector('#cul').innerHTML = CURS.filter(function (c) { return !q || (c[0] + ' ' + c[1]).toLowerCase().indexOf(q) >= 0 }).map(function (c) {
+        return '<button class="btn ' + (c[0] === cur ? '' : 'ghost ') + 'sm" data-c="' + c[0] + '" style="width:100%;display:flex;justify-content:space-between"><b>' + c[0] + (c[0] === main && mode === 'v' ? ' 🏠' : '') + '</b><small style="opacity:.75;font-size:10.5px;text-align:right">' + c[1] + '</small></button>' }).join('') };
+      hint(); draw(); o.querySelector('#cuq').oninput = function () { draw(this.value) };
       o.onclick = function (e) {
-        var u = e.target.closest('[data-u]'); if (u && undo) { if (confirm(undo.text + '?')) { u.textContent = 'Undoing…'; undo.run() } return }
-        var b = e.target.closest('[data-c],[data-x],[data-k],[data-v]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return }
-        if (!b) return;
-        if (b.hasAttribute('data-k')) { if (onKeep) onKeep(C, b.getAttribute('data-k')); set(b.getAttribute('data-k'), !!onKeep); return }
-        if (b.hasAttribute('data-v')) { var to = b.getAttribute('data-v'); b.textContent = 'Converting…';
-          var go = function (r) { if (onConvert && onConvert(r, C, to) === false) { b.textContent = 'Could not get today\'s rate. Check your internet and try again.'; return } set(to, 1) };
-          fetch('https://open.er-api.com/v6/latest/USD').then(function (r) { return r.json() }).then(function (j) { var R = j && j.rates, r = R && R[to] && R[C] ? R[to] / R[C] : 0; if (!r) throw 0; go(r) }) /* every rate worked out through the base currency, USD */.catch(function () { go(0) }); return }
-        var c = b.getAttribute('data-c'); if (c === C) { o.remove(); return }
-        var box = o.querySelector('#cuc'); box.style.display = 'block';
-        box.innerHTML = '<p class="sub" style="font-size:13px">Your saved amounts are in <b>' + C + '</b>. What should happen to them?</p>' +
-          (onConvert ? '<button class="btn full" data-v="' + c + '">🔁 Convert them to ' + c + ' (recommended)</button>' : '') +
-          '<button class="btn ghost full" data-k="' + c + '" style="margin-top:6px">✏️ Only change the label to ' + c + '</button><p class="sub" style="font-size:11.5px;margin-top:4px">Use this only if your numbers were already typed in ' + c + '. Otherwise choose Convert.</p>';
+        var m = e.target.closest('[data-m]'); if (m) { mode = m.getAttribute('data-m'); hint(); draw(o.querySelector('#cuq').value); return }
+        var b = e.target.closest('[data-c],[data-x]'); if (e.target === o || (b && b.hasAttribute('data-x'))) { o.remove(); return }
+        if (!b) return; var c = b.getAttribute('data-c');
+        if (mode === 'v') { if (c === view) { o.remove(); return } b.textContent = '…'; if (opts.setView) opts.setView(c); return }
+        if (c === main) { o.remove(); return }
+        if (!confirm('Make ' + c + ' your main currency?\n\nYour numbers will NOT be converted. Only the label changes from ' + main + ' to ' + c + '. Do this only if the amounts you typed are really in ' + c + '.')) return;
+        b.textContent = '…'; if (opts.setMain) opts.setMain(c);
       };
     }
   };

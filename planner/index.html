@@ -196,7 +196,7 @@ body.in .hero h1,body.in .hero>p{display:none}body.in .hero{padding-bottom:0}bod
   document.addEventListener('DOMContentLoaded',function(){set();new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});(mq.addEventListener?mq.addEventListener('change',set):mq.addListener(set))});
 })();
 </script>
-<script src="i18n.js?v=52"></script>
+<script src="i18n.js?v=53"></script>
 <style>
 /* DealPro Agent embed: no Planner menus, hero or footer; only the chosen tab */
 html.emb #tabs,html.emb #tabs2,html.emb .hero,html.emb footer,html.emb #gtick,html.emb #side{display:none!important}
@@ -317,7 +317,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     return m(base,a,b)};
   // Repair (9 Dec 2026): the old sync joined two versions of the same asset or debt into a list, so items were copied
   // and net worth grew. Keep one of each: the same name + type (+ bought price for assets) is the same item; the newest copy wins.
-  function fixDup(d){ if(!d||typeof d!=='object')return 0; var n=0, gone=[]; try{if(window.GPLAN&&GPLAN.tidyCal)n+=GPLAN.tidyCal(d)}catch(e){}
+  function fixDup(d){ if(!d||typeof d!=='object')return 0; var n=0, gone=[]; if(d===D)try{homeInit()}catch(e){} try{if(window.GPLAN&&GPLAN.tidyCal)n+=GPLAN.tidyCal(d)}catch(e){}
     var nm=function(x){return String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim()};
     // keep the FIRST one of each (the one entered first); later copies are removed (Sam, 9 Dec 2026)
     var dd=function(arr,kf,where){if(!Array.isArray(arr))return arr;var seen={},out=[];arr.forEach(function(i){if(!(i&&typeof i==='object')){out.push(i);return}var k=kf(i);if(seen[k]){n++;gone.push({w:where,i:i});return}seen[k]=1;out.push(i)});return out};
@@ -340,40 +340,48 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(n){d.dupBak=(d.dupBak||[]).concat(gone.map(function(g){return {w:g.w,i:g.i,at:new Date().toISOString().slice(0,10)}})).slice(-300);window.__dupN=(window.__dupN||0)+n}
     return n }
   if(D&&fixDup(D)){sv('pl_d',D);dirty=1;setTimeout(function(){try{save()}catch(e){}},1500)}
-  // the currency belongs to the account (synced), not to one phone: every device shows the same currency the numbers are in (Sam, 9 Dec 2026)
-  function curFromD(){ if(!D)return; var lg=D.curLog||[], dc=D.cur||(lg.length?lg[lg.length-1].to:null), lc='AED'; try{lc=localStorage.getItem('pl_cur')||'AED'}catch(e){}
-    if(!dc){D.cur=lc;return} if(!D.cur)D.cur=dc;
-    if(D.cur===lc){try{sessionStorage.removeItem('pl_curr')}catch(e){}return}
-    if(D.cur!==lc){var n=0;try{n=+sessionStorage.getItem('pl_curr')||0}catch(e){} if(n<2){try{localStorage.setItem('pl_cur',D.cur);sessionStorage.setItem('pl_curr',String(n+1))}catch(e){} location.reload()}} }
+  // ---- Main currency + screen currency (Sam, 9 Dec 2026: "Let them choose their main currency and fixed. If they want to see in a
+  // different currency it will change only on screen, not in their data.") Amounts are saved in D.home and are never converted again.
+  // D.view is only how the screen shows them (i18n.js converts the "AED 1,234" text at today's rate). Language only changes words.
+  function homeInit(){ if(!D||D.home){if(D&&D.home)D.cur=D.home;return 0}
+    var lg=D.curLog||[], lc='AED'; try{lc=localStorage.getItem('pl_cur')||'AED'}catch(e){}
+    var cur=D.cur||(lg.length?lg[lg.length-1].to:null)||lc;
+    // Sam's main currency is AED: if his numbers were converted away from AED and the steps were logged, take them back exactly, once
+    if(S&&S.admin&&cur!=='AED'&&lg.length&&lg[0].from==='AED'){ try{localStorage.setItem('pl_prehome_bak',JSON.stringify(D))}catch(e){}
+      for(var i=lg.length-1;i>=0;i--)convAll(1/lg[i].r,lg[i].v2); cur='AED'; D._at=Date.now() }
+    if(lg.length)D.curLogOld=lg; D.curLog=[]; D.home=cur; D.cur=cur; return 1 }
+  function curWait(){var w=0,rl=function(){if(dirty&&w++<20){setTimeout(rl,500);return}location.reload()};setTimeout(rl,1200)}   // reload once the save reached the account (max ~11 s)
+  function setView(c){ if(!D||!c)return; var h=D.home||'AED'; if(c===h)delete D.view; else D.view=c; D._at=D.curAt=Date.now(); save();
+    try{localStorage.setItem('pl_cur',h);localStorage.setItem('pl_view',c)}catch(e){} curWait() }
+  function setMain(c){ if(!D||!c)return; D.home=D.cur=c; delete D.view; D._at=D.curAt=Date.now(); save();
+    try{localStorage.setItem('pl_cur',c);localStorage.setItem('pl_view',c)}catch(e){} curWait() }
+  if(window.PLCUR)PLCUR.onView=setView;
+  // every device shows what the account says (main + screen currency); a phone that still has an old setting follows it
+  function curFromD(){ if(!D)return; homeInit(); var h=D.home||'AED', v=D.view||h, lh='AED', lv='';
+    try{lh=localStorage.getItem('pl_cur')||'AED';lv=localStorage.getItem('pl_view')||lh}catch(e){}
+    if(lh===h&&lv===v){try{sessionStorage.removeItem('pl_curr')}catch(e){}return}
+    var n=0;try{n=+sessionStorage.getItem('pl_curr')||0}catch(e){} if(n<2){try{localStorage.setItem('pl_cur',h);localStorage.setItem('pl_view',v);sessionStorage.setItem('pl_curr',String(n+1))}catch(e){} location.reload()} }
   curFromD();
-  // language sets the currency (Sam, 9 Dec 2026): choosing Nepali shows rupees, Hindi rupees (INR) and so on, converted through USD; the member can still pick any other currency after
+  // a language suggests how the screen shows money (Nepali → NPR); it never changes the saved numbers. English shows the main currency.
   var LANGCUR={ne:'NPR',hi:'INR',ur:'PKR',ar:'AED',bn:'BDT',ta:'INR',te:'INR',ml:'INR',kn:'INR',mr:'INR',gu:'INR',pa:'INR',si:'LKR',tl:'PHP',id:'IDR',ms:'MYR',th:'THB',vi:'VND','zh-CN':'CNY',ja:'JPY',ko:'KRW',ru:'RUB',tr:'TRY',fr:'EUR',de:'EUR',es:'EUR',it:'EUR',nl:'EUR',pt:'EUR',el:'EUR',sw:'KES',am:'ETB'};
-  function convertTo(to,done){ if(!D)return; var from=D.cur||'AED'; if(from===to){if(done)done(true);return}
-    var L2=D.curLog=D.curLog||[],back=-1,fin=function(){D.cur=to;if(D.langCurDue)delete D.langCurDue;D._at=D.curAt=Date.now();save();try{localStorage.setItem('pl_cur',to)}catch(e){}if(done)done(true);var w=0,rl=function(){if(dirty&&w++<20){setTimeout(rl,500);return}location.reload()};setTimeout(rl,1500)};   // reload once the save has reached the account (max ~11 s)
-    for(var i=0;i<L2.length;i++)if(L2[i].from===to){back=i;break}
-    if(back>=0){for(var j=L2.length-1;j>=back;j--)convAll(1/L2[j].r,L2[j].v2);L2.splice(back);fin();return}   // back to a currency you had: exact, no rate drift
-    fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json()}).then(function(j){var R=j&&j.rates,r=R&&R[to]&&R[from]?R[to]/R[from]:0;if(!r)throw 0;convAll(r,1);L2.push({from:from,to:to,r:r,v2:1,at:today(),usd:1});fin()}).catch(function(){if(done)done(false)});
-  }
   // language belongs to the account (Sam, 9 Dec 2026): a change on one device is copied to the others, so an older
   // device never undoes it. pl_lang_chg marks a change made on THIS device; otherwise this device follows the account.
   function syncLang(){ if(!D||!window.PLLANG)return; var L0=PLLANG.get(), chg=0; try{chg=+localStorage.getItem('pl_lang_chg')||0}catch(e){}
+    if(D.langCurDue)delete D.langCurDue;
     if(chg){ try{localStorage.removeItem('pl_lang_chg')}catch(e){}
-      D.lang=L0; D.langAt=chg; var was=D.lastLang; D.lastLang=L0; var to=LANGCUR[L0]; D._at=Date.now(); sv('pl_d',D);
-      if(was===L0||!to||to===(D.cur||'AED')){D._at=Date.now();save();return}
-      D.langCurDue=to;   // remembered until the conversion is done, so a failed rate lookup or a reload mid-way is retried on the next open
-      setTimeout(function(){convertTo(to,function(ok){if(!ok){if(typeof showNote==='function')showNote('💱 Currency not changed yet','Could not get today\'s exchange rate. It will try again next time you open the Planner.');return}if(typeof showNote==='function')showNote('💱 Showing '+to,'Your language is set, so your numbers are now in '+to+'. Change it any time: Money → 💱.')})},800); return }
+      D.lang=L0; D.langAt=chg; D.lastLang=L0; var h=D.home||'AED', to=LANGCUR[L0]||h; D._at=Date.now(); sv('pl_d',D);
+      if(to===(D.view||h)){save();return}
+      setView(to); setTimeout(function(){if(typeof showNote==='function')showNote('👁 Showing '+to,'Only the screen changes. Your amounts stay saved in '+h+'. Change it any time: 💱 Currency.')},300); return }
     if(!D.lang){D.lang=D.lastLang||L0;D.langAt=D.langAt||0}
     D.lastLang=D.lang;
     if(D.lang!==L0){ var n=0;try{n=+sessionStorage.getItem('pl_langr')||0}catch(e){} if(n<2){try{sessionStorage.setItem('pl_langr',String(n+1))}catch(e){} if(PLLANG.adopt)PLLANG.adopt(D.lang)} }
-    else{try{sessionStorage.removeItem('pl_langr')}catch(e){}
-      if(D.langCurDue&&D.langCurDue!==(D.cur||'AED')&&LANGCUR[L0]===D.langCurDue){var due=D.langCurDue;setTimeout(function(){convertTo(due,function(ok){if(ok&&typeof showNote==='function')showNote('💱 Showing '+due,'Your numbers are now in '+due+' to match your language.')})},1200)}
-      else if(D.langCurDue)delete D.langCurDue} }
+    else{try{sessionStorage.removeItem('pl_langr')}catch(e){}} }
   syncLang();
   // another device changed the currency or language more recently than this copy knows: take the account's copy whole
   // (the money on this device is still in the old currency, so merging would mix the two) and reload to show it
   function acctNewer(srv){ return srv&&D&&((+srv.curAt||0)>(+D.curAt||0)||(+srv.langAt||0)>(+D.langAt||0)) }
   function takeAcct(srv){ D=srv; try{sv('pl_d',D);window.__base=+D._at||0;window.__baseD=JSON.stringify(srv)}catch(e){} dirty=0;
-    try{if(D.cur)localStorage.setItem('pl_cur',D.cur);if(D.lang&&window.PLLANG&&D.lang!==PLLANG.get()){PLLANG.adopt(D.lang);return}}catch(e){} location.reload() }
+    try{homeInit();localStorage.setItem('pl_cur',D.home||D.cur||'AED');localStorage.setItem('pl_view',D.view||D.home||D.cur||'AED');if(D.lang&&window.PLLANG&&D.lang!==PLLANG.get()){PLLANG.adopt(D.lang);return}}catch(e){} location.reload() }
   setInterval(function(){if(window.__dupN&&typeof showNote==='function'){var k=window.__dupN;window.__dupN=0;try{showNote('🧹 Removed '+k+' duplicate'+(k>1?'s':''),'Copies made by syncing between your devices were removed. The first one you entered is kept.')}catch(e){}}},3000);
   // which currency a copy is in, and how it got there: two copies with different signatures must never be mixed field by field
   function curSig(d){var l=(d&&d.curLog)||[];return ((d&&d.cur)||'AED')+'|'+l.length+'|'+(l.length?l[l.length-1].to+l[l.length-1].r:'')}
@@ -848,17 +856,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     try{localStorage.setItem('pl_fix1209_bak',JSON.stringify(D))}catch(e){}   // copy of the data before the repair, on this device
     convAll(25.235107,1); D.fix1209={r:25.235107,at:new Date().toISOString(),owe:owe}; D._at=Date.now(); save();
     setTimeout(function(){if(typeof showNote==='function')showNote('✅ Numbers restored','Your amounts had been shrunk by a wrong currency conversion (÷25.24). They are back to the AED values you entered.')},1500); if(typeof go==='function')go(tab) }catch(e){} }
-  function curPick(){ if(!window.PLCUR)return;
-    // one-time (9 Dec 2026): Sam's own numbers were converted AED→NPR and then AED→USD before conversions were logged; make them undoable
-    var LOG=D.curLog||[], undo=null;
-    if(LOG.length){var tot=LOG.reduce(function(t,x){return t*x.r},1), base=LOG[0].from;
-      undo={text:'↩️ Undo '+(LOG.length>1?'all '+LOG.length+' conversions':'the conversion')+' ('+LOG.map(function(x){return x.from+'→'+x.to}).join(', ')+') and go back to '+base,
-        run:function(){for(var i=LOG.length-1;i>=0;i--)convAll(1/LOG[i].r,LOG[i].v2);D.curLog=[];D.cur=base;D._at=D.curAt=Date.now();save();try{localStorage.setItem('pl_cur',base)}catch(e){}setTimeout(function(){location.reload()},2500)}}}
-    PLCUR.picker(function(r,from,to){var L2=D.curLog=D.curLog||[],back=-1;for(var i=0;i<L2.length;i++)if(L2[i].from===to){back=i;break}
-        // going back to a currency you were in before: undo the exact steps, so the numbers return exactly (no rate drift)
-        if(back>=0){for(var j=L2.length-1;j>=back;j--)convAll(1/L2[j].r,L2[j].v2);L2.splice(back);D.cur=to}
-        else{if(!(r>0))return false;convAll(r,1);L2.push({from:from,to:to,r:r,v2:1,at:today()});D.cur=to}
-        D._at=D.curAt=Date.now();save()},undo,function(from,to){(D.curLog=D.curLog||[]).push({from:from,to:to,r:1,v2:1,lab:1,at:today()});D.cur=to;D._at=D.curAt=Date.now();save()})}
+  function curPick(){ if(!window.PLCUR||!D)return; homeInit(); PLCUR.picker({main:D.home||'AED',view:D.view||D.home||'AED',setView:setView,setMain:setMain}) }
   // ---------- money: quick setup questions, then a plain dashboard (Sam, 9 Dec 2026: "plain and simple, like Monarch") ----------
   function moneyQuiz(again){
     var M=D.money, ex=document.querySelector('.ob-wel'); if(ex)return;
@@ -874,7 +872,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var opt=function(k,v,l){return '<button class="btn '+(A[k]===v?'':'ghost ')+'sm" data-o="'+k+'" data-v="'+v+'" style="width:100%">'+l+'</button>'};
     var STEPS=[
       function(){return '<div class="h2">💵 How much comes in a month?</div><p class="sub">After tax, in your pocket. A rough number is fine.</p>'+num('q_inc',A.inc,'e.g. 12000')+
-        '<p class="sub" style="font-size:12.5px;margin-top:6px" data-aed="1">In <b>'+(window.PLCUR?PLCUR.get():'AED')+'</b> · <a href="#" id="q_cur" style="color:#ffd23f">change currency</a></p>'+'<label class="lbl" style="margin-top:10px">How do you get paid?</label><div class="grid2">'+opt('pay','salary','💼 Fixed salary')+opt('pay','comm','🤝 Commission')+opt('pay','mix','🔀 Salary + commission')+opt('pay','irreg','🌊 It changes')+'</div>'},
+        '<p class="sub" style="font-size:12.5px;margin-top:6px" data-aed="1">In <b>'+(window.PLCUR?(PLCUR.view()===PLCUR.get()?PLCUR.get():PLCUR.view()+' · main '+PLCUR.get()):'AED')+'</b> · <a href="#" id="q_cur" style="color:#ffd23f">change currency</a></p>'+'<label class="lbl" style="margin-top:10px">How do you get paid?</label><div class="grid2">'+opt('pay','salary','💼 Fixed salary')+opt('pay','comm','🤝 Commission')+opt('pay','mix','🔀 Salary + commission')+opt('pay','irreg','🌊 It changes')+'</div>'},
       function(){return '<div class="h2">🧾 Where does it go each month?</div><p class="sub">Fill only what you pay. Leave the rest empty.</p>'+EXP.map(function(e,i){return '<div class="pt-row" style="align-items:center"><span>'+e[1]+' '+e[0]+'</span><input class="in" style="max-width:130px;margin:0" type="number" inputmode="decimal" data-e="'+i+'" value="'+(A.exp[e[0]]||'')+'" placeholder="AED"></div>'}).join('')},
       function(){return '<div class="h2">🏦 Any loans or cards you pay off?</div><p class="sub">Monthly payment and what is still left. Skip if none 🎉</p>'+DEB.map(function(e,i){var d=A.debts[e[0]]||{};return '<div class="lbl" style="margin-top:8px">'+e[1]+' '+e[0]+'</div><div class="grid2"><input class="in" style="margin:0" type="number" inputmode="decimal" data-dp="'+i+'" value="'+(d.pay||'')+'" placeholder="Pays a month"><input class="in" style="margin:0" type="number" inputmode="decimal" data-db="'+i+'" value="'+(d.bal||'')+'" placeholder="Still owed"></div>'}).join('')},
       function(){return '<div class="h2">🎯 Your savings</div><label class="lbl">Saved so far (all your savings today)</label>'+num('q_sav',A.saved,'e.g. 20000')+'<label class="lbl">Savings target, e.g. a property deposit</label>'+num('q_tgt',A.target,'e.g. 150000')+
@@ -936,7 +934,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       owe=(P.debts||[]).reduce(function(t,x){return t+(+x.bal||0)},0)+(D.port?0:(M.debts||[]).reduce(function(t,x){return t+(+x.v||0)},0)), nw=own-owe;
     var sn=(P.snaps||[]).slice(-30).map(function(x){return x.a-x.b}), spark='';
     if(sn.length>1){var lo=Math.min.apply(null,sn),hi=Math.max.apply(null,sn),rg=hi-lo||1;spark='<svg viewBox="0 0 300 50" style="width:100%;height:46px;display:block;margin-top:6px"><polyline fill="none" stroke="#5aa0ff" stroke-width="2.5" points="'+sn.map(function(v,i){return (i/(sn.length-1)*300).toFixed(1)+','+(46-(v-lo)/rg*42).toFixed(1)}).join(' ')+'"/></svg>'}
-    var c=card('<div class="h2" style="justify-content:space-between">💰 My money <span class="sub" style="font-size:13px">'+esc(new Date().toLocaleString('en-US',{month:'long',year:'numeric'}))+' · <a href="#" id="mdc" data-aed="1" style="color:#ffd23f;text-decoration:none">💱 '+(window.PLCUR?PLCUR.get():'AED')+' ▾</a></span></div>'+
+    var c=card('<div class="h2" style="justify-content:space-between">💰 My money <span class="sub" style="font-size:13px">'+esc(new Date().toLocaleString('en-US',{month:'long',year:'numeric'}))+' · <a href="#" id="mdc" data-aed="1" style="color:#ffd23f;text-decoration:none">💱 '+(window.PLCUR?(PLCUR.view()===PLCUR.get()?PLCUR.get():PLCUR.view()+' · main '+PLCUR.get()):'AED')+' ▾</a></span></div>'+
       '<div class="grid2">'+tile(k(inc),'INCOME','#3ce6d2')+tile(k(out),'SPENT + DEBTS','#ff7a8a')+tile((net<0?'−':'')+k(Math.abs(net)),'LEFT OVER',net>=0?'#fff':'#ff5d7a')+tile(rate+'%','SAVINGS RATE',rate>=20?'#3ce6d2':rate>=10?'#ffd23f':'#ff9f43')+'</div>'+
       '<div class="lbl" style="margin-top:14px">Cash flow · last '+rows.length+' month'+(rows.length>1?'s':'')+' <span style="float:right;font-weight:600"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#3ce6d2"></i> in &nbsp;<i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#ff7a8a"></i> out</span></div>'+svg+
       '<div class="lbl" style="margin-top:14px">Where it goes</div>'+where+
@@ -1099,7 +1097,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   function accountCard(){
     var c=card('<div class="h2">👤 My account</div><p class="sub" style="margin:4px 0 10px"><b style="color:#fff">'+esc(S.name||'')+'</b><br>'+esc(S.em||'')+'</p>'+
-      '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost sm" id="acl2" style="flex:1">🌐 Language: <span class="notranslate" translate="no">'+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+'</span></button><button class="btn ghost sm" id="accur" style="flex:1" data-aed="1">💱 Currency: '+(window.PLCUR?PLCUR.get():'AED')+'</button></div><div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>'+
+      '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost sm" id="acl2" style="flex:1">🌐 Language: <span class="notranslate" translate="no">'+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+'</span></button><button class="btn ghost sm" id="accur" style="flex:1" data-aed="1">💱 Currency: '+(window.PLCUR?(PLCUR.view()===PLCUR.get()?PLCUR.get():PLCUR.view()+' · main '+PLCUR.get()):'AED')+'</button></div><div class="row" style="gap:8px"><button class="btn ghost sm" id="acs2" style="flex:1">🔄 Switch account</button><button class="btn sm" id="aco2" style="flex:1">🚪 Log out</button></div>'+
       '<p class="sub" style="font-size:12px;margin-top:12px;text-align:center"><a href="/planner/terms/" style="color:#9fb3d1">Terms</a> · <a href="/planner/privacy/" style="color:#9fb3d1">Privacy policy</a> · <a href="#" id="acdl" style="color:#ff8a80">🗑️ Delete my account</a></p>'+
       '<p class="sub" style="font-size:11px;text-align:center;opacity:.8;margin:4px 0 0">The Planner is for education and planning only. It is not financial, legal or tax advice. Do your own research or speak to a licensed adviser before investing.</p>');
     $('acdl').onclick=function(e){e.preventDefault();delAcc()};
@@ -1333,7 +1331,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
         '<button class="btn sm sai" data-mi="bsai" style="justify-content:center">🤖 SamAI</button>'+(pro?'<button class="btn ghost sm" data-mi="beod">'+(eod?'✅ Report':'📝 Report')+'</button>':'')+
         '<button class="btn ghost sm" data-mi="bn">🔔 Alerts'+(n?' ('+n+')':'')+'</button><button class="btn ghost sm notranslate" translate="no" data-mi="blang">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','',''])[2]:'EN')+'</button>'+
         '<button class="btn ghost sm" data-mi="bsnd">'+(window.FX&&!FX.on()?'🔇 Sound off':'🔊 Sound on')+'</button><button class="btn ghost sm" data-mi="bbug">🐞 Report a problem</button>'+(APP?'':'<button class="btn ghost sm" data-mi="bi">📲 Get the app</button>')+'</div>'+
-        '<button class="btn ghost full sm" id="acur" data-aed="1" style="margin-top:6px">💱 Currency: <span class="notranslate" translate="no">'+(window.PLCUR?PLCUR.get():'AED')+'</span></button>'+
+        '<button class="btn ghost full sm" id="acur" data-aed="1" style="margin-top:6px">💱 Currency: <span class="notranslate" translate="no">'+(window.PLCUR?(PLCUR.view()===PLCUR.get()?PLCUR.get():PLCUR.view()+' · main '+PLCUR.get()):'AED')+'</span></button>'+
         (S.admin?'<div style="margin-top:8px;font-size:12px;color:#3ce6d2">🛡️ Admin account</div><button class="btn ghost full sm" id="acad" style="margin-top:8px">🛡️ Open Admin</button>':'<div style="margin-top:8px;font-size:12px;color:#9FB2CF">Member account</div>')+'<button class="btn ghost full sm" id="acp" style="margin-top:10px">✏️ Edit my profile</button><button class="btn ghost full sm" id="acs" style="margin-top:8px">🔄 Sign in with another account</button><button class="btn full sm" id="aco" style="margin-top:8px">🚪 Log out</button>';
       document.body.appendChild(m);
       [].forEach.call(m.querySelectorAll('[data-mi]'),function(x){x.onclick=function(ev){ev.stopPropagation();var t=$(x.getAttribute('data-mi'));if(x.getAttribute('data-mi')==='bsnd'){if(window.FX)x.textContent=FX.toggle()?'🔊 Sound on':'🔇 Sound off';return}m.remove();if(t)t.click()}});
