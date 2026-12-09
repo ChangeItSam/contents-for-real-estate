@@ -492,7 +492,7 @@
 
   // ---- what the Money tab and the dashboard use ----
   // ---- keep Money, Portfolio, net worth and Future in one set of numbers ----
-  function debtNow(d) { if (!d.at) return d.bal; var a = new Date(d.at), n = new Date(), m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate() ? 1 : 0), b = d.base != null ? d.base : d.bal;
+  function debtNow(d) { if (!d.at) return d.bal; if (!/^(car|loan|mort|card)$/.test(d.cat || '')) return d.base != null ? d.base : d.bal; var a = new Date(d.at), n = new Date(), m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate() ? 1 : 0), b = d.base != null ? d.base : d.bal;
     for (var i = 0; i < Math.max(0, m) && b > 0; i++) b = b * (1 + (d.rate || 0) / 1200) - (d.pay || 0); return Math.max(0, Math.round(b)) }
   function sync() {
     var ch = false, sum = function (a, key) { return (a || []).reduce(function (t, x) { return t + (+x[key] || 0) }, 0) };
