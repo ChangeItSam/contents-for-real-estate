@@ -418,7 +418,8 @@
     goalsList(D).forEach(function (g) { if (!g.done) all.push(g) });
     var n = {}; all.forEach(function (g) { var c = gcatOf(g); n[c] = (n[c] || 0) + 1 });
     var d = document.createElement('div'); d.className = 'ob-strip';
-    d.innerHTML = '<div class="ob-sl">🧭 Goal categories · tap one for ideas</div><div class="ob-sr gcats">' + GCATS.map(function (c) { return '<button data-gcat="' + c[0] + '"><span class="gce">' + c[1] + '</span>' + c[2] + (n[c[0]] ? ' <i>' + n[c[0]] + '</i>' : '') + '</button>' }).join('') + '</div>';
+    // small boxes, 2 per row, each with a short line of what is inside (Sam, 9 Dec 2026)
+    d.innerHTML = '<div class="ob-sl">🧭 Goal categories · tap one for ideas</div><div class="gcgrid">' + GCATS.map(function (c) { return '<button data-gcat="' + c[0] + '"><span class="gch"><span class="gce">' + c[1] + '</span><b>' + c[2] + '</b>' + (n[c[0]] ? '<i>' + n[c[0]] + '</i>' : '') + '</span><small>' + c[4].slice(0, 3).map(function (x) { return x[1] }).join(' · ') + '</small></button>' }).join('') + '</div>';
     [].forEach.call(d.querySelectorAll('[data-gcat]'), function (b) { b.onclick = function () { catBox(D, k, b.getAttribute('data-gcat'), all) } });
     return d;
   }
@@ -448,7 +449,7 @@
     '.gtitle{display:block;color:#fff;font:800 19px/1.3 Montserrat,system-ui,sans-serif}.gstrike{text-decoration:line-through}.gmeta{display:block;margin-top:4px;font-size:13.5px}' +
     '.gbar{height:10px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}.gbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#3ce6d2,#ffd23f)}.gbarl{display:flex;justify-content:space-between;margin-top:5px;font-size:13px;color:#AFC0D8}.gbarl b{color:#ffd23f;font-size:15px}' +
     '.gquick{gap:8px;margin-top:10px}.gquick .btn{flex:1}.gmore{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.12);font-size:16px;line-height:1.5}.gmore .sub,.gmore small{font-size:14.5px}.gmore table{font-size:13px;width:100%;border-collapse:collapse}.gmore td,.gmore th{padding:3px 4px;vertical-align:top}';
-  CSS += '.gcats button{display:inline-flex;align-items:center;gap:6px}.gcats .gce{font-size:18px}.gcats i{font-style:normal;background:#ffd23f;color:#08142a;border-radius:999px;padding:0 7px;font:900 11px/18px Montserrat,system-ui}.gidea{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gidea button{background:#0f1d36;border:1px solid rgba(243,220,151,.3);border-radius:14px;color:#fff;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:Montserrat,system-ui,sans-serif}.gidea button span{font-size:22px}.gidea button b{font-size:14px}.gidea button small{font-size:11.5px;color:#AFC0D8;line-height:1.3}';
+  CSS += '.gseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 12px 4px;padding:5px;border-radius:999px;background:#0c1426;border:1px solid rgba(243,220,151,.3)}.gseg button{border:0;border-radius:999px;padding:12px 8px;background:transparent;color:#c9d3e6;font:800 15px Montserrat,system-ui;cursor:pointer}.gseg button.on{background:linear-gradient(135deg,#F3DC97,#ffd23f);color:#08142a}.gseg i{font-style:normal;background:#08142a;color:#ffd23f;border-radius:999px;padding:0 7px;font:900 11px/18px Montserrat,system-ui;margin-left:4px}.gseg button:not(.on) i{background:#ffd23f;color:#08142a}'+'.gboxes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gbox{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;padding:12px;border-radius:16px;border:1px solid rgba(243,220,151,.3);background:linear-gradient(160deg,#18284a,#0c1426);color:#fff;cursor:pointer;min-height:132px}.gbox[hidden]{display:none}.gbox.gbmain{border-color:#ffd23f;box-shadow:0 0 0 1px #ffd23f,0 6px 22px rgba(255,210,63,.18)}.gbh{display:flex;justify-content:space-between}.gbn{font:900 11px Montserrat,system-ui;letter-spacing:.08em;color:#ffd23f}.gbc{font:600 11.5px Montserrat,system-ui;color:#9fb2cf}.gbox>b{font:800 14.5px/1.3 Montserrat,system-ui;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1}.gbox .gbar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;display:block}.gbox .gbar i{display:block;height:100%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)}.gbp{display:flex;justify-content:space-between;font:600 11.5px Montserrat,system-ui;color:#b9c3d6}.gbp b{color:#3ce6d2}.gsheet>div{max-height:88vh;overflow:auto}.gbtz{margin-top:18px}'+'.gcgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.gcgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:16px;border:1px solid rgba(243,220,151,.35);background:linear-gradient(160deg,#16213a,#0c1426);color:#fff;cursor:pointer;min-height:92px}.gcgrid button:active{transform:scale(.98)}.gcgrid .gch{display:flex;align-items:center;gap:7px;width:100%}.gcgrid .gce{font-size:22px}.gcgrid b{font:800 14px/1.2 Montserrat,system-ui;flex:1}.gcgrid i{font-style:normal;background:#ffd23f;color:#08142a;border-radius:999px;padding:0 7px;font:900 11px/18px Montserrat,system-ui}.gcgrid small{font:500 12px/1.35 Montserrat,system-ui;color:#b9c3d6}'+'.gcats button{display:inline-flex;align-items:center;gap:6px}.gcats .gce{font-size:18px}.gcats i{font-style:normal;background:#ffd23f;color:#08142a;border-radius:999px;padding:0 7px;font:900 11px/18px Montserrat,system-ui}.gidea{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gidea button{background:#0f1d36;border:1px solid rgba(243,220,151,.3);border-radius:14px;color:#fff;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:Montserrat,system-ui,sans-serif}.gidea button span{font-size:22px}.gidea button b{font-size:14px}.gidea button small{font-size:11.5px;color:#AFC0D8;line-height:1.3}';
   CSS += '.gbtns .btn{width:100%;min-height:52px;white-space:normal;line-height:1.2;padding:8px 6px!important;display:flex;align-items:center;justify-content:center;text-align:center}';
   CSS += '.ob-strip{margin:8px 16px 0;grid-column:1/-1;min-width:0}.ob-sl{color:#F3DC97;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin:0 2px 6px}.ob-sr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}.ob-sr::-webkit-scrollbar{display:none}.ob-sr button{flex:0 0 auto;border:1px solid rgba(243,220,151,.4);background:rgba(255,210,63,.08);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;border-radius:20px;padding:8px 12px;cursor:pointer;white-space:nowrap}.ob-sr button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#0b1222;font-size:11px;margin-right:4px}.ob-sr button:hover{border-color:#ffd23f}.ob-sbx>div{max-width:460px}';
   function retest(k) { RT = true; TA = {}; TI = 0; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
@@ -630,5 +631,46 @@
     g.amt = +ng.amt || g.amt; g.unit = 'AED'; g.flow = 1; if (g === D.goal) { D.goal.by = by; D.goal.year = +by.slice(0, 4) } else g.by = by;
     if (window.GPLAN) GPLAN.autoPlan(D, g, null); k.save();
   }
-  window.ONB = { fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  // Goals page with two tabs (Sam, 9 Dec 2026): "My goals" = up to 6 goal boxes (More goals for the rest, tap a box for its details);
+  // "Set a goal" = the category boxes with ideas, then the Brian Tracy formula at the bottom. Returns the tab shown.
+  function page(D, k, app) {
+    css(); var L = goalsList(D), hasMain = D.goal && String(D.goal.text || '').trim();
+    var act = (hasMain && !D.goal.done ? [{ id: 'main', g: D.goal, main: 1 }] : []).concat(L.filter(function (g) { return !g.done && String(g.text || '').trim() }).map(function (g) { return { id: g.id, g: g } }));
+    var view = window.__gview || (act.length ? 'mine' : 'set');
+    var seg = document.createElement('div'); seg.className = 'gseg';
+    seg.innerHTML = '<button data-gv="mine" class="' + (view === 'mine' ? 'on' : '') + '">🎯 My goals' + (act.length ? ' <i>' + act.length + '</i>' : '') + '</button><button data-gv="set" class="' + (view === 'set' ? 'on' : '') + '">➕ Set a goal</button>';
+    app.appendChild(seg);
+    [].forEach.call(seg.querySelectorAll('[data-gv]'), function (b) { b.onclick = function () { window.__gview = b.getAttribute('data-gv'); k.go('plan') } });
+    if (view === 'set') {
+      var ct = cats(D, k); app.appendChild(ct);
+      var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own);
+      var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); return view;
+    }
+    if (!act.length) {
+      k.card('<div class="h2">🎯 No goals yet</div><p class="sub">Pick a category and tap an idea, or write your own. It takes 2 minutes.</p><button class="btn full" id="gtoset">➕ Set my first goal</button>').querySelector('#gtoset').onclick = function () { window.__gview = 'set'; k.go('plan') };
+      return view;
+    }
+    var pct = function (g) { if (!(+g.amt > 0) || !window.GPLAN) return -1; var tr = {}; try { tr = GPLAN.track(D, g) || {} } catch (e) {} return Math.max(0, Math.min(100, Math.round((+tr.got || 0) / +g.amt * 100))) };
+    var ce = function (g) { var id = gcatOf(g), c = GCATS.filter(function (x) { return x[0] === id })[0]; return c ? [c[1], c[2]] : ['🎯', 'Goal'] };
+    var by = function (g) { var b = String(g.by || g.year || ''); if (!b) return ''; var x = new Date(b.length === 4 ? b + '-12-01' : b + '-01'); return isNaN(x) ? b : 'By ' + x.toLocaleString('en-US', { month: 'short', year: 'numeric' }) };
+    var box = function (x, i) { var g = x.g, p = pct(g), c = ce(g);
+      return '<button class="gbox' + (x.main ? ' gbmain' : '') + '" data-gbx="' + esc(x.id) + '"' + (i >= 6 ? ' data-gbm hidden' : '') + '><span class="gbh"><span class="gbn">GOAL ' + (i + 1) + '</span>' + (x.main ? '<span class="gbs">⭐</span>' : '') + '</span>' +
+        '<span class="gbc">' + c[0] + ' ' + esc(c[1]) + '</span><b class="notranslate">' + esc(g.text) + '</b>' +
+        (p >= 0 ? '<span class="gbar"><i style="width:' + p + '%"></i></span><span class="gbp"><b>' + p + '%</b>' + esc(by(g)) + '</span>' : '<span class="gbp">' + esc(by(g)) + '</span>') + '</button>' };
+    var gc = k.card('<div class="h2" style="margin:0 0 4px">🎯 My goals</div><p class="sub" style="margin:0 0 10px">Tap a goal to see its plan and update it.</p><div class="gboxes">' + act.map(box).join('') + '</div>' +
+      (act.length > 6 ? '<button class="btn ghost full" id="gbmore" style="margin-top:10px">More goals (' + (act.length - 6) + ') ›</button>' : '') +
+      '<button class="btn sm" id="gbadd" style="margin-top:10px;width:100%">➕ Add a new goal</button>');
+    var full = goals(D, k); full.style.display = 'none';   // the detailed cards stay ready; a tapped box shows its card in a sheet
+    var mb = gc.querySelector('#gbmore'); if (mb) mb.onclick = function () { var hid = gc.querySelector('[data-gbm][hidden]'); [].forEach.call(gc.querySelectorAll('[data-gbm]'), function (e) { e.hidden = !hid }); mb.textContent = hid ? 'Show fewer ‹' : 'More goals (' + (act.length - 6) + ') ›' };
+    gc.querySelector('#gbadd').onclick = function () { window.__gview = 'set'; k.go('plan') };
+    [].forEach.call(gc.querySelectorAll('[data-gbx]'), function (b) { b.onclick = function () {
+      var el = full.querySelector('[data-grow="' + b.getAttribute('data-gbx') + '"]'); if (!el) return; var home = el.parentNode, nx = el.nextSibling;
+      var m = document.createElement('div'); m.className = 'ob-wel gsheet'; m.innerHTML = '<div style="text-align:left"><div style="text-align:right"><button class="btn ghost sm" data-gsx>✕ Close</button></div></div>';
+      var inner = m.firstChild; inner.appendChild(el); var mo = el.querySelector('.gmore'), rb = el.querySelector('[data-gmore]'); if (mo && mo.hidden && rb) rb.click();
+      var close = function () { if (el.parentNode === inner) home.insertBefore(el, nx); m.remove() };
+      m.querySelector('[data-gsx]').onclick = close; m.onclick = function (e) { if (e.target === m) close() };
+      document.body.appendChild(m) } });
+    var dn = act.length; return view;
+  }
+  window.ONB = { page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
