@@ -838,6 +838,13 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(v2){((D.plan||{}).deals||[]).forEach(function(x){m(x,['comm','amt','price'])});if(D.dial)m(D.dial,['avg'])}
     m.r=r; if(window.MONEY)MONEY.amounts(D,m);
   }
+  // one-time repair (Sam, 9 Dec 2026): his numbers had been converted INR→AED (÷25.2351) although they were already AED.
+  // Confirmed by him: rent 4,200 showed as 166 and 152K owed showed as 6,029. Multiply back exactly once, only while the debts still show the wrong total.
+  function fix1209(){ try{ if(!D||!S||!S.admin||D.fix1209||(D.cur||'AED')!=='AED')return;
+    var owe=((D.port||{}).debts||[]).reduce(function(t,x){return t+(+x.bal||0)},0); if(!(owe>5500&&owe<6600))return;
+    try{localStorage.setItem('pl_fix1209_bak',JSON.stringify(D))}catch(e){}   // copy of the data before the repair, on this device
+    convAll(25.235107,1); D.fix1209={r:25.235107,at:new Date().toISOString(),owe:owe}; D._at=Date.now(); save();
+    setTimeout(function(){if(typeof showNote==='function')showNote('✅ Numbers restored','Your amounts had been shrunk by a wrong currency conversion (÷25.24). They are back to the AED values you entered.')},1500); if(typeof go==='function')go(tab) }catch(e){} }
   function curPick(){ if(!window.PLCUR)return;
     // one-time (9 Dec 2026): Sam's own numbers were converted AED→NPR and then AED→USD before conversions were logged; make them undoable
     var LOG=D.curLog||[], undo=null;
@@ -1488,7 +1495,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(q.get('demo')==='fill')setTimeout(demoFill,2500);
     else if(/^planner\.?samsurya[.+-]?review@gmail\.com$/i.test(String(S.em||'').trim()))setTimeout(function(){if(D&&!((D.money&&D.money.inc||[]).length)&&!(D.goal&&D.goal.text))demoFill()},3000);
     post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&acctNewer(j.s.d)){takeAcct(j.s.d);return}if(j.s.d&&j.s.d.v&&!dirty){if(D&&D.v&&((+D._at||0)>(+j.s.d._at||0)||(+D.langAt||0)>(+j.s.d.langAt||0)||(+D.curAt||0)>(+j.s.d.curAt||0))){window.__baseD=JSON.stringify(j.s.d);window.__base=+j.s.d._at||0;setTimeout(function(){try{save()}catch(e){}},500)}   // this phone has newer changes that did not reach the server yet: keep them and send them
-      else{D=j.s.d;var fx2=fixDup(D);sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d);if(fx2)setTimeout(function(){try{save()}catch(e){}},800);curFromD()}}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
+      else{D=j.s.d;var fx2=fixDup(D);sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d);if(fx2)setTimeout(function(){try{save()}catch(e){}},800);curFromD()}}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);if(!dirty)fix1209();daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
   else auth(q.get('m')==='in'?'in':'up');
 })();
