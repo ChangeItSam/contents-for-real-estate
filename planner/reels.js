@@ -612,8 +612,17 @@
       g.innerHTML = '<i class="l1"></i><i class="l2"></i><i class="h1"></i><i class="h2"></i><em class="ztop">profile & audio</em><em class="zright">❤️ 💬 ✈️</em><em class="zbot">name & caption</em>';
     };
     // ---- take finished: trim, then save / send
-    var startRec = function () {
+    var startRec = function (again) {
       if (!stream) { alert('The camera is not on yet. Allow camera and microphone, then try again.'); return }
+      // iPhone can drop the microphone after a take is played back (Sam, 9 Dec 2026: two hook takes came out silent): get it back before recording
+      var at0 = stream.getAudioTracks()[0];
+      if (!again && (!at0 || at0.readyState === 'ended' || at0.muted)) {
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (ms) {
+          stream.getAudioTracks().forEach(function (x) { stream.removeTrack(x); try { x.stop() } catch (e) {} });
+          ms.getAudioTracks().forEach(function (x) { stream.addTrack(x) }); startRec(1);
+        }).catch(function () { alert('The microphone is off, so this take would have no sound. Allow the microphone, then press Record again.') });
+        return;
+      }
       chunks = []; talk0 = -1; talk1 = 0; var types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], mt = '';
       if (window.MediaRecorder) for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) { mt = types[i]; break }
       var rs = recStream();
