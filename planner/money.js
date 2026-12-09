@@ -146,11 +146,17 @@
 
   // ======== 4 · subscriptions ========
   function subs() {
+    var edI = -1;
     var SUG = ['Netflix', 'Spotify', 'YouTube Premium', 'Gym', 'iCloud / Google One', 'Amazon Prime', 'Shahid', 'OSN+', 'ChatGPT / AI', 'Mobile data add-on'];
     sheet('🔁 Subscriptions', {
       html: function () { var t = M.subs.reduce(function (s, x) { return s + (+x.v || 0) / (x.y ? 12 : 1) }, 0);
         return '<div class="grid2"><div class="stat"><b style="color:#ff9f43">' + kf(t) + '</b><small>a month</small></div><div class="stat"><b>' + kf(t * 12) + '</b><small>a year</small></div></div>' +
-          M.subs.map(function (x, i) { return '<div class="li"><span class="tx">' + esc(x.n) + '<br><small class="sub">' + kf(x.v) + (x.y ? ' a year' : ' a month') + (x.use === 0 ? ' · 😴 not used' : '') + '</small></span><button class="btn ghost sm" data-u="' + i + '">' + (x.use === 0 ? 'I use it' : 'Not using?') + '</button><button class="x" data-sx="' + i + '">✕</button></div>' }).join('') +
+          M.subs.map(function (x, i) {
+            if (edI === i) return '<div class="stat" style="margin:6px 0;text-align:left"><div class="grid2"><input class="in" data-en="' + i + '" value="' + esc(x.n) + '" style="margin:0"><input class="in" type="number" inputmode="decimal" data-ev="' + i + '" value="' + (+x.v || '') + '" style="margin:0"></div>' +
+              '<select class="sel in" data-ey="' + i + '" style="margin-top:6px"><option value=""' + (x.y ? '' : ' selected') + '>a month</option><option value="1"' + (x.y ? ' selected' : '') + '>a year</option></select>' +
+              '<div class="grid2" style="margin-top:6px"><button class="btn sm" data-es="' + i + '">✅ Save</button><button class="btn ghost sm" data-ec="1">Cancel</button></div></div>';
+            var h = (x.hist || [])[x.hist ? x.hist.length - 1 : 0], ch = h && +h.v !== +x.v ? (+x.v > +h.v ? '<span style="color:#ff9f43"> · ▲ upgraded from ' + kf(h.v) + '</span>' : '<span style="color:#3ce6d2"> · ▼ downgraded from ' + kf(h.v) + '</span>') : '';
+            return '<div class="li"><span class="tx">' + esc(x.n) + '<br><small class="sub">' + kf(x.v) + (x.y ? ' a year' : ' a month') + ch + (x.use === 0 ? ' · 😴 not used' : '') + '</small></span><button class="btn ghost sm" data-ed="' + i + '" title="Change price or plan">✏️</button><button class="btn ghost sm" data-u="' + i + '">' + (x.use === 0 ? 'I use it' : 'Not using?') + '</button><button class="x" data-sx="' + i + '">✕</button></div>' }).join('') +
           (M.subs.some(function (x) { return x.use === 0 }) ? '<p class="sub" style="color:#ffd23f">💡 Cancel the 😴 ones and save ' + f(M.subs.filter(function (x) { return x.use === 0 }).reduce(function (s, x) { return s + (+x.v || 0) / (x.y ? 12 : 1) }, 0) * 12) + ' a year.</p>' : '') +
           '<div class="lbl" style="margin-top:12px">Add</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">' + SUG.map(function (s) { return '<button class="btn ghost sm" data-sg="' + esc(s) + '">' + esc(s) + '</button>' }).join('') + '</div>' +
           '<div class="grid2">' + inp('sb_n', '', 'Name', 'text') + inp('sb_v', '', 'Price') + '</div><select class="sel in" id="sb_y"><option value="">a month</option><option value="1">a year</option></select><button class="btn full" id="sb_s" style="margin-top:8px">＋ Add</button>' },
@@ -158,6 +164,11 @@
         [].forEach.call(o.querySelectorAll('[data-sg]'), function (b) { b.onclick = function () { $(o, '#sb_n').value = b.getAttribute('data-sg'); $(o, '#sb_v').focus() } });
         $(o, '#sb_s').onclick = function () { var n = $(o, '#sb_n').value.trim(), v = num($(o, '#sb_v').value); if (!n || !v) return; M.subs.push({ n: n.slice(0, 40), v: v, y: !!$(o, '#sb_y').value }); k.save(); api.redraw() };
         [].forEach.call(o.querySelectorAll('[data-u]'), function (b) { b.onclick = function () { var x = M.subs[+b.getAttribute('data-u')]; x.use = x.use === 0 ? 1 : 0; k.save(); api.redraw() } });
+        // ✏️ change the price or plan when it is upgraded or downgraded; the old price is kept so the change shows
+        [].forEach.call(o.querySelectorAll('[data-ed]'), function (b) { b.onclick = function () { edI = +b.getAttribute('data-ed'); api.redraw() } });
+        [].forEach.call(o.querySelectorAll('[data-ec]'), function (b) { b.onclick = function () { edI = -1; api.redraw() } });
+        [].forEach.call(o.querySelectorAll('[data-es]'), function (b) { b.onclick = function () { var i = +b.getAttribute('data-es'), x = M.subs[i], nv = num(o.querySelector('[data-ev="' + i + '"]').value), nn = o.querySelector('[data-en="' + i + '"]').value.trim(), ny = !!o.querySelector('[data-ey="' + i + '"]').value;
+          if (!nv) return; if (nv !== +x.v || ny !== !!x.y) { (x.hist = x.hist || []).push({ v: +x.v, y: !!x.y, at: td() }); if (x.hist.length > 12) x.hist.shift() } x.v = nv; x.y = ny; if (nn) x.n = nn.slice(0, 40); edI = -1; k.save(); toast('✅ ' + x.n + ' updated'); api.redraw() } });
         [].forEach.call(o.querySelectorAll('[data-sx]'), function (b) { b.onclick = function () { M.subs.splice(+b.getAttribute('data-sx'), 1); k.save(); api.redraw() } });
       }
     });
