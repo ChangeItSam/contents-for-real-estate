@@ -446,7 +446,9 @@
   function btEnd(app, k) {   // the Brian Tracy formula as a full card at the very end of both Goals tabs, just above the footer (Sam, 10 Dec 2026)
     var bt = k.card('<div class="h2">🏆 Brian Tracy Goal Formula</div><p class="sub">7 steps to reach any goal. Tap a step to learn it.</p>'); bt.classList.add('gbtz', 'full');
     var row = strip(k).querySelector('.ob-sr'); bt.appendChild(row);
-    var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500); setTimeout(function () { if (window.HSCROLL) HSCROLL(row) }, 60) }
+    var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500); setTimeout(function () { if (window.HSCROLL && innerWidth >= 1000) HSCROLL(row) }, 60);
+    // phone: the 7 steps go down the card, one line each (Sam, 10 Dec 2026)
+    if (!document.getElementById('btzcss')) { var st = document.createElement('style'); st.id = 'btzcss'; st.textContent = '@media (max-width:999px){.gbtz .ob-sr{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow:visible!important;gap:8px!important;padding:4px 0!important}.gbtz .ob-sr button{width:100%!important;max-width:none!important;flex:none!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;text-align:left!important;justify-content:flex-start!important;font-size:clamp(11.5px,3.2vw,14.5px)!important;padding:10px 12px!important;letter-spacing:-.01em}}'; document.head.appendChild(st) } }
   function strip(k) {
     css(); var d = document.createElement('div'); d.className = 'ob-strip';
     d.innerHTML = '<div class="ob-sl">🏆 Brian Tracy Goal Formula</div><div class="ob-sr">' + BT.map(function (x, i) { return '<button data-bts="' + i + '"><b>' + (i + 1) + '</b> ' + x[0] + ' ' + x[1] + '</button>' }).join('') + '</div>';
