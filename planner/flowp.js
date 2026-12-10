@@ -129,7 +129,8 @@
   function edit(D, g, k, cb) {
     css(); var c = clone(chainOf(D, g)), m = document.createElement('div'); m.className = 'ob-wel';
     var draw = function () {
-      var t = T[c.tpl] || {}, isM = money(g);
+      var t = T[c.tpl] || {}, isM = money(g), scs = [], el0 = m; while (el0) { scs.push([el0, el0.scrollTop]); el0 = el0.parentElement }   // keep the place on screen when a choice redraws the form (Sam, 10 Dec 2026)
+      var wy = window.scrollY, fst = m.firstElementChild ? m.firstElementChild.scrollTop : 0, ae = document.activeElement; if (ae && ae.blur && m.contains(ae)) ae.blur();
       m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">📐 My goal flow</h2><p class="sub" style="text-align:center"><b class="notranslate">' + esc(g.text) + '</b><br>Set your own numbers: what one result is worth, and how many of each step make the next one. I break it into quarter, month, week and day.</p>' +
         '<div class="lbl">Pick the flow closest to how you work</div><div class="fp-tp">' + ORDER.map(function (x) { return '<button type="button" data-fpt="' + x + '" class="' + (x === c.tpl ? 'on' : '') + '">' + T[x].t + '</button>' }).join('') + '</div>' +
         (t.who ? '<p class="sub" style="font-size:12px;margin:0">For: ' + esc(t.who) + '</p>' : '') +
@@ -141,6 +142,7 @@
         '<label class="lbl" for="fpwd" style="margin-top:8px">Working days a week</label><select class="sel" id="fpwd">' + [5, 6, 7].map(function (n) { return '<option' + (+c.wd === n ? ' selected' : '') + '>' + n + '</option>' }).join('') + '</select>' +
         '<div id="fppv" style="margin-top:10px"></div><button class="btn full" id="fpok" style="margin-top:12px">Save my flow →</button><div style="text-align:center;margin-top:8px"><a href="#" id="fpc" class="sub" style="color:#9FB2CF">Later</a></div></div>';
       var q = function (s) { return m.querySelector(s) };
+      var back = function () { var f1 = m.firstElementChild; if (f1 && fst) f1.scrollTop = fst; scs.forEach(function (x) { if (x[0].scrollTop !== x[1]) x[0].scrollTop = x[1] }); if (window.scrollY !== wy) window.scrollTo(0, wy) }; back(); requestAnimationFrame(back);
       [].forEach.call(m.querySelectorAll('[data-fpt]'), function (b) { b.onclick = function () { read(); var k2 = b.getAttribute('data-fpt'), n = T[k2]; c = { tpl: k2, L: clone(n.L), wd: n.wd, sal: c.sal, bills: c.bills }; if (n.sal && !c.sal) { var S = (D.port && D.port.set) || {}; c.sal = +S.earned || 0 } draw() } });
       [].forEach.call(m.querySelectorAll('[data-fpx]'), function (b) { b.onclick = function () { read(); c.L.splice(+b.getAttribute('data-fpx'), 1); draw() } });
       if (q('#fpadd')) q('#fpadd').onclick = function () { read(); c.L.push({ n: 'Next step', v: 2, q: 'How many of these make 1 of the step above' }); draw() };
