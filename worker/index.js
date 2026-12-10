@@ -345,15 +345,31 @@ async function plApi(request, env, url) {
     const ok = !!me && me.since >= DON_DAYS && (me.top || (me.days >= 45 && me.feats >= 6));
     return J({ ok: true, ask: ok, link: ok ? don.v : "", days: me ? me.days : 0, feats: me ? me.feats : 0 });
   }
+  if (route === "bnimg") {   // Sam's image banner as a real, cacheable image
+    const bn = await db.prepare("SELECT v FROM conf WHERE k = 'bn'").first(); let B = null; try { B = bn ? JSON.parse(bn.v) : null; } catch (e) {}
+    const m = B && /^data:(image\/(?:jpeg|png|webp));base64,(.*)$/.exec(B.img || ""); if (!m) return new Response("", { status: 404 });
+    const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+    return new Response(bin, { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=31536000, immutable" } });
+  }
   if (route === "conf") {
     if (request.method === "POST") {
       if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+      if (b.bn) {   // Sam's banner: scrolling lines with links + a fixed image banner (Settings › My banner)
+        const B = b.bn, items = (Array.isArray(B.items) ? B.items : []).slice(0, 8).map(x => ({ t: cut(x.t, 160), u: /^https:\/\//.test(x.u || "") ? String(x.u).slice(0, 400) : "", p: /^[a-z]{2,10}$/.test(x.p || "") ? x.p : "all" })).filter(x => x.t);
+        let img = /^data:image\/(jpeg|png|webp);base64,/.test(B.img || "") && B.img.length < 400000 ? B.img : "";
+        if (!img && /^\/api\/pl\/bnimg/.test(B.img || "")) { const old = await db.prepare("SELECT v FROM conf WHERE k = 'bn'").first(); try { img = old ? (JSON.parse(old.v).img || "") : ""; } catch (e) {} }   // unchanged picture
+        const iu = /^https:\/\//.test(B.iu || "") ? String(B.iu).slice(0, 400) : "";
+        await db.prepare("INSERT INTO conf (k, v) VALUES ('bn', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify({ items, img, iu, on: B.on === 0 ? 0 : 1, at: now })).run();
+        return J({ ok: true });
+      }
       const wa = String(b.wa || "").replace(/\D/g, ""); if (!/^\d{8,15}$/.test(wa)) return J({ ok: false, err: "wa" }, 400);
       await db.prepare("INSERT INTO conf (k, v) VALUES ('wa', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(wa).run();
       return J({ ok: true, wa });
     }
-    const r = await db.prepare("SELECT v FROM conf WHERE k = 'wa'").first();
-    return J({ ok: true, wa: r ? r.v : "971528728248" });
+    const r = await db.prepare("SELECT v FROM conf WHERE k = 'wa'").first(), bn = await db.prepare("SELECT v FROM conf WHERE k = 'bn'").first();
+    let B = null; try { B = bn ? JSON.parse(bn.v) : null; } catch (e) {}
+    if (B && B.img) B.img = "/api/pl/bnimg?v=" + encodeURIComponent(B.at || "1");   // the picture is fetched separately and cached
+    return J({ ok: true, wa: r ? r.v : "971528728248", bn: B });
   }
   if (route === "bug" && request.method === "POST") {
     const by = cut(b.by || "", 40); if (!okId(by)) return J({ ok: false, err: "id" }, 400);
