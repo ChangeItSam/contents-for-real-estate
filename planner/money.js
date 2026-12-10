@@ -65,7 +65,9 @@
   var row = function (l, r, c) { return '<div class="pt-row"><span>' + l + '</span><b style="color:' + (c || '#fff') + '">' + r + '</b></div>' };
   var bar = function (p, c) { p = Math.max(0, Math.min(100, p)); return '<div style="height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:4px 0 2px"><i style="display:block;height:100%;width:' + p + '%;background:' + (c || '#3ce6d2') + '"></i></div>' };
   var lbl = function (t) { return '<label class="lbl">' + t + '</label>' };
-  var inp = function (id, v, ph, ty) { return '<input class="in" id="' + id + '" type="' + (ty || 'number') + '" inputmode="' + (ty ? 'text' : 'decimal') + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph || '') + '">' };
+  var inp = function (id, v, ph, ty) {   // date/time fields: no inputmode (it stopped the iPhone date picker from opening), full width, tall enough to tap (Sam, 10 Dec 2026)
+    if (ty === 'date' || ty === 'time') return '<input class="in" id="' + id + '" type="' + ty + '" value="' + esc(v == null ? '' : v) + '" style="display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:50px;-webkit-appearance:none;appearance:none;text-align:left">';
+    return '<input class="in" id="' + id + '" type="' + (ty || 'number') + '" inputmode="' + (ty ? 'text' : 'decimal') + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph || '') + '">' };
   var $ = function (o, s) { return o.querySelector(s) };
 
   // ======== 1+2 · budgets and quick spend ========
