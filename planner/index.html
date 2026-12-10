@@ -440,7 +440,16 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   setInterval(function(){if(window.__dupN){try{console.info('[planner] tidied '+window.__dupN+' duplicate(s) silently')}catch(e){}window.__dupN=0}if(0&&window.__dupN&&typeof showNote==='function'){var k=window.__dupN;window.__dupN=0;try{showNote('🧹 Removed '+k+' duplicate'+(k>1?'s':''),'Copies made by syncing between your devices were removed. The first one you entered is kept.')}catch(e){}}},3000);
   // which currency a copy is in, and how it got there: two copies with different signatures must never be mixed field by field
   function curSig(d){var l=(d&&d.curLog)||[];return ((d&&d.cur)||'AED')+'|'+l.length+'|'+(l.length?l[l.length-1].to+l[l.length-1].r:'')}
+  // ↩️ undo the last change (Sam, 10 Dec 2026): a snapshot before each burst of changes, up to 15 steps back on this device
+  var UNDO=[],__lastJ='',__snapAt=0,__undoing=0;
+  function undoBtn(){var b=$('undob');if(!b){b=document.createElement('button');b.id='undob';b.className='btn sm';b.style.cssText='position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.5);display:none';b.textContent='↩️ Undo';b.onclick=function(){undo()};document.body.appendChild(b)}
+    b.style.display=UNDO.length?'':'none';clearTimeout(b.__t);b.__t=setTimeout(function(){b.style.display='none'},12000)}
+  function undo(){if(!UNDO.length){showNote('Nothing to undo','There is no earlier change on this device.');return}
+    var prev=UNDO.pop();if(!confirm('Undo your last change?\n\nThe Planner goes back to how it was just before it (goals, money, properties, calendar, everything).'))return;
+    __undoing=1;try{D=JSON.parse(prev)}catch(e){__undoing=0;return}D._at=Date.now();save();__undoing=0;__lastJ=JSON.stringify(D);var b=$('undob');if(b)b.style.display='none';go(tab);if(window.FX&&FX.toast)FX.toast('↩️ Undone')}
+  window.PLUNDO=undo;
   function save(){
+    try{var jj=JSON.stringify(D);if(__lastJ&&__lastJ!==jj&&!__undoing){if(Date.now()-__snapAt>2500){UNDO.push(__lastJ);if(UNDO.length>15)UNDO.shift()}__snapAt=Date.now();undoBtn()}__lastJ=jj}catch(e){}
     logAct();if(window.DIAL&&!window.__dk){window.__dk=1;setTimeout(function(){window.__dk=0;try{DIAL.dock(D,{card:card,save:save,go:go})}catch(e){}},60)}
     sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer); jsv('Saving…');
     timer=setTimeout(function(){ if(!S) return;
@@ -527,7 +536,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function start(s){
     S={t:s.t,name:s.name,em:s.em,ph:s.ph,admin:s.admin,note:s.note,ck:s.ck,st:s.st}; sv('pl_s',S); window.PLADMIN=!!s.admin;
     var server=s.d&&s.d.v&&!s.d.deleted?s.d:null, local=s.d&&s.d.deleted?null:ld('pl_d');
-    D=server||local||blank(); window.__base=+(D&&D._at)||0; window.__baseD=server?JSON.stringify(server):window.__baseD; if(!server) save(); sv('pl_d',D); if(D.photo&&window.WW&&WW.photo) WW.photo(D.photo);
+    D=server||local||blank(); try{__lastJ=JSON.stringify(D)}catch(e){} window.__base=+(D&&D._at)||0; window.__baseD=server?JSON.stringify(server):window.__baseD; if(!server) save(); sv('pl_d',D); if(D.photo&&window.WW&&WW.photo) WW.photo(D.photo);
     history.replaceState(null,'',location.pathname);
     $('auth').hidden=true; $('app').hidden=false; $('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(tab); daily();
   }
@@ -677,12 +686,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);viewTabs('future',FDEF,'🔮 Projections');return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=130';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=131';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=130';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=131';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -700,7 +709,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();viewTabs('port',PDEF,'📈 My net worth');if(D.ui&&D.ui.v_port==='rich')richExtras();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=130';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=131';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
@@ -729,7 +738,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=130';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=131';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -1435,8 +1444,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
         '<button class="btn ghost sm" data-mi="bsnd">'+(window.FX&&!FX.on()?'🔇 Sound off':'🔊 Sound on')+'</button><button class="btn ghost sm" data-mi="bbug">🐞 Report a problem</button>'+(APP?'':'<button class="btn ghost sm" data-mi="bi">📲 Get the app</button>')+'</div>'+
         '<div style="margin-top:6px"><div style="font-size:12px;color:#9FB2CF;margin-bottom:4px">🔠 Text size</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+[[1,'A','Normal',13],[1.12,'A','Large',16],[1.25,'A','Extra large',19]].map(function(z){var cur=(localStorage.getItem('pl_fs')===null?1.12:(+localStorage.getItem('pl_fs')||1))===z[0];return '<button class="btn '+(cur?'':'ghost ')+'sm" data-fs="'+z[0]+'" style="display:block;text-align:center;line-height:1.1;padding:6px 4px"><b style="display:block;font-size:'+z[3]+'px">'+z[1]+'</b><small style="display:block;font-size:10px;font-weight:700">'+z[2]+'</small></button>'}).join('')+'</div></div>'+
         '<div style="margin-top:8px"><div style="font-size:12px;color:#9FB2CF;margin-bottom:4px">🎨 Colours</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+[['night','Midnight','#050B18','#0c1a36'],['sapphire','Sapphire','#0c2460','#1d3f8f'],['emerald','Emerald','#0a3a2f','#155e4b'],['ruby','Royal Ruby','#40101f','#6e1830'],['amethyst','Amethyst','#2a1757','#4b2a8a'],['dusk','Desert Gold','#33210f','#5a3a1c']].map(function(z){var cur=(localStorage.getItem('pl_th')||'night')===z[0];return '<button type="button" data-th="'+z[0]+'" style="cursor:pointer;border-radius:12px;padding:6px 4px 5px;border:2px solid '+(cur?'#ffd23f':'rgba(243,220,151,.3)')+';background:linear-gradient(160deg,'+z[3]+','+z[2]+');color:#fff;font:800 11px Montserrat,system-ui"><span style="display:block;height:16px;margin:0 auto 4px;width:70%;border-radius:8px;background:linear-gradient(90deg,'+z[2]+','+z[3]+' 60%,#ffd23f)"></span>'+z[1]+'</button>'}).join('')+'</div></div>'+'<button class="btn ghost full sm" id="acur" data-aed="1" style="margin-top:6px">💱 Currency: <span class="notranslate" translate="no">'+(window.PLCUR?(PLCUR.view()===PLCUR.get()?PLCUR.get():PLCUR.view()+' · main '+PLCUR.get()):'AED')+'</span></button>'+
-        (S.admin?'<div style="margin-top:8px;font-size:12px;color:#3ce6d2">🛡️ Admin account</div><button class="btn ghost full sm" id="acad" style="margin-top:8px">🛡️ Open Admin</button>':'<div style="margin-top:8px;font-size:12px;color:#9FB2CF">Member account</div>')+(window.PLCOMGR&&PLCOMGR.length?'<button class="btn full sm" id="acco" style="margin-top:10px">🏢 My company dashboard</button>':'')+'<button class="btn ghost full sm" id="acp" style="margin-top:10px">✏️ Edit my profile</button><button class="btn ghost full sm" id="acs" style="margin-top:8px">🔄 Sign in with another account</button><button class="btn full sm" id="aco" style="margin-top:8px">🚪 Log out</button>';
+        (S.admin?'<div style="margin-top:8px;font-size:12px;color:#3ce6d2">🛡️ Admin account</div><button class="btn ghost full sm" id="acad" style="margin-top:8px">🛡️ Open Admin</button>':'<div style="margin-top:8px;font-size:12px;color:#9FB2CF">Member account</div>')+(window.PLCOMGR&&PLCOMGR.length?'<button class="btn full sm" id="acco" style="margin-top:10px">🏢 My company dashboard</button>':'')+'<button class="btn ghost full sm" id="acun" style="margin-top:10px">↩️ Undo my last change</button><button class="btn ghost full sm" id="acp" style="margin-top:8px">✏️ Edit my profile</button><button class="btn ghost full sm" id="acs" style="margin-top:8px">🔄 Sign in with another account</button><button class="btn full sm" id="aco" style="margin-top:8px">🚪 Log out</button>';
       document.body.appendChild(m);
+      var acun=m.querySelector('#acun'); if(acun) acun.onclick=function(ev){ev.stopPropagation();m.remove();undo()};
       var acco=m.querySelector('#acco'); if(acco) acco.onclick=function(ev){ev.stopPropagation();m.remove();if(window.CO)CO.dash()};
       [].forEach.call(m.querySelectorAll('[data-mi]'),function(x){x.onclick=function(ev){ev.stopPropagation();var t=$(x.getAttribute('data-mi'));if(x.getAttribute('data-mi')==='bsnd'){if(window.FX)x.textContent=FX.toggle()?'🔊 Sound on':'🔇 Sound off';return}m.remove();if(t)t.click()}});
       var out=function(){ if(dirty&&!confirm('Some changes are still saving. Log out anyway?'))return; m.remove(); logout(); window.scrollTo(0,0) };
