@@ -424,7 +424,7 @@
       try { sr = new R() } catch (e) { sr = null; return }
       sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
       sr.onresult = function (e) { lastSR = performance.now(); for (var i = e.resultIndex; i < e.results.length; i++) heard(String(e.results[i][0].transcript).split(/\s+/).map(norm).filter(Boolean), sid + ':' + i) };
-      sr.onend = function () { if (srOn) { sid++; try { sr.start() } catch (e) {} } };
+      sr.onend = function () { if (srOn) { sid++; setTimeout(function () { if (!srOn || !sr) return; try { sr.start() } catch (e) { try { stopSR(); srOn = 0; setTimeout(startSR, 300) } catch (x) {} } }, 150) } };
       sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { srOn = 0; set.mode = 'voice'; $('[data-a="mode"]').textContent = MODES.voice; spd(); tip('Word tracking is not allowed on this phone (turn on Dictation in Settings › General › Keyboard). Using “Moves when I talk” instead.') } };
       sid++; uIdx = -1; srOn = 1; srT0 = performance.now(); try { sr.start() } catch (e) { srOn = 0 }
     };
@@ -432,7 +432,7 @@
     var listen = function () {
       if (!stream) return;
       try { if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); var src = actx.createMediaStreamSource(stream); an = actx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); src.connect(an) } if (actx.resume) actx.resume() } catch (e) { an = null }
-      if (!ears) { ears = 1; startSR() }
+      if (!ears) { ears = 1; window.__srFirst = performance.now(); startSR() }
     };
     var beep = function (hi) { if (!set.beep || !actx) return; try { var g = actx.createGain(), os = actx.createOscillator(); os.frequency.value = hi ? 1320 : 880; g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (hi ? 0.35 : 0.15)); os.connect(g); g.connect(actx.destination); os.start(); os.stop(actx.currentTime + 0.4) } catch (e) {} };
     var loop = function (ts) {
@@ -442,7 +442,9 @@
       else {
         flushQ();
         if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
-        if (set.mode === 'words' && srOn && tk && performance.now() - lastSR > 300) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 2); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
+        var deaf = set.mode === 'words' && srOn && performance.now() - Math.max(lastSR, window.__srFirst || 0) > 2500;   // recognition silent while he talks (Sam, 10 Dec 2026)
+        if (deaf && tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)); if (performance.now() - (window.__srKick || 0) > 6000) { window.__srKick = performance.now(); stopSR(); startSR() } }
+        else if (set.mode === 'words' && srOn && tk && performance.now() - lastSR > 300) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 2); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1 + (cur ? 3 : 0), sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
         if (!dg) y += (ty - y) * Math.min(1, dt * 12);
