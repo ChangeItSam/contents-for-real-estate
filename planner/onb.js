@@ -443,6 +443,8 @@
       if (id === 'learn' && gi === 0) books(next); else if (id === 'prop' && [0, 1, 3, 4].indexOf(gi) >= 0) propNeeds(D, x[1], next); else next() } });
     m.querySelector('[data-gown]').onclick = function () { m.remove(); addGoal(D, k, null, { type: id === 'work' ? 'pro' : 'per', text: '', cat: id }) };
   }
+  function btEnd(app, k) {   // the Brian Tracy formula at the very end of both Goals tabs, just above the footer (Sam, 10 Dec 2026)
+    var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500) }
   function strip(k) {
     css(); var d = document.createElement('div'); d.className = 'ob-strip';
     d.innerHTML = '<div class="ob-sl">🏆 Brian Tracy Goal Formula</div><div class="ob-sr">' + BT.map(function (x, i) { return '<button data-bts="' + i + '"><b>' + (i + 1) + '</b> ' + x[0] + ' ' + x[1] + '</button>' }).join('') + '</div>';
@@ -700,11 +702,11 @@
     if (view === 'set') {
       var ct = cats(D, k); app.appendChild(ct);
       var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own);
-      var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500); return view;   // the formula sits at the very end, just above the footer (Sam, 10 Dec 2026)
+      btEnd(app, k); return view;
     }
     if (!act.length) {
       k.card('<img alt="" src="' + GIMG + 'cat_prop.jpg" style="width:100%;border-radius:14px;aspect-ratio:16/9;object-fit:cover;margin-bottom:10px"><div class="h2">🎯 No goals yet</div><p class="sub">Pick a category and tap an idea, or write your own. It takes 2 minutes.</p><button class="btn full" id="gtoset">➕ Set my first goal</button>').querySelector('#gtoset').onclick = function () { window.__gview = 'set'; k.go('plan') };
-      return view;
+      btEnd(app, k); return view;
     }
     var pct = function (g) { if (!(+g.amt > 0) || !window.GPLAN) return -1; var tr = {}; try { tr = GPLAN.track(D, g) || {} } catch (e) {} return Math.max(0, Math.min(100, Math.round((+tr.got || 0) / +g.amt * 100))) };
     var ce = function (g) { var id = gcatOf(g), c = GCATS.filter(function (x) { return x[0] === id })[0]; return c ? [c[1], c[2]] : ['🎯', 'Goal'] };
@@ -732,7 +734,7 @@
       var close = function () { if (el.parentNode === inner) home.insertBefore(el, nx); m.remove() };
       m.querySelector('[data-gsx]').onclick = close; m.onclick = function (e) { if (e.target === m) close() };
       document.body.appendChild(m) } });
-    var dn = act.length; return view;
+    btEnd(app, k); var dn = act.length; return view;
   }
   window.ONB = { gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
