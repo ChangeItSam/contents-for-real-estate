@@ -149,6 +149,7 @@
         var parts = []; if (o.book) parts.push(o.book + '% booking'); if (o.each) parts.push(o.each + '% every ' + (o.every === 1 ? 'month' : o.every + ' months')); if (o.ho) parts.push(o.ho + '% on handover'); if (o.post) parts.push(o.post + '% after handover over ' + o.pm + ' months');
         say('✅ <span style="font-weight:800">Read from your photo:</span> ' + esc(parts.join(' · ')) + (o.price ? ' · price AED ' + fmt(o.price) : '') + '<br><small style="color:' + (Math.abs(R.total - 100) < 0.6 ? '#3ce6d2' : '#ff9f43') + '">' + (Math.abs(R.total - 100) < 0.6 ? 'The percentages add up to 100%.' : 'The percentages I found add up to ' + R.total + '%, so something may be missing.') + '</small><br><small style="color:#9FB2CF">Photos can be misread: check each box below, then tap ✨ Make my payment schedule.</small>');
       }) }
+    function hoM() { var r = a.pj && DATA ? proj(DATA, a.pj) : null, st = a.bought || td(); return r && r[6] ? Math.max(1, (+r[6].slice(0, 4) - +st.slice(0, 4)) * 12 + (+r[6].slice(5, 7) - +st.slice(5, 7))) : 36 }
     function payHTML() {
       var R = rowsOf(a), price = +pp.price || +a.op || +a.v || 0, img = ''; try { img = localStorage.getItem('pl_ppimg_' + aid(a)) || '' } catch (e) {}
       var h = '';
@@ -166,8 +167,8 @@
             : '<label class="btn ghost full" style="text-align:center;margin:4px 0">📷 Add a photo or screenshot of the payment plan<input type="file" id="ppf" accept="image/*" hidden></label>') +
           (img ? '<button class="btn full sm" id="ppread" style="margin:4px 0">✨ Fill the numbers from this photo</button>' : '') + '<div id="ppocr"></div>' +
           '<p class="sub" style="font-size:11.5px">The photo stays on this phone and is read on the phone too. Always check the numbers below.</p>' +
-          '<div class="grid2"><div><label class="lbl">Price (AED)</label><input class="in" id="b_p" type="number" value="' + (price || '') + '"></div><div><label class="lbl">Booking date</label><input class="in" id="b_s" type="date" value="' + esc(pp.b && pp.b.start || td()) + '"></div></div>' +
-          '<div class="grid2"><div><label class="lbl">Booking / down payment %</label><input class="in" id="b_b" type="number" value="' + (pp.b ? pp.b.book : 20) + '"></div><div><label class="lbl">Months until handover</label><input class="in" id="b_d" type="number" value="' + (pp.b ? pp.b.dur : 36) + '"></div></div>' +
+          '<div class="grid2"><div><label class="lbl">Price (AED)</label><input class="in" id="b_p" type="number" value="' + (price || '') + '"></div><div><label class="lbl">Booking date</label><input class="in" id="b_s" type="date" value="' + esc(pp.b && pp.b.start || a.bought || td()) + '"></div></div>' +
+          '<div class="grid2"><div><label class="lbl">Booking / down payment %</label><input class="in" id="b_b" type="number" value="' + (pp.b ? pp.b.book : 20) + '"></div><div><label class="lbl">Months until handover</label><input class="in" id="b_d" type="number" value="' + (pp.b ? pp.b.dur : hoM()) + '"></div></div>' +
           '<div class="grid2"><div><label class="lbl">During construction: % each time</label><input class="in" id="b_e" type="number" value="' + (pp.b ? pp.b.each : 10) + '"></div><div><label class="lbl">Every how many months</label><input class="in" id="b_v" type="number" value="' + (pp.b ? pp.b.every : 6) + '"></div></div>' +
           '<div class="grid2"><div><label class="lbl">On handover %</label><input class="in" id="b_h" type="number" value="' + (pp.b ? pp.b.ho : 30) + '"></div><div><label class="lbl">After handover % (0 if none)</label><input class="in" id="b_o" type="number" value="' + (pp.b ? pp.b.post : 0) + '"></div></div>' +
           '<div><label class="lbl">…paid monthly over how many months after handover</label><input class="in" id="b_m" type="number" value="' + (pp.b ? pp.b.pm : 0) + '"></div>' +
@@ -349,6 +350,9 @@
     });
   }
   // the add-a-property wizard: kind → project → numbers → saved, with reminders set up
+  var BK = ['Studio', '1 B/R', '2 B/R', '3 B/R', '4 B/R', '5 B/R'];
+  function btype(r, br) { return r && (r[10] || []).filter(function (b) { return b[0] === BK[Math.min(5, br)] })[0] }   // [type, psf, sales, typical sq ft]
+  function mon(d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '' }
   function wizard(D, k, p) {
     var W = { step: 0, kind: '', ptype: 'Apartment', br: 1 }, m = modal('<div id="wz"></div>'), box = m.querySelector('#wz');
     var draw = function () {
@@ -358,14 +362,19 @@
           '<div class="lbl" style="margin-top:12px">Type</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + PTYPE.map(function (x) { return '<button class="btn ' + (W.ptype === x ? '' : 'ghost ') + 'sm" data-ty="' + x + '">' + x + '</button>' }).join('') + '</div>' +
           '<button class="btn full" id="wn" style="margin-top:14px"' + (W.kind ? '' : ' disabled') + '>Next ›</button>';
       } else if (W.step === 1) {
-        var Lp = W.q ? search(DATA || { pj: [] }, W.q) : [];
+        var PR = W.pj && DATA ? proj(DATA, W.pj) : null, Lp = PR ? [] : W.q ? search(DATA || { pj: [] }, W.q) : [];
         h += '<div class="lbl">Project or building name</div><input class="in" id="wq" value="' + esc(W.q || '') + '" placeholder="e.g. Binghatti Amberhall, Golf Trails" autocomplete="off">' +
-          '<div id="wl">' + Lp.map(function (x) { return '<button class="btn ' + (W.pj === String(x[0]) ? '' : 'ghost ') + 'full sm" data-pk="' + x[0] + '" style="margin-top:6px;text-align:left;justify-content:flex-start">🏢 ' + esc(x[1]) + '<br><small style="color:inherit;opacity:.75">' + esc(x[3] || x[13] || '') + ' · ' + esc(x[7] || '') + ' · ' + esc(x[4]) + (x[5] != null ? ' · ' + x[5] + '% built' : '') + '</small></button>' }).join('') + (W.q && !Lp.length ? '<p class="sub">Not found in the DLD list. You can still add it with this name.</p>' : '') + '</div>' +
+          (PR ? '<div class="stat" style="text-align:left;margin-top:8px;border:1px solid #3ce6d2"><div class="row" style="gap:8px"><span style="flex:1;font-weight:800;font-size:15px">✅ ' + esc(PR[1]) + '</span><a href="#" id="wpc" style="color:#ffd23f;font-size:12.5px">Change</a></div>' +
+            '<div style="font-size:13px;line-height:1.75;margin-top:4px">🏢 ' + esc(PR[7] || 'Developer not listed') + '<br>📍 ' + esc(PR[3] || PR[13] || '') + '<br>🏗️ ' + esc(PR[4]) + (PR[5] != null ? ' · <span style="font-weight:800">' + PR[5] + '% built</span>' : '') + '<br>🔑 Handover (DLD): <span style="font-weight:800">' + (PR[6] ? mon(PR[6]) : 'not set') + '</span>' + (PR[12] ? '<br>🏘️ ' + fmt(PR[12]) + ' units' : '') + (PR[8] ? '<br>📈 Sold at about AED ' + fmt(PR[8]) + '/sq ft in the last 12 months' : '') +
+            ((PR[10] || []).length ? '<br>🛏️ ' + PR[10].map(function (b) { return b[0] + (b[3] ? ' ~' + fmt(b[3]) + ' sq ft' : '') }).join(' · ') : '') + '</div><small style="color:#9FB2CF">Filled from Dubai Land Department data. Change anything that is different for your unit.</small></div>' +
+            (W.kind === 'off' && PR[4] === 'Finished' ? '<div class="stat" style="text-align:left;margin-top:8px;border:1px solid #ff9f43;font-size:13px">DLD says this project is completed. Did you get the keys? <button class="btn sm" id="wfk" style="margin-top:6px">Yes, it is ready</button></div>' : '') : '') +
+          '<div id="wl">' + Lp.map(function (x) { return '<button class="btn ' + (W.pj === String(x[0]) ? '' : 'ghost ') + 'full sm" data-pk="' + x[0] + '" style="margin-top:6px;text-align:left;justify-content:flex-start">🏢 ' + esc(x[1]) + '<br><small style="color:inherit;opacity:.75">' + esc(x[3] || x[13] || '') + ' · ' + esc(x[7] || '') + ' · ' + esc(x[4]) + (x[5] != null ? ' · ' + x[5] + '% built' : '') + '</small></button>' }).join('') + (W.q && !Lp.length && !PR ? '<p class="sub">Not found in the DLD list. You can still add it with this name.</p>' : '') + '</div>' +
           '<div class="grid2" style="margin-top:10px"><div><label class="lbl">Unit number (optional)</label><input class="in" id="wu" value="' + esc(W.unit || '') + '" placeholder="e.g. 1204"></div><div><label class="lbl">Size (sq ft)</label><input class="in" id="wz2" type="number" value="' + esc(W.sz || '') + '" placeholder="e.g. 760"></div></div>' +
-          '<div class="lbl" style="margin-top:10px">Bedrooms</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + BEDS.map(function (x, i) { return '<button class="btn ' + (W.br === i ? '' : 'ghost ') + 'sm" data-br="' + i + '">' + x + '</button>' }).join('') + '</div>' +
+          '<div class="lbl" style="margin-top:10px">Bedrooms</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + BEDS.map(function (x, i) { var has = !PR || !(PR[10] || []).length || btype(PR, i); return '<button class="btn ' + (W.br === i ? '' : 'ghost ') + 'sm" data-br="' + i + '"' + (has ? '' : ' style="opacity:.4"') + '>' + x + '</button>' }).join('') + '</div>' +
           '<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost" id="wb" style="flex:none">‹ Back</button><button class="btn" id="wn" style="flex:1">Next ›</button></div><p class="sub" id="wm" style="text-align:center"></p>';
       } else {
-        var off = W.kind === 'off';
+        var off = W.kind === 'off', R3 = W.pj && DATA ? proj(DATA, W.pj) : null, bt3 = R3 && btype(R3, W.br), psf3 = (bt3 && bt3[1]) || (R3 && R3[8]) || 0;
+        if (R3) h += '<div class="stat" style="text-align:left;font-size:13px;margin-bottom:8px">🏢 <span style="font-weight:800">' + esc(R3[1]) + '</span>' + (W.unit ? ' · Unit ' + esc(W.unit) : '') + (W.sz ? ' · ' + fmt(+W.sz) + ' sq ft' : '') + '<br>' + (off ? '🔑 Handover (DLD): <span style="font-weight:800">' + (R3[6] ? mon(R3[6]) : 'not set') + '</span> · ' + (R3[5] || 0) + '% built' : '✅ ' + esc(R3[4])) + (psf3 && +W.sz ? '<br>📈 Units like this sold for about <span style="font-weight:800">AED ' + fmt(Math.round(psf3 * W.sz / 1000) * 1000) + '</span> (DLD, last 12 months)' : '') + '</div>';
         h += '<div class="grid2"><div><label class="lbl">Price I paid (AED)</label><input class="in" id="wp" type="number" value="' + esc(W.op || '') + '" placeholder="e.g. 900000"></div><div><label class="lbl">' + (off ? 'Booking date' : 'Bought on') + '</label><input class="in" id="wd" type="date" value="' + esc(W.bought || td()) + '"></div></div>' +
           (off ? '<div class="lbl" style="margin-top:10px">💳 Payment plan</div><div class="grid2"><div><label class="lbl">Booking %</label><input class="in" id="w_b" type="number" value="20"></div><div><label class="lbl">Months to handover</label><input class="in" id="w_dur" type="number" value="' + (W.dur || 36) + '"></div></div><div class="grid2"><div><label class="lbl">During construction % each time</label><input class="in" id="w_e" type="number" value="10"></div><div><label class="lbl">Every how many months</label><input class="in" id="w_v" type="number" value="6"></div></div><div class="grid2"><div><label class="lbl">On handover %</label><input class="in" id="w_h" type="number" value="30"></div><div><label class="lbl">After handover % (0 if none)</label><input class="in" id="w_o" type="number" value="0"></div></div><label class="row" style="gap:8px;font-size:13px;margin-top:6px"><input type="checkbox" id="w_np"> I\'ll add the payment plan later</label>' : '') +
           (W.kind === 'rent' ? '<div class="lbl" style="margin-top:10px">💵 Tenancy</div><div class="grid2"><div><label class="lbl">Yearly rent (AED)</label><input class="in" id="w_ra" type="number" placeholder="e.g. 70000"></div><div><label class="lbl">Number of cheques</label><input class="in" id="w_rc" type="number" value="4"></div></div><label class="lbl">Lease ends on</label><input class="in" id="w_re" type="date">' : '') +
@@ -378,14 +387,23 @@
       box.querySelector('[data-x]').onclick = function () { m.remove() };
       [].forEach.call(box.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { W.kind = b.getAttribute('data-k'); draw() } });
       [].forEach.call(box.querySelectorAll('[data-ty]'), function (b) { b.onclick = function () { W.ptype = b.getAttribute('data-ty'); draw() } });
-      [].forEach.call(box.querySelectorAll('[data-br]'), function (b) { b.onclick = function () { keep1(); W.br = +b.getAttribute('data-br'); draw() } });
-      [].forEach.call(box.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { keep1(); W.pj = b.getAttribute('data-pk'); var r = proj(DATA, W.pj); if (r) W.name = r[1]; draw() } });
+      [].forEach.call(box.querySelectorAll('[data-br]'), function (b) { b.onclick = function () { keep1(); W.br = +b.getAttribute('data-br'); var bt = W.pj && btype(proj(DATA, W.pj), W.br); if (bt && bt[3] && (!W.sz || W.szA)) { W.sz = String(bt[3]); W.szA = 1 } draw() } });
+      [].forEach.call(box.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { keep1(); W.pj = b.getAttribute('data-pk'); var r = proj(DATA, W.pj); if (r) fillFrom(r); draw() } });
+      var pc = box.querySelector('#wpc'); if (pc) pc.onclick = function (e) { e.preventDefault(); keep1(); W.pj = null; draw() };
+      var fk = box.querySelector('#wfk'); if (fk) fk.onclick = function () { keep1(); W.kind = 'live'; draw() };
+      var wd = box.querySelector('#wd'), wdur = box.querySelector('#w_dur'); if (wd && wdur && W.end) wd.onchange = function () { wdur.value = Math.max(1, mons(wd.value, W.end)) };
       var q = box.querySelector('#wq'); if (q) { var t = 0; q.oninput = function () { clearTimeout(t); t = setTimeout(function () { keep1(); W.pj = null; draw(); var q2 = box.querySelector('#wq'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length) }, 350) } }
       var nb = box.querySelector('#wn'); if (nb) nb.onclick = function () { if (W.step === 1) { keep1(); if (!W.q) { box.querySelector('#wm').textContent = 'Type the project or building name.'; return } } W.step++; draw() };
       var bb = box.querySelector('#wb'); if (bb) bb.onclick = function () { if (W.step === 1) keep1(); W.step--; draw() };
       var sv = box.querySelector('#wsave'); if (sv) sv.onclick = save2;
     };
-    var keep1 = function () { var g = function (id) { var e = box.querySelector(id); return e ? e.value.trim() : '' }; if (box.querySelector('#wq')) { W.q = g('#wq'); W.unit = g('#wu'); W.sz = g('#wz2') } };
+    var mons = function (a1, b1) { return a1 && b1 ? (+b1.slice(0, 4) - +a1.slice(0, 4)) * 12 + (+b1.slice(5, 7) - +a1.slice(5, 7)) : 0 };
+    var fillFrom = function (r) {   // everything DLD knows about the project goes straight into the form
+      W.name = r[1]; W.q = r[1]; W.end = r[6] || ''; W.dur = W.end ? Math.max(1, mons(td(), W.end)) : W.dur;
+      if (/villa/i.test(r[1])) W.ptype = 'Villa'; else if (/town ?house/i.test(r[1])) W.ptype = 'Townhouse';
+      var T = r[10] || []; if (T.length && !btype(r, W.br)) W.br = Math.max(0, BK.indexOf(T[0][0]));
+      var bt = btype(r, W.br); if (bt && bt[3] && (!W.sz || W.szA)) { W.sz = String(bt[3]); W.szA = 1 } };
+    var keep1 = function () { var g = function (id) { var e = box.querySelector(id); return e ? e.value.trim() : '' }; if (box.querySelector('#wq')) { W.q = g('#wq'); W.unit = g('#wu'); var z = g('#wz2'); if (z !== W.sz) W.szA = 0; W.sz = z } };
     var save2 = function () {
       var g = function (id) { var e = box.querySelector(id); return e ? e.value : '' }, op = +g('#wp'); if (!op) { box.querySelector('#wm').textContent = 'Add the price you paid.'; return }
       var r = W.pj ? proj(DATA, W.pj) : null, sz = +W.sz || 0, a = { n: (r ? r[1] : W.q) || 'My property', cat: 'prop', op: op, v: op, kind: W.kind, ptype: W.ptype, unit: W.unit || '', bought: g('#wd') || td(), auto: 1, r: 5,
