@@ -444,7 +444,7 @@
     m.querySelector('[data-gown]').onclick = function () { m.remove(); addGoal(D, k, null, { type: id === 'work' ? 'pro' : 'per', text: '', cat: id }) };
   }
   function btEnd(app, k) {   // the Brian Tracy formula at the very end of both Goals tabs, just above the footer (Sam, 10 Dec 2026)
-    var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500) }
+    var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500); setTimeout(function () { var sr = bt.querySelector('.ob-sr'); if (sr && window.HSCROLL) HSCROLL(sr) }, 60) }   // ‹ › gold arrows
   function strip(k) {
     css(); var d = document.createElement('div'); d.className = 'ob-strip';
     d.innerHTML = '<div class="ob-sl">🏆 Brian Tracy Goal Formula</div><div class="ob-sr">' + BT.map(function (x, i) { return '<button data-bts="' + i + '"><b>' + (i + 1) + '</b> ' + x[0] + ' ' + x[1] + '</button>' }).join('') + '</div>';
