@@ -47,6 +47,49 @@
   function docs(uid, cb) { idb(function (db) { if (!db) return cb([]); var o = [], tx = db.transaction('d').objectStore('d').openCursor(); tx.onsuccess = function (e) { var c = e.target.result; if (c) { if (c.value.a === uid) o.push(c.value); c.continue() } else cb(o.sort(function (x, y) { return x.at < y.at ? 1 : -1 })) } }) }
   var DOCT = ['📄 SPA (sale agreement)', '📑 Oqood / pre-title', '🏷️ Title deed', '🧾 Payment receipts', '🔑 Handover & snagging', '📝 Ejari / tenancy', '🏦 Mortgage papers', '📎 Other'];
 
+  // ---------- read a payment-plan photo on the phone (Tesseract, free, nothing uploaded) ----------
+  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function yr(y) { y = +String(y).replace(/'/, ''); return y < 100 ? 2000 + y : y }
+  function pdate(s) {   // a date in a line: 15/06/2027, Jun 2027, Q2 2029
+    var m = s.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d{2})\b/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s,\-\/]*('?\d{2}|20\d{2})\b/i); if (m && yr(m[2]) > 2015 && yr(m[2]) < 2045) return yr(m[2]) + '-' + ('0' + MON[m[1].toLowerCase()]).slice(-2) + '-15';
+    m = s.match(/\bq\s*([1-4])[\s,\-\/]*('?\d{2}|20\d{2})\b/i); if (m && yr(m[2]) > 2015 && yr(m[2]) < 2045) return yr(m[2]) + '-' + ('0' + m[1] * 3).slice(-2) + '-28';
+    return '' }
+  function mdiff(a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)) }
+  function readPlan(txt, start) {
+    var L = txt.split(/\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim() }).filter(Boolean), o = { book: 0, ho: 0, post: 0, pm: 0, each: 0, every: 0, dur: 0, price: 0 }, cons = [], rows = [], hoD = '', total = 0;
+    var pm = txt.match(/(?:aed|price|value|amount)[^\d\n]{0,20}(\d{1,3}(?:[,.\s]\d{3}){1,3})/i); if (pm) o.price = +pm[1].replace(/[,.\s]/g, '');
+    if (!o.price) (txt.match(/\d{1,3}(?:,\d{3}){2,3}/g) || []).forEach(function (n) { n = +n.replace(/,/g, ''); if (n > o.price && n >= 150000) o.price = n });
+    L.forEach(function (l) {
+      var P = []; l.replace(/(\d{1,3}(?:\.\d{1,2})?)\s*%/g, function (_, p) { P.push(+p) }); if (!P.length || P[0] > 100) return;
+      var s = l.toLowerCase(), p = P[0], d = pdate(l), mo = (s.match(/(\d{1,3})\s*(?:months?|mths?|mos?)\b/) || [])[1];
+      var ev = /\bmonthly|every month|per month|each month/.test(s) ? 1 : /quarter/.test(s) ? 3 : /half[- ]?year|bi[- ]?annual|semi[- ]?annual|6[- ]?monthly/.test(s) ? 6 : /every\s*(\d+)\s*month/.test(s) ? +s.match(/every\s*(\d+)\s*month/)[1] : 0;
+      var kind = /post[- ]?(hand|compl)|after (hand|compl)|post[- ]?possession/.test(s) ? 'post' : /book|down ?pay|reserv|deposit|on sign|signing|sale date|sales date|registration|1st payment|first payment|\bdp\b/.test(s) && !/construction/.test(s) ? 'book' : /hand ?over|complet|possession|\bkeys?\b|ready/.test(s) ? 'ho' : 'cons';
+      total += p;
+      if (kind === 'book') { o.book += p; rows.push({ k: kind, n: 'Booking / down payment', pct: p, d: d || start }) }
+      else if (kind === 'ho') { o.ho += p; hoD = d || hoD; rows.push({ k: kind, n: 'On handover', pct: p, d: d }) }
+      else if (kind === 'post') { o.post += p; o.pm = +(mo || 0) || (ev === 1 ? 0 : o.pm); rows.push({ k: kind, n: 'Post-handover', pct: p, d: d }) }
+      else { cons.push({ p: p, d: d, ev: ev, sub: P[1], mo: +mo || 0, l: l }); rows.push({ k: kind, n: 'Instalment', pct: p, d: d }) } });
+    if (cons.length === 1 && cons[0].sub && cons[0].sub < cons[0].p) { o.each = cons[0].sub; o.every = cons[0].ev || 1 }   // "50% during construction, 1% monthly"
+    else if (cons.length) {
+      var cnt = {}; cons.forEach(function (c) { cnt[c.p] = (cnt[c.p] || 0) + 1 }); o.each = +Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x] })[0];
+      var ds = cons.map(function (c) { return c.d }).filter(Boolean), gaps = []; for (var i = 1; i < ds.length; i++) gaps.push(mdiff(ds[i - 1], ds[i]));
+      o.every = cons[0].ev || (gaps.length ? gaps.sort(function (x, y) { return x - y })[gaps.length >> 1] : 0) || (cons.length === 1 && cons[0].mo) || 6 }
+    if (hoD) o.dur = Math.max(1, mdiff(start, hoD));
+    else if (cons.length && o.every) o.dur = (cons.length === 1 && cons[0].sub ? Math.round(cons[0].p / cons[0].sub) : cons.length) * o.every + o.every;
+    if (o.post && !o.pm) { var pr = rows.filter(function (r) { return r.k === 'post' }).length; o.pm = pr > 1 ? pr : 12 }
+    // every line had its own date and it adds up: keep the exact rows too
+    var exact = rows.length >= 2 && Math.abs(total - 100) < 0.6 && rows.every(function (r) { return r.d }) ? rows.map(function (r, i) { return { d: r.d, pct: r.pct, n: r.k === 'cons' ? 'Instalment ' + rows.slice(0, i + 1).filter(function (x) { return x.k === 'cons' }).length : r.n } }) : null;
+    return { o: o, exact: exact, total: Math.round(total * 100) / 100, found: rows.length }
+  }
+  function ocr(src, msg, cb) {   // src: a data URL or canvas
+    var go = function () {
+      var B = location.origin + '/planner/ocr/';
+      Tesseract.createWorker('eng', 1, { workerPath: B + 'worker.min.js', corePath: B, langPath: location.origin + '/planner/ocr', logger: function (m) { if (m && m.status) msg(m.status === 'recognizing text' ? '🔎 Reading your photo… ' + Math.round((m.progress || 0) * 100) + '%' : '⏳ Getting the reader ready (first time only)…') } })
+        .then(function (w) { return w.recognize(src).then(function (r) { w.terminate(); cb(r.data.text || '') }) }).catch(function (e) { cb(null, e) }) };
+    if (window.Tesseract) return go(); var s = document.createElement('script'); s.src = '/planner/ocr/tesseract.min.js'; s.onload = go; s.onerror = function () { cb(null, 'load') }; document.head.appendChild(s);
+  }
+
   // ---------- payment plan ----------
   function rowsOf(a) { return ((a.pp && a.pp.rows) || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1 }) }
   function build(o) {   // booking %, then X% every N months until handover, handover %, then post-handover monthly
@@ -93,7 +136,19 @@
       body.innerHTML = h; bind(); if (T === 'doc') docUI(body.querySelector('#dbox'));
     };
     // payments
-    var pp = a.pp = a.pp || { rows: [] };
+    var pp = a.pp = a.pp || { rows: [] }, OCRX = null, AUTO = null;
+    function readNow(src) {
+      var box = body.querySelector('#ppocr'), say = function (t) { if (box) box.innerHTML = '<div class="stat" style="text-align:left;font-size:13.5px;margin:6px 0">' + t + '</div>' }, btn = body.querySelector('#ppread'); if (btn) btn.disabled = true;
+      say('⏳ Getting the reader ready (first time only)…');
+      ocr(src, say, function (txt, err) { if (btn) btn.disabled = false;
+        if (txt == null) return say('😕 The reader could not start on this phone' + (err === 'load' ? ' (no internet?)' : '') + '. Please type the numbers below.');
+        var st = (body.querySelector('#b_s') || {}).value || td(), R = readPlan(txt, st), o = R.o, set = function (id, v) { var e = body.querySelector(id); if (e && v) e.value = v };
+        if (R.found < 2) return say('😕 I could not find the percentages in this photo. Try a sharper, straight photo of just the payment table, or type the numbers below.');
+        set('#b_p', o.price); set('#b_b', o.book); set('#b_e', o.each); set('#b_v', o.every); set('#b_h', o.ho); set('#b_d', o.dur); var bo = body.querySelector('#b_o'), bm = body.querySelector('#b_m'); if (bo) bo.value = o.post || 0; if (bm) bm.value = o.post ? o.pm : 0;
+        OCRX = R.exact; var ew = body.querySelector('#ppexw'); if (ew) { ew.style.display = OCRX ? '' : 'none'; if (OCRX) body.querySelector('#ppext').textContent = 'Use the exact ' + OCRX.length + ' payments and dates from the photo' }
+        var parts = []; if (o.book) parts.push(o.book + '% booking'); if (o.each) parts.push(o.each + '% every ' + (o.every === 1 ? 'month' : o.every + ' months')); if (o.ho) parts.push(o.ho + '% on handover'); if (o.post) parts.push(o.post + '% after handover over ' + o.pm + ' months');
+        say('✅ <span style="font-weight:800">Read from your photo:</span> ' + esc(parts.join(' · ')) + (o.price ? ' · price AED ' + fmt(o.price) : '') + '<br><small style="color:' + (Math.abs(R.total - 100) < 0.6 ? '#3ce6d2' : '#ff9f43') + '">' + (Math.abs(R.total - 100) < 0.6 ? 'The percentages add up to 100%.' : 'The percentages I found add up to ' + R.total + '%, so something may be missing.') + '</small><br><small style="color:#9FB2CF">Photos can be misread: check each box below, then tap ✨ Make my payment schedule.</small>');
+      }) }
     function payHTML() {
       var R = rowsOf(a), price = +pp.price || +a.op || +a.v || 0, img = ''; try { img = localStorage.getItem('pl_ppimg_' + aid(a)) || '' } catch (e) {}
       var h = '';
@@ -109,12 +164,14 @@
         h += '<p class="sub">Add your payment plan once. The app reminds you 2 weeks before every payment, in your Calendar and by email.</p>' +
           (img ? '<img class="ppimg" id="ppimg" src="' + img + '" alt="My payment plan"><div class="row" style="gap:6px;margin:6px 0"><label class="btn ghost sm" style="flex:1;text-align:center">🔄 New photo<input type="file" id="ppf" accept="image/*" hidden></label><button class="btn ghost sm" id="ppfx" style="flex:none">🗑️</button></div>'
             : '<label class="btn ghost full" style="text-align:center;margin:4px 0">📷 Add a photo or screenshot of the payment plan<input type="file" id="ppf" accept="image/*" hidden></label>') +
-          '<p class="sub" style="font-size:11.5px">The photo stays on this phone. Copy the numbers from it below.</p>' +
+          (img ? '<button class="btn full sm" id="ppread" style="margin:4px 0">✨ Fill the numbers from this photo</button>' : '') + '<div id="ppocr"></div>' +
+          '<p class="sub" style="font-size:11.5px">The photo stays on this phone and is read on the phone too. Always check the numbers below.</p>' +
           '<div class="grid2"><div><label class="lbl">Price (AED)</label><input class="in" id="b_p" type="number" value="' + (price || '') + '"></div><div><label class="lbl">Booking date</label><input class="in" id="b_s" type="date" value="' + esc(pp.b && pp.b.start || td()) + '"></div></div>' +
           '<div class="grid2"><div><label class="lbl">Booking / down payment %</label><input class="in" id="b_b" type="number" value="' + (pp.b ? pp.b.book : 20) + '"></div><div><label class="lbl">Months until handover</label><input class="in" id="b_d" type="number" value="' + (pp.b ? pp.b.dur : 36) + '"></div></div>' +
           '<div class="grid2"><div><label class="lbl">During construction: % each time</label><input class="in" id="b_e" type="number" value="' + (pp.b ? pp.b.each : 10) + '"></div><div><label class="lbl">Every how many months</label><input class="in" id="b_v" type="number" value="' + (pp.b ? pp.b.every : 6) + '"></div></div>' +
           '<div class="grid2"><div><label class="lbl">On handover %</label><input class="in" id="b_h" type="number" value="' + (pp.b ? pp.b.ho : 30) + '"></div><div><label class="lbl">After handover % (0 if none)</label><input class="in" id="b_o" type="number" value="' + (pp.b ? pp.b.post : 0) + '"></div></div>' +
           '<div><label class="lbl">…paid monthly over how many months after handover</label><input class="in" id="b_m" type="number" value="' + (pp.b ? pp.b.pm : 0) + '"></div>' +
+          '<label class="row" id="ppexw" style="gap:8px;font-size:13px;margin-top:10px;display:none"><input type="checkbox" id="ppex" checked> <span id="ppext">Use the exact dates from the photo</span></label>' +
           '<button class="btn full" id="ppmake" style="margin-top:10px">✨ Make my payment schedule</button><p class="sub" id="ppmsg" style="text-align:center"></p><p class="sub" style="font-size:11.5px">You can change any date or amount after: tick the ones already paid.</p>';
       }
       return h;
@@ -164,14 +221,16 @@
       [].forEach.call(body.querySelectorAll('[data-ot]'), function (b) { b.onclick = function () { T = a.jt = b.getAttribute('data-ot'); save(); draw() } });
       var nx = body.querySelector('#onext'); if (nx) nx.onclick = function () { m.remove(); if (window.ONB && ONB.propNeeds) ONB.propNeeds(D, 'My next property with Sam', function () {}) };
       // payments
-      var f = body.querySelector('#ppf'); if (f) f.onchange = function () { var fl = f.files && f.files[0]; if (!fl) return; var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var W = Math.min(1100, im.width), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); try { localStorage.setItem('pl_ppimg_' + aid(a), c.toDataURL('image/jpeg', .72)) } catch (e) { alert('That photo is too big to keep on this phone.') } save(); draw() }; im.src = rd.result }; rd.readAsDataURL(fl) };
+      var f = body.querySelector('#ppf'); if (f) f.onchange = function () { var fl = f.files && f.files[0]; if (!fl) return; var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var W = Math.min(1100, im.width), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); AUTO = c.toDataURL('image/jpeg', .9); try { localStorage.setItem('pl_ppimg_' + aid(a), c.toDataURL('image/jpeg', .72)) } catch (e) { alert('That photo is too big to keep on this phone.') } save(); draw() }; im.src = rd.result }; rd.readAsDataURL(fl) };
+      var rb = body.querySelector('#ppread'); if (rb) rb.onclick = function () { var im = body.querySelector('#ppimg'); if (im) readNow(im.src) };
+      if (AUTO) { var au = AUTO; AUTO = null; readNow(au) }
       var fx = body.querySelector('#ppfx'); if (fx) fx.onclick = function () { try { localStorage.removeItem('pl_ppimg_' + aid(a)) } catch (e) {} draw() };
       var pim = body.querySelector('#ppimg'); if (pim) pim.onclick = function () { pim.classList.toggle('big') };
       var mk = body.querySelector('#ppmake'); if (mk) mk.onclick = function () {
         var v = function (id) { return body.querySelector(id).value }, o = { price: +v('#b_p'), start: v('#b_s') || td(), book: +v('#b_b'), dur: +v('#b_d'), each: +v('#b_e'), every: +v('#b_v'), ho: +v('#b_h'), post: +v('#b_o'), pm: +v('#b_m') };
         if (!o.price) { body.querySelector('#ppmsg').textContent = 'Add the price.'; return }
         var sum = o.book + o.ho + o.post; if (sum > 100) { body.querySelector('#ppmsg').textContent = 'Booking + handover + after handover is more than 100%.'; return }
-        pp.price = o.price; pp.b = o; pp.rows = build(o); delete pp.edit; remind(D, a); save(); if (window.FX && FX.toast) FX.toast('📅 Payment dates in your Calendar'); draw() };
+        pp.price = o.price; pp.b = o; var ex = body.querySelector('#ppex'); pp.rows = OCRX && ex && ex.checked && body.querySelector('#ppexw').style.display !== 'none' ? OCRX.map(function (r) { return { d: r.d, pct: r.pct, v: Math.round(o.price * r.pct / 100), n: r.n, paid: r.d < td() ? 1 : 0 } }) : build(o); OCRX = null; delete pp.edit; remind(D, a); save(); if (window.FX && FX.toast) FX.toast('📅 Payment dates in your Calendar'); draw() };
       var rd2 = body.querySelector('#ppredo'); if (rd2) rd2.onclick = function () { pp.edit = 1; draw() };
       [].forEach.call(body.querySelectorAll('[data-pd]'), function (c) { c.onchange = function () { var d = c.getAttribute('data-pd').split('|')[0]; rowsOf(a).forEach(function (r) { if (r.d === d) r.paid = c.checked ? 1 : 0 }); remind(D, a); save(); draw() } });
       var em = body.querySelector('#ppem'); if (em) em.onchange = function () { pp.em = em.checked ? 1 : 0; remind(D, a); save() };
