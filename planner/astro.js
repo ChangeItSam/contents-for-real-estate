@@ -19,8 +19,12 @@
   // good nakshatras by purchase (traditional muhurat lists)
   var GOODNAK = {
     car: [0, 4, 6, 7, 12, 13, 14, 16, 21, 22, 23, 26], prop: [3, 4, 6, 7, 11, 16, 20, 25, 26], gold: [3, 7, 12, 13, 26, 0, 16],
-    other: [0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 25, 26] };
-  var GOODDAY = { car: [1, 3, 4, 5], prop: [1, 3, 4, 5], gold: [0, 4, 5], other: [1, 3, 4, 5] };
+    other: [0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 25, 26],
+    // more good works (Sam, 10 Dec 2026): traditional nakshatra lists per activity
+    handover: [3, 4, 7, 11, 12, 13, 16, 20, 21, 25, 26], griha: [3, 4, 11, 13, 16, 20, 22, 23, 25, 26], bhoomi: [3, 4, 11, 13, 16, 20, 21, 22, 23, 25, 26],
+    sign: [0, 3, 6, 7, 11, 12, 13, 16, 20, 21, 25, 26], biz: [0, 3, 7, 11, 12, 13, 16, 20, 21, 25, 26], invest: [0, 6, 7, 12, 13, 16, 21, 22, 23, 26],
+    job: [0, 6, 7, 12, 16, 21, 26], travel: [0, 4, 6, 7, 12, 16, 21, 22, 26], wed: [3, 4, 9, 11, 12, 14, 16, 18, 20, 25, 26] };
+  var GOODDAY = { car: [1, 3, 4, 5], prop: [1, 3, 4, 5], gold: [0, 4, 5], other: [1, 3, 4, 5], handover: [1, 3, 4, 5], griha: [1, 3, 4, 5], bhoomi: [1, 3, 4, 5], sign: [3, 4, 5], biz: [0, 3, 4, 5], invest: [3, 4], job: [0, 3, 4, 5], travel: [1, 3, 4, 5], wed: [1, 3, 4, 5] };
   var TARA = ['Janma', 'Sampat', 'Vipat', 'Kshema', 'Pratyak', 'Sadhana', 'Naidhana', 'Mitra', 'Param Mitra'], GOODTARA = { 1: 1, 3: 1, 5: 1, 7: 1, 8: 1 };
   var GOODCB = { 1: 1, 3: 1, 6: 1, 7: 1, 10: 1, 11: 1 };
 

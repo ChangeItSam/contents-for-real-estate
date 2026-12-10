@@ -328,13 +328,14 @@
   // ---- 🔭 the deeper reading: real chart from birth date, time and place (planner/astro.js + astronomy-engine) ----
   var DMEAN = { Sun: 'authority, career, recognition, father', Moon: 'mind, home, mother, travel and comfort', Mars: 'property, land, energy and courage', Mercury: 'business, trade, deals and communication', Jupiter: 'growth, wisdom, wealth and children', Venus: 'comfort, vehicles, luxury and relationships', Saturn: 'hard work, discipline, slow and steady gains', Rahu: 'big ambition, foreign lands, sudden changes', Ketu: 'letting go, spirituality, inner work' };
   function astroLib(cb) { if (window.ASTROCALC && window.Astronomy) return cb(); var n = 0, ok = function () { if (++n === 2) cb() };
-    if (!window.Astronomy) { var a = document.createElement('script'); a.src = '/planner/lib/astronomy.min.js'; a.onload = function () { var b = document.createElement('script'); b.src = '/planner/astro.js?v=2'; b.onload = function () { n = 1; ok() }; document.head.appendChild(b) }; document.head.appendChild(a) }
-    else { var b2 = document.createElement('script'); b2.src = '/planner/astro.js?v=2'; b2.onload = function () { n = 1; ok() }; document.head.appendChild(b2) } }
+    if (!window.Astronomy) { var a = document.createElement('script'); a.src = '/planner/lib/astronomy.min.js'; a.onload = function () { var b = document.createElement('script'); b.src = '/planner/astro.js?v=3'; b.onload = function () { n = 1; ok() }; document.head.appendChild(b) }; document.head.appendChild(a) }
+    else { var b2 = document.createElement('script'); b2.src = '/planner/astro.js?v=3'; b2.onload = function () { n = 1; ok() }; document.head.appendChild(b2) } }
   function geo(q, cb) { fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name=' + encodeURIComponent(q)).then(function (r) { return r.json() }).then(function (j) { cb((j.results || []).map(function (x) { return { name: [x.name, x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude, tz: x.timezone } })) }).catch(function () { cb(null) }) }
   function r0ok(d) { return d.wd === 3 ? 'morning, after sunrise ' + d.rise : 'after ' + d.after }
   function astroDeep(type) {
     var A = M.astro = M.astro || {}, R = null, found = { b: null, c: null }; if (!A.cplace) A.cplace = { name: 'Dubai, United Arab Emirates', lat: 25.2048, lon: 55.2708, tz: 'Asia/Dubai' };
     A.type = type || A.type || 'other';
+    if (!document.getElementById('actcss')) { var st = document.createElement('style'); st.id = 'actcss'; st.textContent = '.actg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.actb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 10px;border-radius:12px;border:1px solid rgba(243,220,151,.3);background:rgba(255,255,255,.04);color:#fff;cursor:pointer}.actb span{font-size:20px}.actb b{font:800 13px/1.25 Montserrat,system-ui}.actb small{font:500 11.5px/1.3 Montserrat,system-ui;color:#b9c3d6}.actb.on{border:2px solid #ffd23f;background:rgba(255,210,63,.12)}'; document.head.appendChild(st) }
     var dd = function (d, tz) { try { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: tz }) } catch (e) { return d.toDateString() } };
     var ym = function (d) { return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) };
     sheet('🔭 My full reading', {
@@ -345,7 +346,8 @@
           '<label class="row" style="gap:8px;font-size:13px;margin-top:6px"><input type="checkbox" id="ad_tx"' + (A.notime ? ' checked' : '') + '> I don\'t know my birth time</label>' +
           lbl('Place of birth') + '<div class="row" style="gap:6px"><input class="in" id="ad_b" value="' + esc(A.bplace ? A.bplace.name : (A.place || '')) + '" placeholder="Town or city" autocomplete="off" style="flex:1"><button class="btn sm" data-geo="b" style="flex:none">🔎</button></div><div id="ad_bl"></div>' +
           lbl('Where I live now (for the timings)') + '<div class="row" style="gap:6px"><input class="in" id="ad_c" value="' + esc(A.cplace.name) + '" autocomplete="off" style="flex:1"><button class="btn sm" data-geo="c" style="flex:none">🔎</button></div><div id="ad_cl"></div>' +
-          lbl('What are you buying?') + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + [['car', '🚗 Vehicle'], ['prop', '🏠 Property / land'], ['gold', '🪙 Gold / jewellery'], ['other', '📦 Something else']].map(function (x) { return '<button class="btn ' + (A.type === x[0] ? '' : 'ghost ') + 'sm" data-aty="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' +
+          lbl('What are you planning?') + ACTS.map(function (g) { return '<div style="font:800 12px Montserrat;color:#F3DC97;margin:10px 0 5px">' + g[0] + '</div><div class="actg">' + g[1].map(function (x) { var on = A.type === x[0]; return '<button type="button" class="actb' + (on ? ' on' : '') + '" data-aty="' + x[0] + '"><span>' + x[1] + '</span><b>' + x[2] + '</b><small>' + x[3] + '</small></button>' }).join('') + '</div>' }).join('') +
+          (ACT1(A.type) ? '<p class="sub" style="margin-top:8px">' + ACT1(A.type)[1] + ' <b>' + ACT1(A.type)[2] + '</b>: ' + ACT1(A.type)[4] + '</p>' : '') +
           '<button class="btn full" id="ad_go" style="margin-top:12px">🔭 Read my chart</button><div class="sub" id="ad_m" style="text-align:center"></div>';
         if (!R) return h;
         if (R.err) return h + '<p class="sub" style="color:#ff9f43">Could not load the star tables. Check your connection and try again.</p>';
@@ -355,7 +357,7 @@
           row('🌙 Moon sign (rashi)', R.rasi + (R.unsure === 'sign' ? ' *' : '')) + row('⭐ Nakshatra', R.nakName + ' · pada ' + R.pada + (R.unsure ? ' *' : '')) + (R.lagnaName ? row('⬆️ Lagna (rising sign)', R.lagnaName) : '') +
           row('🔤 Lucky first letter', R.syl) + row('🎨 Lucky colours', R.colours.join(', ')) + row('🔢 Lucky numbers', R.numbers.join(' · ')) +
           (R.unsure ? '<p class="sub" style="font-size:12px">* The Moon changed ' + (R.unsure === 'sign' ? 'sign' : 'nakshatra') + ' on your birthday. Add your birth time to be sure.</p>' : '') + '</div>';
-        h += '<div class="lbl" style="margin-top:14px">📅 Your best days to buy · ' + esc(cp.name.split(',')[0]) + ' time</div>' + R.best.map(function (d) {
+        h += '<div class="lbl" style="margin-top:14px">📅 Your best days · ' + esc(ACT1(A.type) ? ACT1(A.type)[2] : 'to buy') + ' · ' + esc(cp.name.split(',')[0]) + ' time</div>' + R.best.map(function (d) {
           return '<div class="stat" style="text-align:left;margin-top:8px;border:1px solid ' + (d.score >= 8 ? '#3ce6d2' : 'rgba(243,220,151,.35)') + '"><b style="font-size:16px;color:#ffd23f">' + dd(d.date, tz) + (d.score >= 8 ? ' · ⭐ very good' : '') + '</b>' +
             '<div class="sub" style="margin-top:3px">' + esc(d.why.join(' · ')) + '</div>' +
             (d.abhijit ? row('✅ Best time (Abhijit Muhurat)', d.abhijit, '#3ce6d2') : row('✅ Good time', r0ok(d), '#3ce6d2')) + row('⛔ Avoid (Rahu Kaal)', d.rahu, '#ff9f43') +
@@ -379,11 +381,31 @@
             [].forEach.call(box.querySelectorAll('[data-gp]'), function (bb) { bb.onclick = function () { keep(); var x = L[+bb.getAttribute('data-gp')]; if (w === 'b') A.bplace = x; else A.cplace = x; k.save(); api.redraw() } }) }) } });
         var go = function () { keep(); var m = $(o, '#ad_m'); if (!A.dob) { m.textContent = 'Add your date of birth.'; return } if (!A.bplace) { m.textContent = 'Search and pick your place of birth (🔎).'; return } if (!A.notime && !A.tob) { m.textContent = 'Add your birth time, or tick "I don\'t know my birth time".'; return }
           m.textContent = 'Reading the stars…'; k.save();
-          astroLib(function () { try { R = window.ASTROCALC.calc({ name: A.name, dob: A.dob, tob: A.tob, bplace: A.bplace, cplace: A.cplace, type: A.type, days: 60 }) } catch (e) { R = { err: 1 } } api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'), c = o.querySelector('.msb .stat'); if (s && c) s.scrollTop = c.offsetTop - 60 }, 60) }) };
+          astroLib(function () { try { R = window.ASTROCALC.calc({ name: A.name, dob: A.dob, tob: A.tob, bplace: A.bplace, cplace: A.cplace, type: ACTMAP[A.type] || A.type, days: 60 }) } catch (e) { R = { err: 1 } } api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'), c = o.querySelector('.msb .stat'); if (s && c) s.scrollTop = c.offsetTop - 60 }, 60) }) };
         $(o, '#ad_go').onclick = go;
       }
     });
   }
+
+  // Shubh muhurat for many good works (Sam, 10 Dec 2026): [code, icon, name, one line, tradition tip]; code is the astro.js activity
+  var ACTS = [
+    ['🏠 Property', [['prop', '🏠', 'Buy property or land', 'Paying for or registering a purchase', 'start the payment or registration inside the good time and keep Rahu Kaal free.'],
+      ['book', '📝', 'Book a unit (EOI / booking)', 'Paying the booking amount or EOI', 'pay the EOI or booking amount in the good time; many families keep the first cheque or transfer for this moment.'],
+      ['sign', '✍️', 'Sign the SPA or contract', 'Signing the sale agreement', 'sign with a good pen in the good time; tradition favours Wednesday, Thursday and Friday for agreements.'],
+      ['handover', '🔑', 'Property handover', 'Collecting the keys and taking possession', 'collect the keys in the good time; many families carry sweets or a kalash and step in with the right foot first.'],
+      ['griha', '🪔', 'Griha Pravesh (move in)', 'First entry and house-warming in your new home', 'traditionally done with a small puja; boil milk in the new kitchen and enter with the right foot first.'],
+      ['bhoomi', '🏗️', 'Start building or fit-out', 'Bhoomi pujan, first brick or renovation start', 'begin with a small Bhoomi pujan at the site before the work starts.']]],
+    ['🛍️ Buying', [['car', '🚗', 'Vehicle', 'Car, bike or any vehicle', 'take delivery in the good time; many do a small puja and tie a red thread on the first drive.'],
+      ['gold', '🪙', 'Gold / jewellery', 'Gold, silver, diamonds, watches', 'Akshaya Tritiya and Dhanteras are the favourite days for gold when they fall in your dates.'],
+      ['other', '📦', 'Something else', 'Phone, furniture, anything big', 'buy or order in the good time and avoid Rahu Kaal.']]],
+    ['💼 Work & money', [['biz', '🚀', 'Start a business / open an office', 'Launch day, opening, new licence', 'open the doors or make the first sale in the good time; many start with a Ganesh puja.'],
+      ['deal', '🤝', 'Sign a deal or partnership', 'Business agreements and big contracts', 'sign in the good time and avoid Rahu Kaal.'],
+      ['invest', '📈', 'Start an investment', 'Shares, funds or a new savings plan', 'place the first order or transfer in the good time. Tradition only; check the investment itself first.'],
+      ['job', '💼', 'New job / interview', 'Joining day or an important interview', 'leave home for it in the good time.']]],
+    ['✈️ Life', [['travel', '✈️', 'Travel / long journey', 'A big trip or moving abroad', 'start the journey (leave home) in the good time.'],
+      ['wed', '💍', 'Engagement / wedding', 'Roka, engagement or wedding date', 'these are good days from your chart alone; for a wedding, families confirm the exact time with a priest who matches both charts.']]]];
+  var ACTMAP = { book: 'prop', deal: 'sign' };
+  function ACT1(c) { var r = null; ACTS.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === c) r = x }) }); return r }
 
   function buy() {
     var B = M.buy = M.buy || { step: 0 }, A = M.astro = M.astro || {};
@@ -678,7 +700,7 @@
       ['import', '📥', 'Import SMS / PDF', 'No bank login'],
       ['spend', '➕', 'Add a spend', 'Two taps'],
       ['budget', '🧮', 'Budgets', 'Limit per category'],
-      ['astro', '🪔', 'Good time to buy', 'Your chart & muhurat'],
+      ['astro', '🪔', 'Shubh Muhurat', 'Good time to buy, sign, move in…'],
       ['buy', '🛒', 'Invest or buy?', M.buy && M.buy.n ? esc(M.buy.n).slice(0, 22) : 'Asset or liability?', '#ffd23f']];
     if (keys) T = keys.map(function (x) { return T.filter(function (t) { return t[0] === x })[0] }).filter(Boolean);
     var c = k.card('<div class="h2">' + (title || '🧰 My money managers') + '</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
