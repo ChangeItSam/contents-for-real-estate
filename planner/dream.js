@@ -13,7 +13,7 @@
   var owes = function (A) { return Array.isArray(A.oweNow) && A.oweNow.length && !has(A, 'oweNow', 'none') };
   var IMG = '/planner/img/goals/';
   var SEC = {
-    '📍 Where I am today': ['money_4', 'First, an honest picture of today. Every great plan starts from where you stand.'],
+    '📍 Where I am today': ['money_4', 'Let\'s get real. Honest numbers today make a plan that works.'],
     '🌴 My dream life': ['life_3', 'Imagine a beach every six months, your family looked after, and work optional.'],
     '🏠 Home': ['prop_0', 'Imagine turning the key to a home that is fully yours.'],
     '✈️ Holidays': ['life_3', 'Imagine a holiday every six months, with no leave to ask for.'],
@@ -128,8 +128,8 @@
     var h = '<div class="h2">🌴 My dream life plan</div>'; css();
     if (!A) {
       h += '<div class="dr-pic"><img alt="" loading="lazy" src="' + IMG + 'life_3.jpg"><div class="dr-im">✨ Imagine a beach every six months, your family looked after, and <b>work optional</b>.</div></div>' +
-        '<p class="sub">Where you are today, the life you want, and your plan to get there. A few minutes of easy questions, and I turn your answers into your goals.</p>' +
-        '<button class="btn full" id="drgo">' + (Dr && Dr.at ? '▶️ Continue my dream life test' : '🌴 Take my dream life test') + '</button>';
+        '<p class="sub"><b style="color:#fff">Let\'s get real.</b> Your real numbers today, the life you want, and the plan to get there. Your answers place you on your wheel and set your goals.</p>' +
+        '<button class="btn full" id="drgo">' + (Dr && Dr.at ? '▶️ Continue where I left off' : '📍 Let\'s get real: start') + '</button>';
     } else {
       var B = bars(A, R, cur), all = Math.round(B.reduce(function (t, x) { return t + x[3] }, 0) / B.length * 100);
       h += '<div class="dr-col">' + collage(A).map(function (u) { return '<img alt="" loading="lazy" src="' + u + '">' }).join('') + '</div><p style="font:700 14px/1.55 Montserrat,system-ui,sans-serif;color:#fff;margin:4px 0 8px">✨ ' + esc(story(A, R)) + '</p>' +
@@ -197,7 +197,7 @@
       if (v == null && q[7]) { var pf = q[7](cur); if (pf !== '' && pf != null) v = Math.round(pf) }
       var sub = q[8] ? q[8](A) : q[3], multi = q[4] === 'multi';
       o.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left"><div class="row" style="align-items:center;gap:8px"><div style="flex:1;font:800 12px Montserrat,system-ui;color:#3ce6d2;letter-spacing:.06em">' + esc(q[1].toUpperCase()) + ' · ' + (i + 1) + ' OF ' + L.length + '</div><button class="btn ghost sm" data-x style="flex:none;min-width:40px" aria-label="Close">✕</button></div>' +
-        '<div style="height:8px;border-radius:5px;background:rgba(255,255,255,.08);margin:8px 0 6px;overflow:hidden"><i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)"></i></div>' +
+        (i === 0 ? '<div class="notranslate" translate="no" style="margin-top:6px"><button type="button" class="btn ghost sm" data-plang>🌐 ' + (window.PLLANG ? (PLLANG.list.filter(function (x) { return x[0] === PLLANG.get() })[0] || ['', 'English'])[1] : 'English') + ' ▾</button> <small style="color:#9FB2CF">Easier in your language? Choose it here.</small></div>' : '') + '<div style="height:8px;border-radius:5px;background:rgba(255,255,255,.08);margin:8px 0 6px;overflow:hidden"><i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)"></i></div>' +
         '<div class="dr-pic"><img id="drimg" alt="" src="' + pic(q, v) + '"><div class="dr-im">✨ ' + esc(SEC[q[1]][1]) + '</div></div>' +
         '<div style="font:900 20px/1.3 Montserrat,system-ui,sans-serif;color:#fff;margin-top:6px">' + esc(q[2]) + '</div>' + (sub ? '<p class="sub" style="margin:6px 0 0">' + esc(sub) + '</p>' : '') +
         (q[4] === 'num' ? '<input class="in" id="drn" type="number" inputmode="numeric" style="margin-top:12px;font-size:20px" value="' + (v != null && v !== '' ? v : '') + '" placeholder="' + q[5] + '">'
