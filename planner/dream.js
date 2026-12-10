@@ -40,6 +40,37 @@
     ['inv', '📈 Today', 'How much can you invest every month now? (AED)', 'Your best honest number.', 'num', '5000'],
     ['risk', '📈 Today', 'How do you like to invest?', '', 'opt', [['Safe · about 5% a year', 5], ['Balanced · about 7%', 7], ['Growth · about 9%', 9]]]
   ];
+  var IMG = '/planner/img/goals/';
+  var SEC = {
+    '🙋 About me': ['family_2', 'Imagine a slow Sunday with the people you love, and no alarm for Monday.'],
+    '🏠 Home': ['prop_0', 'Imagine turning the key to a home that is fully yours.'],
+    '🛒 Monthly life': ['family_4', 'Imagine dinner by the water, ordering without looking at the prices.'],
+    '🎓 Children': ['family_0', 'Imagine their graduation day, with the fees already paid.'],
+    '❤️ Family': ['family_1', 'Imagine your parents never having to ask, because you already sent it.'],
+    '✈️ Holidays': ['life_3', 'Imagine a beach every six months, with no leave to ask for.'],
+    '✨ Dreams': ['life_2', 'Imagine buying the thing you always wanted, in cash.'],
+    '🐀 Out of the rat race': ['money_2', 'Imagine your phone buzzing: rent has landed, and you did not go to work today.'],
+    '🛟 Safety': ['money_0', 'Imagine bad news arriving and you staying calm, because you are covered.'],
+    '🏖️ Retirement': ['prop_5', 'Imagine waking up when you want, every day, for the rest of your life.'],
+    '📈 Today': ['money_3', 'Every big life starts with a small amount, invested every month.']
+  };
+  // some answers change the picture
+  var OPT = { why: { family: 'family_2', travel: 'life_3', health: 'health_3', legacy: 'money_5' }, home: { rent: 'prop_3', apt: 'prop_3', villa: 'life_1', own: 'prop_0' }, tripc: { 8000: 'life_4', 20000: 'life_3', 40000: 'life_0', 80000: 'life_0' }, car: { 8000: 'life_1' }, dream: { 3e6: 'prop_5', 1e6: 'life_1' }, legacy: { 1e6: 'money_5', 3e6: 'money_5', 1e7: 'money_5' }, after: { stop: 'life_3', part: 'learn_3', biz: 'work_1' } };
+  function pic(q, v) { var m = OPT[q[0]]; return IMG + ((m && v != null && m[v]) || SEC[q[1]][0]) + '.jpg' }
+  function css() { if (document.getElementById('drcss')) return; var st = document.createElement('style'); st.id = 'drcss';
+    st.textContent = '@keyframes drkb{0%{transform:scale(1.04) translate(0,0)}100%{transform:scale(1.16) translate(-2%,-2%)}}.dr-pic{position:relative;height:170px;border-radius:16px;overflow:hidden;margin:10px 0 4px;background:#081428}.dr-pic img{width:100%;height:100%;object-fit:cover;animation:drkb 9s ease-in-out infinite alternate;transition:opacity .35s}.dr-pic .dr-im{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(3,8,20,.92));color:#fff;font:700 14px/1.45 Montserrat,system-ui,sans-serif}.dr-pic .dr-im b{color:#ffd23f}.dr-col{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:14px;overflow:hidden;margin:10px 0}.dr-col img{width:100%;height:92px;object-fit:cover;animation:drkb 10s ease-in-out infinite alternate}@media (min-width:700px){.dr-pic{height:230px}.dr-col img{height:130px}}';
+    document.head.appendChild(st) }
+  // a picture of the life they described, in their own answers
+  function story(A, R) {
+    var y = new Date().getFullYear() + R.yrs, L = [];
+    L.push('It is ' + y + '. You are ' + R.ret + ', and work is optional.');
+    if (R.trips) L.push('You take ' + (R.trips >= 12 ? 'a trip every month' : R.trips === 1 ? 'a holiday every year' : R.trips + ' holidays a year') + '.');
+    if (A.home === 'villa') L.push('You live in your own villa.'); else if (A.home === 'apt' || A.home === 'own') L.push('You live in a home that is fully yours.');
+    if (+A.parents) L.push('Your parents are looked after every month.');
+    if (+A.uni) L.push('The university fund is ready.');
+    if (+A.dream) L.push('And the big dream is bought.');
+    return L.join(' ');
+  }
   function calc(A, cur) {
     var a = function (k) { return A[k] == null ? 0 : A[k] }, own = /apt|villa|own/.test(a('home'));
     var house = own ? (a('home') === 'villa' ? 2500 : 1200) : (+a('rentc') || 7000);
@@ -67,9 +98,12 @@
   function card(D, k, cur, card0) {
     var S = D.port.set, A = S.dream || null, R = A ? calc(A, cur) : null;
     var h = '<div class="h2">🌴 My dream life plan</div>';
+    if (!A) { css(); h += '<div class="dr-pic"><img alt="" loading="lazy" src="' + IMG + 'life_3.jpg"><div class="dr-im">✨ Imagine a beach every six months, your family looked after, and <b>work optional</b>.</div></div>' }
     if (!A) h += '<p class="sub">Holidays every 6 months, family looked after, everything paid off, and work optional when you choose. Answer 30 easy questions (about 3 minutes) and I turn your answers into your goals.</p><button class="btn full" id="drgo">🌴 Take my dream life test</button>';
     else {
       var B = bars(A, R, cur), all = Math.round(B.reduce(function (t, x) { return t + x[3] }, 0) / B.length * 100);
+      css(); var cp = [pic(Q[3], A.why), pic(Q[5], A.home), pic(Q[18], A.tripc)].filter(function (x, i, a) { return a.indexOf(x) === i }); while (cp.length < 3) cp.push(IMG + (cp.length === 1 ? 'prop_5' : 'money_3') + '.jpg');
+      h += '<div class="dr-col">' + cp.slice(0, 3).map(function (u) { return '<img alt="" loading="lazy" src="' + u + '">' }).join('') + '</div><p style="font:700 14px/1.55 Montserrat,system-ui,sans-serif;color:#fff;margin:4px 0 8px">✨ ' + esc(story(A, R)) + '</p>';
       h += '<p class="sub">Your dream life costs <b style="color:#ffd23f">AED ' + fmt(R.L) + ' a month</b> (AED ' + fmt(R.L * 12) + ' a year). × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' for one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> to make work optional.</p>' +
         '<div class="ff-h" style="margin:8px 0"><b>🎯 My dream life goals</b><span style="font:900 22px Montserrat,system-ui;color:#3ce6d2">' + all + '%</span></div>' +
         B.map(function (x) { var pc = Math.round(x[3] * 100); return '<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;font:800 13.5px Montserrat,system-ui,sans-serif;color:#fff"><span>' + x[0] + ' ' + esc(x[1]) + '</span><span style="color:' + x[4] + '">' + pc + '%</span></div><div style="height:12px;border-radius:7px;background:rgba(255,255,255,.08);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(pc ? 3 : 0, pc) + '%;background:linear-gradient(90deg,' + x[4] + '66,' + x[4] + ');border-radius:7px"></i></div><small style="color:#9FB2CF;font-size:12px">' + esc(x[2]) + '</small></div>' }).join('') +
@@ -89,6 +123,7 @@
     return c;
   }
   function test(D, k, cur) {
+    css();
     var S = D.port.set, A = JSON.parse(JSON.stringify(S.dream || {})), i = 0;
     if (A.age == null && cur.age) A.age = cur.age; if (A.inv == null && cur.mo) A.inv = Math.round(cur.mo);
     var o = document.createElement('div'); o.className = 'ob-wel'; o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.9);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
@@ -97,13 +132,14 @@
       var q = Q[i], v = A[q[0]], pct = Math.round(i / Q.length * 100);
       o.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left"><div class="row" style="align-items:center;gap:8px"><div style="flex:1;font:800 12px Montserrat,system-ui;color:#3ce6d2;letter-spacing:.06em">' + esc(q[1].toUpperCase()) + ' · ' + (i + 1) + ' OF ' + Q.length + '</div><button class="btn ghost sm" data-x style="flex:none;min-width:40px" aria-label="Close">✕</button></div>' +
         '<div style="height:8px;border-radius:5px;background:rgba(255,255,255,.08);margin:8px 0 14px;overflow:hidden"><i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)"></i></div>' +
+        '<div class="dr-pic"><img id="drimg" alt="" src="' + pic(q, v) + '"><div class="dr-im">✨ ' + esc(SEC[q[1]][1]) + '</div></div>' +
         '<div style="font:900 21px/1.3 Montserrat,system-ui,sans-serif;color:#fff">' + esc(q[2]) + '</div>' + (q[3] ? '<p class="sub" style="margin:6px 0 0">' + esc(q[3]) + '</p>' : '') +
         (q[4] === 'num' ? '<input class="in" id="drn" type="number" inputmode="numeric" style="margin-top:14px;font-size:20px" value="' + (v != null ? v : '') + '" placeholder="' + q[5] + '"><button class="btn full" id="drnx" style="margin-top:12px">Next ›</button>'
           : '<div style="display:grid;gap:8px;margin-top:14px">' + q[5].map(function (x, j) { return '<button class="btn ' + (String(v) === String(x[1]) ? '' : 'ghost ') + 'full" data-dro="' + j + '" style="text-align:left;justify-content:flex-start;padding:14px 16px;font-size:16px">' + esc(x[0]) + '</button>' }).join('') + '</div>') +
         '<div class="row" style="gap:8px;margin-top:14px">' + (i ? '<button class="btn ghost sm" id="drb" style="flex:none">‹ Back</button>' : '') + '<span style="flex:1"></span><button class="btn ghost sm" id="drs" style="flex:none">Skip ›</button></div></div>';
       var nx = function () { if (i < Q.length - 1) { i++; draw() } else done() };
       o.querySelector('[data-x]').onclick = function () { if (confirm('Stop the test? Your answers so far are kept.')) { S.dream = Object.keys(A).length > 3 ? A : S.dream; o.remove(); k.save(); k.go(k.future ? 'future' : 'port') } };
-      [].forEach.call(o.querySelectorAll('[data-dro]'), function (b) { b.onclick = function () { A[q[0]] = q[5][+b.getAttribute('data-dro')][1]; setTimeout(nx, 120) } });
+      [].forEach.call(o.querySelectorAll('[data-dro]'), function (b) { b.onclick = function () { var val = q[5][+b.getAttribute('data-dro')][1]; A[q[0]] = val; [].forEach.call(o.querySelectorAll('[data-dro]'), function (x) { x.classList.toggle('ghost', x !== b) }); var im = o.querySelector('#drimg'), np = pic(q, val); if (im && im.getAttribute('src') !== np) { im.style.opacity = 0; setTimeout(function () { im.src = np; im.style.opacity = 1 }, 200); setTimeout(nx, 650) } else setTimeout(nx, 260) } });
       var nb = o.querySelector('#drnx'); if (nb) { var inp = o.querySelector('#drn'); nb.onclick = function () { if (inp.value !== '') A[q[0]] = Math.max(0, Math.round(+inp.value)); nx() }; inp.onkeydown = function (e) { if (e.key === 'Enter') nb.click() } }
       var bb = o.querySelector('#drb'); if (bb) bb.onclick = function () { i--; draw() };
       o.querySelector('#drs').onclick = nx;
@@ -111,9 +147,10 @@
     var done = function () {
       S.dream = A; var R = calc(A, cur);
       S.ff = S.ff || {}; S.ff.life = R.L; S.ff.cush = +A.cush || 6; S.ff.ret = R.ret; S.target = R.FI; if (+A.age) S.age = +A.age; if (+A.inv) S.monthly = +A.inv;
-      o.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0;text-align:center"><div style="font-size:44px">🌴</div><div class="h2" style="margin:6px 0">Your dream life, in numbers</div>' +
+      var pics = [pic(Q[3], A.why), pic(Q[5], A.home), pic(Q[18], A.tripc)].filter(function (x, i, a) { return a.indexOf(x) === i }); if (pics.length < 3) pics.push(IMG + 'prop_5.jpg'); if (pics.length < 3) pics.push(IMG + 'money_3.jpg');
+      o.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:center"><div class="dr-col">' + pics.slice(0, 3).map(function (u) { return '<img alt="" src="' + u + '">' }).join('') + '</div><div class="h2" style="margin:6px 0">🌴 Your dream life</div><p style="font:700 15px/1.6 Montserrat,system-ui,sans-serif;color:#fff;margin:0 0 10px">' + esc(story(A, R)) + '</p><div class="lbl" style="margin-top:6px">In numbers</div>' +
         '<p class="sub">It costs <b style="color:#ffd23f">AED ' + fmt(R.L) + '</b> a month.<br>AED ' + fmt(R.L) + ' × 12 × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b>.<br>To make work optional at ' + R.ret + ', invest about <b style="color:#3ce6d2">AED ' + fmt(R.pmt) + '</b> a month.</p>' +
-        '<button class="btn full" id="drok" style="margin-top:10px">See my goals ›</button></div>';
+        '<p class="sub" style="font-size:12px!important;margin-top:8px">People who write their goals down and review them are much more likely to reach them (Dr Gail Matthews, Dominican University of California). Your Planner keeps them in front of you every day.</p><button class="btn full" id="drok" style="margin-top:10px">See my goals ›</button></div>';
       o.querySelector('#drok').onclick = function () { o.remove(); k.save(); k.go(k.future ? 'future' : 'port') };
     };
     draw();
