@@ -31,11 +31,18 @@
   }
   function splitCard(D, k) {
     var q = queue(D); if (!q.length) return null; css();
-    var x = q[0], sp = split(D), G = D.grow;
-    var h = '<div class="h2">💸 Money landed: split it now</div><p class="sub">' + esc(x.label) + (q.length > 1 ? ' · +' + (q.length - 1) + ' more waiting' : '') + '</p>' +
+    var x = q[0], sp = split(D), G = D.grow, first = !G.spSaved && !(G.log || []).length;
+    // the benefits, the first 3 times a member meets this; from the 3rd time a "Don't show again" (Sam, 10 Dec 2026)
+    G.tipSeen = G.tipSeen || []; if (!G.tipOff && G.tipSeen.indexOf(x.id) < 0) G.tipSeen.push(x.id);
+    var tipN = G.tipSeen.length, tip = !G.tipOff;
+    var h = '<div class="h2">💸 Money landed: ' + (first ? 'where should it go?' : 'split it now') + '</div><p class="sub">' + esc(x.label) + (q.length > 1 ? ' · +' + (q.length - 1) + ' more waiting' : '') + '</p>' +
+      (tip ? '<div class="gw-rule" id="gwtip" style="border-color:rgba(60,230,210,.4)"><b style="color:#3ce6d2">Why split it the moment it lands?</b><br>✅ Your goals and your property deposit fill first, before the month eats the money.<br>✅ You decide once, in %, and every payday or commission follows the same plan.<br>✅ You see exactly where every dirham went, so saving stops being luck.' +
+        (tipN >= 3 ? '<br><button class="btn ghost sm" id="gwtipx" style="margin-top:6px">Don\'t show again</button>' : '') + '</div>' : '') +
       '<label class="lbl" for="gwamt">Amount that landed (AED)</label><input class="in" id="gwamt" type="number" value="' + Math.round(x.amt) + '">' +
       '<div id="gwgoals"></div>' +
-      '<div class="gw-parts" id="gwparts"></div>' +
+      '<div class="lbl" style="margin-top:10px">' + (G.spSaved ? '📌 Your saved split (change any % for this time)' : '📊 How much of the rest goes where? (in %)') + '</div>' +
+      '<div class="gw-parts" id="gwparts"></div><p class="sub" id="gwtot" style="font-size:12px;margin:-4px 0 6px"></p>' +
+      '<label class="row" style="gap:8px;font-size:13px;margin:4px 0 8px"><input type="checkbox" id="gwkeep"' + (first || !G.spSaved ? ' checked' : '') + '> 💾 Use these % for all my future income' + (G.spSaved ? ' (update my saved split)' : '') + '</label>' +
       '<div class="gw-rule">🧓 House rule: never spend money that hasn\'t landed. This one has, so give every dirham a job before you spend any of it.</div>' +
       '<button class="btn full" id="gwok">✅ Done, I\'ve split it</button><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" id="gwlt">Later today</button><button class="btn ghost sm" style="flex:1" id="gwno">Not this one</button></div>' +
       '<p class="sub" style="font-size:12px;margin-top:6px">Your split is set in 🔮 Future › My wealth funnel. The savings part is added to your savings log in Money.</p>';
@@ -44,16 +51,28 @@
     var FG = fundGoals(D), gbox = c.querySelector('#gwgoals'), GA = {};
     var gsum = function () { return FG.reduce(function (t, x) { return t + (+GA[x.id] || 0) }, 0) };
     var autoG = function () { var a = Math.max(0, +amt.value || 0), need = FG.reduce(function (t, x) { return t + x.need }, 0), pot = Math.min(a * 0.3, need); FG.forEach(function (x) { GA[x.id] = Math.round(Math.min(x.left, need ? pot * x.need / need : 0)) }) };
+    var savedG = function () { var a = Math.max(0, +amt.value || 0), P = G.gpct || {}; FG.forEach(function (x) { GA[x.id] = P[x.id] != null ? Math.round(Math.min(x.left, a * P[x.id] / 100)) : 0 }) };
     var drawG = function () { if (!FG.length) { gbox.innerHTML = ''; return }
       gbox.innerHTML = '<div class="lbl" style="margin-top:10px">🎯 Give some to my goals?</div><p class="sub" style="font-size:12px">Only money you give a goal here counts toward it. Auto-split shares up to 30% by what each goal still needs each month.</p>' +
         FG.map(function (x) { return '<div class="row" style="gap:8px;align-items:center;margin-top:6px"><span style="flex:1;font-size:13px"><b>' + esc(x.g.text) + '</b><br><small style="color:#9FB2CF">AED ' + fmt(x.left) + ' still to go · ~AED ' + fmt(x.need) + '/month</small></span><input class="in" type="number" data-gg="' + esc(x.id) + '" value="' + (GA[x.id] || '') + '" placeholder="0" style="width:110px;flex:none"></div>' }).join('') +
         '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" id="gwauto">✨ Auto-split</button><button class="btn ghost sm" style="flex:1" id="gwzero">None this time</button></div>';
       [].forEach.call(gbox.querySelectorAll('[data-gg]'), function (i) { i.oninput = function () { GA[i.getAttribute('data-gg')] = Math.max(0, +i.value || 0); draw() } });
       gbox.querySelector('#gwauto').onclick = function () { autoG(); drawG(); draw() }; gbox.querySelector('#gwzero').onclick = function () { GA = {}; drawG(); draw() } };
-    var draw = function () { var a = Math.max(0, (+amt.value || 0) - gsum()); parts.innerHTML = (FG.length && gsum() ? '<div style="grid-column:1/-1"><small>🎯 To my goals</small><b>AED ' + fmt(gsum()) + '</b></div>' : '') + PARTS.map(function (p) { return '<div><small>' + p[1] + ' ' + p[2] + ' · ' + sp[p[0]] + '%</small><b>AED ' + fmt(a * sp[p[0]] / 100) + '</b></div>' }).join('') };
-    amt.oninput = function () { draw() }; autoG(); drawG(); draw();
+    var tot = function () { return PARTS.reduce(function (t, p) { return t + (+sp[p[0]] || 0) }, 0) };
+    var draw = function () { var a = Math.max(0, (+amt.value || 0) - gsum());
+      if (!parts.querySelector('[data-sp]')) { parts.innerHTML = (FG.length ? '<div style="grid-column:1/-1" id="gwgs"></div>' : '') + PARTS.map(function (p) { return '<div><small>' + p[1] + ' ' + p[2] + '</small><div class="row" style="gap:4px;align-items:center"><input class="in" type="number" min="0" max="100" data-sp="' + p[0] + '" value="' + sp[p[0]] + '" style="width:64px;flex:none;margin:0;padding:6px 8px">%</div><b data-sa="' + p[0] + '"></b></div>' }).join('');
+        [].forEach.call(parts.querySelectorAll('[data-sp]'), function (i) { i.oninput = function () { sp[i.getAttribute('data-sp')] = Math.max(0, Math.min(100, +i.value || 0)); draw() } }) }
+      var gs = parts.querySelector('#gwgs'); if (gs) gs.innerHTML = gsum() ? '<small>🎯 To my goals</small><b>AED ' + fmt(gsum()) + '</b>' : '';
+      PARTS.forEach(function (p) { var e = parts.querySelector('[data-sa="' + p[0] + '"]'); if (e) e.textContent = 'AED ' + fmt(a * (+sp[p[0]] || 0) / 100) });
+      var T = tot(), tt = c.querySelector('#gwtot'); tt.textContent = T === 100 ? '✅ Adds up to 100%' : '⚠️ Adds up to ' + T + '%. Make it 100%.'; tt.style.color = T === 100 ? '#3ce6d2' : '#ff9f43' };
+    amt.oninput = function () { if (G.gpct) savedG(); draw() }; if (G.gpct) savedG(); else autoG(); drawG(); draw();
+    var tx = c.querySelector('#gwtipx'); if (tx) tx.onclick = function () { G.tipOff = 1; k.save(); var b = c.querySelector('#gwtip'); if (b) b.remove() };
     c.querySelector('#gwok').onclick = function () {
-      var a0 = Math.max(0, +amt.value || 0); if (!a0) return; var gs = Math.min(a0, gsum()), a = a0 - gs, pr = {}, gp = {}; PARTS.forEach(function (p) { pr[p[0]] = Math.round(a * sp[p[0]] / 100) });
+      var a0 = Math.max(0, +amt.value || 0); if (!a0) return; if (tot() !== 100) { c.querySelector('#gwtot').scrollIntoView({ block: 'center' }); return }
+      if (c.querySelector('#gwkeep').checked) {   // remember the % for next time: Future › My wealth funnel uses the same split
+        D.port = D.port || {}; D.port.set = D.port.set || {}; D.port.set.fn = D.port.set.fn || {}; D.port.set.fn.sp = D.port.set.fn.sp || {}; PARTS.forEach(function (p) { D.port.set.fn.sp[p[0]] = +sp[p[0]] || 0 });
+        G.gpct = {}; FG.forEach(function (fg) { G.gpct[fg.id] = Math.round((+GA[fg.id] || 0) / a0 * 1000) / 10 }); G.spSaved = td() }
+      var gs = Math.min(a0, gsum()), a = a0 - gs, pr = {}, gp = {}; PARTS.forEach(function (p) { pr[p[0]] = Math.round(a * sp[p[0]] / 100) });
       FG.forEach(function (fg) { var v = Math.min(+GA[fg.id] || 0, fg.left); if (!v) return; gp[fg.id] = v; fg.g.alloc = fg.g.alloc || []; fg.g.alloc.push({ at: td(), amt: v, from: x.id }) });
       G.split = G.split || {}; G.split[x.id] = td(); G.log = G.log || []; G.log.push({ id: x.id, src: x.src, amt: a0, parts: pr, goals: gp, at: td() }); if (G.log.length > 120) G.log.splice(0, G.log.length - 120);
       if (pr.sav && D.money) { D.money.saved = D.money.saved || []; D.money.saved.push({ m: ym(), amt: pr.sav, src: x.id }) }
