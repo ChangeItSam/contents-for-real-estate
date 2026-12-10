@@ -919,14 +919,17 @@
       var rented = p.assets.filter(function (a) { return a.cat === 'prop' && ((+a.cin > 0) || (a.rent && +a.rent.a > 0)) }).length;
       var price = +S.price || 1000000, perProp = price * ((+S.dep || 20) + 4) / 100, cushT = cuT * outA, liq = sm.liq || 0;
       var mA = mn.pas >= piT ? 0 : (mo0 * yl > 0 ? Math.ceil((piT - mn.pas) / (mo0 * yl / 12)) : -1);
-      var mB = rented >= prT ? 0 : (mo0 > 0 ? Math.ceil((prT - rented) * perProp / mo0) : -1);
+      var dTot = p.debts.reduce(function (t, d) { return t + (debtNow(d) || 0) }, 0), dPay = p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), aTot = sm.a || 0;
+      var mB = dTot <= 0 ? 0 : (dPay > 0 ? Math.ceil(dTot / dPay) : (mo0 > 0 ? Math.ceil(dTot / mo0) : -1));
       var mC = liq >= cushT ? 0 : (mo0 > 0 ? Math.ceil((cushT - liq) / mo0) : -1);
       var mD = rt.m2;
       if (mA > 1200) mA = -1; if (mB > 1200) mB = -1; if (mC > 1200) mC = -1;
-      var PRM = [['💸', 'Passive income', 'AED ' + fmt(mn.pas) + ' of ' + fmt(piT) + ' a month', piT ? mn.pas / piT : 1, mA, '#3ce6d2'],
-        ['🏠', 'Properties paying rent', rented + ' of ' + prT, prT ? rented / prT : 1, mB, '#5aa0ff'],
-        ['🛟', 'Safety cushion', 'AED ' + fmt(liq) + ' of ' + fmt(cushT) + ' (' + cuT + ' months)', cushT ? liq / cushT : 1, mC, '#b48cff'],
-        ['👨‍👩‍👧', 'Family secure: my number', 'AED ' + fmt(sm.nw) + ' of ' + fmt(rt.T), rt.T ? sm.nw / rt.T : 0, mD, '#ffd23f']];
+      // the four tests advisers use: passive income ≥ expenses (Kiyosaki / FI), FI number = 25 × yearly expenses (4% rule, Trinity study),
+      // a cushion for a money shock (CFPB, 3–6 months) and no debt (CFPB: in control of day-to-day money)
+      var PRM = [['💸', 'Passive income pays my life', 'AED ' + fmt(mn.pas) + ' of ' + fmt(piT) + ' a month (rent, dividends, business)', piT ? mn.pas / piT : 1, mA, '#3ce6d2'],
+        ['🏁', 'My FI number', 'AED ' + fmt(sm.nw) + ' of ' + fmt(rt.T) + (+S.target > 0 ? '' : ' (25 × yearly expenses)'), rt.T ? sm.nw / rt.T : 0, mD, '#ffd23f'],
+        ['🛟', 'Shock cushion', 'AED ' + fmt(liq) + ' of ' + fmt(cushT) + ' (' + cuT + ' months of expenses)', cushT ? liq / cushT : 1, mC, '#b48cff'],
+        ['🔓', 'Debt-free', dTot > 0 ? 'AED ' + fmt(dTot) + ' still owed' : 'No debt ✓', dTot <= 0 ? 1 : (aTot > 0 ? 1 - dTot / aTot : 0), mB, '#5aa0ff']];
       PRM.forEach(function (x) { x[3] = Math.max(0, Math.min(1, x[3] || 0)) });
       var mF = PRM.some(function (x) { return x[4] < 0 }) ? -1 : Math.max.apply(null, PRM.map(function (x) { return x[4] }));
       var age = +S.age || 0, mAge = age ? Math.max(0, (rAge - age) * 12) : -1;
@@ -937,7 +940,7 @@
         ['🏖️', 'I can retire', 'At ' + rAge + (age ? '' : ' (add your age)') + ', or earlier if financial freedom comes first', has ? mR : 0, '#ffd23f']];
       var meter = '<div class="ff-m"><div class="ff-h"><b>🕊️ My financial freedom meter</b><span>' + (has ? fPct : 0) + '%</span></div><div class="ff-bar">' + PRM.map(function (x) { return '<div class="ff-seg" title="' + x[1] + '"><i style="width:' + Math.round((has ? x[3] : 0) * 100) + '%;background:' + x[5] + '"></i><em>' + x[0] + '</em></div>' }).join('') + '</div>' +
         PRM.map(function (x) { return '<div class="ff-r"><span class="ff-dot" style="background:' + x[5] + '"></span><b>' + x[0] + ' ' + x[1] + '</b><small>' + x[2] + '</small><span class="ff-p" style="color:' + x[5] + '">' + Math.round((has ? x[3] : 0) * 100) + '%</span></div>' }).join('') +
-        '<button class="btn ghost sm full" id="ffdef" style="margin-top:8px">✏️ Define my freedom (4 questions)</button></div>';
+        '<p class="sub" style="font-size:11.5px!important;line-height:1.45!important;margin:6px 0 0">The standard advisers use: passive income covers your expenses, 25 × your yearly expenses invested (the 4% rule), 3–6 months saved for a shock, and no debt.</p><button class="btn ghost sm full" id="ffdef" style="margin-top:8px">✏️ Set my own numbers</button></div>';
       var yy = function (m) { if (m < 0) return 'Not yet at this pace'; var y = Math.floor(m / 12), r = m % 12; return y + ' yr' + (y === 1 ? '' : 's') + (r ? ' ' + r + ' mo' : '') }, yr = function (m) { var d = new Date(); d.setMonth(d.getMonth() + m); return d.getFullYear() };
       var mx = Math.max(12, M.reduce(function (t, x) { return Math.max(t, x[3] > 0 ? x[3] : 0) }, 0));
       var tiles = M.map(function (x) { var m = x[3]; return '<div class="ft-t" style="border-color:' + x[4] + '"><div class="ft-e">' + x[0] + '</div><div class="ft-n" style="color:' + x[4] + '">' + (m < 0 ? '–' : Math.floor(m / 12) + ' yr' + (Math.floor(m / 12) === 1 ? '' : 's') + (m % 12 ? '<small style="display:block;font-size:.55em;opacity:.85;white-space:nowrap">+ ' + (m % 12) + ' mo</small>' : '')) + '</div><div class="ft-l">' + x[1] + '</div><div class="ft-y">' + (m < 0 ? 'add a monthly amount' : m === 0 ? (has ? 'Done ✓' : 'in ' + new Date().getFullYear()) : 'in ' + yr(m) + (+S.age ? ' · age ' + (+S.age + Math.ceil(m / 12)) : '')) + (x[0] === '🏖️' && rWhy && has ? '<br><span style="color:#ffd23f">' + rWhy + '</span>' : '') + '</div></div>' }).join('');
@@ -959,16 +962,16 @@
         var o2 = document.createElement('div'); o2.className = 'ob-wel'; o2.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.88);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
         var q = function (id, lab, help, v, ph) { return '<label class="lbl" for="' + id + '" style="margin-top:12px">' + lab + '</label><input class="in" id="' + id + '" type="number" value="' + (v || '') + '" placeholder="' + ph + '"><small style="color:#9FB2CF">' + help + '</small>' };
         o2.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left"><div class="row" style="align-items:center;gap:8px"><div class="h2" style="flex:1;margin:0">🕊️ My freedom</div><button class="btn ghost sm" data-x style="flex:none">✕ Close</button></div>' +
-          '<p class="sub">What does financial freedom mean for you? Most people define it with these four. Set your own numbers.</p>' +
+          '<p class="sub">Financial advisers measure freedom with four tests. The meter uses them; change the numbers to fit your life.</p>' +
           q('ffa', '💸 1. Passive income I want each month (AED)', 'Rent, dividends and business income that comes in without you working. Usually at least your monthly expenses (AED ' + fmt(outA) + ').', FF.pi, String(Math.round(outA) || 20000)) +
-          q('ffb', '🏠 2. How many properties paying rent?', 'Rented-out properties in your Portfolio count. You have ' + rented + ' now.', FF.props, '3') +
-          q('ffc', '🛟 3. Safety cushion: months of expenses in savings', 'Cash and savings that cover life if income stops. 6 months is common.', FF.cush, '6') +
-          q('ffd', '👨‍👩‍👧 4. My number: net worth that keeps my family secure (AED)', 'What you own minus what you owe.', +S.target ? Math.round(S.target) : '', '5000000') +
+
+          q('ffc', '🛟 2. Shock cushion: months of expenses in savings', 'Cash and savings that cover life if income stops. Advisers say 3 to 6 months.', FF.cush, '6') +
+          q('ffd', '🏁 3. My FI number: net worth that lets work become optional (AED)', 'The 4% rule says 25 × your yearly expenses: AED ' + fmt(outA * 12 * 25) + ' for you. Leave empty to use it.', +S.target ? Math.round(S.target) : '', String(Math.round(outA * 300) || 5000000)) + '<p class="sub" style="font-size:12.5px!important;margin-top:10px">🔓 4. Debt-free is counted from what you owe in Portfolio.</p>' +
           '<div class="grid2" style="margin-top:6px">' + q('ffr', '🏖️ I want to retire at age', 'Or earlier, if freedom comes first.', FF.ret, '60') + q('ffg', '🎂 My age now', 'For the retirement date.', +S.age || '', '35') + '</div>' +
           '<button class="btn full" id="ffsv" style="margin-top:14px">💾 Save my freedom</button></div>';
         document.body.appendChild(o2); o2.querySelector('[data-x]').onclick = function () { o2.remove() };
         o2.querySelector('#ffsv').onclick = function () { var g = function (id) { return Math.max(0, Math.round(+o2.querySelector('#' + id).value || 0)) };
-          S.ff = { pi: g('ffa'), props: g('ffb'), cush: g('ffc'), ret: g('ffr') }; if (g('ffd')) S.target = g('ffd'); if (g('ffg')) S.age = g('ffg'); o2.remove(); k.save(); k.go(GT) };
+          S.ff = { pi: g('ffa'), cush: g('ffc'), ret: g('ffr') }; S.target = g('ffd') || 0; if (g('ffg')) S.age = g('ffg'); o2.remove(); k.save(); k.go(GT) };
       };
     })();
     var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ My retirement goal'], ['phone', '📱 Phone-number goal']];
