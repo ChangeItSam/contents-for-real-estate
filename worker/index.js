@@ -15,7 +15,8 @@ export default {
     // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
     // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
     if (p === "/api/pl/acct") return acApi(request, env, ctx);
-    if (p === "/api/pl/push") return pushApi(request, env, url);   // push notifications to all members   // Planner logins, loads and saves (D1)
+    if (p === "/api/pl/push") return pushApi(request, env, url);
+    if (p === "/api/pl/co") return coApi(request, env);   // company packages   // push notifications to all members   // Planner logins, loads and saves (D1)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
       const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
@@ -599,6 +600,114 @@ async function pushApi(request, env, url) {
     for (const ep of dead) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(ep).run();
     await db.prepare("UPDATE pushlog SET sent = sent + ?2, gone = gone + ?3 WHERE id = ?1").bind(id, sent, gone).run();
     return J({ ok: true, id, sent, gone, next: subs.length === 40 ? off + 40 - dead.length : null });
+  }
+  return J({ ok: false, err: "bad" }, 400);
+}
+
+// ---------- Company packages (Sam, 10 Dec 2026) ----------
+// A real-estate company buys a package of buyer logins. Its buyers join with the company's link (?c=<id>),
+// see the company's name, logo and WhatsApp, and their requests ("Sam can help" / next property) go to the company only.
+// Company managers (Planner members whose email Sam adds) see their buyers' name, contact and activity — never money or papers.
+const CO_PKGS = [{ id: "starter", name: "Starter", seats: 50, months: 12, price: "" }, { id: "growth", name: "Growth", seats: 200, months: 12, price: "" }, { id: "pro", name: "Pro", seats: 500, months: 12, price: "" }];
+let coReady = false;
+async function coInit(db) {
+  if (coReady) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS co (id TEXT PRIMARY KEY, name TEXT, short TEXT, wa TEXT, logo TEXT, pkg TEXT, seats INTEGER, until TEXT, active INTEGER DEFAULT 1, at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS co_mgr (em TEXT, co TEXT, PRIMARY KEY (em, co))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS co_mem (t TEXT PRIMARY KEY, co TEXT, em TEXT, at TEXT)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS co_mem_co ON co_mem (co)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS co_lead (id INTEGER PRIMARY KEY AUTOINCREMENT, co TEXT, t TEXT, name TEXT, em TEXT, ph TEXT, interest TEXT, msg TEXT, at TEXT, done INTEGER DEFAULT 0)")
+  ]);
+  coReady = true;
+}
+const coBrand = (c, used) => ({ id: c.id, name: c.name, short: c.short || c.name, wa: c.wa || "", logo: c.logo || "", full: used != null && used >= c.seats, open: !!c.active && (!c.until || c.until >= new Date().toISOString().slice(0, 10)) });
+async function coUsed(db, id) { const r = await db.prepare("SELECT COUNT(*) AS n FROM co_mem WHERE co = ?1").bind(id).first(); return r.n || 0; }
+async function coPkgs(db) { const r = await db.prepare("SELECT v FROM conf WHERE k = 'co_pkgs'").first(); try { return r ? JSON.parse(r.v) : CO_PKGS; } catch (e) { return CO_PKGS; } }
+async function coApi(request, env) {
+  if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
+  const db = env.DB; await plInit(db); await acInit(db); await coInit(db); globalThis.__acdb = db;
+  const url = new URL(request.url), today = new Date().toISOString().slice(0, 10), nowIso = new Date().toISOString();
+  if (request.method === "GET") {   // the join page: who invited me?
+    const c = await db.prepare("SELECT * FROM co WHERE id = ?1").bind(cut(url.searchParams.get("c"), 40).toLowerCase()).first();
+    return J(c ? { ok: true, co: coBrand(c, await coUsed(db, c.id)) } : { ok: false, err: "nf" });
+  }
+  let b = {}; try { b = await request.json(); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
+  const t = acTok(b.t); if (!t) return J({ ok: false, err: "auth" }, 403);
+  const me = await db.prepare("SELECT t, em, name, ph FROM acct WHERE t = ?1").bind(t).first();
+  const em = me ? me.em : "";
+  const isAdm = await plIsAdmin(t);
+  const mgrOf = async id => isAdm || (!!em && !!(await db.prepare("SELECT 1 AS x FROM co_mgr WHERE em = ?1 AND co = ?2").bind(em, id).first()));
+  if (b.act === "me") {
+    const m = await db.prepare("SELECT co FROM co_mem WHERE t = ?1").bind(t).first();
+    const c = m ? await db.prepare("SELECT * FROM co WHERE id = ?1").bind(m.co).first() : null;
+    const mg = em ? await db.prepare("SELECT co.id, co.name FROM co_mgr JOIN co ON co.id = co_mgr.co WHERE co_mgr.em = ?1").bind(em).all() : { results: [] };
+    return J({ ok: true, co: c && c.active ? coBrand(c) : null, mgr: mg.results || [] });
+  }
+  if (b.act === "join") {
+    if (!me) return J({ ok: false, err: "auth" }, 403);
+    const have = await db.prepare("SELECT co FROM co_mem WHERE t = ?1").bind(t).first(); if (have) return J({ ok: false, err: "already", co: have.co });
+    const c = await db.prepare("SELECT * FROM co WHERE id = ?1").bind(cut(b.c, 40).toLowerCase()).first(); if (!c) return J({ ok: false, err: "nf" });
+    const used = await coUsed(db, c.id), br = coBrand(c, used);
+    if (!br.open) return J({ ok: false, err: "closed" }); if (br.full) return J({ ok: false, err: "full" });
+    await db.prepare("INSERT OR IGNORE INTO co_mem (t, co, em, at) VALUES (?1, ?2, ?3, ?4)").bind(t, c.id, em, nowIso).run();
+    return J({ ok: true, co: coBrand(c) });
+  }
+  if (b.act === "lead") {   // a request from a company's buyer goes to that company only
+    const m = await db.prepare("SELECT co FROM co_mem WHERE t = ?1").bind(t).first(); if (!m) return J({ ok: false, err: "nf" });
+    await db.prepare("INSERT INTO co_lead (co, t, name, em, ph, interest, msg, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")
+      .bind(m.co, t, cut(me && me.name, 80), em, cut(b.ph || (me && me.ph), 40), cut(b.interest, 120), String(b.msg || "").slice(0, 1500), nowIso).run();
+    try {   // ping the company's managers on their phones
+      const keys = await pushInit(db), subs = await db.prepare("SELECT p.ep, p.p256dh, p.auth FROM pushsub p JOIN co_mgr g ON g.em = p.em WHERE g.co = ?1").bind(m.co).all();
+      const payload = JSON.stringify({ title: "🔔 New request: " + cut(b.interest, 60), body: cut(me && me.name, 60) + " · " + cut(b.ph || (me && me.ph), 30), url: "/planner/?go=co", tag: "lead" });
+      await Promise.all((subs.results || []).slice(0, 20).map(s => pushSend(keys, s, payload).catch(() => 0)));
+    } catch (e) {}
+    return J({ ok: true });
+  }
+  if (b.act === "dash") {   // the company manager's view: seats, buyers (contact + activity only) and requests
+    const id = cut(b.c, 40).toLowerCase(); if (!(await mgrOf(id))) return J({ ok: false, err: "auth" }, 403);
+    const c = await db.prepare("SELECT * FROM co WHERE id = ?1").bind(id).first(); if (!c) return J({ ok: false, err: "nf" });
+    const mem = await db.prepare("SELECT m.at AS joined, a.name, a.em, a.ph, a.lvl, a.stage, a.upd FROM co_mem m LEFT JOIN acct a ON a.t = m.t WHERE m.co = ?1 ORDER BY m.at DESC LIMIT 1000").bind(id).all();
+    const leads = await db.prepare("SELECT id, name, em, ph, interest, msg, at, done FROM co_lead WHERE co = ?1 ORDER BY id DESC LIMIT 200").bind(id).all();
+    const mgrs = await db.prepare("SELECT em FROM co_mgr WHERE co = ?1").bind(id).all();
+    return J({ ok: true, co: { ...coBrand(c), seats: c.seats, until: c.until, pkg: c.pkg }, used: (mem.results || []).length, members: mem.results || [], leads: leads.results || [], mgrs: (mgrs.results || []).map(x => x.em) });
+  }
+  if (b.act === "set") {   // a manager changes the name, short name, WhatsApp or logo their buyers see
+    const id = cut(b.c, 40).toLowerCase(); if (!(await mgrOf(id))) return J({ ok: false, err: "auth" }, 403);
+    const wa = String(b.wa || "").replace(/\D/g, ""), logo = /^data:image\/(png|jpeg|webp);base64,/.test(b.logo || "") && b.logo.length < 120000 ? b.logo : null;
+    const setLogo = logo !== null || b.logo === "", args = [id, cut(b.name, 80), cut(b.short || b.name, 30), /^\d{8,15}$/.test(wa) ? wa : ""];
+    if (cut(b.name, 80).length < 2) return J({ ok: false, err: "name" }, 400);
+    await db.prepare("UPDATE co SET name = ?2, short = ?3, wa = ?4" + (setLogo ? ", logo = ?5" : "") + " WHERE id = ?1").bind(...(setLogo ? args.concat([logo || ""]) : args)).run();
+    return J({ ok: true });
+  }
+  if (b.act === "leaddone") { const id = cut(b.c, 40).toLowerCase(); if (!(await mgrOf(id))) return J({ ok: false, err: "auth" }, 403); await db.prepare("UPDATE co_lead SET done = ?3 WHERE id = ?1 AND co = ?2").bind(+b.id || 0, id, b.done ? 1 : 0).run(); return J({ ok: true }); }
+  // ----- Sam only -----
+  if (!isAdm) return J({ ok: false, err: "auth" }, 403);
+  if (b.act === "pkgs") { if (Array.isArray(b.pkgs)) await db.prepare("INSERT INTO conf (k, v) VALUES ('co_pkgs', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(b.pkgs.slice(0, 6).map(p => ({ id: cut(p.id, 20), name: cut(p.name, 30), seats: Math.max(1, Math.min(100000, +p.seats || 1)), months: Math.max(1, Math.min(60, +p.months || 12)), price: cut(p.price, 30) })))).run(); return J({ ok: true, pkgs: await coPkgs(db) }); }
+  if (b.act === "list") {
+    const L = await db.prepare("SELECT c.id, c.name, c.pkg, c.seats, c.until, c.active, c.wa, (SELECT COUNT(*) FROM co_mem m WHERE m.co = c.id) AS used, (SELECT COUNT(*) FROM co_lead l WHERE l.co = c.id) AS leads, (SELECT GROUP_CONCAT(em, ', ') FROM co_mgr g WHERE g.co = c.id) AS mgrs FROM co c ORDER BY c.at DESC").all();
+    return J({ ok: true, list: L.results || [], pkgs: await coPkgs(db) });
+  }
+  if (b.act === "create" || b.act === "update") {
+    const pk = (await coPkgs(db)).filter(p => p.id === b.pkg)[0];
+    let id = cut(b.c, 40).toLowerCase();
+    if (b.act === "create") {
+      const name = cut(b.name, 80); if (name.length < 2) return J({ ok: false, err: "name" }, 400);
+      id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "co"; let n = 1, base = id;
+      while (await db.prepare("SELECT 1 AS x FROM co WHERE id = ?1").bind(id).first()) id = base + "-" + (++n);
+      const until = new Date(Date.now() + (pk ? pk.months : 12) * 30.44 * 864e5).toISOString().slice(0, 10);
+      await db.prepare("INSERT INTO co (id, name, short, wa, logo, pkg, seats, until, active, at) VALUES (?1, ?2, ?3, ?4, '', ?5, ?6, ?7, 1, ?8)")
+        .bind(id, name, cut(b.short || name, 30), String(b.wa || "").replace(/\D/g, "").slice(0, 15), pk ? pk.id : "custom", pk ? pk.seats : Math.max(1, +b.seats || 50), until, nowIso).run();
+    } else {
+      const c = await db.prepare("SELECT * FROM co WHERE id = ?1").bind(id).first(); if (!c) return J({ ok: false, err: "nf" });
+      if (pk) await db.prepare("UPDATE co SET pkg = ?2, seats = ?3 WHERE id = ?1").bind(id, pk.id, pk.seats).run();
+      if (b.seats) await db.prepare("UPDATE co SET seats = ?2 WHERE id = ?1").bind(id, Math.max(1, +b.seats)).run();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(b.until || "")) await db.prepare("UPDATE co SET until = ?2 WHERE id = ?1").bind(id, b.until).run();
+      if (b.active === 0 || b.active === 1) await db.prepare("UPDATE co SET active = ?2 WHERE id = ?1").bind(id, b.active).run();
+      if (b.rmMgr) await db.prepare("DELETE FROM co_mgr WHERE em = ?1 AND co = ?2").bind(acMail(b.rmMgr), id).run();
+    }
+    for (const m of String(b.mgr || "").split(/[\s,;]+/).map(acMail).filter(Boolean)) await db.prepare("INSERT OR IGNORE INTO co_mgr (em, co) VALUES (?1, ?2)").bind(m, id).run();
+    return J({ ok: true, id });
   }
   return J({ ok: false, err: "bad" }, 400);
 }

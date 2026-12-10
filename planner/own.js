@@ -3,6 +3,7 @@
 // building and its community (quarterly price per sq ft, rents and yield) from Dubai Land Department open data (CC BY 4.0).
 // Opened from Portfolio: each real-estate asset has "🏗️ Journey & payments". window.OWN.open(D, asset, k)
 (function () {
+  function ADV() { return (window.PLCO && PLCO.short) || 'Sam' }   // the buyer's advisor: Sam, or the company that invited them
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function fmt(n) { return Math.round(+n || 0).toLocaleString('en-US') }
   function td() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }
@@ -151,7 +152,7 @@
     var draw = function () {
       var h = '<div class="tabs3">' + [['pay', '💳 Pay'], ['build', '🏗️ Build'], ['mkt', '📈 Market'], ['doc', '📁 Papers']].map(function (x) { return '<button class="btn ' + (T === x[0] ? '' : 'ghost ') + 'sm" data-ot="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
       h += T === 'pay' ? payHTML() : T === 'build' ? buildHTML() : T === 'doc' ? '<div id="dbox"><p class="sub">Loading…</p></div>' : mktHTML();
-      h += '<div class="stat" style="text-align:left;margin-top:14px;border:1px solid #ffd23f"><b style="color:#ffd23f;font-size:15px;display:block">🤝 Thinking of the next one?</b><div class="sub" style="margin:4px 0 8px">Sam can help you better than this app: shortlist, numbers, booking and paperwork. Put your requirement and he will call you to discuss.</div><button class="btn full" id="onext">🏠 Put my requirement</button></div>';
+      h += '<div class="stat" style="text-align:left;margin-top:14px;border:1px solid #ffd23f"><b style="color:#ffd23f;font-size:15px;display:block">🤝 Thinking of the next one?</b><div class="sub" style="margin:4px 0 8px">' + ADV() + ' can help you better than this app: shortlist, numbers, booking and paperwork. Put your requirement and you will get a call to discuss.</div><button class="btn full" id="onext">🏠 Put my requirement</button></div>';
       h += '<p class="sub" style="font-size:11px;margin-top:10px;opacity:.85">Construction and market figures: Dubai Land Department open data via Dubai Data (CC BY 4.0), updated daily' + (DATA && DATA.thru ? ', through ' + esc(DATA.thru) : '') + '. A guide, not a valuation.</p>';
       body.innerHTML = h; bind(); if (T === 'doc') docUI(body.querySelector('#dbox'));
     };
@@ -213,7 +214,7 @@
       h += '<div class="stat" style="text-align:left"><b style="font-size:16px;display:block">' + esc(r[1]) + '</b><small style="color:#9FB2CF">' + esc(r[7] || '') + ' · ' + esc(r[3] || r[13] || '') + '</small>' +
         '<div class="row" style="margin:12px 0 4px"><small style="flex:1">Construction completed</small><b style="color:#ffd23f;font-size:20px">' + pct + '%</b></div><div class="bar"><i style="width:' + pct + '%"></i></div>' +
         '<div style="margin-top:10px;font-size:13.5px;line-height:1.7">Status: <span style="font-weight:800">' + esc(st) + '</span><br>Handover (DLD date): <span style="font-weight:800;color:' + (late ? '#ff9f43' : '#3ce6d2') + '">' + (end ? nice(end) : 'not set') + '</span>' + (r[12] ? '<br>' + fmt(r[12]) + ' units in the project' : '') + '</div>' +
-        (late ? '<p class="sub" style="color:#ff9f43">⚠️ The DLD completion date has passed. Ask the developer for the new handover date; Sam can help you check.</p>' : end && st !== 'Finished' ? '<p class="sub">⏳ About ' + Math.max(0, Math.round(days(end) / 30)) + ' months to the DLD completion date.</p>' : '') + '</div>';
+        (late ? '<p class="sub" style="color:#ff9f43">⚠️ The DLD completion date has passed. Ask the developer for the new handover date; ' + ADV() + ' can help you check.</p>' : end && st !== 'Finished' ? '<p class="sub">⏳ About ' + Math.max(0, Math.round(days(end) / 30)) + ' months to the DLD completion date.</p>' : '') + '</div>';
       var stages = [[0, '📝 Booked & registered'], [10, '🧱 Foundations'], [40, '🏢 Structure going up'], [75, '🪟 Facade & finishing'], [95, '🔑 Snagging & handover'], [100, '🎉 Completed']];
       h += '<div class="lbl" style="margin-top:12px">🗺️ From entry to handover</div>' + stages.map(function (s, i) { var done = pct >= s[0] && (i < stages.length - 1 ? true : pct >= 100), cur = pct >= s[0] && (i === stages.length - 1 || pct < stages[i + 1][0]); return '<div class="row" style="gap:8px;padding:5px 0;opacity:' + (done ? 1 : .5) + '"><span style="width:22px">' + (cur ? '👉' : done ? '✅' : '⬜') + '</span><span style="flex:1">' + s[1] + '</span></div>' }).join('') +
         '<button class="btn ghost full sm" id="pjx" style="margin-top:8px">Not this project? Change it</button>';
@@ -243,7 +244,7 @@
     }
     function bind() {
       [].forEach.call(body.querySelectorAll('[data-ot]'), function (b) { b.onclick = function () { T = a.jt = b.getAttribute('data-ot'); save(); draw() } });
-      var nx = body.querySelector('#onext'); if (nx) nx.onclick = function () { m.remove(); if (window.ONB && ONB.propNeeds) ONB.propNeeds(D, 'My next property with Sam', function () {}) };
+      var nx = body.querySelector('#onext'); if (nx) nx.onclick = function () { m.remove(); if (window.ONB && ONB.propNeeds) ONB.propNeeds(D, 'My next property with ' + ADV() + '', function () {}) };
       // payments
       var f = body.querySelector('#ppf'); if (f) f.onchange = function () { var fl = f.files && f.files[0]; if (!fl) return; var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var W = Math.min(1100, im.width), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); AUTO = c.toDataURL('image/jpeg', .9); try { localStorage.setItem('pl_ppimg_' + aid(a), c.toDataURL('image/jpeg', .72)) } catch (e) { alert('That photo is too big to keep on this phone.') } save(); draw() }; im.src = rd.result }; rd.readAsDataURL(fl) };
       var rb = body.querySelector('#ppread'); if (rb) rb.onclick = function () { var im = body.querySelector('#ppimg'); if (im) readNow(im.src) };
@@ -319,32 +320,32 @@
     var P = (D.ui = D.ui || {}).propq = D.ui.propq || {}, me = window.PLAPI ? PLAPI.me() : {};
     var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">' + what + '</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div><p class="sub">' + ask + '</p>' +
       '<div class="stat" style="text-align:left;margin:8px 0"><b style="font-size:14px;display:block">' + esc(a.n) + '</b><small style="color:#9FB2CF">' + esc([a.unit ? 'Unit ' + a.unit : '', a.est && a.est.q && a.est.q.br != null ? BEDS[Math.min(5, a.est.q.br)] : '', (KIND[a.kind] || [])[1] || ''].filter(Boolean).join(' · ')) + '</small></div>' +
-      '<label class="lbl">Anything Sam should know? (optional)</label><textarea class="in" id="sv_t" rows="3" placeholder="e.g. Want to sell after handover, expected price…"></textarea>' +
+      '<label class="lbl">Anything ' + ADV() + ' should know? (optional)</label><textarea class="in" id="sv_t" rows="3" placeholder="e.g. Want to sell after handover, expected price…"></textarea>' +
       '<label class="lbl">Best number to reach you</label><input class="in" id="sv_p" type="tel" value="' + esc(P.ph || me.ph || '') + '" placeholder="+971…">' +
-      '<button class="btn full" id="sv_go" style="margin-top:10px">📩 Send to Sam</button><p class="sub" id="sv_m" style="text-align:center"></p>');
+      '<button class="btn full" id="sv_go" style="margin-top:10px">📩 Send to ' + ADV() + '</button><p class="sub" id="sv_m" style="text-align:center"></p>');
     m.querySelector('[data-x]').onclick = function () { m.remove() };
     m.querySelector('#sv_go').onclick = function () {
-      var ph = m.querySelector('#sv_p').value.trim(), msg = m.querySelector('#sv_m'); if (!ph) { msg.textContent = 'Add a number so Sam can reach you.'; return } P.ph = ph;
+      var ph = m.querySelector('#sv_p').value.trim(), msg = m.querySelector('#sv_m'); if (!ph) { msg.textContent = 'Add a number so ' + ADV() + ' can reach you.'; return } P.ph = ph;
       var r = DATA && a.pj ? proj(DATA, a.pj) : null;
       var txt = what.replace(/^\S+\s/, '') + ' · ' + a.n + (a.unit ? ' unit ' + a.unit : '') + (r ? ' · ' + r[3] + ' · ' + r[5] + '% built' : '') + ' · ' + ((KIND[a.kind] || [])[1] || '') + ' · bought AED ' + fmt(a.op) + (a.bought ? ' on ' + a.bought : '') + ' · value now ~AED ' + fmt(a.v) + ' · Note: ' + (m.querySelector('#sv_t').value.trim() || '-') + ' · Phone: ' + ph;
       msg.textContent = 'Sending…';
       var fail = function () { msg.innerHTML = 'Could not send. <a href="https://wa.me/971528728248?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener" style="color:#ffd23f">Send it on WhatsApp instead</a>' };
       (window.PLLEAD ? PLLEAD('Planner · ' + what.replace(/^\S+\s/, '') + ': ' + a.n, txt, '', ph) : Promise.reject()).then(function (j) { if (!j || !j.ok) return fail();
-        m.firstChild.innerHTML = '<div style="text-align:center;padding:14px 4px"><div style="font-size:46px">🤝</div><div class="h2" style="margin:6px 0">Sent to Sam</div><p class="sub">He has the details of ' + esc(a.n) + ' and will call you on <b>' + esc(ph) + '</b> to discuss.</p><button class="btn full" id="sv_ok" style="margin-top:12px">Done</button></div>'; m.querySelector('#sv_ok').onclick = function () { m.remove() } }, fail);
+        m.firstChild.innerHTML = '<div style="text-align:center;padding:14px 4px"><div style="font-size:46px">🤝</div><div class="h2" style="margin:6px 0">Sent to ' + ADV() + '</div><p class="sub">They have the details of ' + esc(a.n) + ' and will call you on <b>' + esc(ph) + '</b> to discuss.</p><button class="btn full" id="sv_ok" style="margin-top:12px">Done</button></div>'; m.querySelector('#sv_ok').onclick = function () { m.remove() } }, fail);
     };
   }
-  var SVC = [['sell', '💰 Resell my property', 'Thinking of selling, now or at handover? Sam checks what it can sell for today and handles buyers, NOC and transfer.'],
-    ['tenant', '🔑 Rent it out', 'Sam finds and checks a tenant, sets the right rent, and handles Ejari and cheques.'],
-    ['snag', '🔍 Handover & snagging', 'Handover coming? Sam helps with the handover steps, snagging inspection, DEWA and keys.'],
-    ['mort', '🏦 Mortgage at handover', 'Need a mortgage for the handover payment? Sam connects you with the right bank and broker.'],
-    ['gv', '🛂 Golden Visa', 'Property worth AED 2M+ (alone or together) can qualify you for a 10-year Golden Visa. Sam checks and guides you.'],
-    ['buy', '🏠 Buy another one', 'Ready for the next one? Put your requirement and Sam will call you.']];
+  var SVC = [['sell', '💰 Resell my property', 'Thinking of selling, now or at handover? ' + ADV() + ' checks what it can sell for today and handles buyers, NOC and transfer.'],
+    ['tenant', '🔑 Rent it out', '' + ADV() + ' finds and checks a tenant, sets the right rent, and handles Ejari and cheques.'],
+    ['snag', '🔍 Handover & snagging', 'Handover coming? ' + ADV() + ' helps with the handover steps, snagging inspection, DEWA and keys.'],
+    ['mort', '🏦 Mortgage at handover', 'Need a mortgage for the handover payment? ' + ADV() + ' connects you with the right bank and broker.'],
+    ['gv', '🛂 Golden Visa', 'Property worth AED 2M+ (alone or together) can qualify you for a 10-year Golden Visa. ' + ADV() + ' checks and guides you.'],
+    ['buy', '🏠 Buy another one', 'Ready for the next one? Put your requirement and ' + ADV() + ' will call you.']];
   function section(D, k, el, p) {
     var L = p.assets.filter(function (a) { return a.cat === 'prop' });
     data(function () {
       var ch = false, said = false; L.forEach(function (a) { if (a.auto) { var v = valueNow(a); if (v && v !== a.v) { a.v = v; ch = true } }
         var gp = a.op ? (a.v - a.op) / a.op * 100 : 0, T = [10, 20, 30, 50, 75, 100].filter(function (t) { return gp >= t }).pop();   // value alert: once per step up
-        if (T && T > (+a.va || 0)) { var first = a.va == null; a.va = T; ch = true; if (!first && !said && window.PLNOTE) { said = true; PLNOTE('📈 ' + a.n + ' is up ' + T + '%', 'Worth about AED ' + fmt(a.v) + ' now, AED ' + fmt(a.v - a.op) + ' more than you paid. Thinking of selling or using the gain? Tap 🤝 Sam can help.', { tab: 'port' }) } } });
+        if (T && T > (+a.va || 0)) { var first = a.va == null; a.va = T; ch = true; if (!first && !said && window.PLNOTE) { said = true; PLNOTE('📈 ' + a.n + ' is up ' + T + '%', 'Worth about AED ' + fmt(a.v) + ' now, AED ' + fmt(a.v - a.op) + ' more than you paid. Thinking of selling or using the gain? Tap 🤝 ' + ADV() + ' can help.', { tab: 'port' }) } } });
       L.forEach(function (a) { if (a.pp && (a.pp.rows || []).length && (a.pp.cal || (D.cal || []).some(function (e) { return /^(rmd_)?pp|^od/.test(e.id || '') && (e.id || '').indexOf(aid(a)) > 0 }))) { if (remind(D, a, true)) ch = true } });   // keeps late-payment nudges coming
       if (ch && k.save) k.save();
       var h = '<div class="h2">🏠 My properties</div>';
@@ -367,17 +368,17 @@
           '<div style="text-align:right;flex:none"><b style="font-size:17px;display:block">AED ' + fmt(a.v) + '</b>' + (gp != null ? '<small style="color:' + (gain >= 0 ? '#3ce6d2' : '#ff9f43') + ';font-weight:800">' + (gain >= 0 ? '▲ +' : '▼ ') + fmt(Math.abs(gain)) + ' (' + gp.toFixed(1) + '%)</small>' : '') + '</div></div>' +
           '<div style="font-size:13px;line-height:1.75;margin-top:8px">' + lines.join('<br>') + '</div>' +
           (a.v >= 2000000 ? '<div style="margin-top:6px"><span style="font:800 11.5px Montserrat;background:rgba(60,230,210,.15);color:#3ce6d2;border-radius:999px;padding:3px 9px">🛂 Golden Visa value (AED 2M+)</span></div>' : '') +
-          '<div class="grid2" style="margin-top:10px"><button class="btn sm" data-oa="' + i + '">🏗️ Journey & payments</button><button class="btn ghost sm" data-os="' + i + '">🤝 Sam can help</button></div>' +
+          '<div class="grid2" style="margin-top:10px"><button class="btn sm" data-oa="' + i + '">🏗️ Journey & payments</button><button class="btn ghost sm" data-os="' + i + '">🤝 ' + ADV() + ' can help</button></div>' +
           (a.auto ? '<p class="sub" style="font-size:11px;margin:6px 0 0">Value follows DLD sales in the building' + (DATA && DATA.thru ? ' (through ' + esc(DATA.thru) + ')' : '') + '. A guide, not a valuation.</p>' : '') + '</div>';
       }).join('');
       h += '<button class="btn full" id="opadd" style="margin-top:12px">➕ ' + (L.length ? 'Add another property' : 'Add my property') + '</button>';
-      if (L.length) h += '<div class="lbl" style="margin-top:14px">🤝 Sam can help you with</div><div class="grid2">' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="text-align:left;cursor:pointer;color:inherit;font:inherit;padding:10px 12px"><b style="font-size:13.5px;display:block">' + x[1] + '</b></button>' }).join('') + '</div>';
+      if (L.length) h += '<div class="lbl" style="margin-top:14px">🤝 ' + ADV() + ' can help you with</div><div class="grid2">' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="text-align:left;cursor:pointer;color:inherit;font:inherit;padding:10px 12px"><b style="font-size:13.5px;display:block">' + x[1] + '</b></button>' }).join('') + '</div>';
       el.innerHTML = h;
       [].forEach.call(el.querySelectorAll('[data-oa]'), function (b) { b.onclick = function (ev) { ev.preventDefault(); var a = L[+b.getAttribute('data-oa')]; if (b.getAttribute('data-ot2')) a.jt = b.getAttribute('data-ot2'); open(D, a, k) } });
       var pick = function (fn) { if (L.length === 1) return fn(L[0]); var m = modal('<div class="h2">Which property?</div>' + L.map(function (a, i) { return '<button class="btn ghost full" data-pp="' + i + '" style="margin-top:6px;text-align:left;justify-content:flex-start">🏠 ' + esc(a.n) + '</button>' }).join('') + '<button class="btn ghost full sm" data-x style="margin-top:8px">Cancel</button>'); m.querySelector('[data-x]').onclick = function () { m.remove() }; [].forEach.call(m.querySelectorAll('[data-pp]'), function (b) { b.onclick = function () { m.remove(); fn(L[+b.getAttribute('data-pp')]) } }) };
-      var menu = function (a) { var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🤝 Sam can help · ' + esc(a.n) + '</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="display:block;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;margin-top:8px;padding:12px"><b style="font-size:14.5px;display:block">' + x[1] + '</b><small style="color:#9FB2CF">' + x[2] + '</small></button>' }).join(''));
+      var menu = function (a) { var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🤝 ' + ADV() + ' can help · ' + esc(a.n) + '</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="display:block;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;margin-top:8px;padding:12px"><b style="font-size:14.5px;display:block">' + x[1] + '</b><small style="color:#9FB2CF">' + x[2] + '</small></button>' }).join(''));
         m.querySelector('[data-x]').onclick = function () { m.remove() }; [].forEach.call(m.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () { m.remove(); go(b.getAttribute('data-sv'), a) } }) };
-      var go = function (id, a) { var x = SVC.filter(function (y) { return y[0] === id })[0]; if (id === 'buy') { if (window.ONB && ONB.propNeeds) ONB.propNeeds(D, 'My next property with Sam', function () {}); return } svc(D, a, x[1], x[2]) };
+      var go = function (id, a) { var x = SVC.filter(function (y) { return y[0] === id })[0]; if (id === 'buy') { if (window.ONB && ONB.propNeeds) ONB.propNeeds(D, 'My next property with ' + ADV() + '', function () {}); return } svc(D, a, x[1], x[2]) };
       [].forEach.call(el.querySelectorAll('[data-os]'), function (b) { b.onclick = function () { menu(L[+b.getAttribute('data-os')]) } });
       [].forEach.call(el.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-sv'); if (id === 'buy') return go('buy'); pick(function (a) { go(id, a) }) } });
       el.querySelector('#opadd').onclick = function () { wizard(D, k, p) };
