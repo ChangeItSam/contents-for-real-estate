@@ -28,6 +28,14 @@
   var TARA = ['Janma', 'Sampat', 'Vipat', 'Kshema', 'Pratyak', 'Sadhana', 'Naidhana', 'Mitra', 'Param Mitra'], GOODTARA = { 1: 1, 3: 1, 5: 1, 7: 1, 8: 1 };
   var GOODCB = { 1: 1, 3: 1, 6: 1, 7: 1, 10: 1, 11: 1 };
 
+  // what a planet in a house traditionally points to (short, plain readings)
+  var HOUSE = ['', 'self, body and personality', 'money, family and speech', 'courage, siblings and short trips', 'home, mother, property and vehicles', 'children, education and clever ideas', 'work, health, loans and rivals', 'marriage and business partners', 'longevity, hidden matters and sudden gains or losses', 'luck, father, faith and long journeys', 'career, status and reputation', 'income, gains and friends', 'spending, foreign lands and rest'];
+  var PNAT = { Sun: 'authority and confidence', Moon: 'feelings and the public', Mars: 'energy, land and drive', Mercury: 'trade, numbers and talk', Jupiter: 'wisdom, growth and luck', Venus: 'comfort, beauty and luxury', Saturn: 'hard work, patience and delay', Rahu: 'big ambition and the unusual', Ketu: 'detachment and the spiritual' };
+  var BENE = { Moon: 1, Mercury: 1, Jupiter: 1, Venus: 1 };
+  function HREAD(b, h) { if (!h) return ''; var hard = h === 6 || h === 8 || h === 12, kendra = h === 1 || h === 4 || h === 7 || h === 10, trik = h === 5 || h === 9 || h === 11;
+    var tone = BENE[b] ? (hard ? 'blessings come with effort here' : kendra || trik ? 'a strong, helpful place' : 'helpful') : (b === 'Rahu' || b === 'Ketu') ? (h === 3 || h === 6 || h === 11 ? 'traditionally good for winning and gains' : 'brings changes to watch') : (h === 3 || h === 6 || h === 11 ? 'traditionally strong: hard work pays off' : hard ? 'a place to go slow and be careful' : 'gives push but needs patience');
+    return 'Brings ' + PNAT[b] + ' to ' + HOUSE[h] + ': ' + tone + '.' }
+
   function norm(x) { x %= 360; return x < 0 ? x + 360 : x }
   function ayan(d) { var y = 2000 + (d - Date.UTC(2000, 0, 1, 12)) / 31557600000; return 23.857 + 0.013969 * (y - 2000) }   // Lahiri (approx. to 0.01°)
   function T(d) { return (d - Date.UTC(2000, 0, 1, 12)) / 86400000 / 36525 }
@@ -72,21 +80,28 @@
   // the whole reading: o = {name, dob 'YYYY-MM-DD', tob 'HH:MM' or '', bplace {lat,lon,tz,name}, cplace {lat,lon,tz,name}, type car|prop|gold|other, days}
   function calc(o) {
     if (!A) return { err: 'lib' };
-    var known = !!o.tob, birth = zoned(o.dob, o.tob || '12:00', o.bplace && o.bplace.tz), now = new Date();
-    var P = {}; ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu'].forEach(function (b) { P[b] = sid(b, birth) }); P.Ketu = norm(P.Rahu + 180);
+    // o.chart (Sam, 10 Dec 2026): a chart typed in from the family cheena {lagna 0-11, signs {Sun..Ketu: 0-11}, nak 0-26 or null, pada 1-4 or null}; dob optional (for the dasha)
+    var C = o.chart, now = new Date(), known = C ? true : !!o.tob, birth = o.dob ? zoned(o.dob, (C ? '' : o.tob) || '12:00', o.bplace && o.bplace.tz) : null;
+    var P = {};
+    if (C) { ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'].forEach(function (b) { P[b] = C.signs[b] != null ? C.signs[b] * 30 + 15 : null });
+      if (P.Rahu != null && P.Ketu == null) P.Ketu = norm(P.Rahu + 180); if (P.Ketu != null && P.Rahu == null) P.Rahu = norm(P.Ketu + 180);
+      if (C.nak != null) { var mn = C.nak * 360 / 27 + ((C.pada || 2.5) - 0.5) * 360 / 108; if (Math.floor(mn / 30) === C.signs.Moon || C.signs.Moon == null) P.Moon = mn } }
+    else { ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu'].forEach(function (b) { P[b] = sid(b, birth) }); P.Ketu = norm(P.Rahu + 180) }
+    Object.keys(P).forEach(function (b) { if (P[b] == null) delete P[b] });
     var moon = P.Moon, nk = Math.floor(moon / (360 / 27)), pada = Math.floor((moon % (360 / 27)) / (360 / 108)) + 1, ms = Math.floor(moon / 30);
-    var unsure = null;
-    if (!known) { var a0 = sid('Moon', zoned(o.dob, '00:00', o.bplace && o.bplace.tz)), a1 = sid('Moon', zoned(o.dob, '23:59', o.bplace && o.bplace.tz)); if (Math.floor(a0 / (360 / 27)) !== Math.floor(a1 / (360 / 27))) unsure = 'nak'; if (Math.floor(a0 / 30) !== Math.floor(a1 / 30)) unsure = 'sign' }
-    var lg = known && o.bplace ? lagna(birth, o.bplace.lat, o.bplace.lon) : null, ls = lg != null ? Math.floor(lg / 30) : null;
+    var unsure = C && C.nak == null ? 'nakc' : null;
+    if (!C && !known) { var a0 = sid('Moon', zoned(o.dob, '00:00', o.bplace && o.bplace.tz)), a1 = sid('Moon', zoned(o.dob, '23:59', o.bplace && o.bplace.tz)); if (Math.floor(a0 / (360 / 27)) !== Math.floor(a1 / (360 / 27))) unsure = 'nak'; if (Math.floor(a0 / 30) !== Math.floor(a1 / 30)) unsure = 'sign' }
+    var lg = C ? (C.lagna != null ? C.lagna * 30 + 15 : null) : known && o.bplace ? lagna(birth, o.bplace.lat, o.bplace.lon) : null, ls = lg != null ? Math.floor(lg / 30) : null;
     var house = function (L) { return ls == null ? null : ((Math.floor(L / 30) - ls + 12) % 12) + 1 };
     var planets = Object.keys(P).map(function (b) { var L = P[b]; return { b: b, sign: Math.floor(L / 30), deg: L % 30, nak: Math.floor(L / (360 / 27)), house: house(L) } });
-    var D = dasha(moon, birth, now);
+    var D = birth && !(C && C.nak == null) ? dasha(moon, birth, now) : { list: [], cur: null, sub: null };
     var satNow = Math.floor(sid('Saturn', now) / 30), fromMoon = ((satNow - ms + 12) % 12) + 1, sade = fromMoon === 12 ? 'rising' : fromMoon === 1 ? 'peak' : fromMoon === 2 ? 'setting' : null;
-    var marsH = house(P.Mars), marsM = ((Math.floor(P.Mars / 30) - ms + 12) % 12) + 1, mang = { 1: 1, 2: 1, 4: 1, 7: 1, 8: 1, 12: 1 };
+    var marsH = P.Mars == null ? null : house(P.Mars), marsM = ((Math.floor(P.Mars / 30) - ms + 12) % 12) + 1, mang = { 1: 1, 2: 1, 4: 1, 7: 1, 8: 1, 12: 1 };
     var manglik = (marsH && mang[marsH]) || mang[marsM] ? (marsH && mang[marsH] && mang[marsM] ? 'yes' : 'mild') : 'no';
     // personal muhurat: the next days at the place they live, ranked
-    var res = { known: known, unsure: unsure, birthUTC: birth, planets: planets, moonSign: ms, nak: nk, pada: pada, lagna: ls, lagnaDeg: lg, dasha: D, sade: sade, manglik: manglik,
+    var res = { fromChart: !!C, known: known, unsure: unsure, birthUTC: birth, planets: planets, moonSign: ms, nak: nk, pada: pada, lagna: ls, lagnaDeg: lg, dasha: D, sade: sade, manglik: manglik,
       rasi: RAS[ms], nakName: NAK[nk], syl: SYL[nk].split(' ')[pada - 1], nakLord: DSEQ[nk % 9][0], lagnaName: ls != null ? RAS[ls] : null, lagnaLord: ls != null ? RLORD[ls] : null, moonLord: RLORD[ms] };
+    res.houses = ls == null ? [] : planets.map(function (p) { return { b: p.b, h: p.house, txt: HREAD(p.b, p.house) } }).sort(function (a, b) { return a.h - b.h });
     var lords = [res.lagnaLord, res.moonLord].filter(Boolean); res.colours = []; lords.forEach(function (l) { (COL[l] || []).forEach(function (c) { if (res.colours.indexOf(c) < 0) res.colours.push(c) }) }); res.colours = res.colours.slice(0, 5);
     res.numbers = [NUM[res.lagnaLord], NUM[res.moonLord], NUM[res.nakLord]].filter(function (x, i, a) { return x && a.indexOf(x) === i });
     var cp = o.cplace || o.bplace; res.days = [];
@@ -125,6 +140,6 @@
     }
     return res;
   }
-  var api = { calc: calc, zoned: zoned, RAS: RAS, NAK: NAK, WDAY: WDAY };
+  var api = { calc: calc, zoned: zoned, RAS: RAS, NAK: NAK, WDAY: WDAY, HOUSE: HOUSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ASTROCALC = api;
 })(typeof window !== 'undefined' ? window : this);
