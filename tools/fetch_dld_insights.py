@@ -111,6 +111,20 @@ json.dump({"updated": today, "data_through": through, "source": CREDIT,
           open(f"{OUT}/insights.json", "w"), separators=(",", ":"), ensure_ascii=False)
 print(f"insights.json: {len(proj)} projects, {len(devs)} developers, {len(trend)} trend series, {len(rent)} rent areas, through {through}")
 
+# --- rent history (Sam, 10 Dec 2026): Data Dubai gives today's median Ejari rents only, so keep one snapshot per quarter
+#     output: checklist/data/rent_hist.json  {"q": {"2026 Q4": {community: [median rent all units, contracts, yield, {bed: median}]}}}
+try:
+    RH = f"{OUT}/rent_hist.json"
+    try: hist = json.load(open(RH))
+    except Exception: hist = {"q": {}}
+    d0 = str(through or today)[:10]; qk = f"{d0[:4]} Q{(int(d0[5:7]) - 1) // 3 + 1}"
+    hist.setdefault("q", {})[qk] = {c: [v["all"][0], v["all"][1], v["all"][2], {b: x[0] for b, x in v.items() if b != "all"}] for c, v in rent.items() if v.get("all") and v["all"][0]}
+    hist.update({"updated": today, "source": CREDIT, "note": "one snapshot per quarter, the latest run in a quarter wins"})
+    json.dump(hist, open(RH, "w"), separators=(",", ":"), ensure_ascii=False)
+    print(f"rent_hist.json: {len(hist['q'])} quarters, {len(hist['q'][qk])} areas in {qk}")
+except Exception as e:
+    print("rent history skipped:", e)
+
 # --- market statistics for the full report (community vs Dubai): monthly sales, median price, median price per sq ft
 #     output: checklist/data/market_stats.json
 #       dm: Dubai monthly [month, psf, median price, sales]   (10 years)
