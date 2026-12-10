@@ -437,7 +437,9 @@
     document.body.appendChild(m);
     m.querySelector('[data-gcx]').onclick = function (e) { e.preventDefault(); m.remove() };
     m.onclick = function (e) { if (e.target === m) m.remove() };
-    [].forEach.call(m.querySelectorAll('[data-gi]'), function (b) { b.onclick = function () { var x = c[4][+b.getAttribute('data-gi')]; m.remove(); addGoal(D, k, null, { type: x[4], text: x[2], unit: x[3] || 'AED', amt: +((x[2].match(/(\d[\d,]*)/) || [])[1] || '').replace(/,/g, '') || '', cat: id, tip: x[5] || 'Change the words and the number to make it yours.' }) } });
+    [].forEach.call(m.querySelectorAll('[data-gi]'), function (b) { b.onclick = function () { var gi = +b.getAttribute('data-gi'), x = c[4][gi]; m.remove();
+      var next = function () { addGoal(D, k, null, { type: x[4], text: x[2], unit: x[3] || 'AED', amt: +((x[2].match(/(\d[\d,]*)/) || [])[1] || '').replace(/,/g, '') || '', cat: id, tip: x[5] || 'Change the words and the number to make it yours.' }) };
+      if (id === 'learn' && gi === 0) books(next); else if (id === 'prop' && [0, 1, 3, 4].indexOf(gi) >= 0) propNeeds(D, x[1], next); else next() } });
     m.querySelector('[data-gown]').onclick = function () { m.remove(); addGoal(D, k, null, { type: id === 'work' ? 'pro' : 'per', text: '', cat: id }) };
   }
   function strip(k) {
@@ -586,6 +588,45 @@
       k.save(); k.go('plan') } });
     return c;
   }
+  // ---------- extra help behind some goal ideas (Sam, 10 Dec 2026) ----------
+  function pop(html) { css(); var m = document.createElement('div'); m.className = 'ob-wel gsheet'; m.innerHTML = '<div style="text-align:left"><div style="text-align:right"><button class="btn ghost sm" data-px>✕ Close</button></div>' + html + '</div>'; document.body.appendChild(m); m.querySelector('[data-px]').onclick = function () { m.remove() }; m.onclick = function (e) { if (e.target === m) m.remove() }; return m }
+  var BOOKS = [['💰 Money & wealth', [['Rich Dad Poor Dad', 'Robert Kiyosaki'], ['The Psychology of Money', 'Morgan Housel'], ['The Richest Man in Babylon', 'George S. Clason'], ['The Millionaire Next Door', 'Thomas J. Stanley'], ['I Will Teach You to Be Rich', 'Ramit Sethi']]],
+    ['🏠 Property investing', [['The Millionaire Real Estate Investor', 'Gary Keller'], ['The Book on Rental Property Investing', 'Brandon Turner'], ['The ABCs of Real Estate Investing', 'Ken McElroy'], ['Set for Life', 'Scott Trench'], ['What Every Real Estate Investor Needs to Know About Cash Flow', 'Frank Gallinelli']]],
+    ['🧠 Mindset & success', [['Think and Grow Rich', 'Napoleon Hill'], ['Atomic Habits', 'James Clear'], ['The 7 Habits of Highly Effective People', 'Stephen R. Covey'], ['Mindset', 'Carol S. Dweck'], ['The Power of Your Subconscious Mind', 'Joseph Murphy']]],
+    ['🎯 Goals & focus', [['Goals!', 'Brian Tracy'], ['Eat That Frog!', 'Brian Tracy'], ['The ONE Thing', 'Gary Keller'], ['The 12 Week Year', 'Brian P. Moran'], ['Deep Work', 'Cal Newport']]],
+    ['💼 Sales & business', [['How to Win Friends and Influence People', 'Dale Carnegie'], ['The Psychology of Selling', 'Brian Tracy'], ['Never Split the Difference', 'Chris Voss'], ['The E-Myth Revisited', 'Michael E. Gerber'], ['Zero to One', 'Peter Thiel']]],
+    ['🕉️ Life & spirit', [['The Bhagavad Gita', 'translated by Eknath Easwaran'], ['The Alchemist', 'Paulo Coelho'], ['Ikigai', 'Héctor García & Francesc Miralles'], ['The Monk Who Sold His Ferrari', 'Robin Sharma'], ["Man's Search for Meaning", 'Viktor E. Frankl']]]];
+  function books(next) {
+    var m = pop('<div class="h2" style="margin:4px 0">📚 What to read</div><p class="sub">Pick a shelf. These are 5 of the most-read books on each topic. Tap a title to find it.</p>' +
+      '<div class="ob-ch" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + BOOKS.map(function (b, i) { return '<button class="btn ' + (i ? 'ghost ' : '') + 'sm" data-bk="' + i + '">' + b[0] + '</button>' }).join('') + '</div><div id="bkl"></div>' +
+      '<button class="btn full" id="bkgo" style="margin-top:12px">📚 Set my reading goal</button>');
+    var show = function (i) { m.querySelector('#bkl').innerHTML = BOOKS[i][1].map(function (x, j) { return '<a class="stat" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=bks&q=' + encodeURIComponent(x[0] + ' ' + x[1]) + '" style="display:flex;gap:10px;align-items:center;text-align:left;margin-top:6px;text-decoration:none;color:#fff"><b style="font:900 20px Montserrat;color:#ffd23f;width:22px;flex:none">' + (j + 1) + '</b><span style="flex:1"><b style="display:block;font-size:14.5px">' + esc(x[0]) + '</b><small style="color:#9FB2CF">' + esc(x[1]) + '</small></span><span style="flex:none;color:#ffd23f">›</span></a>' }).join('');
+      [].forEach.call(m.querySelectorAll('[data-bk]'), function (b) { b.className = 'btn ' + (+b.getAttribute('data-bk') === i ? '' : 'ghost ') + 'sm' }) };
+    [].forEach.call(m.querySelectorAll('[data-bk]'), function (b) { b.onclick = function () { show(+b.getAttribute('data-bk')) } }); show(0);
+    m.querySelector('#bkgo').onclick = function () { m.remove(); next() };
+  }
+  // property goals: a few questions, then Sam gets the request and calls back (no project names invented here)
+  function propNeeds(D, what, next) {
+    var P = (D.ui = D.ui || {}).propq = D.ui.propq || {}, Q = [['why', 'What is it for?', ['🏡 A home to live in', '📈 Investment for rent', '🔁 Both']], ['bud', 'Budget (AED)', ['Under 800K', '800K – 1.5M', '1.5M – 3M', '3M – 5M', '5M+']], ['bed', 'Size', ['Studio', '1 bedroom', '2 bedrooms', '3+ bedrooms', 'Villa / townhouse']], ['rdy', 'Ready or off-plan?', ['🔑 Ready now', '🏗️ Off-plan (pay over time)', 'Either']], ['when', 'When do you want to buy?', ['This month', 'In 3–6 months', 'This year', 'Just exploring']]];
+    var m = pop('<div class="h2" style="margin:4px 0">🏠 ' + esc(what) + '</div><p class="sub">Answer 5 quick questions. Sam will match projects to them and contact you for the rest: shortlist, viewings, payment plan, booking and paperwork.</p>' +
+      Q.map(function (q) { return '<div class="lbl" style="margin-top:10px">' + q[1] + '</div><div class="ob-ch" style="display:flex;flex-wrap:wrap;gap:6px">' + q[2].map(function (o) { return '<button type="button" class="btn ' + (P[q[0]] === o ? '' : 'ghost ') + 'sm" data-pq="' + q[0] + '" data-pv="' + esc(o) + '">' + esc(o) + '</button>' }).join('') + '</div>' }).join('') +
+      '<div class="lbl" style="margin-top:10px">Areas you like (optional)</div><input class="in" id="pqa" placeholder="e.g. Dubai Hills, JVC, Business Bay, near metro" value="' + esc(P.area || '') + '">' +
+      '<div class="lbl" style="margin-top:10px">Cash ready for the down payment or booking (optional, AED)</div><input class="in" id="pqc" type="number" placeholder="e.g. 150000" value="' + esc(P.cash || '') + '">' +
+      '<div class="lbl" style="margin-top:10px">Best number to reach you</div><input class="in" id="pqp" type="tel" placeholder="+971…" value="' + esc(P.ph || (window.PLSES && PLSES().ph) || '') + '">' +
+      '<button class="btn full" id="pqgo" style="margin-top:12px">📩 Send to Sam</button><button class="btn ghost full sm" id="pqsk" style="margin-top:6px">Skip, just set my goal</button><p class="sub" id="pqm" style="text-align:center"></p>');
+    [].forEach.call(m.querySelectorAll('[data-pq]'), function (b) { b.onclick = function () { var q = b.getAttribute('data-pq'); P[q] = b.getAttribute('data-pv'); [].forEach.call(m.querySelectorAll('[data-pq="' + q + '"]'), function (x) { x.className = 'btn ' + (x === b ? '' : 'ghost ') + 'sm' }) } });
+    m.querySelector('#pqsk').onclick = function () { m.remove(); next() };
+    m.querySelector('#pqgo').onclick = function () {
+      P.area = m.querySelector('#pqa').value.trim(); P.cash = m.querySelector('#pqc').value; P.ph = m.querySelector('#pqp').value.trim(); var msg = m.querySelector('#pqm');
+      if (!P.why || !P.bud) { msg.textContent = 'Pick what it is for and your budget.'; return } if (!P.ph) { msg.textContent = 'Add a number so Sam can reach you.'; return }
+      var txt = 'Goal: ' + what + ' · For: ' + P.why + ' · Budget: ' + P.bud + ' · Size: ' + (P.bed || '-') + ' · ' + (P.rdy || '-') + ' · When: ' + (P.when || '-') + (P.area ? ' · Areas: ' + P.area : '') + (P.cash ? ' · Cash ready: AED ' + (+P.cash).toLocaleString('en-US') : '') + ' · Phone: ' + P.ph;
+      msg.textContent = 'Sending…'; P.sent = new Date().toISOString().slice(0, 10);
+      var done = function () { m.querySelector('div').innerHTML = '<div style="text-align:center;padding:14px 4px"><div style="font-size:46px">🤝</div><div class="h2" style="margin:6px 0">Thank you!</div><p class="sub">Sam has your requirements. He will look at projects that fit and contact you on <b>' + esc(P.ph) + '</b> to take you through the rest.</p><button class="btn full" id="pqok" style="margin-top:12px">🎯 Now set my goal</button></div>'; m.querySelector('#pqok').onclick = function () { m.remove(); next() } };
+      var fail = function () { msg.innerHTML = 'Could not send. <a href="https://wa.me/971528728248?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener" style="color:#ffd23f">Send it on WhatsApp instead</a>' };
+      (window.PLLEAD ? PLLEAD('Planner · Property: ' + what, txt, P.when || '', P.ph) : Promise.reject()).then(function (r) { if (r && r.ok) done(); else fail() }, fail);
+    };
+  }
+
   function addGoal(D, k, ed, pre) {
     css(); var tp = ed ? ed.type : pre ? pre.type : null, yr = new Date().getFullYear(), m = document.createElement('div'); m.className = 'ob-wel';
     var yrs = [0, 1, 2, 3, 5, 10].map(function (d) { return yr + d }); if (ed && +ed.by && yrs.indexOf(+ed.by) < 0) yrs.push(+ed.by); yrs.sort();

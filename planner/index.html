@@ -242,7 +242,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=31"></script>
 <script src="/planner/learn.js?v=5"></script>
 <script src="/planner/plan.js?v=21"></script>
-<script src="/planner/onb.js?v=64"></script>
+<script src="/planner/onb.js?v=65"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=23"></script>
 <script src="/planner/gplan.js?v=21"></script><script src="/planner/flowp.js?v=13"></script>
@@ -261,6 +261,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function ld(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
   function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   function post(d){return fetch(API,{method:'POST',body:new URLSearchParams(d)}).then(function(r){return r.json()})}
+  window.PLLEAD=function(interest,msg,ready,ph){return post({a:'callback',name:(S&&S.name)||'',phone:ph||(S&&S.ph)||'',email:(S&&S.em)||'',ready:ready||'',interest:interest,date:'',time:'',msg:msg,page:location.href,title:'Planner',src:'planner',hp:''})};window.PLSES=function(){return S||{}};   // a request to Sam from inside the Planner (goes to his leads sheet and email)
   window.PLAPI={post:function(d){d.t=S&&S.t;return post(d)},me:function(){return S||{}},get wa(){return window.__plwa}};
   function today(o){var d=new Date();if(o)d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
   function fmt(n){return (window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED')+' '+Math.round((window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n||0))).toLocaleString('en-US')}
