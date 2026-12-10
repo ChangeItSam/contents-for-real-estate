@@ -462,7 +462,16 @@
   function retest(k) { RT = true; TA = {}; TI = 0; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
   function editProfile(k) { EP = true; RT = false; k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80) }
   // ---------- My goals: any number of goals, each Personal or Professional ----------
-  function goalsList(D) { return D.goals = D.goals || [] }
+  // deleted goals stay deleted, even if an older copy comes back from another device or the server (Sam, 10 Dec 2026)
+  function gdel(D) { var L = D.gdel = D.gdel || []; try { (JSON.parse(localStorage.getItem('pl_gdel') || '[]')).forEach(function (x) { if (L.indexOf(x) < 0) L.push(x) }) } catch (e) {} return L }
+  function goalsList(D) { var X = gdel(D); D.goals = D.goals || []; if (X.length && D.goals.some(function (g) { return X.indexOf(g.id) >= 0 })) D.goals = D.goals.filter(function (g) { return X.indexOf(g.id) < 0 }); return D.goals }
+  function dropGoal(D, id, text) {
+    if (id !== 'main') { var X = gdel(D); if (X.indexOf(id) < 0) X.push(id); if (X.length > 300) X.splice(0, X.length - 300); try { localStorage.setItem('pl_gdel', JSON.stringify(X)) } catch (e) {} }
+    var nm = String(text || '').trim().toLowerCase().slice(0, 70);
+    if (D.flow && D.flow.goals) { D.flow.goals = D.flow.goals.filter(function (b) { return b.gid !== id && !(nm && String(b.name || '').trim().toLowerCase() === nm) }); if (D.flow.cur >= D.flow.goals.length) D.flow.cur = Math.max(0, D.flow.goals.length - 1) }
+    if (D.dial && D.dial.gid === id) delete D.dial.gid;
+    D.cal = (D.cal || []).filter(function (e) { return e.gid !== id || e.done });
+  }
   // goals that came from the flowchart were filed by profession: property and money goals belong in Personal (Sam, 6 Dec 2026); also drop copies of the same goal
   function fixTypes(D) {
     var L = goalsList(D), seen = {}, ch = 0, mt = D.goal && String(D.goal.text || '').trim().toLowerCase();
@@ -580,10 +589,10 @@
       if (g.done) { unsettle(D, g); fin(); return }
       if (+g.amt > 0 && (g.unit || 'AED') === 'AED') settle(D, g, fin); else fin() } });
     [].forEach.call(c.querySelectorAll('[data-mgx]'), function (b) { b.onclick = function () {
-      var id = b.getAttribute('data-mgx'); if (!confirm('Delete this goal?')) return; if (window.GPLAN) GPLAN.clearCal(D, id === 'main' ? { id: 'main' } : { id: id });
+      var id = b.getAttribute('data-mgx'); if (!confirm('Delete this goal?')) return; if (window.GPLAN) GPLAN.clearCal(D, id === 'main' ? { id: 'main' } : { id: id }); var g0 = id === 'main' ? D.goal : find(id); dropGoal(D, id, g0 && g0.text);
       if (id === 'main') { var nx = L.filter(function (x) { return !x.done })[0] || L[0];
         if (nx) { var lv0 = D.goal.lv; ['text', 'by', 'type', 'typeSet', 'amt', 'unit', 'done', 'plan', 'coach', 'at', 'flow'].forEach(function (f) { if (nx[f] === undefined) delete D.goal[f]; else D.goal[f] = nx[f] }); D.goal.year = +String(nx.by || '').slice(0, 4) || D.goal.year; D.goal.lv = lv0;
-          (D.cal || []).forEach(function (e) { if (e.gid === nx.id) e.gid = 'main' }); if (D.dial && D.dial.gid === nx.id) D.dial.gid = 'main'; D.goals = L.filter(function (x) { return x !== nx }) }
+          (D.cal || []).forEach(function (e) { if (e.gid === nx.id) e.gid = 'main' }); if (D.dial && D.dial.gid === nx.id) D.dial.gid = 'main'; if (D.flow && D.flow.goals) D.flow.goals.forEach(function (bd) { if (bd.gid === nx.id) bd.gid = 'main' }); D.goals = L.filter(function (x) { return x !== nx }) }
         else { D.goal.text = ''; D.goal.done = 0; D.goal.amt = undefined } }
       else D.goals = L.filter(function (x) { return x.id !== id });
       k.save(); k.go('plan') } });
@@ -724,5 +733,5 @@
       document.body.appendChild(m) } });
     var dn = act.length; return view;
   }
-  window.ONB = { propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  window.ONB = { gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
