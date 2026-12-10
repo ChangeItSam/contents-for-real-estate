@@ -40,7 +40,7 @@
   function src(g) {
     if (g.src) return g.src === 'man' ? null : g.src;   // the member chose where progress comes from
     var t = String(g.text || '').toLowerCase(), u = String(g.unit || 'AED').toLowerCase();
-    if (/^\s*(aed\s*)?[\d,.\s]+(k|m|million)?\s*(aed)?\s*$/.test(t)) return g.type === 'pro' ? 'comm' : 'nw';   // a bare number: net worth on the personal ladder, commission on the professional one
+    if (/^\s*(aed\s*)?[\d,.\s]+(k|m|million)?\s*(aed)?\s*$/.test(t)) return g.type === 'pro' ? 'comm' : 'nwg';   // a bare number: net worth on the personal ladder, commission on the professional one
     if (/commission|commision/.test(t) && u === 'aed') return 'comm';
     if (u === 'deals' || u === 'clients') return 'deals';
     if (u === 'leads') return 'leads'; if (u === 'meetings') return 'meet'; if (u === 'calls') return 'calls';
@@ -53,7 +53,7 @@
     if (u === 'aed' && +g.amt > 0) return 'in';   // any other money goal: all money coming in within its time frame
     return null;
   }
-  var SRCN = { sp_prop: 'my split: 🏠 Property bucket', sp_oth: 'my split: 📈 Shares, crypto, business bucket', sp_sav: 'my split: 🏦 Savings bucket', sp_me: 'my split: 🎓 Invest in me bucket', sp_fam: 'my split: 👨‍👩‍👧 Family bucket', sp_liv: 'my split: 🧾 Living costs bucket', sp_fun: 'my split: 🎁 Personal / treats bucket', debt: 'a loan / debt', in: 'all money coming in (commission received + other income)', man: 'I log it myself', comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth' };
+  var SRCN = { sp_prop: 'my split: 🏠 Property bucket', sp_oth: 'my split: 📈 Shares, crypto, business bucket', sp_sav: 'my split: 🏦 Savings bucket', sp_me: 'my split: 🎓 Invest in me bucket', sp_fam: 'my split: 👨‍👩‍👧 Family bucket', sp_liv: 'my split: 🧾 Living costs bucket', sp_fun: 'my split: 🎁 Personal / treats bucket', debt: 'a loan / debt', in: 'all money coming in (commission received + other income)', man: 'I log it myself', comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth', nwg: 'growth in your net worth since you set this goal' };
   // money goals from Portfolio join My goals: cash in the bank plus money coming in is shared out by deadline, earliest first
   function portGoals(D) {
     var S = (D.port && D.port.set) || {}, G = S.goals || [];
@@ -87,6 +87,9 @@
     else if (s === 'propV') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
     else if (s === 'save') got = ((D.money && D.money.saved) || []).filter(function (x) { return String(x.m || '') + '-01' >= st }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
     else if (s === 'nw' || s === 'pas') { try { if (window.PORT && PORT.money) { var M = PORT.money(D); got = s === 'nw' ? M.nw : M.pas } } catch (e) {} if (got == null && s === 'nw') got = A.reduce(function (t, a) { return t + (+a.v || 0) }, 0) - ((D.port && D.port.debts) || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0) }
+    else if (s === 'nwg') {   // only what you add from the day the goal is set counts, so money you already had never 'achieves' it (Sam, 10 Dec 2026)
+      var nw = null; try { if (window.PORT && PORT.money) nw = PORT.money(D).nw } catch (e) {} if (nw == null) nw = A.reduce(function (t, a) { return t + (+a.v || 0) }, 0) - ((D.port && D.port.debts) || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0);
+      if (g.nw0 == null) g.nw0 = nw; got = Math.max(0, nw - (+g.nw0 || 0)) }
     if (got == null) return { got: +g.got || 0, auto: false, src: null };
     return { got: Math.max(0, got + (+g.adj || 0)), auto: true, src: s, from: SRCN[s] };
   }
