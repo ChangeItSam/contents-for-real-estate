@@ -486,7 +486,7 @@
             '<div style="font-size:13px;line-height:1.75;margin-top:4px">🏢 ' + esc(PR[7] || 'Developer not listed') + '<br>📍 ' + esc(PR[3] || PR[13] || '') + '<br>🏗️ ' + esc(PR[4]) + (PR[5] != null ? ' · <span style="font-weight:800">' + PR[5] + '% built</span>' : '') + '<br>🔑 Handover (DLD): <span style="font-weight:800">' + (PR[6] ? mon(PR[6]) : 'not set') + '</span>' + (PR[12] ? '<br>🏘️ ' + fmt(PR[12]) + ' units' : '') + (PR[8] ? '<br>📈 Sold at about AED ' + fmt(PR[8]) + '/sq ft in the last 12 months' : '') +
             ((PR[10] || []).length ? '<br>🛏️ ' + PR[10].map(function (b) { return b[0] + (b[3] ? ' ~' + fmt(b[3]) + ' sq ft' : '') }).join(' · ') : '') + '</div><small style="color:#9FB2CF">Filled from Dubai Land Department data. Change anything that is different for your unit.</small></div>' +
             (W.kind === 'off' && PR[4] === 'Finished' ? '<div class="stat" style="text-align:left;margin-top:8px;border:1px solid #ff9f43;font-size:13px">DLD says this project is completed. Did you get the keys? <button class="btn sm" id="wfk" style="margin-top:6px">Yes, it is ready</button></div>' : '') : '') +
-          '<div id="wl">' + Lp.map(function (x) { return '<button class="btn ' + (W.pj === String(x[0]) ? '' : 'ghost ') + 'full sm" data-pk="' + x[0] + '" style="margin-top:6px;text-align:left;justify-content:flex-start">🏢 ' + esc(x[1]) + '<br><small style="color:inherit;opacity:.75">' + esc(x[3] || x[13] || '') + ' · ' + esc(x[7] || '') + ' · ' + esc(x[4]) + (x[5] != null ? ' · ' + x[5] + '% built' : '') + '</small></button>' }).join('') + (W.q && !Lp.length && !PR ? '<p class="sub">Not found in the DLD list. You can still add it with this name.</p>' : '') + '</div>' +
+          '<div id="wl">' + wlHTML(Lp, PR) + '</div>' +
           '<div class="grid2" style="margin-top:10px"><div><label class="lbl">Unit number (optional)</label><input class="in" id="wu" value="' + esc(W.unit || '') + '" placeholder="e.g. 1204"></div><div><label class="lbl">Size (sq ft)</label><input class="in" id="wz2" type="number" value="' + esc(W.sz || '') + '" placeholder="e.g. 760"></div></div>' +
           '<div class="lbl" style="margin-top:10px">Bedrooms</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + BEDS.map(function (x, i) { var has = !PR || !(PR[10] || []).length || btype(PR, i); return '<button class="btn ' + (W.br === i ? '' : 'ghost ') + 'sm" data-br="' + i + '"' + (has ? '' : ' style="opacity:.4"') + '>' + x + '</button>' }).join('') + '</div>' +
           '<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost" id="wb" style="flex:none">‹ Back</button><button class="btn" id="wn" style="flex:1">Next ›</button></div><p class="sub" id="wm" style="text-align:center"></p>';
@@ -501,16 +501,20 @@
       }
       box.innerHTML = h; bindW();
     };
+    // the DLD project list under the name box: redrawn on its own while typing, so the keyboard stays open (Sam, 10 Dec 2026)
+    var wlHTML = function (Lp, PR) { if (!DATA && W.q && !PR) return '<p class="sub">⏳ Loading Dubai Land Department projects…</p>'; return Lp.map(function (x) { return '<button class="btn ' + (W.pj === String(x[0]) ? '' : 'ghost ') + 'full sm" data-pk="' + x[0] + '" style="margin-top:6px;text-align:left;justify-content:flex-start">🏢 ' + esc(x[1]) + '<br><small style="color:inherit;opacity:.75">' + esc(x[3] || x[13] || '') + ' · ' + esc(x[7] || '') + ' · ' + esc(x[4]) + (x[5] != null ? ' · ' + x[5] + '% built' : '') + '</small></button>' }).join('') + (W.q && !Lp.length && !PR ? '<p class="sub">Not found in the DLD list. You can still add it with this name.</p>' : '') };
+    var bindPk = function () { [].forEach.call(box.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { keep1(); W.pj = b.getAttribute('data-pk'); var r = proj(DATA, W.pj); if (r) fillFrom(r); draw() } }) };
+    var wlUpd = function () { var wl = box.querySelector('#wl'); if (!wl || W.step !== 1 || W.pj) return false; wl.innerHTML = wlHTML(W.q && DATA ? search(DATA, W.q) : [], null); bindPk(); return true };
     var bindW = function () {
       box.querySelector('[data-x]').onclick = function () { m.remove() };
       [].forEach.call(box.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { W.kind = b.getAttribute('data-k'); draw() } });
       [].forEach.call(box.querySelectorAll('[data-ty]'), function (b) { b.onclick = function () { W.ptype = b.getAttribute('data-ty'); draw() } });
       [].forEach.call(box.querySelectorAll('[data-br]'), function (b) { b.onclick = function () { keep1(); W.br = +b.getAttribute('data-br'); var bt = W.pj && btype(proj(DATA, W.pj), W.br); if (bt && bt[3] && (!W.sz || W.szA)) { W.sz = String(bt[3]); W.szA = 1 } draw() } });
-      [].forEach.call(box.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { keep1(); W.pj = b.getAttribute('data-pk'); var r = proj(DATA, W.pj); if (r) fillFrom(r); draw() } });
+      bindPk();
       var pc = box.querySelector('#wpc'); if (pc) pc.onclick = function (e) { e.preventDefault(); keep1(); W.pj = null; draw() };
       var fk = box.querySelector('#wfk'); if (fk) fk.onclick = function () { keep1(); W.kind = 'live'; draw() };
       var wd = box.querySelector('#wd'), wdur = box.querySelector('#w_dur'); if (wd && wdur && W.end) wd.onchange = function () { wdur.value = Math.max(1, mons(wd.value, W.end)) };
-      var q = box.querySelector('#wq'); if (q) { var t = 0; q.oninput = function () { clearTimeout(t); t = setTimeout(function () { keep1(); W.pj = null; draw(); var q2 = box.querySelector('#wq'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length) }, 350) } }
+      var q = box.querySelector('#wq'); if (q) { var t = 0; q.oninput = function () { clearTimeout(t); t = setTimeout(function () { keep1(); if (W.pj) { W.pj = null; draw(); var q2 = box.querySelector('#wq'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length) } else wlUpd() }, 200) } }
       var nb = box.querySelector('#wn'); if (nb) nb.onclick = function () { if (W.step === 1) { keep1(); if (!W.q) { box.querySelector('#wm').textContent = 'Type the project or building name.'; return } } W.step++; draw() };
       var bb = box.querySelector('#wb'); if (bb) bb.onclick = function () { if (W.step === 1) keep1(); W.step--; draw() };
       var sv = box.querySelector('#wsave'); if (sv) sv.onclick = save2;
@@ -535,7 +539,7 @@
       if (a.pp && box.querySelector('#w_cal') && box.querySelector('#w_cal').checked) { a.pp.cal = 1; remind(D, a) } if (a.rent) rentRemind(D, a); if (W.kind !== 'off') { var y = new Date().getFullYear() + (new Date().getMonth() > 0 ? 1 : 0); calAdd(D, 'scy' + aid(a), y + '-01-15', '🧾 Service charge time · ' + a.n + ': check the Mollak invoice and pay on time') }
       if (k.save) k.save(); m.remove(); if (window.FX && FX.win) FX.win('Property added 🏠', a.n); if (k.go) k.go('port');
     };
-    data(function () { draw() }); draw();
+    data(function () { var a = document.activeElement; if (a && a.id === 'wq' && wlUpd()) return; draw() }); draw();
   }
   window.OWN = { open: open, badge: badge, section: section, wizard: wizard };
 })();
