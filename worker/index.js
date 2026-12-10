@@ -2,7 +2,8 @@
 // agents.samsuryarealty.com  -> the Agent Pro portal lives at its root (the rest of the site works as usual).
 // samsuryarealty.com/agent/  -> moves to the agent domain once AGENT_HOST is set in wrangler.jsonc.
 export default {
-  async fetch(request, env) {
+  async scheduled(event, env, ctx) { ctx.waitUntil(acSync(env)); },   // copies Planner data back to the Google Sheet every 10 minutes
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // Always serve over HTTPS (the browser shows "Not Secure" on http://). Cloudflare's "Always Use HTTPS" setting covers every path;
     // this covers the pages the worker sees first (home, portal, policies) even if that setting is off.
@@ -13,6 +14,7 @@ export default {
     const p = url.pathname;
     // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
     // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
+    if (p === "/api/pl/acct") return acApi(request, env, ctx);   // Planner logins, loads and saves (D1)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
       const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
@@ -124,6 +126,7 @@ async function plInit(db) {
 async function plIsAdmin(t) {
   t = cut(t, 80); if (!t) return false;
   const c = plAdm.get(t); if (c && c.exp > Date.now()) return c.ok;
+  try { if (globalThis.__acdb) { const r = await globalThis.__acdb.prepare("SELECT admin FROM acct WHERE t = ?1").bind(t).first(); if (r) { plAdm.set(t, { ok: !!r.admin, exp: Date.now() + 10 * 60 * 1000 }); return !!r.admin; } } } catch (e) {}
   let ok = false;
   try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); ok = !!(j && j.ok && j.s && j.s.admin); } catch (e) {}
   plAdm.set(t, { ok, exp: Date.now() + 10 * 60 * 1000 }); return ok;
@@ -140,6 +143,7 @@ async function plWho(db, t, emHint, today) {
   t = cut(t, 80); if (!t) return null; const th = await sha("t:" + t);
   const c = await db.prepare("SELECT em, day FROM toks WHERE t = ?1").bind(th).first();
   if (c && c.day === today) return c.em;
+  try { await acInit(db); const r = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(); if (r && r.em) { await db.prepare("INSERT INTO toks (t, em, day) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET em = excluded.em, day = excluded.day").bind(th, r.em, today).run(); return r.em; } } catch (e) {}
   let em = null;
   try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); if (j && j.ok && j.s) em = cut((j.s.em || emHint || ""), 120).toLowerCase(); } catch (e) { if (c) return c.em; }
   if (!em || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return null;
@@ -184,7 +188,7 @@ function icsTidy(t) {
 
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
-  const db = env.DB; await plInit(db);
+  const db = env.DB; await plInit(db); globalThis.__acdb = db;
   const route = url.pathname.slice(8), now = new Date().toISOString(), today = now.slice(0, 10);
   let b = {}; if (request.method === "POST") { try { b = await request.json(); } catch (e) { return J({ ok: false, err: "bad" }, 400); } }
   // monthly challenge: join / tick a day, and the live count
@@ -313,7 +317,7 @@ async function plApi(request, env, url) {
   // the user deletes their account: remove their usage and email records here
   if (route === "forget" && request.method === "POST") {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
-    await db.batch(["users", "usage", "mails", "toks"].map(tb => db.prepare("DELETE FROM " + tb + " WHERE em = ?1").bind(em))
+    await acInit(db); await db.batch(["users", "usage", "mails", "toks", "acct"].map(tb => db.prepare("DELETE FROM " + tb + " WHERE em = ?1").bind(em))
       .concat([db.prepare("DELETE FROM buddies WHERE em = ?1").bind(em), db.prepare("INSERT INTO dels (em, name, at, done) VALUES (?1, ?2, ?3, NULL) ON CONFLICT(em) DO UPDATE SET at = excluded.at, done = NULL").bind(em, cut(b.name, 40), now)]));
     return J({ ok: true });
   }
@@ -392,4 +396,129 @@ async function plApi(request, env, url) {
     return J({ ok: true, ch: c.results[0], wins: w.results[0], buddies: bd.results[0], top: top.results });
   }
   return J({ ok: false, err: "route" }, 404);
+}
+
+// ---------- Planner accounts on Cloudflare (Sam, 10 Dec 2026) ----------
+// Logins, loads and saves are served from D1 so hundreds of members can use the Planner at once
+// (Google Apps Script runs one request at a time behind a lock, 30 at most). The Google Sheet stays the
+// master list: sign-up, email codes, Sam's admin tools and the reminder digests keep running there, and
+// every member's data is copied back to the sheet within about 10 minutes (sheetSync + the cron below).
+// Members move over by themselves: the first login or load on the new app copies their row from the sheet.
+const AC_META_MS = 10 * 60 * 1000, AC_SYNC_MS = 10 * 60 * 1000, AC_MAXD = 45000 * 8, AC_ITER = 20000;
+let acReady = false;
+async function acInit(db) {
+  if (acReady) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS acct (t TEXT PRIMARY KEY, em TEXT, name TEXT, ph TEXT, hash TEXT, salt TEXT, admin INTEGER DEFAULT 0, note TEXT, ck TEXT, st TEXT, d TEXT, at INTEGER DEFAULT 0, meta_at INTEGER DEFAULT 0, sync_at INTEGER DEFAULT 0, dirty INTEGER DEFAULT 0, lvl TEXT, stage TEXT, goal TEXT, sum TEXT, upd INTEGER DEFAULT 0)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS acct_em ON acct (em)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS acct_dirty ON acct (dirty, upd)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS acct_fail (em TEXT PRIMARY KEY, n INTEGER, until INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS acct_pend (em TEXT PRIMARY KEY, hash TEXT, salt TEXT, at INTEGER)")
+  ]);
+  acReady = true;
+}
+const acHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+async function acHash(pw, salt) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pw)), "PBKDF2", false, ["deriveBits"]);
+  return acHex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: AC_ITER }, k, 256));
+}
+const acSame = (a, b) => { a = String(a); b = String(b); if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+const acMail = e => { e = String(e || "").trim().toLowerCase(); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 120 ? e : ""; };
+const acTok = t => { t = String(t || ""); return /^[a-z0-9]{20,80}$/i.test(t) ? t : ""; };
+const acAt = d => { try { return +JSON.parse(d)._at || 0 } catch (e) { return 0 } };
+async function acSheet(params) {   // one call to the Google Sheet backend (Apps Script)
+  const r = await fetch(globalThis.__plapi || PL_API, { method: "POST", body: new URLSearchParams(params), redirect: "follow" });
+  const txt = await r.text(); try { return JSON.parse(txt); } catch (e) { return { ok: false, err: "sheet" }; }
+}
+function acSession(r) {
+  let d = {}; try { d = r.d ? JSON.parse(r.d) : {}; } catch (e) {}
+  let st = {}; try { st = r.st ? JSON.parse(r.st) : {}; } catch (e) {}
+  return { t: r.t, name: r.name || "", em: r.em || "", ph: r.ph || "", admin: !!r.admin, note: r.note || "", ck: r.ck || "", d, st };
+}
+// copy a session that came from the sheet into D1 (new member on this server, or a fresher copy)
+async function acStore(db, s, extra) {
+  if (!s || !acTok(s.t)) return;
+  const d = s.d && Object.keys(s.d).length ? JSON.stringify(s.d) : "", now = Date.now(), x = extra || {};
+  const cur = await db.prepare("SELECT at, d FROM acct WHERE t = ?1").bind(s.t).first();
+  const keepD = cur && cur.d && (!d || (+cur.at || 0) >= acAt(d));   // never replace newer data with an older sheet copy
+  await db.prepare("INSERT INTO acct (t, em, name, ph, admin, note, ck, st, d, at, meta_at, sync_at, dirty, upd) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, 0, ?11) " +
+    "ON CONFLICT(t) DO UPDATE SET em = excluded.em, name = excluded.name, ph = excluded.ph, admin = excluded.admin, note = excluded.note, ck = excluded.ck, st = excluded.st, meta_at = excluded.meta_at" +
+    (keepD ? "" : ", d = excluded.d, at = excluded.at"))
+    .bind(s.t, acMail(s.em) || String(s.em || "").toLowerCase(), cut(s.name, 80), cut(s.ph, 40), s.admin ? 1 : 0, String(s.note || "").slice(0, 300), cut(s.ck, 40), JSON.stringify(s.st || {}), d, acAt(d), now).run();
+  if (x.pw) { const salt = acHex(crypto.getRandomValues(new Uint8Array(16))); await db.prepare("UPDATE acct SET hash = ?2, salt = ?3 WHERE t = ?1").bind(s.t, await acHash(x.pw, salt), salt).run(); }
+  plAdm.set(s.t, { ok: !!s.admin, exp: now + AC_META_MS });
+}
+// name, admin, Sam's note, Studio access… still change in the sheet: refresh them now and then, in the background
+async function acMeta(db, t) {
+  try { const j = await acSheet({ a: "pl_load", t }); if (j && j.ok && j.s) await acStore(db, j.s); else if (j && j.err === "auth") await db.prepare("DELETE FROM acct WHERE t = ?1").bind(t).run(); } catch (e) {}
+}
+async function acPush(db, r) {   // copy one member's latest data back to the sheet
+  const j = await acSheet({ a: "pl_save", t: r.t, d: r.d || "{}", level: r.lvl || "", stage: r.stage || "", goal: r.goal || "", sum: r.sum || "" });
+  if (j && j.ok) await db.prepare("UPDATE acct SET dirty = 0, sync_at = ?2 WHERE t = ?1 AND upd <= ?3").bind(r.t, Date.now(), r.upd).run();
+  return j && j.ok;
+}
+async function acSync(env) {   // cron: anything not yet copied to the sheet
+  if (!env.DB) return; const db = env.DB; await acInit(db);
+  const L = await db.prepare("SELECT t, d, lvl, stage, goal, sum, upd FROM acct WHERE dirty = 1 AND upd < ?1 ORDER BY upd LIMIT 25").bind(Date.now() - 60000).all();
+  for (const r of (L.results || [])) { try { await acPush(db, r); } catch (e) {} }
+}
+async function acApi(request, env, ctx) {
+  if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
+  const db = env.DB; await acInit(db); if (env.PL_API_TEST) globalThis.__plapi = env.PL_API_TEST;   // local load tests only
+  let p = {}; try { const ct = request.headers.get("content-type") || ""; p = ct.includes("json") ? await request.json() : Object.fromEntries(new URLSearchParams(await request.text())); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
+  const a = String(p.a || ""), now = Date.now(), bg = f => { try { ctx && ctx.waitUntil ? ctx.waitUntil(f) : f.catch(() => {}); } catch (e) {} };
+  // tiny check every 30 s: has my data changed on the server?
+  if (a === "pl_ver") {
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" });
+    const r = await db.prepare("SELECT at FROM acct WHERE t = ?1").bind(t).first();
+    return J(r ? { ok: true, at: +r.at || 0 } : { ok: false, err: "nf" });
+  }
+  if (a === "pl_load") {
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" });
+    const r = await db.prepare("SELECT * FROM acct WHERE t = ?1").bind(t).first();
+    if (r && r.d) { if (now - (+r.meta_at || 0) > AC_META_MS) bg(acMeta(db, t)); return J({ ok: true, s: acSession(r) }); }
+    const j = await acSheet({ a: "pl_load", t }); if (j && j.ok && j.s) await acStore(db, j.s);
+    return J(j);
+  }
+  if (a === "pl_save") {
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" });
+    const d = String(p.d || ""); if (d.length > AC_MAXD) return J({ ok: false, err: "big" });
+    try { JSON.parse(d || "{}"); } catch (e) { return J({ ok: false, err: "json" }); }
+    let r = await db.prepare("SELECT t, sync_at FROM acct WHERE t = ?1").bind(t).first();
+    if (!r) { const j = await acSheet({ a: "pl_load", t }); if (!(j && j.ok && j.s)) return J({ ok: false, err: "auth" }); await acStore(db, j.s); r = { t, sync_at: 0 }; }
+    await db.prepare("UPDATE acct SET d = ?2, at = ?3, lvl = ?4, stage = ?5, goal = ?6, sum = ?7, dirty = 1, upd = ?8 WHERE t = ?1")
+      .bind(t, d, acAt(d), cut(p.level, 80), cut(p.stage, 80), cut(p.goal, 300), cut(p.sum, 300), now).run();
+    if (now - (+r.sync_at || 0) > AC_SYNC_MS || /"deleted"\s*:\s*true/.test(d)) bg(acPush(db, { t, d, lvl: cut(p.level, 80), stage: cut(p.stage, 80), goal: cut(p.goal, 300), sum: cut(p.sum, 300), upd: now }));
+    return J({ ok: true, at: new Date(now + 4 * 3600e3).toISOString().slice(0, 16).replace("T", " ") });
+  }
+  if (a === "pl_login") {
+    const em = acMail(p.email), pw = String(p.password || ""); if (!em || !pw) return J({ ok: false, err: "login" });
+    const f = await db.prepare("SELECT n, until FROM acct_fail WHERE em = ?1").bind(em).first();
+    if (f && f.n >= 8 && f.until > now) return J({ ok: false, err: "login", wait: 1 });
+    const r = await db.prepare("SELECT * FROM acct WHERE em = ?1 AND hash IS NOT NULL ORDER BY upd DESC LIMIT 1").bind(em).first();
+    if (r && r.hash && acSame(await acHash(pw, r.salt), r.hash)) {
+      await db.prepare("DELETE FROM acct_fail WHERE em = ?1").bind(em).run();
+      if (now - (+r.meta_at || 0) > AC_META_MS) bg(acMeta(db, r.t));
+      return J({ ok: true, s: acSession(r) });
+    }
+    // not on this server yet, or the password changed: ask the sheet, then remember
+    const j = await acSheet({ a: "pl_login", email: em, password: pw });
+    if (j && j.ok && j.s) { await acStore(db, j.s, { pw }); await db.prepare("DELETE FROM acct_fail WHERE em = ?1").bind(em).run(); }
+    else if (j && j.err === "login") await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = ?2").bind(em, now + 15 * 60000, now).run();
+    return J(j);
+  }
+  if (a === "pl_signup") {   // the sheet creates the account and sends the email code; keep the password hash for later logins here
+    const j = await acSheet(p);
+    const em = acMail(p.email), pw = String(p.password || "");
+    if (j && j.ok && em && pw.length >= 8) { const salt = acHex(crypto.getRandomValues(new Uint8Array(16))); await db.prepare("INSERT INTO acct_pend (em, hash, salt, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(em) DO UPDATE SET hash = excluded.hash, salt = excluded.salt, at = excluded.at").bind(em, await acHash(pw, salt), salt, now).run(); }
+    return J(j);
+  }
+  if (a === "pl_verify" || a === "pl_reset") {   // email codes stay on the sheet; keep the session it returns
+    const j = await acSheet({ a, email: p.email || "", code: p.code || "", password: p.password || "" });
+    if (j && j.ok && j.s) await acStore(db, j.s, a === "pl_reset" ? { pw: String(p.password || "") } : null);
+    if (j && j.ok && j.s && a === "pl_verify") { const pe = await db.prepare("SELECT hash, salt FROM acct_pend WHERE em = ?1").bind(acMail(j.s.em)).first();
+      if (pe) { await db.prepare("UPDATE acct SET hash = ?2, salt = ?3 WHERE t = ?1 AND hash IS NULL").bind(j.s.t, pe.hash, pe.salt).run(); await db.prepare("DELETE FROM acct_pend WHERE em = ?1").bind(acMail(j.s.em)).run(); } }
+    return J(j);
+  }
+  return J({ ok: false, err: "bad" }, 400);
 }

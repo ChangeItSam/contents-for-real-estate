@@ -17,5 +17,7 @@
   // INCOMEOS_ORIGIN: where the IncomeOS app is hosted (e.g. its Vercel URL). Empty = /incomeos shows the early-access page.
   // Planner shared server: challenge count, wins wall, buddy finder (Cloudflare D1 "planner")
   "d1_databases": [{ "binding": "DB", "database_name": "planner", "database_id": "85e2d619-6728-4d8a-a3b9-1d93674fc7ea" }],
+  // every 10 minutes: copy Planner data saved on Cloudflare back to the Google Sheet (worker/index.js acSync)
+  "triggers": { "crons": ["*/10 * * * *"] },
   "vars": { "AGENT_HOST": "dealproagent.com,www.dealproagent.com", "INCOMEOS_ORIGIN": "https://incomeos-fawn.vercel.app" }
 }

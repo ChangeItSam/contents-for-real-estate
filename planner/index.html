@@ -270,7 +270,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function ld(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
   function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-  function post(d){return fetch(API,{method:'POST',body:new URLSearchParams(d)}).then(function(r){return r.json()})}
+  function postGS(d){return fetch(API,{method:'POST',body:new URLSearchParams(d)}).then(function(r){return r.json()})}
+  // logins, loads and saves go to Cloudflare first (handles hundreds of members at once); the Google Sheet is the fallback (Sam, 10 Dec 2026)
+  var CFA={pl_login:1,pl_load:1,pl_save:1,pl_verify:1,pl_reset:1,pl_ver:1,pl_signup:1};
+  function post(d){ if(!CFA[d.a]) return postGS(d);
+    return fetch('/api/pl/acct',{method:'POST',body:new URLSearchParams(d)}).then(function(r){if(!r.ok&&r.status>=500)throw new Error('cf');return r.json()})
+      .catch(function(e){ if(d.a==='pl_ver') return {ok:false}; return postGS(d) }) }
   window.PLLEAD=function(interest,msg,ready,ph){return post({a:'callback',name:(S&&S.name)||'',phone:ph||(S&&S.ph)||'',email:(S&&S.em)||'',ready:ready||'',interest:interest,date:'',time:'',msg:msg,page:location.href,title:'Planner',src:'planner',hp:''})};window.PLSES=function(){return S||{}};   // a request to Sam from inside the Planner (goes to his leads sheet and email)
   window.PLAPI={post:function(d){d.t=S&&S.t;return post(d)},me:function(){return S||{}},get wa(){return window.__plwa}};
   function today(o){var d=new Date();if(o)d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
@@ -428,7 +433,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     sv('pl_d',D); dirty=1; $('sv').textContent='Saving…'; clearTimeout(timer); jsv('Saving…');
     timer=setTimeout(function(){ if(!S) return;
       var p=P();
-      post({a:'pl_load',t:S.t}).catch(function(){return null}).then(function(sj){
+      post({a:'pl_ver',t:S.t}).catch(function(){return null}).then(function(v){ if(v&&v.ok&&(+v.at||0)<=Math.max(+window.__base||0,+window.__sent||0))return {skip:1}; return post({a:'pl_load',t:S.t}).catch(function(){return null}) }).then(function(sj){   // only download when the server has something newer
         var srv=sj&&sj.ok&&sj.s&&sj.s.d, mine=Math.max(+window.__base||0,+window.__sent||0);
         // only a newer save from ANOTHER device counts (not this device's own save still on its way); then merge both, never drop what was just added here
         if(srv&&srv.v&&acctNewer(srv)){takeAcct(srv);return null}
@@ -1530,7 +1535,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   };
   function vidOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement||[].some.call(document.querySelectorAll('video'),function(v){return !v.paused&&!v.ended}))}
   function refresh(){if(vidOn()){setTimeout(refresh,15000);return}if(document.getElementById('flov')||document.querySelector('.ob-wel')){return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nav();go(tab)}
-  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_load',t:S.t}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;if(acctNewer(nd)){takeAcct(nd);return}if(D&&(+D._at||0)>(+nd._at||0)){save();return}D=nd;var fx=fixDup(D);sv('pl_d',D);curFromD();syncLang();if(fx)setTimeout(function(){try{save()}catch(e){}},500);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
+  function pull(){if(!S||!S.t||dirty)return;post({a:'pl_ver',t:S.t}).catch(function(){return {}}).then(function(v){if(v&&v.ok&&D&&+v.at===(+D._at||0))return null;return post({a:'pl_load',t:S.t})}).then(function(j){if(!j||!j.ok||!j.s||!j.s.d||!j.s.d.v||dirty)return;var nd=j.s.d;if(nd.deleted){logout();return}if(JSON.stringify(nd)===JSON.stringify(D))return;if(acctNewer(nd)){takeAcct(nd);return}if(D&&(+D._at||0)>(+nd._at||0)){save();return}D=nd;var fx=fixDup(D);sv('pl_d',D);curFromD();syncLang();if(fx)setTimeout(function(){try{save()}catch(e){}},500);window.__base=+D._at||0;window.__baseD=JSON.stringify(nd);refresh()}).catch(function(){})}
   // a new version of the Planner was published: reload (only when nothing is waiting to save) so an app left open never runs old code
   // 💛 donation ask (Sam, 8 Dec 2026): members 6+ months in who use the Planner the most see a friendly message at most once a month.
   // Never inside the Google Play app (Google requires its own billing there), never in DealPro, never for admin, and only once Sam has set a donation link.
