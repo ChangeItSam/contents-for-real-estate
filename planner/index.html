@@ -225,6 +225,9 @@ html.fs3 .tabs button,html.fs3 #tabs2 .tbme{font-size:14px!important}
 .grid2 input.in,.grid2 select.in,.grid2 select.sel{width:100%}
 .card select.in,.card select.sel{text-overflow:ellipsis}
 .card label.lbl{overflow-wrap:anywhere}
+/* the scrolling goal bar shows the app background (and the flying emojis) through it, in every theme (Sam, 10 Dec 2026) */
+html #gtick,html[data-th] #gtick{background:rgba(5,11,24,.22)!important;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+@media (max-width:999px){html #gtick,html[data-th] #gtick{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}}
 /* keep Money and Settings clear of the iPhone's rounded corners */
 #tabs2,.tabs{padding-left:max(18px,env(safe-area-inset-left))!important;padding-right:max(18px,env(safe-area-inset-right))!important}
 </style>
