@@ -1014,6 +1014,8 @@
           S.ff = { life: g('ffa'), cush: g('ffc'), ret: g('ffr') }; S.target = g('ffd') || 0; if (g('ffg')) S.age = g('ffg'); o2.remove(); k.save(); k.go(GT) };
       };
     })();
+    // 🌴 my dream life test and goal bars (Sam, 10 Dec 2026)
+    if (window.DREAM) { try { var smD = sums(p), mnD = money(p); DREAM.card(D, k, { nw: smD.nw, a: smD.a, liq: smD.liq, debt: smD.d, pas: mnD.pas, mo: +S.monthly || 0, age: +S.age || 0, rented: p.assets.filter(function (a) { return a.cat === 'prop' && ((+a.cin > 0) || (a.rent && +a.rent.a > 0)) }).length }, function (h) { var c = card(h); c.classList.add('full'); var fr = [].filter.call(c.parentNode.children, function (x) { return /My financial freedom/.test(((x.querySelector && x.querySelector('.h2')) || {}).textContent || '') })[0]; if (fr && fr.nextSibling !== c) fr.parentNode.insertBefore(c, fr.nextSibling); return c }) } catch (e) {} }
     var V = [['mile', '🏁 My number'], ['dep', '🏠 Property deposit'], ['dbl', '✖️2 Time to double'], ['plan', '🎯 On track?'], ['debt', '🔓 Debt-free'], ['fire', '🏖️ My retirement goal'], ['phone', '📱 Phone-number goal']];
     var h = '<div class="h2">🔮 Projections</div><div class="pt-tabs">' + V.map(function (v) { return '<button data-pv="' + v[0] + '"' + (v[0] === view ? ' class="on"' : '') + '>' + v[1] + '</button>' }).join('') + '</div>';
     var inp = function (id, lbl, val, step) { return '<label class="lbl" for="' + id + '">' + lbl + '</label><input class="in" id="' + id + '" type="number" step="' + (step || 'any') + '" value="' + (val || val === 0 ? val : '') + '">' };
