@@ -6,6 +6,8 @@
   var ld = function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch (e) { return null } }, sv = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
   var post = function (o) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json() }) };
   var SAMWA = window.PLWA, SAMLEAD = null;
+  var CT = function () { try { return localStorage.getItem('pl_cotok') || '' } catch (e) { return '' } };
+  var who = function (o, useCT) { var S = window.PLSES ? PLSES() : {}; if (useCT && CT()) o.ct = CT(); else o.t = S.t; return o };
   // 1) the invite link: /planner/?c=<company id> — remembered until the buyer has an account
   try { var q = new URLSearchParams(location.search).get('c'); if (q && /^[a-z0-9-]{2,40}$/i.test(q)) { localStorage.setItem('pl_co_join', q.toLowerCase()); var u = new URL(location.href); u.searchParams.delete('c'); history.replaceState(null, '', u.toString()) } } catch (e) {}
   var pend = function () { try { return localStorage.getItem('pl_co_join') || '' } catch (e) { return '' } };
@@ -45,14 +47,16 @@
   function modal(inner) { var m = document.createElement('div'); m.className = 'ob-wel'; m.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.88);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px'; m.innerHTML = '<div class="card" style="max-width:min(820px,100%);width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left">' + inner + '</div>'; document.body.appendChild(m); return m }
   var nice = function (d) { return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '' };
   // 3) the company manager's dashboard
-  function dash(id) {
-    var S = window.PLSES ? PLSES() : {}; id = id || ((window.PLCOMGR || [])[0] || {}).id; if (!id) return;
+  function dash(id, useCT) {
+    var S = window.PLSES ? PLSES() : {}, MG = useCT ? (window.PLCOMGRC || []) : (window.PLCOMGR || []); id = id || (MG[0] || {}).id; if (!id) return;
     var m = modal('<p class="sub">Loading…</p>'), box = m.firstChild;
-    post({ act: 'dash', t: S.t, c: id }).then(function (j) {
+    post(who({ act: 'dash', c: id }, useCT)).then(function (j) {
+      if (j && j.err === 'auth' && useCT) { try { localStorage.removeItem('pl_cotok') } catch (e) {} m.remove(); login(); return }
       if (!j || !j.ok) { box.innerHTML = '<p class="sub">Could not open the dashboard.</p><button class="btn ghost" data-x>Close</button>'; box.querySelector('[data-x]').onclick = function () { m.remove() }; return }
       var c = j.co, link = 'https://planner.samsuryarealty.com/?c=' + c.id, left = Math.max(0, c.seats - j.used), open = j.leads.filter(function (l) { return !l.done });
       var share = 'I use this free app to track my property, payments and goals. Join with my link: ' + link;
-      box.innerHTML = '<div class="row" style="gap:10px;align-items:center">' + logoTag(c, 42) + '<div class="h2" style="flex:1;margin:0">' + esc(c.name) + '</div><button class="btn ghost sm" data-x style="flex:none">✕ Close</button></div>' +
+      box.innerHTML = '<div class="row" style="gap:10px;align-items:center">' + logoTag(c, 42) + '<div class="h2" style="flex:1;margin:0">' + esc(c.name) + '</div>' + (useCT ? '<button class="btn ghost sm" data-lo style="flex:none">Log out</button>' : '<button class="btn ghost sm" data-x style="flex:none">✕ Close</button>') + '</div>' +
+        (MG.length > 1 ? '<select class="in" id="cosw" style="margin-top:8px">' + MG.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === id ? ' selected' : '') + '>' + esc(g.name) + '</option>' }).join('') + '</select>' : '') +
         '<div class="grid2" style="margin-top:12px"><div class="stat"><small>Buyers joined</small><b>' + j.used + ' / ' + c.seats + '</b></div><div class="stat"><small>Open requests</small><b style="color:' + (open.length ? '#ff9f43' : '#3ce6d2') + '">' + open.length + '</b></div></div>' +
         '<p class="sub" style="margin-top:6px">' + left + ' login' + (left === 1 ? '' : 's') + ' left · package active until ' + nice(c.until) + '</p>' +
         '<div class="lbl" style="margin-top:12px">🔗 Your invite link</div><div class="row" style="gap:6px"><input class="in" readonly value="' + esc(link) + '" style="flex:1"><button class="btn sm" id="cocp" style="flex:none">Copy</button></div>' +
@@ -62,16 +66,50 @@
         '<div class="lbl" style="margin-top:14px">👥 Your buyers</div>' + (j.members.length ? '<div style="overflow:auto"><table class="qt" style="width:100%;font-size:12.5px;border-collapse:collapse"><tr style="color:#9FB2CF"><td>Name</td><td>Contact</td><td>Level</td><td>Last active</td></tr>' + j.members.map(function (x) { return '<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:6px 4px">' + esc(x.name || '') + '<br><small style="color:#9FB2CF">joined ' + nice(x.joined) + '</small></td><td>' + esc(x.em || '') + (x.ph ? '<br>' + esc(x.ph) : '') + '</td><td>' + esc(x.lvl || '') + '</td><td>' + (x.upd ? nice(x.upd) : '–') + '</td></tr>' }).join('') + '</table></div><p class="sub" style="font-size:11.5px">You see contact details and activity only. Each buyer\'s money, properties and papers stay private to them.</p>' : '<p class="sub">No buyers yet. Send your invite link.</p>') +
         '<div class="lbl" style="margin-top:14px">🎨 What your buyers see</div><label class="lbl">Company name</label><input class="in" id="con" value="' + esc(c.name) + '"><label class="lbl">Short name (used in "… can help you")</label><input class="in" id="cos" value="' + esc(c.short) + '"><label class="lbl">WhatsApp number for buyers (with country code)</label><input class="in" id="cow" value="' + esc(c.wa) + '" inputmode="tel"><label class="lbl">Logo</label><div class="row" style="gap:8px;align-items:center">' + logoTag(c, 46) + '<label class="btn ghost sm">📷 Change logo<input type="file" id="col" accept="image/*" hidden></label></div>' +
         '<button class="btn full" id="cosv" style="margin-top:10px">Save</button><p class="sub" id="cosm" style="text-align:center"></p>' +
-        '<p class="sub" style="font-size:11.5px">Managers: ' + esc(j.mgrs.join(', ')) + '. To add seats or another manager, contact Sam.</p>';
+        '<p class="sub" style="font-size:11.5px">Managers: ' + esc(j.mgrs.join(', ')) + '. To add seats or another manager, contact Sam.</p>' + (useCT ? '<p class="sub" style="font-size:11.5px">Company login: ' + esc(localStorage.getItem('pl_coem') || '') + '</p>' : '');
       var logo = null;
-      box.querySelector('[data-x]').onclick = function () { m.remove() };
+      var bx = box.querySelector('[data-x]'); if (bx) bx.onclick = function () { m.remove() };
+      var lo = box.querySelector('[data-lo]'); if (lo) lo.onclick = function () { post({ act: 'mout', ct: CT() }).catch(function () {}); try { localStorage.removeItem('pl_cotok') } catch (e) {} location.href = location.pathname };
+      var sw = box.querySelector('#cosw'); if (sw) sw.onchange = function () { m.remove(); dash(sw.value, useCT) };
       box.querySelector('#cocp').onclick = function () { try { navigator.clipboard.writeText(link) } catch (e) {} this.textContent = 'Copied ✓' };
-      [].forEach.call(box.querySelectorAll('[data-ld]'), function (b) { b.onclick = function () { post({ act: 'leaddone', t: S.t, c: id, id: +b.getAttribute('data-ld'), done: +b.getAttribute('data-v') }).then(function () { m.remove(); dash(id) }) } });
+      [].forEach.call(box.querySelectorAll('[data-ld]'), function (b) { b.onclick = function () { post(who({ act: 'leaddone', c: id, id: +b.getAttribute('data-ld'), done: +b.getAttribute('data-v') }, useCT)).then(function () { m.remove(); dash(id, useCT) }) } });
       box.querySelector('#col').onchange = function () { var f = this.files && this.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var W = 256, cv = document.createElement('canvas'), r = Math.min(W / im.width, W / im.height, 1); cv.width = Math.round(im.width * r); cv.height = Math.round(im.height * r); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); logo = cv.toDataURL('image/png'); box.querySelector('#cosm').textContent = 'Logo ready. Tap Save.' }; im.src = rd.result }; rd.readAsDataURL(f) };
-      box.querySelector('#cosv').onclick = function () { var o = { act: 'set', t: S.t, c: id, name: box.querySelector('#con').value.trim(), short: box.querySelector('#cos').value.trim(), wa: box.querySelector('#cow').value }; if (logo) o.logo = logo;
+      box.querySelector('#cosv').onclick = function () { var o = who({ act: 'set', c: id }, useCT); Object.assign(o, { name: box.querySelector('#con').value.trim(), short: box.querySelector('#cos').value.trim(), wa: box.querySelector('#cow').value }); if (logo) o.logo = logo;
         box.querySelector('#cosm').textContent = 'Saving…'; post(o).then(function (r) { box.querySelector('#cosm').textContent = r && r.ok ? '✅ Saved' : 'Could not save.' }) };
     }).catch(function () { box.innerHTML = '<p class="sub">No connection.</p>' });
   }
+  // 3b) company login: separate from Planner accounts; first time with the setup code Sam sends
+  function login(first) {
+    var m = modal(''), box = m.firstChild, mode = first ? 'set' : 'in';
+    var draw = function () {
+      box.innerHTML = '<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🏢 Company login</div><button class="btn ghost sm" data-x style="flex:none">✕ Close</button></div>' +
+        '<p class="sub">For real-estate companies with a Wealth Path Planner package: see your buyers, their requests and your invite link.</p>' +
+        '<label class="lbl">Work email</label><input class="in" id="cle" type="email" autocomplete="username" value="' + esc(localStorage.getItem('pl_coem') || '') + '">' +
+        (mode === 'set' ? '<label class="lbl">Setup code (from Sam)</label><input class="in" id="clc" inputmode="numeric" maxlength="6"><label class="lbl">Choose a password (8+ characters)</label><input class="in" id="clp" type="password" autocomplete="new-password">'
+          : '<label class="lbl">Password</label><input class="in" id="clp" type="password" autocomplete="current-password">') +
+        '<button class="btn full" id="clgo" style="margin-top:10px">' + (mode === 'set' ? 'Set my password and log in' : 'Log in') + '</button><p class="sub" id="clm" style="text-align:center"></p>' +
+        '<button class="btn ghost full sm" id="clsw">' + (mode === 'set' ? 'I already have a password' : 'First time? I have a setup code') + '</button>' +
+        '<p class="sub" style="font-size:12px;margin-top:8px">Forgot your password? Ask Sam for a new setup code.</p>';
+      box.querySelector('[data-x]').onclick = function () { m.remove() };
+      box.querySelector('#clsw').onclick = function () { mode = mode === 'set' ? 'in' : 'set'; draw() };
+      box.querySelector('#clgo').onclick = function () { var em = box.querySelector('#cle').value.trim(), pw = box.querySelector('#clp').value, msg = box.querySelector('#clm'), E = { email: 'Enter your work email.', nouser: 'This email has no company login. Ask Sam.', code: 'Wrong or expired setup code.', short: 'Password needs 8+ characters.', login: 'Wrong email or password.', wait: 'Too many tries. Wait 15 minutes.' };
+        msg.textContent = '…'; post({ act: mode === 'set' ? 'mset' : 'mlogin', em: em, pw: pw, code: mode === 'set' ? box.querySelector('#clc').value : '' }).then(function (j) {
+          if (!j || !j.ok) { msg.textContent = E[(j && j.err) || ''] || 'Could not log in.'; return }
+          try { localStorage.setItem('pl_cotok', j.ct); localStorage.setItem('pl_coem', j.em) } catch (e) {} window.PLCOMGRC = j.mgr || []; m.remove();
+          if (!window.PLCOMGRC.length) { alert('No company is linked to this login yet. Ask Sam.'); return } dash(window.PLCOMGRC[0].id, true) }).catch(function () { msg.textContent = 'No connection.' }) };
+    };
+    draw();
+  }
+  function companyStart() {   // ?company in the link, or a saved company login
+    if (CT()) post({ act: 'mme', ct: CT() }).then(function (j) { if (j && j.ok && (j.mgr || []).length) { window.PLCOMGRC = j.mgr; dash(j.mgr[0].id, true) } else { try { localStorage.removeItem('pl_cotok') } catch (e) {} login() } }).catch(function () { login() });
+    else login(/[?&]company=new/.test(location.search));
+  }
+  try { if (/[?&]company\b/.test(location.search)) setTimeout(companyStart, 800) } catch (e) {}
+  setInterval(function () {   // "🏢 Company login" link under the Planner login
+    var au = document.getElementById('auth'); if (!au || au.hidden || document.getElementById('colk')) return;
+    var d = document.createElement('div'); d.id = 'colk'; d.style.cssText = 'text-align:center;margin:10px 0 20px';
+    d.innerHTML = '<button class="btn ghost sm">🏢 Company login</button>'; d.firstChild.onclick = function () { companyStart() }; au.appendChild(d);
+  }, 1500);
   // 4) Sam's Admin: packages and companies
   function admin(k) {
     var S = window.PLSES ? PLSES() : {}, c = k.card('<div class="h2">🏢 Company packages</div><p class="sub">Sell buyer logins to real-estate companies. Their buyers join with the company link and see the company as their advisor.</p><div id="coad"><p class="sub">Loading…</p></div>');
@@ -83,7 +121,9 @@
         '<small class="sub">Name · logins · months · price (shown to you only)</small><button class="btn ghost sm full" id="copk" style="margin-top:6px">Save packages</button>' +
         '<div class="lbl" style="margin-top:14px">➕ New company</div><input class="in" id="cnn" placeholder="Company name"><div class="row" style="gap:6px;margin-top:6px"><select class="in" id="cnp" style="flex:1">' + P.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' · ' + p.seats + ' logins · ' + p.months + ' mo' + (p.price ? ' · ' + esc(p.price) : '') + '</option>' }).join('') + '</select></div>' +
         '<input class="in" id="cnw" placeholder="Their WhatsApp for buyers (optional)" inputmode="tel" style="margin-top:6px"><input class="in" id="cnm" placeholder="Manager email(s), comma-separated" style="margin-top:6px"><button class="btn full" id="cnc" style="margin-top:8px">Create company</button><p class="sub" id="cnmsg" style="text-align:center"></p>' +
-        '<div class="lbl" style="margin-top:14px">Companies</div>' + (j.list.length ? j.list.map(function (x) { var exp = x.until && x.until < new Date().toISOString().slice(0, 10); return '<div class="stat" style="text-align:left;margin:6px 0"><div class="row" style="gap:8px"><span style="flex:1;font-weight:800">' + esc(x.name) + '</span><small style="color:' + (!x.active || exp ? '#ff6b6b' : '#3ce6d2') + '">' + (!x.active ? 'Off' : exp ? 'Expired' : 'Active') + '</small></div><div style="font-size:13px;line-height:1.6">' + x.used + ' / ' + x.seats + ' logins · until ' + esc(x.until) + ' · ' + x.leads + ' requests<br><small style="color:#9FB2CF">Link: planner.samsuryarealty.com/?c=' + esc(x.id) + '<br>Managers: ' + esc(x.mgrs || 'none yet') + '</small></div>' +
+        '<div class="lbl" style="margin-top:14px">Companies</div>' + (j.list.length ? j.list.map(function (x) { var exp = x.until && x.until < new Date().toISOString().slice(0, 10); return '<div class="stat" style="text-align:left;margin:6px 0"><div class="row" style="gap:8px"><span style="flex:1;font-weight:800">' + esc(x.name) + '</span><small style="color:' + (!x.active || exp ? '#ff6b6b' : '#3ce6d2') + '">' + (!x.active ? 'Off' : exp ? 'Expired' : 'Active') + '</small></div><div style="font-size:13px;line-height:1.6">' + x.used + ' / ' + x.seats + ' logins · until ' + esc(x.until) + ' · ' + x.leads + ' requests<br><small style="color:#9FB2CF">Link: planner.samsuryarealty.com/?c=' + esc(x.id) + '</small>' + (x.logins || []).map(function (L2) { var msg = 'Hi! Your company login for Wealth Path Planner (' + x.name + '):\n\n1. Open https://planner.samsuryarealty.com/?company=new\n2. Email: ' + L2.em + '\n3. Setup code: ' + L2.code + '\n4. Choose your password.\n\nThe code works for 14 days. Your buyers join with: https://planner.samsuryarealty.com/?c=' + x.id;
+            return '<div style="font-size:12.5px;margin-top:6px;padding:6px 8px;border:1px solid rgba(243,220,151,.2);border-radius:10px">🔐 ' + esc(L2.em) + ' · ' + (L2.ready ? '<span style="color:#3ce6d2">login set up ✓</span>' : '<span style="color:#ffd23f">setup code <span style="font-weight:800;letter-spacing:2px">' + esc(L2.code) + '</span></span>') +
+              '<div class="row" style="gap:6px;margin-top:4px">' + (L2.ready ? '' : '<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">📲 Send login details</a>') + '<button class="btn ghost sm" data-mcode="' + esc(L2.em) + '">🔑 ' + (L2.ready ? 'Reset password' : 'New code') + '</button></div></div>' }).join('') + '</div>' +
           '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn ghost sm" data-cd="' + esc(x.id) + '">Open dashboard</button><button class="btn ghost sm" data-cx="' + esc(x.id) + '">+12 months</button><button class="btn ghost sm" data-cs="' + esc(x.id) + '" data-n="' + x.seats + '">Seats</button><button class="btn ghost sm" data-cm="' + esc(x.id) + '">+ Manager</button><button class="btn ghost sm" data-ca="' + esc(x.id) + '" data-v="' + (x.active ? 0 : 1) + '">' + (x.active ? 'Turn off' : 'Turn on') + '</button></div></div>' }).join('') : '<p class="sub">No companies yet.</p>');
       box.querySelector('#copk').onclick = function () { var pk = P.map(function (p, i) { return { id: p.id, name: box.querySelector('[data-pn="' + i + '"]').value, seats: +box.querySelector('[data-ps="' + i + '"]').value, months: +box.querySelector('[data-pm="' + i + '"]').value, price: box.querySelector('[data-pp="' + i + '"]').value } }); post({ act: 'pkgs', t: S.t, pkgs: pk }).then(load) };
       box.querySelector('#cnc').onclick = function () { var n = box.querySelector('#cnn').value.trim(); if (n.length < 2) { box.querySelector('#cnmsg').textContent = 'Add the company name.'; return }
@@ -93,6 +133,7 @@
       [].forEach.call(box.querySelectorAll('[data-cx]'), function (b) { b.onclick = function () { var x = j.list.filter(function (y) { return y.id === b.getAttribute('data-cx') })[0], d = new Date(Math.max(Date.now(), new Date(x.until || Date.now()).getTime())); d.setMonth(d.getMonth() + 12); upd({ c: x.id, until: d.toISOString().slice(0, 10) }) } });
       [].forEach.call(box.querySelectorAll('[data-cs]'), function (b) { b.onclick = function () { var v = prompt('Number of buyer logins for this company', b.getAttribute('data-n')); if (v && +v > 0) upd({ c: b.getAttribute('data-cs'), seats: +v }) } });
       [].forEach.call(box.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { var v = prompt('Manager email (they need a Planner account with this email)'); if (v) upd({ c: b.getAttribute('data-cm'), mgr: v }) } });
+      [].forEach.call(box.querySelectorAll('[data-mcode]'), function (b) { b.onclick = function () { var em = b.getAttribute('data-mcode'); if (!confirm('Make a new setup code for ' + em + '?\n\nTheir old password stops working once they set a new one with this code.')) return; post({ act: 'mcode', t: S.t, em: em }).then(load) } });
       [].forEach.call(box.querySelectorAll('[data-ca]'), function (b) { b.onclick = function () { upd({ c: b.getAttribute('data-ca'), active: +b.getAttribute('data-v') }) } });
     }).catch(function () { box.innerHTML = '<p class="sub">No connection.</p>' }) };
     load();

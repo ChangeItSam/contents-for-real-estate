@@ -617,13 +617,21 @@ async function coInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS co_mgr (em TEXT, co TEXT, PRIMARY KEY (em, co))"),
     db.prepare("CREATE TABLE IF NOT EXISTS co_mem (t TEXT PRIMARY KEY, co TEXT, em TEXT, at TEXT)"),
     db.prepare("CREATE INDEX IF NOT EXISTS co_mem_co ON co_mem (co)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS co_lead (id INTEGER PRIMARY KEY AUTOINCREMENT, co TEXT, t TEXT, name TEXT, em TEXT, ph TEXT, interest TEXT, msg TEXT, at TEXT, done INTEGER DEFAULT 0)")
+    db.prepare("CREATE TABLE IF NOT EXISTS co_lead (id INTEGER PRIMARY KEY AUTOINCREMENT, co TEXT, t TEXT, name TEXT, em TEXT, ph TEXT, interest TEXT, msg TEXT, at TEXT, done INTEGER DEFAULT 0)"),
+    // company logins (separate from Planner accounts): email + password set with a one-time code from Sam
+    db.prepare("CREATE TABLE IF NOT EXISTS co_login (em TEXT PRIMARY KEY, hash TEXT, salt TEXT, code TEXT, code_at INTEGER, at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS co_tok (tok TEXT PRIMARY KEY, em TEXT, exp INTEGER)")
   ]);
   coReady = true;
 }
 const coBrand = (c, used) => ({ id: c.id, name: c.name, short: c.short || c.name, wa: c.wa || "", logo: c.logo || "", full: used != null && used >= c.seats, open: !!c.active && (!c.until || c.until >= new Date().toISOString().slice(0, 10)) });
 async function coUsed(db, id) { const r = await db.prepare("SELECT COUNT(*) AS n FROM co_mem WHERE co = ?1").bind(id).first(); return r.n || 0; }
 async function coPkgs(db) { const r = await db.prepare("SELECT v FROM conf WHERE k = 'co_pkgs'").first(); try { return r ? JSON.parse(r.v) : CO_PKGS; } catch (e) { return CO_PKGS; } }
+async function coCode(db, em) {   // a fresh one-time setup code for a company manager (Sam sends it to them)
+  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  await db.prepare("INSERT INTO co_login (em, code, code_at, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(em) DO UPDATE SET code = excluded.code, code_at = excluded.code_at").bind(em, code, Date.now(), new Date().toISOString()).run();
+  return code;
+}
 async function coApi(request, env) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db); await acInit(db); await coInit(db); globalThis.__acdb = db;
@@ -633,10 +641,40 @@ async function coApi(request, env) {
     return J(c ? { ok: true, co: coBrand(c, await coUsed(db, c.id)) } : { ok: false, err: "nf" });
   }
   let b = {}; try { b = await request.json(); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
-  const t = acTok(b.t); if (!t) return J({ ok: false, err: "auth" }, 403);
-  const me = await db.prepare("SELECT t, em, name, ph FROM acct WHERE t = ?1").bind(t).first();
-  const em = me ? me.em : "";
-  const isAdm = await plIsAdmin(t);
+  // ----- company login (no Planner account needed) -----
+  if (b.act === "mset" || b.act === "mlogin") {
+    const em0 = acMail(b.em), pw = String(b.pw || ""); if (!em0) return J({ ok: false, err: "email" });
+    const L0 = await db.prepare("SELECT * FROM co_login WHERE em = ?1").bind(em0).first();
+    const isMgr = await db.prepare("SELECT 1 AS x FROM co_mgr WHERE em = ?1").bind(em0).first();
+    if (!L0 || !isMgr) return J({ ok: false, err: "nouser" });
+    const f = await db.prepare("SELECT n, until FROM acct_fail WHERE em = ?1").bind("co:" + em0).first(); if (f && f.n >= 8 && f.until > Date.now()) return J({ ok: false, err: "wait" });
+    const fail = () => db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = ?2").bind("co:" + em0, Date.now() + 15 * 60000, Date.now()).run();
+    if (b.act === "mset") {
+      if (!L0.code || String(b.code || "").trim() !== L0.code || Date.now() - (+L0.code_at || 0) > 14 * 864e5) { await fail(); return J({ ok: false, err: "code" }); }
+      if (pw.length < 8) return J({ ok: false, err: "short" });
+      const salt = acHex(crypto.getRandomValues(new Uint8Array(16)));
+      await db.prepare("UPDATE co_login SET hash = ?2, salt = ?3, code = NULL WHERE em = ?1").bind(em0, await acHash(pw, salt), salt).run();
+    } else if (!L0.hash || !acSame(await acHash(pw, L0.salt), L0.hash)) { await fail(); return J({ ok: false, err: "login" }); }
+    await db.prepare("DELETE FROM acct_fail WHERE em = ?1").bind("co:" + em0).run();
+    const tok = acHex(crypto.getRandomValues(new Uint8Array(24)));
+    await db.prepare("INSERT INTO co_tok (tok, em, exp) VALUES (?1, ?2, ?3)").bind(tok, em0, Date.now() + 90 * 864e5).run();
+    const mg = await db.prepare("SELECT co.id, co.name FROM co_mgr JOIN co ON co.id = co_mgr.co WHERE co_mgr.em = ?1").bind(em0).all();
+    return J({ ok: true, ct: tok, em: em0, mgr: mg.results || [] });
+  }
+  let em = "", me = null, t = acTok(b.t), isAdm = false;
+  if (b.ct) {   // a company manager signed in with the company login
+    const k = await db.prepare("SELECT em, exp FROM co_tok WHERE tok = ?1").bind(cut(b.ct, 80)).first();
+    if (!k || k.exp < Date.now()) return J({ ok: false, err: "auth" }, 403);
+    em = k.em; t = "";
+    if (b.act === "mme") { const mg = await db.prepare("SELECT co.id, co.name FROM co_mgr JOIN co ON co.id = co_mgr.co WHERE co_mgr.em = ?1").bind(em).all(); return J({ ok: true, em, mgr: mg.results || [] }); }
+    if (b.act === "mout") { await db.prepare("DELETE FROM co_tok WHERE tok = ?1").bind(cut(b.ct, 80)).run(); return J({ ok: true }); }
+    if (!/^(dash|set|leaddone)$/.test(b.act || "")) return J({ ok: false, err: "auth" }, 403);
+  } else {
+    if (!t) return J({ ok: false, err: "auth" }, 403);
+    me = await db.prepare("SELECT t, em, name, ph FROM acct WHERE t = ?1").bind(t).first();
+    em = me ? me.em : "";
+    isAdm = await plIsAdmin(t);
+  }
   const mgrOf = async id => isAdm || (!!em && !!(await db.prepare("SELECT 1 AS x FROM co_mgr WHERE em = ?1 AND co = ?2").bind(em, id).first()));
   if (b.act === "me") {
     const m = await db.prepare("SELECT co FROM co_mem WHERE t = ?1").bind(t).first();
@@ -686,8 +724,11 @@ async function coApi(request, env) {
   if (b.act === "pkgs") { if (Array.isArray(b.pkgs)) await db.prepare("INSERT INTO conf (k, v) VALUES ('co_pkgs', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(b.pkgs.slice(0, 6).map(p => ({ id: cut(p.id, 20), name: cut(p.name, 30), seats: Math.max(1, Math.min(100000, +p.seats || 1)), months: Math.max(1, Math.min(60, +p.months || 12)), price: cut(p.price, 30) })))).run(); return J({ ok: true, pkgs: await coPkgs(db) }); }
   if (b.act === "list") {
     const L = await db.prepare("SELECT c.id, c.name, c.pkg, c.seats, c.until, c.active, c.wa, (SELECT COUNT(*) FROM co_mem m WHERE m.co = c.id) AS used, (SELECT COUNT(*) FROM co_lead l WHERE l.co = c.id) AS leads, (SELECT GROUP_CONCAT(em, ', ') FROM co_mgr g WHERE g.co = c.id) AS mgrs FROM co c ORDER BY c.at DESC").all();
-    return J({ ok: true, list: L.results || [], pkgs: await coPkgs(db) });
+    const lg = await db.prepare("SELECT g.co, g.em, l.code, l.hash IS NOT NULL AS ready FROM co_mgr g LEFT JOIN co_login l ON l.em = g.em").all();
+    const by = {}; for (const r of (lg.results || [])) (by[r.co] = by[r.co] || []).push({ em: r.em, code: r.ready ? "" : (r.code || ""), ready: !!r.ready });
+    return J({ ok: true, list: (L.results || []).map(x => ({ ...x, logins: by[x.id] || [] })), pkgs: await coPkgs(db) });
   }
+  if (b.act === "mcode") { const m = acMail(b.em); if (!m) return J({ ok: false, err: "email" }); return J({ ok: true, code: await coCode(db, m) }); }   // new setup / reset code
   if (b.act === "create" || b.act === "update") {
     const pk = (await coPkgs(db)).filter(p => p.id === b.pkg)[0];
     let id = cut(b.c, 40).toLowerCase();
@@ -706,7 +747,7 @@ async function coApi(request, env) {
       if (b.active === 0 || b.active === 1) await db.prepare("UPDATE co SET active = ?2 WHERE id = ?1").bind(id, b.active).run();
       if (b.rmMgr) await db.prepare("DELETE FROM co_mgr WHERE em = ?1 AND co = ?2").bind(acMail(b.rmMgr), id).run();
     }
-    for (const m of String(b.mgr || "").split(/[\s,;]+/).map(acMail).filter(Boolean)) await db.prepare("INSERT OR IGNORE INTO co_mgr (em, co) VALUES (?1, ?2)").bind(m, id).run();
+    for (const m of String(b.mgr || "").split(/[\s,;]+/).map(acMail).filter(Boolean)) { await db.prepare("INSERT OR IGNORE INTO co_mgr (em, co) VALUES (?1, ?2)").bind(m, id).run(); const lg = await db.prepare("SELECT hash FROM co_login WHERE em = ?1").bind(m).first(); if (!lg || !lg.hash) await coCode(db, m); }
     return J({ ok: true, id });
   }
   return J({ ok: false, err: "bad" }, 400);
