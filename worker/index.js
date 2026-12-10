@@ -14,7 +14,8 @@ export default {
     const p = url.pathname;
     // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
     // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
-    if (p === "/api/pl/acct") return acApi(request, env, ctx);   // Planner logins, loads and saves (D1)
+    if (p === "/api/pl/acct") return acApi(request, env, ctx);
+    if (p === "/api/pl/push") return pushApi(request, env, url);   // push notifications to all members   // Planner logins, loads and saves (D1)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
       const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
@@ -519,6 +520,85 @@ async function acApi(request, env, ctx) {
     if (j && j.ok && j.s && a === "pl_verify") { const pe = await db.prepare("SELECT hash, salt FROM acct_pend WHERE em = ?1").bind(acMail(j.s.em)).first();
       if (pe) { await db.prepare("UPDATE acct SET hash = ?2, salt = ?3 WHERE t = ?1 AND hash IS NULL").bind(j.s.t, pe.hash, pe.salt).run(); await db.prepare("DELETE FROM acct_pend WHERE em = ?1").bind(acMail(j.s.em)).run(); } }
     return J(j);
+  }
+  return J({ ok: false, err: "bad" }, 400);
+}
+
+// ---------- Push notifications to every member's phone/computer (Sam, 10 Dec 2026) ----------
+// Standard Web Push (works in the Android app, Chrome/Edge, and iPhone when the Planner is on the Home Screen).
+// The sender keys (VAPID) are made once and kept in D1 conf. Sam sends from Admin › 📣 Send a notification.
+const b64u = b => { let s = ""; const a = new Uint8Array(b); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = s => { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const r = atob(s), o = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; };
+const cat = (...a) => { const n = a.reduce((t, x) => t + x.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const te = s => new TextEncoder().encode(s);
+async function hmac(key, data) { const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return new Uint8Array(await crypto.subtle.sign("HMAC", k, data)); }
+async function hkdf(salt, ikm, info, len) { const prk = await hmac(salt, ikm); return (await hmac(prk, cat(info, new Uint8Array([1])))).slice(0, len); }
+let pushKeys = null;
+async function pushInit(db) {
+  await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS pushsub (ep TEXT PRIMARY KEY, p256dh TEXT, auth TEXT, t TEXT, em TEXT, at INTEGER, fail INTEGER DEFAULT 0)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS pushlog (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, url TEXT, at TEXT, sent INTEGER DEFAULT 0, gone INTEGER DEFAULT 0)")]);
+  if (pushKeys) return pushKeys;
+  let r = await db.prepare("SELECT v FROM conf WHERE k = 'vapid'").first();
+  if (!r) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const v = JSON.stringify({ pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey) });
+    await db.prepare("INSERT OR IGNORE INTO conf (k, v) VALUES ('vapid', ?1)").bind(v).run();
+    r = await db.prepare("SELECT v FROM conf WHERE k = 'vapid'").first();
+  }
+  const v = JSON.parse(r.v);
+  pushKeys = { pub: v.pub, key: await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]) };
+  return pushKeys;
+}
+async function vapidJwt(keys, endpoint) {
+  const aud = new URL(endpoint).origin, h = b64u(te(JSON.stringify({ typ: "JWT", alg: "ES256" }))), c = b64u(te(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:support@samsuryarealty.com" })));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, keys.key, te(h + "." + c));
+  return h + "." + c + "." + b64u(sig);
+}
+async function pushEncrypt(sub, payload) {   // RFC 8291 (aes128gcm)
+  const uaPub = unb64u(sub.p256dh), auth = unb64u(sub.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const peer = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peer }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(te("WebPush: info\0"), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te("Content-Encoding: aes128gcm\0"), 16), nonce = await hkdf(salt, ikm, te("Content-Encoding: nonce\0"), 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(te(payload), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), asPub, ct);
+}
+async function pushSend(keys, sub, payload) {
+  const body = await pushEncrypt(sub, payload);
+  const r = await fetch(sub.ep, { method: "POST", body, headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "172800", Urgency: "normal",
+    Authorization: "vapid t=" + (await vapidJwt(keys, sub.ep)) + ", k=" + keys.pub } });
+  return r.status;
+}
+async function pushApi(request, env, url) {
+  if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
+  const db = env.DB; await plInit(db); await acInit(db); globalThis.__acdb = db; const keys = await pushInit(db);
+  if (request.method === "GET") return J({ ok: true, key: keys.pub });
+  let b = {}; try { b = await request.json(); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
+  if (b.act === "sub") {   // a member's phone/computer said yes to notifications
+    const s = b.sub || {}, k = s.keys || {}; if (!/^https:\/\//.test(s.endpoint || "") || !k.p256dh || !k.auth) return J({ ok: false, err: "sub" }, 400);
+    const r = acTok(b.t) ? await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(b.t).first() : null;
+    await db.prepare("INSERT INTO pushsub (ep, p256dh, auth, t, em, at, fail) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0) ON CONFLICT(ep) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, t = excluded.t, em = excluded.em, at = excluded.at, fail = 0")
+      .bind(cut(s.endpoint, 600), cut(k.p256dh, 200), cut(k.auth, 60), acTok(b.t) || "", r ? r.em : "", Date.now()).run();
+    return J({ ok: true });
+  }
+  if (b.act === "unsub") { await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(cut(b.ep, 600)).run(); return J({ ok: true }); }
+  if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+  if (b.act === "count") { const r = await db.prepare("SELECT COUNT(*) AS n FROM pushsub").first(); const L = await db.prepare("SELECT title, at, sent, gone FROM pushlog ORDER BY id DESC LIMIT 5").all(); return J({ ok: true, n: r.n || 0, log: L.results || [] }); }
+  if (b.act === "send") {   // the admin page calls this in batches (offset) until done
+    const title = cut(b.title, 80), body = cut(b.body, 240), link = /^\/(planner\/)?/.test(b.url || "") ? cut(b.url, 200) : "/planner/";
+    if (title.length < 2) return J({ ok: false, err: "title" }, 400);
+    let id = +b.id || 0; if (!id) { const ins = await db.prepare("INSERT INTO pushlog (title, body, url, at) VALUES (?1, ?2, ?3, ?4)").bind(title, body, link, new Date().toISOString()).run(); id = ins.meta.last_row_id; }
+    const off = Math.max(0, +b.off || 0), L = await db.prepare("SELECT ep, p256dh, auth FROM pushsub ORDER BY at LIMIT 40 OFFSET ?1").bind(off).all(), subs = L.results || [];
+    const payload = JSON.stringify({ title, body, url: link, tag: "news-" + id });
+    let sent = 0, gone = 0; const dead = [];
+    await Promise.all(subs.map(async s => { try { const st = await pushSend(keys, s, payload); if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) { gone++; dead.push(s.ep); } } catch (e) {} }));
+    for (const ep of dead) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(ep).run();
+    await db.prepare("UPDATE pushlog SET sent = sent + ?2, gone = gone + ?3 WHERE id = ?1").bind(id, sent, gone).run();
+    return J({ ok: true, id, sent, gone, next: subs.length === 40 ? off + 40 - dead.length : null });
   }
   return J({ ok: false, err: "bad" }, 400);
 }

@@ -27,9 +27,15 @@ self.addEventListener('fetch', function (e) {
 function OFF() {
   return new Response('<meta name="viewport" content="width=device-width"><body style="background:#050B18;color:#F3DC97;font-family:sans-serif;text-align:center;padding:60px 20px"><h2>You\'re offline</h2><p>Connect to the internet to open your Wealth Path Planner.</p></body>', { headers: { 'Content-Type': 'text/html' } });
 }
+// news, new versions and features that Sam sends to everyone (Admin › 📣 Send a notification)
+self.addEventListener('push', function (e) {
+  var m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) { m = { title: 'Wealth Path Planner', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Wealth Path Planner', { body: m.body || '', icon: '/planner/icon-192.png', badge: '/planner/icon-192.png', tag: m.tag || 'news', data: { url: m.url || '/planner/' } }));
+});
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var d = e.notification.data || {}, tab = d.tab || 'notif';
+  if (d.url) { e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) { for (var i = 0; i < cs.length; i++) if ('navigate' in cs[i] && /\/planner\//.test(cs[i].url)) { return cs[i].navigate(d.url).then(function (c) { return c && c.focus(); }).catch(function () { return cs[i].focus(); }); } return self.clients.openWindow(d.url); })); return; }
   // open the page the reminder is about (Sam, 9 Dec 2026)
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
     for (var i = 0; i < cs.length; i++) if ('focus' in cs[i] && /\/planner\//.test(cs[i].url)) { cs[i].postMessage({ go: tab, id: d.id || '' }); return cs[i].focus(); }

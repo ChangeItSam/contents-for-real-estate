@@ -1170,12 +1170,33 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
         })});
     };
   }
+  function pushAdmin(){   // 📣 send a notification to every member's phone/computer (Sam, 10 Dec 2026)
+    var TPL={ver:['🆕 New version of your Planner','Close and reopen the app to get the latest update.','/planner/'],news:['📰 Dubai property news','','/planner/'],feat:['✨ New in your Planner','','/planner/?go=learn']};
+    var pc=card('<div class="h2">📣 Send a notification</div><p class="sub" id="pshn">Goes to every member who turned on notifications (Android app, Chrome, and iPhone with the Planner on the Home Screen).</p>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><button class="btn ghost sm" data-pt="ver">🆕 New version</button><button class="btn ghost sm" data-pt="news">📰 News</button><button class="btn ghost sm" data-pt="feat">✨ New feature</button></div>'+
+      '<label class="lbl" for="psht">Title</label><input class="in" id="psht" maxlength="80" placeholder="e.g. ✨ New: your payment plan from one photo">'+
+      '<label class="lbl" for="pshb">Message</label><textarea class="in" id="pshb" rows="3" maxlength="240" placeholder="One or two short lines"></textarea>'+
+      '<label class="lbl" for="pshu">Opens</label><select class="in" id="pshu"><option value="/planner/">Home</option><option value="/planner/?go=learn">Tutorial</option><option value="/planner/?go=port">Portfolio</option><option value="/planner/?go=plan">Goals</option><option value="/planner/?go=money">Money</option><option value="/planner/?go=cal">Calendar</option></select>'+
+      '<button class="btn full" id="pshs" style="margin-top:10px">📣 Send to everyone</button><p class="sub" id="pshm" style="text-align:center"></p><div id="pshl"></div>');
+    var api=function(o){o.t=S.t;return fetch('/api/pl/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()})};
+    var cnt=function(){api({act:'count'}).then(function(j){if(!j||!j.ok)return;$('pshn').textContent='Goes to '+j.n+' phone'+(j.n===1?'':'s')+' and computers with notifications on (Android app, Chrome, and iPhone with the Planner on the Home Screen).';
+      $('pshl').innerHTML=(j.log||[]).length?'<div class="lbl" style="margin-top:10px">Last sent</div>'+j.log.map(function(x){return '<div class="sub" style="font-size:12.5px">'+esc(x.title)+' · '+esc(String(x.at).slice(0,10))+' · '+x.sent+' delivered</div>'}).join(''):''}).catch(function(){})};
+    cnt();
+    [].forEach.call(pc.querySelectorAll('[data-pt]'),function(b){b.onclick=function(){var t=TPL[b.getAttribute('data-pt')];$('psht').value=t[0];if(t[1])$('pshb').value=t[1];$('pshu').value=t[2];$('pshb').focus()}});
+    $('pshs').onclick=function(){var ti=$('psht').value.trim(),bo=$('pshb').value.trim(),ur=$('pshu').value;if(ti.length<2){$('pshm').textContent='Add a title.';return}
+      if(!confirm('Send this to every member now?\n\n'+ti+'\n'+bo))return;
+      var tot=0,id=0,btn=$('pshs');btn.disabled=true;$('pshm').textContent='Sending…';
+      var step=function(off){api({act:'send',title:ti,body:bo,url:ur,id:id,off:off}).then(function(j){if(!j||!j.ok){$('pshm').textContent='Could not send ('+((j&&j.err)||'error')+').';btn.disabled=false;return}
+        id=j.id;tot+=j.sent;$('pshm').textContent='Sending… '+tot+' delivered';if(j.next!=null)return step(j.next);$('pshm').textContent='✅ Sent: '+tot+' delivered.';btn.disabled=false;cnt()}).catch(function(){$('pshm').textContent='No connection. Try again.';btn.disabled=false})};
+      step(0)};
+  }
   function admin(){
     accountCard();
     testCard();
     var wc=card('<div class="h2">💬 Support WhatsApp</div><p class="sub">Every "WhatsApp Sam" button in the Planner (and Studio, setup help, feedback) opens a chat with this number. Members are asked to message, not call. Use a separate business number if you like.</p><label class="lbl" for="awa">WhatsApp number with country code</label><input class="in" id="awa" inputmode="tel" value="+'+esc(window.PLWA)+'"><button class="btn full" id="awas" style="margin-top:8px">Save number</button><p class="sub" id="awam"></p>');
     $('awas').onclick=function(){var v=$('awa').value.replace(/\D/g,'');if(!/^\d{8,15}$/.test(v)){$('awam').textContent='Enter the full number with country code, e.g. +971 5X XXX XXXX.';return}$('awam').textContent='Saving…';
       fetch('/api/pl/conf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:S.t,wa:v})}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){if(j&&j.ok){window.PLWA=v;try{localStorage.setItem('pl_wa',v)}catch(e){}$('awam').textContent='✅ Saved. All WhatsApp buttons now open +'+v+'.'}else $('awam').textContent='Could not save. Try again.'})};
+    pushAdmin();
     if(window.GROW&&GROW.adminUsage)GROW.adminUsage({card:card,go:go});
     if(window.GROW&&GROW.adminCommunity)GROW.adminCommunity({card:card,go:go});
     var c=card('<div class="h2">🛡️ Members</div><p class="sub">Loading…</p>');
@@ -1224,6 +1245,15 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), AND=/android/i.test(navigator.userAgent);
   var APP=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   if('serviceWorker' in navigator) navigator.serviceWorker.register('/planner/sw.js',{scope:'/planner/'}).catch(function(){});
+  // push notifications (news, new versions, features from Sam): once notifications are allowed, register this phone/computer (Sam, 10 Dec 2026)
+  function pushSub(force){try{if(!S||!S.t||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;
+    var last=+localStorage.getItem('pl_push_at')||0;if(!force&&Date.now()-last<7*864e5)return;
+    var u8=function(b){b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';var r=atob(b),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o};
+    navigator.serviceWorker.ready.then(function(reg){return fetch('/api/pl/push').then(function(r){return r.json()}).then(function(k){if(!k||!k.key)throw 0;
+      return reg.pushManager.getSubscription().then(function(sb){return sb||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)})})})})
+    .then(function(sb){return fetch('/api/pl/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'sub',t:S.t,sub:sb.toJSON()})})})
+    .then(function(r){if(r&&r.ok)localStorage.setItem('pl_push_at',String(Date.now()))}).catch(function(){})}catch(e){}}
+  window.PLPUSH=pushSub; setTimeout(function(){pushSub()},4000);
   // ---------- daily briefings: the Planner assistant (Sam, 5 Dec 2026: 10 am, 1 pm, 5 pm) ----------
   function BR(){D.brief=D.brief||{on:true,times:['10:00','13:00','17:00']};return D.brief}
   function hm(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
@@ -1448,7 +1478,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
        ns==='granted'?'<p class="sub">✅ Notifications are on. Each day you open the Planner, you get a reminder of what\'s left.</p><button class="btn ghost sm" id="nt">Send me a test</button>':
        ns==='denied'?'<p class="sub">Notifications are blocked. Turn them on in your browser settings for this site.</p>':
        '<p class="sub">Get a pop-up with your tasks and steps left.</p><button class="btn full" id="np">🔔 Turn on notifications</button>'));
-    var np=$('np'); if(np) np.onclick=function(){Notification.requestPermission().then(function(r){if(r==='granted')showNote('Notifications are on ✅','You\'ll get reminders for your goal here.',{remind:1,tab:'notif'});go('notif')})};
+    var np=$('np'); if(np) np.onclick=function(){Notification.requestPermission().then(function(r){if(r==='granted')pushSub(1);if(r==='granted')showNote('Notifications are on ✅','You\'ll get reminders for your goal here.',{remind:1,tab:'notif'});go('notif')})};
     var nt=$('nt'); if(nt) nt.onclick=function(){showNote('Test: your goal today',(alerts()[0]||['','You\'re all set'])[1],{remind:1,tab:'notif'})};
     var feed='https://samsuryarealty.com/api/ics?k='+(S.ck||''), wc=feed.replace(/^https:/,'webcal:');
     card('<div class="h2">📅 Connect your calendar</div><p class="sub">Your Planner tasks show up in your phone\'s calendar, with alarms.</p>'+
