@@ -219,6 +219,12 @@ html.fs3 .tabs button,html.fs3 #tabs2 .tbme{font-size:14px!important}
 .tabs button.on,#tabs2 .tbme.on{color:#ffd23f!important;font-weight:800!important}
 #tabs2 .tbme{flex:1 1 0!important;padding:4px 0!important;margin-right:0!important}
 #tabs2 .tbme span{font-size:22px}
+/* nothing spills out of its card: two-column forms shrink to fit, date and select boxes included (Sam, 10 Dec 2026) */
+.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.grid2>*{min-width:0}
+.card input.in,.card select.in,.card select.sel,.card textarea.in,.grid2 input,.grid2 select{max-width:100%;min-width:0;box-sizing:border-box}
+.grid2 input.in,.grid2 select.in,.grid2 select.sel{width:100%}
+.card select.in,.card select.sel{text-overflow:ellipsis}
+.card label.lbl{overflow-wrap:anywhere}
 /* keep Money and Settings clear of the iPhone's rounded corners */
 #tabs2,.tabs{padding-left:max(18px,env(safe-area-inset-left))!important;padding-right:max(18px,env(safe-area-inset-right))!important}
 </style>
