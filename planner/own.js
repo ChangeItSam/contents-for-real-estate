@@ -371,7 +371,8 @@
 
   // ================= 🏠 My properties (Sam, 10 Dec 2026): the owner's home base in Portfolio =================
   var KIND = { off: ['🏗️', 'Off-plan', 'Waiting for handover'], live: ['🔑', 'Ready · I live in it', 'Home I use'], rent: ['💵', 'Ready · rented out', 'Earning rent'], empty: ['🚪', 'Ready · empty', 'Not rented yet'] };
-  var PTYPE = ['Apartment', 'Villa', 'Townhouse', 'Penthouse', 'Office / shop'];
+  var PTYPE = ['Apartment', 'Villa', 'Townhouse', 'Penthouse', 'Hotel apartment', 'Plot / land', 'Retail shop', 'Office', 'Commercial unit', 'Whole building', 'Warehouse'];
+  var NORES = function (t) { return /plot|land|retail|shop|office|commercial|building|warehouse/i.test(t || '') };   // no bedrooms for these (Sam, 10 Dec 2026)
   var BEDS = ['Studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4 bedrooms', '5+ bedrooms'];
   function modal(html) { var m = document.createElement('div'); m.className = 'ob-wel own'; m.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
     m.innerHTML = '<div class="card" style="max-width:min(760px,100%);width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left">' + html + '</div>'; document.body.appendChild(m); return m }
@@ -487,8 +488,8 @@
             ((PR[10] || []).length ? '<br>🛏️ ' + PR[10].map(function (b) { return b[0] + (b[3] ? ' ~' + fmt(b[3]) + ' sq ft' : '') }).join(' · ') : '') + '</div><small style="color:#9FB2CF">Filled from Dubai Land Department data. Change anything that is different for your unit.</small></div>' +
             (W.kind === 'off' && PR[4] === 'Finished' ? '<div class="stat" style="text-align:left;margin-top:8px;border:1px solid #ff9f43;font-size:13px">DLD says this project is completed. Did you get the keys? <button class="btn sm" id="wfk" style="margin-top:6px">Yes, it is ready</button></div>' : '') : '') +
           '<div id="wl">' + wlHTML(Lp, PR) + '</div>' +
-          '<div class="grid2" style="margin-top:10px"><div><label class="lbl">Unit number (optional)</label><input class="in" id="wu" value="' + esc(W.unit || '') + '" placeholder="e.g. 1204"></div><div><label class="lbl">Size (sq ft)</label><input class="in" id="wz2" type="number" value="' + esc(W.sz || '') + '" placeholder="e.g. 760"></div></div>' +
-          '<div class="lbl" style="margin-top:10px">Bedrooms</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + BEDS.map(function (x, i) { var has = !PR || !(PR[10] || []).length || btype(PR, i); return '<button class="btn ' + (W.br === i ? '' : 'ghost ') + 'sm" data-br="' + i + '"' + (has ? '' : ' style="opacity:.4"') + '>' + x + '</button>' }).join('') + '</div>' +
+          '<div class="grid2" style="margin-top:10px"><div><label class="lbl">' + (/plot|land/i.test(W.ptype || '') ? 'Plot number (optional)' : /building/i.test(W.ptype || '') ? 'Building / plot no. (optional)' : 'Unit number (optional)') + '</label><input class="in" id="wu" value="' + esc(W.unit || '') + '" placeholder="e.g. 1204"></div><div><label class="lbl">' + (/plot|land/i.test(W.ptype || '') ? 'Plot size (sq ft)' : 'Size (sq ft)') + '</label><input class="in" id="wz2" type="number" value="' + esc(W.sz || '') + '" placeholder="e.g. 760"></div></div>' +
+          (NORES(W.ptype) ? '' : '<div class="lbl" style="margin-top:10px">Bedrooms</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + BEDS.map(function (x, i) { var has = !PR || !(PR[10] || []).length || btype(PR, i); return '<button class="btn ' + (W.br === i ? '' : 'ghost ') + 'sm" data-br="' + i + '"' + (has ? '' : ' style="opacity:.4"') + '>' + x + '</button>' }).join('') + '</div>') +
           '<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost" id="wb" style="flex:none">‹ Back</button><button class="btn" id="wn" style="flex:1">Next ›</button></div><p class="sub" id="wm" style="text-align:center"></p>';
       } else {
         var off = W.kind === 'off', R3 = W.pj && DATA ? proj(DATA, W.pj) : null, bt3 = R3 && btype(R3, W.br), psf3 = (bt3 && bt3[1]) || (R3 && R3[8]) || 0;
@@ -529,7 +530,7 @@
     var save2 = function () {
       var g = function (id) { var e = box.querySelector(id); return e ? e.value : '' }, op = +g('#wp'); if (!op) { box.querySelector('#wm').textContent = 'Add the price you paid.'; return }
       var r = W.pj ? proj(DATA, W.pj) : null, sz = +W.sz || 0, a = { n: (r ? r[1] : W.q) || 'My property', cat: 'prop', op: op, v: op, kind: W.kind, ptype: W.ptype, unit: W.unit || '', bought: g('#wd') || td(), auto: 1, r: 5,
-        est: { sz: sz, src: 'DLD', at: td(), q: { br: W.br, sz: sz, st: W.kind === 'off' ? 'off' : 'ready' } } };
+        est: { sz: sz, src: 'DLD', at: td(), q: { br: NORES(W.ptype) ? null : W.br, sz: sz, st: W.kind === 'off' ? 'off' : 'ready' } } };
       aid(a); if (r) a.pj = String(r[0]); var v = valueNow(a); if (v) a.v = v;
       if (W.kind === 'off' && !box.querySelector('#w_np').checked) { var o = { price: op, start: a.bought, book: +g('#w_b'), dur: +g('#w_dur'), each: +g('#w_e'), every: +g('#w_v'), ho: +g('#w_h'), post: +g('#w_o'), pm: +g('#w_o') ? 24 : 0 }; a.pp = { price: op, b: o, rows: build(o) } }
       if (W.kind === 'rent' && +g('#w_ra')) { a.rent = { a: +g('#w_ra'), ch: +g('#w_rc') || 1, end: g('#w_re') || addM(td(), 12) }; a.cin = Math.round(a.rent.a / 12) }
