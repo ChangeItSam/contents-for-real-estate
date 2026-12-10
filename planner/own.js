@@ -164,10 +164,21 @@
       var pc = body.querySelector('#ppcal'); if (pc) pc.onclick = function () { var n = remind(D, a); save(); if (window.FX && FX.toast) FX.toast('📅 ' + n + ' payment date' + (n === 1 ? '' : 's') + ' added · reminder 2 weeks before each') };
       // construction
       var s = body.querySelector('#pjs'); if (s) s.onclick = function () { a.jq = body.querySelector('#pjq').value.trim(); draw() };
-      [].forEach.call(body.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { a.pj = b.getAttribute('data-pk'); save(); draw() } });
-      var px = body.querySelector('#pjx'); if (px) px.onclick = function () { delete a.pj; save(); draw() };
+      [].forEach.call(body.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { a.pj = b.getAttribute('data-pk'); delete a.pjNo; delete a.pjAuto; save(); draw() } });
+      var px = body.querySelector('#pjx'); if (px) px.onclick = function () { delete a.pj; a.pjNo = 1; save(); draw() };
     }
     draw(); data(function () { draw() });
   }
-  window.OWN = { open: open };
+  // a line on the Portfolio row: construction % and handover, matched to the DLD project automatically when the name is clear
+  function badge(D, a, el, k) {
+    data(function (D0) {
+      var r = a.pj ? proj(D0, a.pj) : null;
+      if (!r && !a.pjNo) { var L = search(D0, a.n); if (L[0] && norm(L[0][1]) && search(D0, a.n).length && norm(a.n).indexOf(norm(L[0][1])) >= 0) { r = L[0]; a.pj = String(r[0]); a.pjAuto = 1; if (k && k.save) k.save() } }
+      if (!r) { el.innerHTML = '<span style="color:#9FB2CF">🏗️ Link the DLD project for construction updates</span>'; return }
+      var pct = +r[5] || 0, done = r[4] === 'Finished' || pct >= 100, late = r[6] && r[6] < td() && !done;
+      el.innerHTML = done ? '<span style="color:#3ce6d2">✅ Completed (DLD)</span>' : '<span style="color:#ffd23f">🏗️ ' + pct + '% built</span>' + (r[6] ? ' · <span style="color:' + (late ? '#ff9f43' : '#9FB2CF') + '">handover ' + (late ? 'was due ' : '') + new Date(r[6] + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) + '</span>' : '');
+      var nx = rowsOf(a).filter(function (x) { return !x.paid })[0]; if (nx) el.innerHTML += ' · <span style="color:' + (days(nx.d) <= 14 ? '#ff9f43' : '#9FB2CF') + '">next payment ' + nice(nx.d) + '</span>';
+    });
+  }
+  window.OWN = { open: open, badge: badge };
 })();
