@@ -37,11 +37,11 @@
     top.style.cssText = 'max-width:760px;margin:8px auto 0;padding:0 12px';
     top.innerHTML = '<div style="display:flex;gap:10px;align-items:center;background:rgba(255,210,63,.08);border:1px solid rgba(255,210,63,.35);border-radius:14px;padding:8px 12px">' + logoTag(c, 30) + '<div style="flex:1;font-size:13px;line-height:1.35"><span style="font-weight:800">' + esc(c.name) + '</span><br><span style="opacity:.75">Your property advisor</span></div>' + (c.wa ? '<a class="btn sm" href="https://wa.me/' + esc(c.wa) + '" target="_blank" rel="noopener" style="flex:none">💬 WhatsApp</a>' : '') + '</div>';
   }
-  var cached = ld('pl_co'); if (cached) setTimeout(function () { apply(cached) }, 300);
+  var cached = ld('pl_co'); if (cached) setTimeout(function () { apply(cached) }, 300); if (cached) window.PLCOBN = ld('pl_cobn');
   function sync() {
     var S = window.PLSES ? PLSES() : {}; if (!S || !S.t) return;
     var j0 = pend(), go = j0 ? post({ act: 'join', t: S.t, c: j0 }).then(function (j) { if (j && (j.ok || j.err === 'already' || j.err === 'nf' || j.err === 'closed' || j.err === 'full')) { try { localStorage.removeItem('pl_co_join') } catch (e) {} if (j.err === 'full' && window.FX && FX.toast) FX.toast('This company invite is full, so your Planner is a free personal one.') } }).catch(function () {}) : Promise.resolve();
-    go.then(function () { return post({ act: 'me', t: S.t }) }).then(function (j) { if (!j || !j.ok) return; sv('pl_co', j.co || null); apply(j.co); window.PLCOMGR = j.mgr || []; }).catch(function () {});
+    go.then(function () { return post({ act: 'me', t: S.t }) }).then(function (j) { if (!j || !j.ok) return; sv('pl_co', j.co || null); apply(j.co); window.PLCOMGR = j.mgr || []; window.PLCOBN = j.co ? (j.bn || null) : null; sv('pl_cobn', window.PLCOBN); if (window.PLRETICK) PLRETICK(); }).catch(function () {});
   }
   var tries = 0, iv = setInterval(function () { var S = window.PLSES ? PLSES() : {}; if (S && S.t) { clearInterval(iv); setTimeout(sync, 1500) } else if (++tries > 600) clearInterval(iv) }, 1000);
   function modal(inner) { var m = document.createElement('div'); m.className = 'ob-wel'; m.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.88);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px'; m.innerHTML = '<div class="card" style="max-width:min(820px,100%);width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left">' + inner + '</div>'; document.body.appendChild(m); return m }
@@ -57,7 +57,7 @@
       var share = 'I use this free app to track my property, payments and goals. Join with my link: ' + link;
       box.innerHTML = '<div class="row" style="gap:10px;align-items:center">' + logoTag(c, 42) + '<div class="h2" style="flex:1;margin:0">' + esc(c.name) + '</div>' + (useCT ? '<button class="btn ghost sm" data-lo style="flex:none">Log out</button>' : '<button class="btn ghost sm" data-x style="flex:none">✕ Close</button>') + '</div>' +
         (MG.length > 1 ? '<select class="in" id="cosw" style="margin-top:8px">' + MG.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === id ? ' selected' : '') + '>' + esc(g.name) + '</option>' }).join('') + '</select>' : '') +
-        '<div class="grid2" style="margin-top:12px"><div class="stat"><small>Buyers joined</small><b>' + j.used + ' / ' + c.seats + '</b></div><div class="stat"><small>Open requests</small><b style="color:' + (open.length ? '#ff9f43' : '#3ce6d2') + '">' + open.length + '</b></div></div>' +
+        '<button class="btn ghost full sm" id="cobn" style="margin-top:10px">📣 Our banner (only our buyers see it)</button>' + '<div class="grid2" style="margin-top:12px"><div class="stat"><small>Buyers joined</small><b>' + j.used + ' / ' + c.seats + '</b></div><div class="stat"><small>Open requests</small><b style="color:' + (open.length ? '#ff9f43' : '#3ce6d2') + '">' + open.length + '</b></div></div>' +
         '<p class="sub" style="margin-top:6px">' + left + ' login' + (left === 1 ? '' : 's') + ' left · package active until ' + nice(c.until) + '</p>' +
         '<div class="lbl" style="margin-top:12px">🔗 Your invite link</div><div class="row" style="gap:6px"><input class="in" readonly value="' + esc(link) + '" style="flex:1"><button class="btn sm" id="cocp" style="flex:none">Copy</button></div>' +
         '<a class="btn full" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(share) + '">💬 Send the link on WhatsApp</a>' +
@@ -70,6 +70,7 @@
       var logo = null;
       var bx = box.querySelector('[data-x]'); if (bx) bx.onclick = function () { m.remove() };
       var lo = box.querySelector('[data-lo]'); if (lo) lo.onclick = function () { post({ act: 'mout', ct: CT() }).catch(function () {}); try { localStorage.removeItem('pl_cotok') } catch (e) {} location.href = location.pathname };
+      var cbn = box.querySelector('#cobn'); if (cbn) cbn.onclick = function () { post(who({ act: 'bnget', c: id }, useCT)).then(function (r) { if (!r || !r.ok) { alert('Could not open the banner.'); return } if (window.PLBANNER) PLBANNER({ co: id, name: c.name, bn: r.bn, cred: who({}, useCT) }) }).catch(function () { alert('No connection.') }) };
       var sw = box.querySelector('#cosw'); if (sw) sw.onchange = function () { m.remove(); dash(sw.value, useCT) };
       box.querySelector('#cocp').onclick = function () { try { navigator.clipboard.writeText(link) } catch (e) {} this.textContent = 'Copied ✓' };
       [].forEach.call(box.querySelectorAll('[data-ld]'), function (b) { b.onclick = function () { post(who({ act: 'leaddone', c: id, id: +b.getAttribute('data-ld'), done: +b.getAttribute('data-v') }, useCT)).then(function () { m.remove(); dash(id, useCT) }) } });

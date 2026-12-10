@@ -346,7 +346,8 @@ async function plApi(request, env, url) {
     return J({ ok: true, ask: ok, link: ok ? don.v : "", days: me ? me.days : 0, feats: me ? me.feats : 0 });
   }
   if (route === "bnimg") {   // Sam's image banner as a real, cacheable image
-    const bn = await db.prepare("SELECT v FROM conf WHERE k = 'bn'").first(); let B = null; try { B = bn ? JSON.parse(bn.v) : null; } catch (e) {}
+    const coId = String(new URL(request.url).searchParams.get("co") || "").toLowerCase().slice(0, 40);
+    const bn = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind(coId ? "bn_co:" + coId : "bn").first(); let B = null; try { B = bn ? JSON.parse(bn.v) : null; } catch (e) {}
     const m = B && /^data:(image\/(?:jpeg|png|webp));base64,(.*)$/.exec(B.img || ""); if (!m) return new Response("", { status: 404 });
     const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
     return new Response(bin, { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=31536000, immutable" } });
@@ -648,6 +649,18 @@ async function coCode(db, em) {   // a fresh one-time setup code for a company m
   await db.prepare("INSERT INTO co_login (em, code, code_at, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(em) DO UPDATE SET code = excluded.code, code_at = excluded.code_at").bind(em, code, Date.now(), new Date().toISOString()).run();
   return code;
 }
+function bnClean(B, oldImg) {   // banner lines + image, cleaned (Sam's and companies')
+  B = B || {}; const cut2 = (v, n) => String(v == null ? "" : v).slice(0, n);
+  const items = (Array.isArray(B.items) ? B.items : []).slice(0, 8).map(x => ({ t: cut2(x && x.t, 160).trim(), u: /^https:\/\//.test((x && x.u) || "") ? String(x.u).slice(0, 400) : "", p: /^[a-z]{2,10}$/.test((x && x.p) || "") ? x.p : "all" })).filter(x => x.t);
+  let img = /^data:image\/(jpeg|png|webp);base64,/.test(B.img || "") && B.img.length < 400000 ? B.img : "";
+  if (!img && /^\/api\/pl\/bnimg/.test(B.img || "")) img = oldImg || "";
+  return { items, img, iu: /^https:\/\//.test(B.iu || "") ? String(B.iu).slice(0, 400) : "", on: B.on === 0 ? 0 : 1, at: new Date().toISOString() };
+}
+async function coBn(db, id) {   // a company's banner, with the picture as a link
+  const r = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("bn_co:" + id).first(); let B = null; try { B = r ? JSON.parse(r.v) : null; } catch (e) {}
+  if (B && B.img) B.img = "/api/pl/bnimg?co=" + encodeURIComponent(id) + "&v=" + encodeURIComponent(B.at || "1");
+  return B;
+}
 async function coApi(request, env) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db); await acInit(db); await coInit(db); globalThis.__acdb = db;
@@ -684,7 +697,7 @@ async function coApi(request, env) {
     em = k.em; t = "";
     if (b.act === "mme") { const mg = await db.prepare("SELECT co.id, co.name FROM co_mgr JOIN co ON co.id = co_mgr.co WHERE co_mgr.em = ?1").bind(em).all(); return J({ ok: true, em, mgr: mg.results || [] }); }
     if (b.act === "mout") { await db.prepare("DELETE FROM co_tok WHERE tok = ?1").bind(cut(b.ct, 80)).run(); return J({ ok: true }); }
-    if (!/^(dash|set|leaddone)$/.test(b.act || "")) return J({ ok: false, err: "auth" }, 403);
+    if (!/^(dash|set|leaddone|bnget|bnset)$/.test(b.act || "")) return J({ ok: false, err: "auth" }, 403);
   } else {
     if (!t) return J({ ok: false, err: "auth" }, 403);
     me = await db.prepare("SELECT t, em, name, ph FROM acct WHERE t = ?1").bind(t).first();
@@ -696,7 +709,7 @@ async function coApi(request, env) {
     const m = await db.prepare("SELECT co FROM co_mem WHERE t = ?1").bind(t).first();
     const c = m ? await db.prepare("SELECT * FROM co WHERE id = ?1").bind(m.co).first() : null;
     const mg = em ? await db.prepare("SELECT co.id, co.name FROM co_mgr JOIN co ON co.id = co_mgr.co WHERE co_mgr.em = ?1").bind(em).all() : { results: [] };
-    return J({ ok: true, co: c && c.active ? coBrand(c) : null, mgr: mg.results || [] });
+    return J({ ok: true, co: c && c.active ? coBrand(c) : null, bn: c && c.active ? await coBn(db, c.id) : null, mgr: mg.results || [] });
   }
   if (b.act === "join") {
     if (!me) return J({ ok: false, err: "auth" }, 403);
@@ -733,6 +746,13 @@ async function coApi(request, env) {
     if (cut(b.name, 80).length < 2) return J({ ok: false, err: "name" }, 400);
     await db.prepare("UPDATE co SET name = ?2, short = ?3, wa = ?4" + (setLogo ? ", logo = ?5" : "") + " WHERE id = ?1").bind(...(setLogo ? args.concat([logo || ""]) : args)).run();
     return J({ ok: true });
+  }
+  if (b.act === "bnget") { const id = cut(b.c, 40).toLowerCase(); if (!(await mgrOf(id))) return J({ ok: false, err: "auth" }, 403); return J({ ok: true, bn: await coBn(db, id) }); }
+  if (b.act === "bnset") {   // a company admin's banner: only their company's members see it (Sam, 10 Dec 2026)
+    const id = cut(b.c, 40).toLowerCase(); if (!(await mgrOf(id))) return J({ ok: false, err: "auth" }, 403);
+    const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("bn_co:" + id).first(); let oi = ""; try { oi = old ? (JSON.parse(old.v).img || "") : ""; } catch (e) {}
+    await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("bn_co:" + id, JSON.stringify(bnClean(b.bn, oi))).run();
+    return J({ ok: true, bn: await coBn(db, id) });
   }
   if (b.act === "leaddone") { const id = cut(b.c, 40).toLowerCase(); if (!(await mgrOf(id))) return J({ ok: false, err: "auth" }, 403); await db.prepare("UPDATE co_lead SET done = ?3 WHERE id = ?1 AND co = ?2").bind(+b.id || 0, id, b.done ? 1 : 0).run(); return J({ ok: true }); }
   // ----- Sam only -----
