@@ -180,5 +180,135 @@
       var nx = rowsOf(a).filter(function (x) { return !x.paid })[0]; if (nx) el.innerHTML += ' · <span style="color:' + (days(nx.d) <= 14 ? '#ff9f43' : '#9FB2CF') + '">next payment ' + nice(nx.d) + '</span>';
     });
   }
-  window.OWN = { open: open, badge: badge };
+
+  // ================= 🏠 My properties (Sam, 10 Dec 2026): the owner's home base in Portfolio =================
+  var KIND = { off: ['🏗️', 'Off-plan', 'Waiting for handover'], live: ['🔑', 'Ready · I live in it', 'Home I use'], rent: ['💵', 'Ready · rented out', 'Earning rent'], empty: ['🚪', 'Ready · empty', 'Not rented yet'] };
+  var PTYPE = ['Apartment', 'Villa', 'Townhouse', 'Penthouse', 'Office / shop'];
+  var BEDS = ['Studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4 bedrooms', '5+ bedrooms'];
+  function modal(html) { var m = document.createElement('div'); m.className = 'ob-wel own'; m.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
+    m.innerHTML = '<div class="card" style="max-width:min(760px,100%);width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left">' + html + '</div>'; document.body.appendChild(m); return m }
+  function valueNow(a) { var r = DATA && a.pj ? proj(DATA, a.pj) : null, sz = +((a.est && (a.est.sz || (a.est.q && a.est.q.sz))) || 0); return r && r[8] && sz ? Math.round(r[8] * sz / 1000) * 1000 : 0 }
+  function rentDates(R) { if (!R || !R.end || !(+R.a > 0)) return []; var n = Math.max(1, +R.ch || 1), st = addM(R.end, -12), L = []; for (var i = 0; i < n; i++) L.push({ d: addM(st, Math.round(12 / n * i)), v: Math.round(R.a / n), i: i }); return L }
+  function rentRemind(D, a) {
+    var id = aid(a), R = a.rent; D.cal = (D.cal || []).filter(function (e) { return !(/^(rc|rnw)/.test(e.id || '') && (e.id || '').indexOf(id) > 0 && !e.done && e.date >= td()) });
+    if (!R) return 0; var n = 0;
+    rentDates(R).forEach(function (x) { if (x.d >= td()) n += calAdd(D, 'rc' + id + '_' + x.i, x.d, '💵 Rent cheque from tenant · ' + a.n + ' · AED ' + fmt(x.v)) });
+    var rn = addM(R.end, -2); if (rn >= td()) n += calAdd(D, 'rnw' + id, rn, '📝 Lease ends in 2 months · ' + a.n + ': decide renew, raise rent (RERA calculator) or re-let');
+    return n;
+  }
+  function svc(D, a, what, ask) {   // a request to Sam about one property: resell, tenant, snagging, mortgage, golden visa
+    var P = (D.ui = D.ui || {}).propq = D.ui.propq || {}, me = window.PLAPI ? PLAPI.me() : {};
+    var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">' + what + '</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div><p class="sub">' + ask + '</p>' +
+      '<div class="stat" style="text-align:left;margin:8px 0"><b style="font-size:14px;display:block">' + esc(a.n) + '</b><small style="color:#9FB2CF">' + esc([a.unit ? 'Unit ' + a.unit : '', a.est && a.est.q && a.est.q.br != null ? BEDS[Math.min(5, a.est.q.br)] : '', (KIND[a.kind] || [])[1] || ''].filter(Boolean).join(' · ')) + '</small></div>' +
+      '<label class="lbl">Anything Sam should know? (optional)</label><textarea class="in" id="sv_t" rows="3" placeholder="e.g. Want to sell after handover, expected price…"></textarea>' +
+      '<label class="lbl">Best number to reach you</label><input class="in" id="sv_p" type="tel" value="' + esc(P.ph || me.ph || '') + '" placeholder="+971…">' +
+      '<button class="btn full" id="sv_go" style="margin-top:10px">📩 Send to Sam</button><p class="sub" id="sv_m" style="text-align:center"></p>');
+    m.querySelector('[data-x]').onclick = function () { m.remove() };
+    m.querySelector('#sv_go').onclick = function () {
+      var ph = m.querySelector('#sv_p').value.trim(), msg = m.querySelector('#sv_m'); if (!ph) { msg.textContent = 'Add a number so Sam can reach you.'; return } P.ph = ph;
+      var r = DATA && a.pj ? proj(DATA, a.pj) : null;
+      var txt = what.replace(/^\S+\s/, '') + ' · ' + a.n + (a.unit ? ' unit ' + a.unit : '') + (r ? ' · ' + r[3] + ' · ' + r[5] + '% built' : '') + ' · ' + ((KIND[a.kind] || [])[1] || '') + ' · bought AED ' + fmt(a.op) + (a.bought ? ' on ' + a.bought : '') + ' · value now ~AED ' + fmt(a.v) + ' · Note: ' + (m.querySelector('#sv_t').value.trim() || '-') + ' · Phone: ' + ph;
+      msg.textContent = 'Sending…';
+      var fail = function () { msg.innerHTML = 'Could not send. <a href="https://wa.me/971528728248?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener" style="color:#ffd23f">Send it on WhatsApp instead</a>' };
+      (window.PLLEAD ? PLLEAD('Planner · ' + what.replace(/^\S+\s/, '') + ': ' + a.n, txt, '', ph) : Promise.reject()).then(function (j) { if (!j || !j.ok) return fail();
+        m.firstChild.innerHTML = '<div style="text-align:center;padding:14px 4px"><div style="font-size:46px">🤝</div><div class="h2" style="margin:6px 0">Sent to Sam</div><p class="sub">He has the details of ' + esc(a.n) + ' and will call you on <b>' + esc(ph) + '</b> to discuss.</p><button class="btn full" id="sv_ok" style="margin-top:12px">Done</button></div>'; m.querySelector('#sv_ok').onclick = function () { m.remove() } }, fail);
+    };
+  }
+  var SVC = [['sell', '💰 Resell my property', 'Thinking of selling, now or at handover? Sam checks what it can sell for today and handles buyers, NOC and transfer.'],
+    ['tenant', '🔑 Rent it out', 'Sam finds and checks a tenant, sets the right rent, and handles Ejari and cheques.'],
+    ['snag', '🔍 Handover & snagging', 'Handover coming? Sam helps with the handover steps, snagging inspection, DEWA and keys.'],
+    ['mort', '🏦 Mortgage at handover', 'Need a mortgage for the handover payment? Sam connects you with the right bank and broker.'],
+    ['gv', '🛂 Golden Visa', 'Property worth AED 2M+ (alone or together) can qualify you for a 10-year Golden Visa. Sam checks and guides you.'],
+    ['buy', '🏠 Buy another one', 'Ready for the next one? Put your requirement and Sam will call you.']];
+  function section(D, k, el, p) {
+    var L = p.assets.filter(function (a) { return a.cat === 'prop' });
+    data(function () {
+      var ch = false; L.forEach(function (a) { if (a.auto) { var v = valueNow(a); if (v && v !== a.v) { a.v = v; ch = true } } }); if (ch && k.save) k.save();
+      var h = '<div class="h2">🏠 My properties</div>';
+      if (!L.length) h += '<p class="sub">Own a property already? Add it here once. The app then tracks your next payment, construction and handover, your rent, and how much it has gone up, all from Dubai Land Department data.</p>';
+      else h += '<p class="sub">' + L.length + ' propert' + (L.length === 1 ? 'y' : 'ies') + ' · worth about AED ' + fmt(L.reduce(function (t, a) { return t + (+a.v || 0) }, 0)) + ' today</p>';
+      h += L.map(function (a, i) {
+        var r = a.pj ? proj(DATA, a.pj) : null, gain = a.op ? a.v - a.op : null, gp = a.op ? gain / a.op * 100 : null, kd = a.kind || (a.est && a.est.q && a.est.q.st === 'off' ? 'off' : r && r[4] !== 'Finished' && (+r[5] || 0) < 100 ? 'off' : null);
+        var nx = rowsOf(a).filter(function (x) { return !x.paid })[0], rc = rentDates(a.rent).filter(function (x) { return x.d >= td() })[0], pct = r ? +r[5] || 0 : null;
+        var lines = [];
+        if (kd === 'off' && r) lines.push('🏗️ <span style="font-weight:800;color:#ffd23f">' + pct + '% built</span>' + (r[6] ? ' · handover ' + (r[6] < td() ? '<span style="color:#ff9f43">was due ' + nice(r[6]) + '</span>' : nice(r[6])) : ''));
+        if (nx) lines.push('💳 Next payment <span style="font-weight:800">AED ' + fmt(nx.v) + '</span> · <span style="color:' + (days(nx.d) <= 14 ? '#ff9f43' : '#9FB2CF') + '">' + nice(nx.d) + '</span>');
+        else if (kd === 'off') lines.push('<a href="#" data-oa="' + i + '" data-ot2="pay" style="color:#3ce6d2">➕ Add the payment plan for reminders</a>');
+        if (a.rent && +a.rent.a) lines.push('💵 Rent <span style="font-weight:800">AED ' + fmt(a.rent.a) + '/yr</span> · ' + (a.v ? (a.rent.a / a.v * 100).toFixed(1) + '% yield' : '') + (rc ? ' · next cheque ' + nice(rc.d) : '') + (a.rent.end ? ' · lease ends ' + nice(a.rent.end) : ''));
+        if (!r) lines.push('<a href="#" data-oa="' + i + '" data-ot2="build" style="color:#3ce6d2">🔗 Link the DLD project for construction and market data</a>');
+        return '<div class="stat" style="text-align:left;margin-top:10px;padding:14px">' +
+          '<div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:16px;display:block">' + (KIND[kd] || ['🏠'])[0] + ' ' + esc(a.n) + '</b><small style="color:#9FB2CF">' + esc([a.unit ? 'Unit ' + a.unit : '', a.ptype || '', a.est && a.est.q && a.est.q.br != null ? BEDS[Math.min(5, a.est.q.br)] : '', r ? (r[3] || r[13]) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
+          '<div style="text-align:right;flex:none"><b style="font-size:17px;display:block">AED ' + fmt(a.v) + '</b>' + (gp != null ? '<small style="color:' + (gain >= 0 ? '#3ce6d2' : '#ff9f43') + ';font-weight:800">' + (gain >= 0 ? '▲ +' : '▼ ') + fmt(Math.abs(gain)) + ' (' + gp.toFixed(1) + '%)</small>' : '') + '</div></div>' +
+          '<div style="font-size:13px;line-height:1.75;margin-top:8px">' + lines.join('<br>') + '</div>' +
+          (a.v >= 2000000 ? '<div style="margin-top:6px"><span style="font:800 11.5px Montserrat;background:rgba(60,230,210,.15);color:#3ce6d2;border-radius:999px;padding:3px 9px">🛂 Golden Visa value (AED 2M+)</span></div>' : '') +
+          '<div class="grid2" style="margin-top:10px"><button class="btn sm" data-oa="' + i + '">🏗️ Journey & payments</button><button class="btn ghost sm" data-os="' + i + '">🤝 Sam can help</button></div>' +
+          (a.auto ? '<p class="sub" style="font-size:11px;margin:6px 0 0">Value follows DLD sales in the building' + (DATA && DATA.thru ? ' (through ' + esc(DATA.thru) + ')' : '') + '. A guide, not a valuation.</p>' : '') + '</div>';
+      }).join('');
+      h += '<button class="btn full" id="opadd" style="margin-top:12px">➕ ' + (L.length ? 'Add another property' : 'Add my property') + '</button>';
+      if (L.length) h += '<div class="lbl" style="margin-top:14px">🤝 Sam can help you with</div><div class="grid2">' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="text-align:left;cursor:pointer;color:inherit;font:inherit;padding:10px 12px"><b style="font-size:13.5px;display:block">' + x[1] + '</b></button>' }).join('') + '</div>';
+      el.innerHTML = h;
+      [].forEach.call(el.querySelectorAll('[data-oa]'), function (b) { b.onclick = function (ev) { ev.preventDefault(); var a = L[+b.getAttribute('data-oa')]; if (b.getAttribute('data-ot2')) a.jt = b.getAttribute('data-ot2'); open(D, a, k) } });
+      var pick = function (fn) { if (L.length === 1) return fn(L[0]); var m = modal('<div class="h2">Which property?</div>' + L.map(function (a, i) { return '<button class="btn ghost full" data-pp="' + i + '" style="margin-top:6px;text-align:left;justify-content:flex-start">🏠 ' + esc(a.n) + '</button>' }).join('') + '<button class="btn ghost full sm" data-x style="margin-top:8px">Cancel</button>'); m.querySelector('[data-x]').onclick = function () { m.remove() }; [].forEach.call(m.querySelectorAll('[data-pp]'), function (b) { b.onclick = function () { m.remove(); fn(L[+b.getAttribute('data-pp')]) } }) };
+      var menu = function (a) { var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🤝 Sam can help · ' + esc(a.n) + '</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="display:block;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;margin-top:8px;padding:12px"><b style="font-size:14.5px;display:block">' + x[1] + '</b><small style="color:#9FB2CF">' + x[2] + '</small></button>' }).join(''));
+        m.querySelector('[data-x]').onclick = function () { m.remove() }; [].forEach.call(m.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () { m.remove(); go(b.getAttribute('data-sv'), a) } }) };
+      var go = function (id, a) { var x = SVC.filter(function (y) { return y[0] === id })[0]; if (id === 'buy') { if (window.ONB && ONB.propNeeds) ONB.propNeeds(D, 'My next property with Sam', function () {}); return } svc(D, a, x[1], x[2]) };
+      [].forEach.call(el.querySelectorAll('[data-os]'), function (b) { b.onclick = function () { menu(L[+b.getAttribute('data-os')]) } });
+      [].forEach.call(el.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-sv'); if (id === 'buy') return go('buy'); pick(function (a) { go(id, a) }) } });
+      el.querySelector('#opadd').onclick = function () { wizard(D, k, p) };
+    });
+  }
+  // the add-a-property wizard: kind → project → numbers → saved, with reminders set up
+  function wizard(D, k, p) {
+    var W = { step: 0, kind: '', ptype: 'Apartment', br: 1 }, m = modal('<div id="wz"></div>'), box = m.querySelector('#wz');
+    var draw = function () {
+      var h = '<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🏠 Add my property</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div><div class="sub" style="margin:2px 0 10px">Step ' + (W.step + 1) + ' of 3</div>';
+      if (W.step === 0) {
+        h += '<div class="lbl">What kind of property is it?</div><div class="grid2">' + Object.keys(KIND).map(function (x) { return '<button class="stat" data-k="' + x + '" style="text-align:left;cursor:pointer;color:inherit;font:inherit;padding:12px;border:' + (W.kind === x ? '2px solid #ffd23f' : '1px solid rgba(243,220,151,.25)') + '"><div style="font-size:26px">' + KIND[x][0] + '</div><b style="font-size:14px;display:block">' + KIND[x][1] + '</b><small style="color:#9FB2CF">' + KIND[x][2] + '</small></button>' }).join('') + '</div>' +
+          '<div class="lbl" style="margin-top:12px">Type</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + PTYPE.map(function (x) { return '<button class="btn ' + (W.ptype === x ? '' : 'ghost ') + 'sm" data-ty="' + x + '">' + x + '</button>' }).join('') + '</div>' +
+          '<button class="btn full" id="wn" style="margin-top:14px"' + (W.kind ? '' : ' disabled') + '>Next ›</button>';
+      } else if (W.step === 1) {
+        var Lp = W.q ? search(DATA || { pj: [] }, W.q) : [];
+        h += '<div class="lbl">Project or building name</div><input class="in" id="wq" value="' + esc(W.q || '') + '" placeholder="e.g. Binghatti Amberhall, Golf Trails" autocomplete="off">' +
+          '<div id="wl">' + Lp.map(function (x) { return '<button class="btn ' + (W.pj === String(x[0]) ? '' : 'ghost ') + 'full sm" data-pk="' + x[0] + '" style="margin-top:6px;text-align:left;justify-content:flex-start">🏢 ' + esc(x[1]) + '<br><small style="color:inherit;opacity:.75">' + esc(x[3] || x[13] || '') + ' · ' + esc(x[7] || '') + ' · ' + esc(x[4]) + (x[5] != null ? ' · ' + x[5] + '% built' : '') + '</small></button>' }).join('') + (W.q && !Lp.length ? '<p class="sub">Not found in the DLD list. You can still add it with this name.</p>' : '') + '</div>' +
+          '<div class="grid2" style="margin-top:10px"><div><label class="lbl">Unit number (optional)</label><input class="in" id="wu" value="' + esc(W.unit || '') + '" placeholder="e.g. 1204"></div><div><label class="lbl">Size (sq ft)</label><input class="in" id="wz2" type="number" value="' + esc(W.sz || '') + '" placeholder="e.g. 760"></div></div>' +
+          '<div class="lbl" style="margin-top:10px">Bedrooms</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + BEDS.map(function (x, i) { return '<button class="btn ' + (W.br === i ? '' : 'ghost ') + 'sm" data-br="' + i + '">' + x + '</button>' }).join('') + '</div>' +
+          '<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost" id="wb" style="flex:none">‹ Back</button><button class="btn" id="wn" style="flex:1">Next ›</button></div><p class="sub" id="wm" style="text-align:center"></p>';
+      } else {
+        var off = W.kind === 'off';
+        h += '<div class="grid2"><div><label class="lbl">Price I paid (AED)</label><input class="in" id="wp" type="number" value="' + esc(W.op || '') + '" placeholder="e.g. 900000"></div><div><label class="lbl">' + (off ? 'Booking date' : 'Bought on') + '</label><input class="in" id="wd" type="date" value="' + esc(W.bought || td()) + '"></div></div>' +
+          (off ? '<div class="lbl" style="margin-top:10px">💳 Payment plan</div><div class="grid2"><div><label class="lbl">Booking %</label><input class="in" id="w_b" type="number" value="20"></div><div><label class="lbl">Months to handover</label><input class="in" id="w_dur" type="number" value="' + (W.dur || 36) + '"></div></div><div class="grid2"><div><label class="lbl">During construction % each time</label><input class="in" id="w_e" type="number" value="10"></div><div><label class="lbl">Every how many months</label><input class="in" id="w_v" type="number" value="6"></div></div><div class="grid2"><div><label class="lbl">On handover %</label><input class="in" id="w_h" type="number" value="30"></div><div><label class="lbl">After handover % (0 if none)</label><input class="in" id="w_o" type="number" value="0"></div></div><label class="row" style="gap:8px;font-size:13px;margin-top:6px"><input type="checkbox" id="w_np"> I\'ll add the payment plan later</label>' : '') +
+          (W.kind === 'rent' ? '<div class="lbl" style="margin-top:10px">💵 Tenancy</div><div class="grid2"><div><label class="lbl">Yearly rent (AED)</label><input class="in" id="w_ra" type="number" placeholder="e.g. 70000"></div><div><label class="lbl">Number of cheques</label><input class="in" id="w_rc" type="number" value="4"></div></div><label class="lbl">Lease ends on</label><input class="in" id="w_re" type="date">' : '') +
+          (!off ? '<div class="grid2" style="margin-top:6px"><div><label class="lbl">Service charge a year (optional)</label><input class="in" id="w_sc" type="number" placeholder="AED"></div><div><label class="lbl">Mortgage left (optional)</label><input class="in" id="w_ml" type="number" placeholder="AED"></div></div><div id="w_mp_row"><label class="lbl">Mortgage monthly payment (optional)</label><input class="in" id="w_mp" type="number" placeholder="AED"></div>' : '') +
+          '<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost" id="wb" style="flex:none">‹ Back</button><button class="btn" id="wsave" style="flex:1">✅ Add my property</button></div><p class="sub" id="wm" style="text-align:center"></p>';
+      }
+      box.innerHTML = h; bindW();
+    };
+    var bindW = function () {
+      box.querySelector('[data-x]').onclick = function () { m.remove() };
+      [].forEach.call(box.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { W.kind = b.getAttribute('data-k'); draw() } });
+      [].forEach.call(box.querySelectorAll('[data-ty]'), function (b) { b.onclick = function () { W.ptype = b.getAttribute('data-ty'); draw() } });
+      [].forEach.call(box.querySelectorAll('[data-br]'), function (b) { b.onclick = function () { keep1(); W.br = +b.getAttribute('data-br'); draw() } });
+      [].forEach.call(box.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { keep1(); W.pj = b.getAttribute('data-pk'); var r = proj(DATA, W.pj); if (r) W.name = r[1]; draw() } });
+      var q = box.querySelector('#wq'); if (q) { var t = 0; q.oninput = function () { clearTimeout(t); t = setTimeout(function () { keep1(); W.pj = null; draw(); var q2 = box.querySelector('#wq'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length) }, 350) } }
+      var nb = box.querySelector('#wn'); if (nb) nb.onclick = function () { if (W.step === 1) { keep1(); if (!W.q) { box.querySelector('#wm').textContent = 'Type the project or building name.'; return } } W.step++; draw() };
+      var bb = box.querySelector('#wb'); if (bb) bb.onclick = function () { if (W.step === 1) keep1(); W.step--; draw() };
+      var sv = box.querySelector('#wsave'); if (sv) sv.onclick = save2;
+    };
+    var keep1 = function () { var g = function (id) { var e = box.querySelector(id); return e ? e.value.trim() : '' }; if (box.querySelector('#wq')) { W.q = g('#wq'); W.unit = g('#wu'); W.sz = g('#wz2') } };
+    var save2 = function () {
+      var g = function (id) { var e = box.querySelector(id); return e ? e.value : '' }, op = +g('#wp'); if (!op) { box.querySelector('#wm').textContent = 'Add the price you paid.'; return }
+      var r = W.pj ? proj(DATA, W.pj) : null, sz = +W.sz || 0, a = { n: (r ? r[1] : W.q) || 'My property', cat: 'prop', op: op, v: op, kind: W.kind, ptype: W.ptype, unit: W.unit || '', bought: g('#wd') || td(), auto: 1, r: 5,
+        est: { sz: sz, src: 'DLD', at: td(), q: { br: W.br, sz: sz, st: W.kind === 'off' ? 'off' : 'ready' } } };
+      aid(a); if (r) a.pj = String(r[0]); var v = valueNow(a); if (v) a.v = v;
+      if (W.kind === 'off' && !box.querySelector('#w_np').checked) { var o = { price: op, start: a.bought, book: +g('#w_b'), dur: +g('#w_dur'), each: +g('#w_e'), every: +g('#w_v'), ho: +g('#w_h'), post: +g('#w_o'), pm: +g('#w_o') ? 24 : 0 }; a.pp = { price: op, b: o, rows: build(o) } }
+      if (W.kind === 'rent' && +g('#w_ra')) { a.rent = { a: +g('#w_ra'), ch: +g('#w_rc') || 1, end: g('#w_re') || addM(td(), 12) }; a.cin = Math.round(a.rent.a / 12) }
+      if (+g('#w_sc')) a.sc = +g('#w_sc');
+      p.assets.push(a);
+      if (+g('#w_ml')) p.debts.push({ n: 'Mortgage · ' + a.n, cat: 'mort', bal: +g('#w_ml'), rate: 0, pay: +g('#w_mp') || 0, base: +g('#w_ml'), at: td() });
+      if (a.pp) remind(D, a); if (a.rent) rentRemind(D, a);
+      if (k.save) k.save(); m.remove(); if (window.FX && FX.win) FX.win('Property added 🏠', a.n); if (k.go) k.go('port');
+    };
+    data(function () { draw() }); draw();
+  }
+  window.OWN = { open: open, badge: badge, section: section, wizard: wizard };
 })();
