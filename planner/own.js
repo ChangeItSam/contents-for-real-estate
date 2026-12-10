@@ -50,21 +50,28 @@
   // ---------- read a payment-plan photo on the phone (Tesseract, free, nothing uploaded) ----------
   var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   function yr(y) { y = +String(y).replace(/'/, ''); return y < 100 ? 2000 + y : y }
-  function pdate(s) {   // a date in a line: 15/06/2027, Jun 2027, Q2 2029
-    var m = s.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d{2})\b/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  var US = 0;   // set per photo: 12/18/2025 style (month first) when any date has a day over 12 in second place
+  function pdate(s) {   // a date in a line: 15/06/2027, 12/18/2025, 2027-06-15, Jun 2027, Q2 2029
+    var m = s.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+    m = s.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d{2})\b/); if (m) { var a1 = +m[1], b1 = +m[2], us = a1 > 12 ? 0 : b1 > 12 ? 1 : US, dd = us ? b1 : a1, mm = us ? a1 : b1; if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) return m[3] + '-' + ('0' + mm).slice(-2) + '-' + ('0' + dd).slice(-2) }
     m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s,\-\/]*('?\d{2}|20\d{2})\b/i); if (m && yr(m[2]) > 2015 && yr(m[2]) < 2045) return yr(m[2]) + '-' + ('0' + MON[m[1].toLowerCase()]).slice(-2) + '-15';
     m = s.match(/\bq\s*([1-4])[\s,\-\/]*('?\d{2}|20\d{2})\b/i); if (m && yr(m[2]) > 2015 && yr(m[2]) < 2045) return yr(m[2]) + '-' + ('0' + m[1] * 3).slice(-2) + '-28';
     return '' }
   function mdiff(a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)) }
+  function addD(d, n) { var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
   function readPlan(txt, start) {
-    var L = txt.split(/\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim() }).filter(Boolean), o = { book: 0, ho: 0, post: 0, pm: 0, each: 0, every: 0, dur: 0, price: 0 }, cons = [], rows = [], hoD = '', total = 0;
-    var pm = txt.match(/(?:aed|price|value|amount)[^\d\n]{0,20}(\d{1,3}(?:[,.\s]\d{3}){1,3})/i); if (pm) o.price = +pm[1].replace(/[,.\s]/g, '');
+    US = /\b(0?[1-9]|1[0-2])[\/.\-](1[3-9]|2\d|3[01])[\/.\-]20\d{2}\b/.test(txt) ? 1 : 0;
+    txt.split(/\n/).some(function (l) { var s0 = l.toLowerCase(), d0 = pdate(l); if (d0 && (/within\s*0\s*days?|on booking|booking|down ?pay|reserv|on sign/.test(s0))) { start = d0; return true } });   // the purchase date printed on the plan
+    var L = txt.split(/\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim() }).filter(Boolean), o = { start: start, book: 0, ho: 0, post: 0, pm: 0, each: 0, every: 0, dur: 0, price: 0 }, cons = [], rows = [], hoD = '', total = 0;
+    var pm = txt.match(/(?:purchase|selling|sale|total|unit|property)\s*(?:price|value|amount)[^\d\n]{0,20}(\d{1,3}(?:[,.\s]\d{3}){1,3})/i) || txt.match(/(?:aed|price|value)[^\d\n]{0,20}(\d{1,3}(?:[,.\s]\d{3}){1,3})/i); if (pm) o.price = +pm[1].replace(/[,.\s]/g, '');
     if (!o.price) (txt.match(/\d{1,3}(?:,\d{3}){2,3}/g) || []).forEach(function (n) { n = +n.replace(/,/g, ''); if (n > o.price && n >= 150000) o.price = n });
     L.forEach(function (l) {
-      var P = []; l.replace(/(\d{1,3}(?:\.\d{1,2})?)\s*%/g, function (_, p) { P.push(+p) }); if (!P.length || P[0] > 100) return;
-      var s = l.toLowerCase(), p = P[0], d = pdate(l), mo = (s.match(/(\d{1,3})\s*(?:months?|mths?|mos?)\b/) || [])[1];
+      var P = []; l.replace(/(\d{1,3}(?:\.\d{1,2})?)\s*%/g, function (_, p) { P.push(+p) });
+      if (!P.length) { var lx = l.replace(/\b\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g, ' '); lx.replace(/(^|[^\d,.])(\d{1,3}\.\d{1,2})(?![\d,])/g, function (_, a0, p) { if (+p <= 100) P.push(+p) }) }   // "20.00" in a % column
+      if (!P.length || P[0] > 100 || !P[0]) return;
+      var s = l.toLowerCase(), p = P[0], dn = (s.match(/within\s*(\d{1,4})\s*days?/) || s.match(/(\d{1,4})\s*days?\s*(?:from|after)/) || [])[1], d = pdate(l) || (dn != null && start ? addD(start, +dn) : ''), mo = (s.match(/(\d{1,3})\s*(?:months?|mths?|mos?)\b/) || [])[1];
       var ev = /\bmonthly|every month|per month|each month/.test(s) ? 1 : /quarter/.test(s) ? 3 : /half[- ]?year|bi[- ]?annual|semi[- ]?annual|6[- ]?monthly/.test(s) ? 6 : /every\s*(\d+)\s*month/.test(s) ? +s.match(/every\s*(\d+)\s*month/)[1] : 0;
-      var kind = /post[- ]?(hand|compl)|after (hand|compl)|post[- ]?possession/.test(s) ? 'post' : /book|down ?pay|reserv|deposit|on sign|signing|sale date|sales date|registration|1st payment|first payment|\bdp\b/.test(s) && !/construction/.test(s) ? 'book' : /hand ?over|complet|possession|\bkeys?\b|ready/.test(s) ? 'ho' : 'cons';
+      var kind = /post[- ]?(hand|compl)|after (hand|compl)|post[- ]?possession/.test(s) ? 'post' : (/book|down ?pay|reserv|deposit|on sign|signing|registration|1st payment|first payment|\bdp\b/.test(s) || dn === '0' || /(sale|purchase|spa) date/.test(s) && dn == null) && !/construction/.test(s) ? 'book' : /hand ?over|complet|possession|\bkeys?\b|ready/.test(s) ? 'ho' : 'cons';
       total += p;
       if (kind === 'book') { o.book += p; rows.push({ k: kind, n: 'Booking / down payment', pct: p, d: d || start }) }
       else if (kind === 'ho') { o.ho += p; hoD = d || hoD; rows.push({ k: kind, n: 'On handover', pct: p, d: d }) }
@@ -75,7 +82,7 @@
       var cnt = {}; cons.forEach(function (c) { cnt[c.p] = (cnt[c.p] || 0) + 1 }); o.each = +Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x] })[0];
       var ds = cons.map(function (c) { return c.d }).filter(Boolean), gaps = []; for (var i = 1; i < ds.length; i++) gaps.push(mdiff(ds[i - 1], ds[i]));
       o.every = cons[0].ev || (gaps.length ? gaps.sort(function (x, y) { return x - y })[gaps.length >> 1] : 0) || (cons.length === 1 && cons[0].mo) || 6 }
-    if (hoD) o.dur = Math.max(1, mdiff(start, hoD));
+    o.hoD = hoD; if (hoD) o.dur = Math.max(1, mdiff(start, hoD));
     else if (cons.length && o.every) o.dur = (cons.length === 1 && cons[0].sub ? Math.round(cons[0].p / cons[0].sub) : cons.length) * o.every + o.every;
     if (o.post && !o.pm) { var pr = rows.filter(function (r) { return r.k === 'post' }).length; o.pm = pr > 1 ? pr : 12 }
     // every line had its own date and it adds up: keep the exact rows too
@@ -144,11 +151,12 @@
         if (txt == null) return say('😕 The reader could not start on this phone' + (err === 'load' ? ' (no internet?)' : '') + '. Please type the numbers below.');
         var st = (body.querySelector('#b_s') || {}).value || td(), R = readPlan(txt, st), o = R.o, set = function (id, v) { var e = body.querySelector(id); if (e && v) e.value = v };
         if (R.found < 2) return say('😕 I could not find the percentages in this photo. Try a sharper, straight photo of just the payment table, or type the numbers below.');
-        set('#b_p', o.price); set('#b_b', o.book); set('#b_e', o.each); set('#b_v', o.every); set('#b_h', o.ho); set('#b_d', o.dur); var bo = body.querySelector('#b_o'), bm = body.querySelector('#b_m'); if (bo) bo.value = o.post || 0; if (bm) bm.value = o.post ? o.pm : 0;
+        if (!o.hoD && a.pj && DATA) o.dur = hoM2(o.start); set('#b_s', o.start); set('#b_p', o.price); set('#b_b', o.book); set('#b_e', o.each); set('#b_v', o.every); set('#b_h', o.ho); set('#b_d', o.dur); var bo = body.querySelector('#b_o'), bm = body.querySelector('#b_m'); if (bo) bo.value = o.post || 0; if (bm) bm.value = o.post ? o.pm : 0;
         OCRX = R.exact; var ew = body.querySelector('#ppexw'); if (ew) { ew.style.display = OCRX ? '' : 'none'; if (OCRX) body.querySelector('#ppext').textContent = 'Use the exact ' + OCRX.length + ' payments and dates from the photo' }
         var parts = []; if (o.book) parts.push(o.book + '% booking'); if (o.each) parts.push(o.each + '% every ' + (o.every === 1 ? 'month' : o.every + ' months')); if (o.ho) parts.push(o.ho + '% on handover'); if (o.post) parts.push(o.post + '% after handover over ' + o.pm + ' months');
-        say('✅ <span style="font-weight:800">Read from your photo:</span> ' + esc(parts.join(' · ')) + (o.price ? ' · price AED ' + fmt(o.price) : '') + '<br><small style="color:' + (Math.abs(R.total - 100) < 0.6 ? '#3ce6d2' : '#ff9f43') + '">' + (Math.abs(R.total - 100) < 0.6 ? 'The percentages add up to 100%.' : 'The percentages I found add up to ' + R.total + '%, so something may be missing.') + '</small><br><small style="color:#9FB2CF">Photos can be misread: check each box below, then tap ✨ Make my payment schedule.</small>');
+        say('✅ <span style="font-weight:800">Read from your photo:</span> ' + esc(parts.join(' · ')) + (o.price ? ' · price AED ' + fmt(o.price) : '') + (o.start ? ' · booked ' + nice(o.start) : '') + (o.hoD ? ' · handover ' + nice(o.hoD) : '') + '<br><small style="color:' + (Math.abs(R.total - 100) < 0.6 ? '#3ce6d2' : '#ff9f43') + '">' + (Math.abs(R.total - 100) < 0.6 ? 'The percentages add up to 100%.' : 'The percentages I found add up to ' + R.total + '%, so something may be missing.') + '</small><br><small style="color:#9FB2CF">Photos can be misread: check each box below, then tap ✨ Make my payment schedule.</small>');
       }) }
+    function hoM2(st) { var r = a.pj && DATA ? proj(DATA, a.pj) : null; return r && r[6] ? Math.max(1, (+r[6].slice(0, 4) - +st.slice(0, 4)) * 12 + (+r[6].slice(5, 7) - +st.slice(5, 7))) : 36 }
     function hoM() { var r = a.pj && DATA ? proj(DATA, a.pj) : null, st = a.bought || td(); return r && r[6] ? Math.max(1, (+r[6].slice(0, 4) - +st.slice(0, 4)) * 12 + (+r[6].slice(5, 7) - +st.slice(5, 7))) : 36 }
     function payHTML() {
       var R = rowsOf(a), price = +pp.price || +a.op || +a.v || 0, img = ''; try { img = localStorage.getItem('pl_ppimg_' + aid(a)) || '' } catch (e) {}
