@@ -163,6 +163,29 @@
     if (!Db.filter(function (d) { return !d.dream }).length) { var d = Db.filter(function (x) { return x.dream })[0];
       if (owes(A) && +A.debtAmt) { if (!d) { d = { n: 'What I owe', dream: 1 }; Db.push(d) } d.bal = d.base = +A.debtAmt; d.pay = +A.debtPay || 0; d.at = td } else if (d) Db.splice(Db.indexOf(d), 1) }
   }
+  // where today's answers put them on the 8-level wheel (Dreamer → Legacy Maker), and the stage inside that level
+  function level(A, c) {
+    var exp = (+A.spendNow || c.exp || 0) + (+A.debtPay || 0), pas = +A.rentNow || c.pas || 0, cash = has(A, 'ownNow', 'cash') ? +A.cashNow || 0 : 0;
+    var props = ['myhome', 'invprop', 'offplan', 'land'].filter(function (x) { return has(A, 'ownNow', x) }), inv = ['invprop', 'offplan', 'land', 'shares', 'bizown'].filter(function (x) { return has(A, 'ownNow', x) });
+    var nw = c.nw || 0, fi = Math.max(1, (+A.spendNow || c.exp || 1) * 300), cl = function (x) { return Math.max(0, Math.min(0.999, x || 0)) }, lv, pr;
+    if (exp > 0 && pas >= exp && nw >= fi) { lv = 7; pr = cl((nw - fi) / fi) }
+    else if (exp > 0 && pas >= exp) { lv = 6; pr = cl(nw / fi) }
+    else if (inv.length >= 2 && pas > 0 && pas >= exp * 0.3) { lv = 5; pr = cl(pas / Math.max(1, exp)) }
+    else if (has(A, 'ownNow', 'invprop') || has(A, 'ownNow', 'offplan') || pas > 0) { lv = 4; pr = cl(pas / Math.max(1, exp * 0.3)) }
+    else if (props.length) { lv = 3; pr = cl(cash / Math.max(1, exp * 6)) }
+    else if (cash >= exp * 3 && exp > 0 || (+A.inv || 0) > 0) { lv = 2; pr = cl(cash / 250000) }
+    else { lv = 1; pr = cl(cash / Math.max(1, exp * 3)) }
+    return { lv: lv, stage: 1 + Math.floor(pr * 5) };
+  }
+  function place(D, A, c) {
+    var L2 = level(A, c), W = window.WP && WP.levels && WP.levels[L2.lv], key = W ? W.k : null;
+    D.goal = D.goal || {}; var prev = D.wt ? { lv: D.wt.lv, stage: D.wt.stage, at: D.wt.at } : null; D.goal.lv = L2.lv;
+    D.path = D.path || {}; if (key) { var pp = D.path[key] = D.path[key] || { stage: 1, ans: {}, done: {} }; pp.stage = Math.max(pp.stage || 1, L2.stage) }
+    D.wt = { lv: L2.lv, stage: L2.stage, goal: D.goal.text || '', at: new Date().toISOString().slice(0, 10), src: 'dream' }; if (prev) D.wtHist = (D.wtHist || []).concat([prev]).slice(-20);
+    try { localStorage.setItem('wt_res', JSON.stringify({ lv: L2.lv, stage: L2.stage })) } catch (e) {}
+    if (window.WW && WW.set) WW.set(L2.lv);
+    return { lv: L2.lv, stage: L2.stage, n: W ? W.n : 'Level ' + (L2.lv + 1) };
+  }
   function test(D, k, cur) {
     css(); var S = D.port.set, Dr = S.dreamDraft || {}, A = JSON.parse(JSON.stringify(Dr.A || S.dream || {}));
     var L = live(A), i = Math.max(0, L.map(function (q) { return q[0] }).indexOf(Dr.at || ''));
@@ -197,15 +220,15 @@
     };
     var done = function () {
       applyNow(D, A); S.dream = A; delete S.dreamDraft;
-      var c2 = window.PORT && PORT.dreamCur ? PORT.dreamCur(D) : cur, R = calc(A, c2);
+      var c2 = window.PORT && PORT.dreamCur ? PORT.dreamCur(D) : cur, R = calc(A, c2), LV = place(D, A, c2);
       S.ff = S.ff || {}; S.ff.life = R.L; S.ff.cush = +A.cush || 6; S.ff.ret = R.ret; S.target = R.FI;
       try { k.save() } catch (e) {}
       var gap = R.pmt - (+A.inv || 0);
       o.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:center"><div class="dr-col">' + collage(A).map(function (u) { return '<img alt="" src="' + u + '">' }).join('') + '</div><div class="h2" style="margin:6px 0">🌴 Your dream life</div><p style="font:700 15px/1.6 Montserrat,system-ui,sans-serif;color:#fff;margin:0 0 10px">' + esc(story(A, R)) + '</p>' +
-        '<div class="lbl" style="margin-top:6px">Today</div><p class="sub" style="margin:0 0 8px">AED ' + fmt(+A.incomeNow) + ' comes in and AED ' + fmt((+A.spendNow || 0) + (+A.debtPay || 0)) + ' goes out each month. You own about AED ' + K(c2.a) + ' and owe AED ' + K(c2.debt) + '.</p>' +
+        '<div style="margin:8px auto;padding:10px 12px;border-radius:14px;border:1px solid #ffd23f;background:rgba(255,210,63,.08);max-width:420px"><div style="font:800 12px Montserrat,system-ui;color:#ffd23f;letter-spacing:.06em">📍 YOU ARE HERE ON YOUR WHEEL</div><div style="font:900 20px Montserrat,system-ui;color:#fff;margin-top:2px">' + esc(LV.n) + '</div><div class="sub" style="margin:0">Level ' + (LV.lv + 1) + ' of 8 · Stage ' + LV.stage + ' of 5, from what you have today</div></div>' + '<div class="lbl" style="margin-top:6px">Today</div><p class="sub" style="margin:0 0 8px">AED ' + fmt(+A.incomeNow) + ' comes in and AED ' + fmt((+A.spendNow || 0) + (+A.debtPay || 0)) + ' goes out each month. You own about AED ' + K(c2.a) + ' and owe AED ' + K(c2.debt) + '.</p>' +
         '<div class="lbl">Your dream</div><p class="sub" style="margin:0">It costs <b style="color:#ffd23f">AED ' + fmt(R.L) + '</b> a month.<br>AED ' + fmt(R.L) + ' × 12 × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b>.<br>To make work optional at ' + R.ret + ', invest about <b style="color:#3ce6d2">AED ' + fmt(R.pmt) + '</b> a month' + (gap > 100 && +A.inv ? ' (AED ' + fmt(gap) + ' more than today: your income plan closes that gap)' : '') + '.</p>' +
-        '<p class="sub" style="font-size:12px!important;margin-top:8px">People who write their goals down and review them are much more likely to reach them (Dr Gail Matthews, Dominican University of California). Your Planner keeps them in front of you every day.</p><button class="btn full" id="drok" style="margin-top:10px">See my goals ›</button></div>';
-      o.querySelector('#drok').onclick = function () { o.remove(); k.go('future') };
+        '<p class="sub" style="font-size:12px!important;margin-top:8px">People who write their goals down and review them are much more likely to reach them (Dr Gail Matthews, Dominican University of California). Your Planner keeps them in front of you every day.</p><button class="btn full" id="drok" style="margin-top:10px">See me on my wheel ›</button></div>';
+      o.querySelector('#drok').onclick = function () { o.remove(); k.go('home') };
     };
     draw();
   }
