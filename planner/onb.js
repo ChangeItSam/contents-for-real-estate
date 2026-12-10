@@ -443,8 +443,10 @@
       if (id === 'learn' && gi === 0) books(next); else if (id === 'prop' && [0, 1, 3, 4].indexOf(gi) >= 0) propNeeds(D, x[1], next); else next() } });
     m.querySelector('[data-gown]').onclick = function () { m.remove(); addGoal(D, k, null, { type: id === 'work' ? 'pro' : 'per', text: '', cat: id }) };
   }
-  function btEnd(app, k) {   // the Brian Tracy formula at the very end of both Goals tabs, just above the footer (Sam, 10 Dec 2026)
-    var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500); setTimeout(function () { var sr = bt.querySelector('.ob-sr'); if (sr && window.HSCROLL) HSCROLL(sr) }, 60) }   // ‹ › gold arrows
+  function btEnd(app, k) {   // the Brian Tracy formula as a full card at the very end of both Goals tabs, just above the footer (Sam, 10 Dec 2026)
+    var bt = k.card('<div class="h2">🏆 Brian Tracy Goal Formula</div><p class="sub">7 steps to reach any goal. Tap a step to learn it.</p>'); bt.classList.add('gbtz', 'full');
+    var row = strip(k).querySelector('.ob-sr'); bt.appendChild(row);
+    var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500); setTimeout(function () { if (window.HSCROLL) HSCROLL(row) }, 60) }
   function strip(k) {
     css(); var d = document.createElement('div'); d.className = 'ob-strip';
     d.innerHTML = '<div class="ob-sl">🏆 Brian Tracy Goal Formula</div><div class="ob-sr">' + BT.map(function (x, i) { return '<button data-bts="' + i + '"><b>' + (i + 1) + '</b> ' + x[0] + ' ' + x[1] + '</button>' }).join('') + '</div>';
