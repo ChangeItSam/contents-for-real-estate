@@ -101,7 +101,7 @@
   function rowsOf(a) { return ((a.pp && a.pp.rows) || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1 }) }
   function build(o) {   // booking %, then X% every N months until handover, handover %, then post-handover monthly
     var P = +o.price || 0, R = [], d = o.start || td(), left = 100;
-    var add = function (dt, pct, n) { if (pct <= 0) return; R.push({ d: dt, pct: Math.round(pct * 100) / 100, v: Math.round(P * pct / 100), n: n, paid: dt < td() ? 1 : 0 }); left -= pct };
+    var add = function (dt, pct, n) { if (pct <= 0) return; R.push({ d: dt, pct: Math.round(pct * 100) / 100, v: Math.round(P * pct / 100), n: n, paid: dt < td() && !R.length ? 1 : 0 }); left -= pct };
     add(d, +o.book || 0, 'Booking / down payment');
     var dur = Math.max(0, +o.dur || 0), ev = Math.max(1, +o.every || 1), each = +o.each || 0, i = 1;
     if (each > 0) for (var m = ev; m < dur && left - (+o.ho || 0) - (+o.post || 0) > 0.01; m += ev) { add(addM(d, m), Math.min(each, left - (+o.ho || 0) - (+o.post || 0)), 'Instalment ' + (i++)) }
@@ -112,15 +112,28 @@
   }
   function calAdd(D, id, date, title) { D.cal = D.cal || []; if (D.cal.some(function (e) { return e.id === id })) return 0; D.cal.push({ id: id, date: date, time: '10:00', title: title, done: false, remind: 1 }); return 1 }
   function aid(a) { if (!a.uid) a.uid = Math.random().toString(36).slice(2, 8); return a.uid }
-  function remind(D, a) {   // calendar on the due date + 2 weeks before, and the email list for the server
-    var id = aid(a), n = 0, nm = a.n;
-    D.cal = (D.cal || []).filter(function (e) { return !((e.id || '').indexOf('pp' + id) === 0 || (e.id || '').indexOf('rmd_pp' + id) === 0) || e.done || e.date < td() });
-    rowsOf(a).forEach(function (r, i) { if (r.paid || r.d < td()) return;
-      n += calAdd(D, 'pp' + id + '_' + i, r.d, '🏗️ ' + nm + ' · ' + r.n + ' · AED ' + fmt(r.v));
-      var w = addM(r.d, 0); w = new Date(r.d + 'T12:00:00'); w.setDate(w.getDate() - 14); w = w.toISOString().slice(0, 10); if (w >= td()) calAdd(D, 'rmd_pp' + id + '_' + i, w, '⏰ In 2 weeks: ' + nm + ' · ' + r.n + ' · AED ' + fmt(r.v)) });
+  function overdue(a) { return rowsOf(a).filter(function (r) { return !r.paid && r.d < td() }) }
+  function remind(D, a, quiet) {   // calendar 2 weeks before + on the day; once late: the day after and every week until it is ticked paid (Sam, 10 Dec 2026)
+    var id = aid(a), n = 0, nm = a.n, pre = ['pp' + id, 'rmd_pp' + id, 'od' + id];
+    var before = (D.cal || []).length;
+    D.cal = (D.cal || []).filter(function (e) { var x = e.id || ''; return !pre.some(function (p) { return x.indexOf(p) === 0 }) || e.done || e.date < td() });
+    var removed = before - D.cal.length;
+    rowsOf(a).forEach(function (r, i) { if (r.paid) return;
+      if (r.d >= td()) {
+        n += calAdd(D, 'pp' + id + '_' + i, r.d, '🏗️ ' + nm + ' · ' + r.n + ' · AED ' + fmt(r.v));
+        var w = new Date(r.d + 'T12:00:00'); w.setDate(w.getDate() - 14); w = w.toISOString().slice(0, 10); if (w >= td()) n += calAdd(D, 'rmd_pp' + id + '_' + i, w, '⏰ In 2 weeks: ' + nm + ' · ' + r.n + ' · AED ' + fmt(r.v));
+      } else {   // late: next 4 weekly nudges from the day after the due date
+        if (!r.odAt) { var o1 = new Date(r.d + 'T12:00:00'); o1.setDate(o1.getDate() + 1); o1 = o1.toISOString().slice(0, 10); r.odAt = o1 < td() ? td() : o1 }   // first nudge: the day after it was due, or today if we only notice now
+        var k = 0; for (var j = 0; k < 4 && j < 200; j++) { var od = new Date(r.odAt + 'T12:00:00'); od.setDate(od.getDate() + 7 * j); od = od.toISOString().slice(0, 10); if (od < td()) continue; k++;
+          n += calAdd(D, 'od' + id + '_' + i + '_' + j, od, '⚠️ Overdue · ' + nm + ' · ' + r.n + ' · AED ' + fmt(r.v) + ' was due ' + nice(r.d) + '. Pay the developer, then tick it as paid') } } });
+    if (quiet && n <= removed) return n;
     try { var me = window.PLAPI ? PLAPI.me() : {}; if (me && me.t && a.pp && a.pp.em !== 0) {
-      var L = rowsOf(a).filter(function (r) { return !r.paid && r.d >= td() }).map(function (r) { var w = new Date(r.d + 'T12:00:00'); w.setDate(w.getDate() - 14); var day = w.toISOString().slice(0, 10);
-        return { id: r.d, day: day < td() ? td() : day, title: nm + ': ' + r.n + ' of AED ' + fmt(r.v) + ' due ' + nice(r.d), note: 'Your ' + r.n.toLowerCase() + ' for ' + nm + ' (AED ' + fmt(r.v) + ', ' + r.pct + '%) is due on ' + nice(r.d) + '. Keep the money ready and pay the developer before the date to avoid late fees.' } });
+      var L = [];
+      rowsOf(a).forEach(function (r) { if (r.paid) return;
+        if (r.d >= td()) { var w = new Date(r.d + 'T12:00:00'); w.setDate(w.getDate() - 14); var day = w.toISOString().slice(0, 10);
+          L.push({ id: r.d, day: day < td() ? td() : day, title: nm + ': ' + r.n + ' of AED ' + fmt(r.v) + ' due ' + nice(r.d), note: 'Your ' + r.n.toLowerCase() + ' for ' + nm + ' (AED ' + fmt(r.v) + ', ' + r.pct + '%) is due on ' + nice(r.d) + '. Keep the money ready and pay the developer before the date to avoid late fees.' }) }
+        else for (var j = 0, k = 0; k < 4 && j < 200; j++) { var od = new Date((r.odAt || td()) + 'T12:00:00'); od.setDate(od.getDate() + 7 * j); od = od.toISOString().slice(0, 10); if (od < td()) continue; k++;
+          L.push({ id: r.d + '_od' + j, day: od, title: 'Overdue: ' + nm + ' · ' + r.n + ' of AED ' + fmt(r.v) + ' was due ' + nice(r.d), note: 'Your ' + r.n.toLowerCase() + ' for ' + nm + ' (AED ' + fmt(r.v) + ') was due on ' + nice(r.d) + ' and is not marked as paid yet. Developers can charge late fees, so pay as soon as you can. Already paid? Open Wealth Path Planner › Portfolio › Properties and tick it as paid to stop these reminders.' }) } });
       fetch('/api/pl/rems', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: me.t, em: me.em || '', kind: 'pp' + id, list: L }) }).catch(function () {});
     } } catch (e) {}
     return n;
@@ -164,6 +177,7 @@
       var h = '';
       if (R.length) {
         var paid = R.filter(function (r) { return r.paid }).reduce(function (t, r) { return t + r.v }, 0), tot = R.reduce(function (t, r) { return t + r.v }, 0), nx = R.filter(function (r) { return !r.paid })[0];
+        var odP = overdue(a); if (odP.length) h += '<div class="stat" style="text-align:left;border:2px solid #ff6b6b;margin-bottom:8px"><div style="font-weight:800;color:#ff6b6b;font-size:15px">⚠️ ' + (odP.length === 1 ? 'Payment overdue' : odP.length + ' payments overdue') + ': AED ' + fmt(odP.reduce(function (t, x) { return t + x.v }, 0)) + '</div><div style="font-size:13px;line-height:1.6;margin-top:4px">' + odP.map(function (x) { return esc(x.n) + ' · AED ' + fmt(x.v) + ' was due ' + nice(x.d) + ' (' + Math.abs(days(x.d)) + ' days ago)' }).join('<br>') + '</div><small style="color:#9FB2CF">Pay the developer as soon as you can to avoid late fees. You will be reminded every week until you tick it as paid below.</small>' + (odP.length > 1 ? '<button class="btn ghost full sm" id="ppallpd" style="margin-top:8px">✅ I have paid all of these</button>' : '') + '</div>';
         h += '<div class="stat" style="text-align:center;border:2px solid ' + (nx && days(nx.d) <= 14 ? '#ff9f43' : '#3ce6d2') + '"><small>Next payment</small><b style="display:block;font-size:22px;color:#ffd23f">' + (nx ? 'AED ' + fmt(nx.v) + ' · ' + nice(nx.d) : 'All paid 🎉') + '</b>' + (nx ? '<small>' + esc(nx.n) + ' · ' + (days(nx.d) >= 0 ? 'in ' + days(nx.d) + ' days' : Math.abs(days(nx.d)) + ' days ago, mark it paid') + '</small>' : '') + '</div>' +
           '<div style="margin:10px 0 4px" class="row"><small style="flex:1">Paid AED ' + fmt(paid) + ' of ' + fmt(tot) + '</small><small><b>' + Math.round(tot ? paid / tot * 100 : 0) + '%</b></small></div><div class="bar"><i style="width:' + (tot ? paid / tot * 100 : 0) + '%"></i></div>' +
           '<div class="lbl" style="margin-top:12px">📋 My payment plan · tick when paid</div>' + R.map(function (r, i) { return '<div class="pp' + (r.paid ? ' paid' : '') + '"><input type="checkbox" data-pd="' + r.d + '|' + i + '"' + (r.paid ? ' checked' : '') + ' style="width:20px;height:20px"><span><b>' + esc(r.n) + '</b><br><small style="color:#9FB2CF">' + nice(r.d) + ' · ' + r.pct + '%</small></span><b>AED ' + fmt(r.v) + '</b></div>' }).join('') +
@@ -240,9 +254,10 @@
         var v = function (id) { return body.querySelector(id).value }, o = { price: +v('#b_p'), start: v('#b_s') || td(), book: +v('#b_b'), dur: +v('#b_d'), each: +v('#b_e'), every: +v('#b_v'), ho: +v('#b_h'), post: +v('#b_o'), pm: +v('#b_m') };
         if (!o.price) { body.querySelector('#ppmsg').textContent = 'Add the price.'; return }
         var sum = o.book + o.ho + o.post; if (sum > 100) { body.querySelector('#ppmsg').textContent = 'Booking + handover + after handover is more than 100%.'; return }
-        pp.price = o.price; pp.b = o; var ex = body.querySelector('#ppex'); pp.rows = OCRX && ex && ex.checked && body.querySelector('#ppexw').style.display !== 'none' ? OCRX.map(function (r) { return { d: r.d, pct: r.pct, v: Math.round(o.price * r.pct / 100), n: r.n, paid: r.d < td() ? 1 : 0 } }) : build(o); OCRX = null; delete pp.edit; if (calOn()) remind(D, a); save(); draw(); if (!calOn()) { var c2 = body.querySelector('#ppcal'); if (c2) { c2.click(); c2.scrollIntoView({ block: 'center' }) } } };
+        pp.price = o.price; pp.b = o; var ex = body.querySelector('#ppex'); pp.rows = OCRX && ex && ex.checked && body.querySelector('#ppexw').style.display !== 'none' ? OCRX.map(function (r) { return { d: r.d, pct: r.pct, v: Math.round(o.price * r.pct / 100), n: r.n, paid: r.d < td() && /^Booking/.test(r.n) ? 1 : 0 } }) : build(o); OCRX = null; delete pp.edit; if (calOn()) remind(D, a); save(); draw(); if (!calOn()) { var c2 = body.querySelector('#ppcal'); if (c2) { c2.click(); c2.scrollIntoView({ block: 'center' }) } } };
       var rd2 = body.querySelector('#ppredo'); if (rd2) rd2.onclick = function () { pp.edit = 1; draw() };
       [].forEach.call(body.querySelectorAll('[data-pd]'), function (c) { c.onchange = function () { var d = c.getAttribute('data-pd').split('|')[0]; rowsOf(a).forEach(function (r) { if (r.d === d) r.paid = c.checked ? 1 : 0 }); if (calOn()) remind(D, a); save(); draw() } });
+      var apd = body.querySelector('#ppallpd'); if (apd) apd.onclick = function () { overdue(a).forEach(function (r) { r.paid = 1 }); if (calOn()) remind(D, a); save(); draw() };
       var em = body.querySelector('#ppem'); if (em) em.onchange = function () { pp.em = em.checked ? 1 : 0; if (calOn()) remind(D, a); save() };
       var pc = body.querySelector('#ppcal'); if (pc) pc.onclick = function () {   // ask first (Sam, 10 Dec 2026)
         var up = rowsOf(a).filter(function (r) { return !r.paid && r.d >= td() }), cb = body.querySelector('#ppcfm');
@@ -330,6 +345,7 @@
       var ch = false, said = false; L.forEach(function (a) { if (a.auto) { var v = valueNow(a); if (v && v !== a.v) { a.v = v; ch = true } }
         var gp = a.op ? (a.v - a.op) / a.op * 100 : 0, T = [10, 20, 30, 50, 75, 100].filter(function (t) { return gp >= t }).pop();   // value alert: once per step up
         if (T && T > (+a.va || 0)) { var first = a.va == null; a.va = T; ch = true; if (!first && !said && window.PLNOTE) { said = true; PLNOTE('📈 ' + a.n + ' is up ' + T + '%', 'Worth about AED ' + fmt(a.v) + ' now, AED ' + fmt(a.v - a.op) + ' more than you paid. Thinking of selling or using the gain? Tap 🤝 Sam can help.', { tab: 'port' }) } } });
+      L.forEach(function (a) { if (a.pp && (a.pp.rows || []).length && (a.pp.cal || (D.cal || []).some(function (e) { return /^(rmd_)?pp|^od/.test(e.id || '') && (e.id || '').indexOf(aid(a)) > 0 }))) { if (remind(D, a, true)) ch = true } });   // keeps late-payment nudges coming
       if (ch && k.save) k.save();
       var h = '<div class="h2">🏠 My properties</div>';
       if (!L.length) h += '<p class="sub">Own a property already? Add it here once. The app then tracks your next payment, construction and handover, your rent, and how much it has gone up, all from Dubai Land Department data.</p>';
@@ -339,6 +355,7 @@
         var nx = rowsOf(a).filter(function (x) { return !x.paid })[0], rc = rentDates(a.rent).filter(function (x) { return x.d >= td() })[0], pct = r ? +r[5] || 0 : null;
         var lines = [];
         if (kd === 'off' && r) lines.push('🏗️ <span style="font-weight:800;color:#ffd23f">' + pct + '% built</span>' + (r[6] ? ' · handover ' + (r[6] < td() ? '<span style="color:#ff9f43">was due ' + nice(r[6]) + '</span>' : nice(r[6])) : ''));
+        var odL = overdue(a); if (odL.length) { var odT = odL.reduce(function (t, x) { return t + x.v }, 0); lines.push('<span style="color:#ff6b6b;font-weight:800">⚠️ Overdue: AED ' + fmt(odT) + '</span> <span style="color:#ff9f43">· ' + (odL.length === 1 ? esc(odL[0].n) + ' was due ' + nice(odL[0].d) + ' (' + Math.abs(days(odL[0].d)) + ' days ago)' : odL.length + ' payments, since ' + nice(odL[0].d)) + '</span>'); nx = rowsOf(a).filter(function (x) { return !x.paid && x.d >= td() })[0] }
         if (nx) lines.push('💳 Next payment <span style="font-weight:800">AED ' + fmt(nx.v) + '</span> · <span style="color:' + (days(nx.d) <= 14 ? '#ff9f43' : '#9FB2CF') + '">' + nice(nx.d) + '</span>');
         else if (kd === 'off') lines.push('<a href="#" data-oa="' + i + '" data-ot2="pay" style="color:#3ce6d2">➕ Add the payment plan for reminders</a>');
         if (a.rent && +a.rent.a) lines.push('💵 Rent <span style="font-weight:800">AED ' + fmt(a.rent.a) + '/yr</span> · ' + (a.v ? (a.rent.a / a.v * 100).toFixed(1) + '% yield' : '') + (rc ? ' · next cheque ' + nice(rc.d) : '') + (a.rent.end ? ' · lease ends ' + nice(a.rent.end) : ''));
