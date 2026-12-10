@@ -16,26 +16,46 @@
   function queue(D) {
     var G = D.grow = D.grow || {}, done = G.split || {}, snz = G.snz || {}, q = [], today = td();
     ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t !== 'deal') return; var P = x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : []); P.forEach(function (pt, i) { var id = 'c_' + x.id + (x.parts && i ? '_' + i : ''); if (pt.d >= START && !done[id]) q.push({ id: id, src: 'comm', amt: +pt.amt || 0, label: (x.rcv && i === P.length - 1 && P.length > 1 ? 'Last part of commission · ' : P.length > 1 || !x.rcv ? 'Part of commission · ' : 'Commission received · ') + (x.proj || x.dev || 'deal'), at: pt.d }) }) });
+    ((D.money && D.money.bonus) || []).forEach(function (x) { var d = String(x.d || '').slice(0, 10), id = 'b_' + x.id; if (d >= START && d <= today && !done[id]) q.push({ id: id, src: 'bonus', amt: +x.v || 0, label: '🎁 ' + (x.n || 'Extra income'), at: d }) });
     var pd = +G.payday || 0, inc = income(D), k = 'p_' + ym();
     if (pd && inc && +today.slice(8, 10) >= pd && !done[k]) q.push({ id: k, src: 'pay', amt: inc, label: 'Payday · ' + new Date().toLocaleString('en-US', { month: 'long' }), at: today });
     return q.filter(function (x) { return x.amt > 0 && snz[x.id] !== today });
+  }
+  // goals that take a share when money lands (Sam, 10 Dec 2026): things to buy and any goal set to 'money I give it'
+  function fundGoals(D) {
+    var L = (D.goal && String(D.goal.text || '').trim() && !D.goal.done ? [Object.assign({ __main: 1 }, { ref: D.goal, id: 'main' })] : []).concat((D.goals || []).filter(function (g) { return !g.done && String(g.text || '').trim() }).map(function (g) { return { ref: g, id: g.id } }));
+    return L.filter(function (x) { var g = x.ref; try { return window.GPLAN && GPLAN.src(g) === 'alloc' && +g.amt > 0 } catch (e) { return false } }).map(function (x) {
+      var g = x.ref, have = (g.alloc || []).reduce(function (t, a) { return t + (+a.amt || 0) }, 0), left = Math.max(0, +g.amt - have), b = String(g.by || g.year || ''), d = b.length === 4 ? new Date(+b, 11, 31) : new Date(b + '-28'), n = new Date();
+      var mo = isNaN(d) ? 12 : Math.max(1, (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth() + 1);
+      return { id: x.id, g: g, left: left, need: left / mo } }).filter(function (x) { return x.left > 0 });
   }
   function splitCard(D, k) {
     var q = queue(D); if (!q.length) return null; css();
     var x = q[0], sp = split(D), G = D.grow;
     var h = '<div class="h2">💸 Money landed: split it now</div><p class="sub">' + esc(x.label) + (q.length > 1 ? ' · +' + (q.length - 1) + ' more waiting' : '') + '</p>' +
       '<label class="lbl" for="gwamt">Amount that landed (AED)</label><input class="in" id="gwamt" type="number" value="' + Math.round(x.amt) + '">' +
+      '<div id="gwgoals"></div>' +
       '<div class="gw-parts" id="gwparts"></div>' +
       '<div class="gw-rule">🧓 House rule: never spend money that hasn\'t landed. This one has, so give every dirham a job before you spend any of it.</div>' +
       '<button class="btn full" id="gwok">✅ Done, I\'ve split it</button><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" id="gwlt">Later today</button><button class="btn ghost sm" style="flex:1" id="gwno">Not this one</button></div>' +
       '<p class="sub" style="font-size:12px;margin-top:6px">Your split is set in 🔮 Future › My wealth funnel. The savings part is added to your savings log in Money.</p>';
     var c = k.card(h); c.id = 'hsplit';
     var amt = c.querySelector('#gwamt'), parts = c.querySelector('#gwparts');
-    var draw = function () { var a = Math.max(0, +amt.value || 0); parts.innerHTML = PARTS.map(function (p) { return '<div><small>' + p[1] + ' ' + p[2] + ' · ' + sp[p[0]] + '%</small><b>AED ' + fmt(a * sp[p[0]] / 100) + '</b></div>' }).join('') };
-    amt.oninput = draw; draw();
+    var FG = fundGoals(D), gbox = c.querySelector('#gwgoals'), GA = {};
+    var gsum = function () { return FG.reduce(function (t, x) { return t + (+GA[x.id] || 0) }, 0) };
+    var autoG = function () { var a = Math.max(0, +amt.value || 0), need = FG.reduce(function (t, x) { return t + x.need }, 0), pot = Math.min(a * 0.3, need); FG.forEach(function (x) { GA[x.id] = Math.round(Math.min(x.left, need ? pot * x.need / need : 0)) }) };
+    var drawG = function () { if (!FG.length) { gbox.innerHTML = ''; return }
+      gbox.innerHTML = '<div class="lbl" style="margin-top:10px">🎯 Give some to my goals?</div><p class="sub" style="font-size:12px">Only money you give a goal here counts toward it. Auto-split shares up to 30% by what each goal still needs each month.</p>' +
+        FG.map(function (x) { return '<div class="row" style="gap:8px;align-items:center;margin-top:6px"><span style="flex:1;font-size:13px"><b>' + esc(x.g.text) + '</b><br><small style="color:#9FB2CF">AED ' + fmt(x.left) + ' still to go · ~AED ' + fmt(x.need) + '/month</small></span><input class="in" type="number" data-gg="' + esc(x.id) + '" value="' + (GA[x.id] || '') + '" placeholder="0" style="width:110px;flex:none"></div>' }).join('') +
+        '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" id="gwauto">✨ Auto-split</button><button class="btn ghost sm" style="flex:1" id="gwzero">None this time</button></div>';
+      [].forEach.call(gbox.querySelectorAll('[data-gg]'), function (i) { i.oninput = function () { GA[i.getAttribute('data-gg')] = Math.max(0, +i.value || 0); draw() } });
+      gbox.querySelector('#gwauto').onclick = function () { autoG(); drawG(); draw() }; gbox.querySelector('#gwzero').onclick = function () { GA = {}; drawG(); draw() } };
+    var draw = function () { var a = Math.max(0, (+amt.value || 0) - gsum()); parts.innerHTML = (FG.length && gsum() ? '<div style="grid-column:1/-1"><small>🎯 To my goals</small><b>AED ' + fmt(gsum()) + '</b></div>' : '') + PARTS.map(function (p) { return '<div><small>' + p[1] + ' ' + p[2] + ' · ' + sp[p[0]] + '%</small><b>AED ' + fmt(a * sp[p[0]] / 100) + '</b></div>' }).join('') };
+    amt.oninput = function () { draw() }; autoG(); drawG(); draw();
     c.querySelector('#gwok').onclick = function () {
-      var a = Math.max(0, +amt.value || 0); if (!a) return; var pr = {}; PARTS.forEach(function (p) { pr[p[0]] = Math.round(a * sp[p[0]] / 100) });
-      G.split = G.split || {}; G.split[x.id] = td(); G.log = G.log || []; G.log.push({ id: x.id, src: x.src, amt: a, parts: pr, at: td() }); if (G.log.length > 120) G.log.splice(0, G.log.length - 120);
+      var a0 = Math.max(0, +amt.value || 0); if (!a0) return; var gs = Math.min(a0, gsum()), a = a0 - gs, pr = {}, gp = {}; PARTS.forEach(function (p) { pr[p[0]] = Math.round(a * sp[p[0]] / 100) });
+      FG.forEach(function (fg) { var v = Math.min(+GA[fg.id] || 0, fg.left); if (!v) return; gp[fg.id] = v; fg.g.alloc = fg.g.alloc || []; fg.g.alloc.push({ at: td(), amt: v, from: x.id }) });
+      G.split = G.split || {}; G.split[x.id] = td(); G.log = G.log || []; G.log.push({ id: x.id, src: x.src, amt: a0, parts: pr, goals: gp, at: td() }); if (G.log.length > 120) G.log.splice(0, G.log.length - 120);
       if (pr.sav && D.money) { D.money.saved = D.money.saved || []; D.money.saved.push({ m: ym(), amt: pr.sav, src: x.id }) }
       k.save(); if (window.FX && FX.win) FX.win('Every dirham has a job 💸', 'AED ' + fmt(a) + ' split'); k.go('home');
     };
@@ -47,6 +67,7 @@
   function unsplit(D, id) {
     var G = D.grow = D.grow || {}; if (G.split) delete G.split[id]; if (G.snz) delete G.snz[id];
     var logs = (G.log || []).filter(function (l) { return l.id === id }); G.log = (G.log || []).filter(function (l) { return l.id !== id });
+    var GL = [D.goal].concat(D.goals || []).filter(Boolean); GL.forEach(function (g) { if (g.alloc) g.alloc = g.alloc.filter(function (a) { return a.from !== id }) });
     var S = (D.money && D.money.saved) || [];
     logs.forEach(function (l) { var sav = +((l.parts || {}).sav) || 0; if (!sav) return; var i = -1;
       S.forEach(function (e, j) { if (i < 0 && e.src === id) i = j }); if (i < 0) S.forEach(function (e, j) { if (i < 0 && !e.src && +e.amt === sav && e.m === String(l.at || '').slice(0, 7)) i = j });

@@ -40,7 +40,7 @@
   function src(g) {
     if (g.src) return g.src === 'man' ? null : g.src;   // the member chose where progress comes from
     var t = String(g.text || '').toLowerCase(), u = String(g.unit || 'AED').toLowerCase();
-    if (/^\s*(aed\s*)?[\d,.\s]+(k|m|million)?\s*(aed)?\s*$/.test(t)) return g.type === 'pro' ? 'comm' : 'nwg';   // a bare number: net worth on the personal ladder, commission on the professional one
+    if (/^\s*(aed\s*)?[\d,.\s]+(k|m|million)?\s*(aed)?\s*$/.test(t)) return g.type === 'pro' ? 'comm' : 'in';   // a bare number: the money that comes in (salary, commission, bonus, rent) within its time frame (Sam, 10 Dec 2026): net worth on the personal ladder, commission on the professional one
     if (/commission|commision/.test(t) && u === 'aed') return 'comm';
     if (u === 'deals' || u === 'clients') return 'deals';
     if (u === 'leads') return 'leads'; if (u === 'meetings') return 'meet'; if (u === 'calls') return 'calls';
@@ -50,10 +50,11 @@
     if (/save|saving|deposit|saved/.test(t) && u === 'aed') return 'save';
     if (/net worth|my number|worth|million/.test(t) && u === 'aed') return 'nw';
     if (/sales|earn|income|revenue/.test(t) && u === 'aed' && g.type === 'pro') return 'comm';
+    if (u === 'aed' && /\b(car|vehicle|watch|rolex|bike|trip|travel|holiday|vacation|wedding|marriage|gift|phone|iphone|laptop|bag|jewel|gold|ring|furniture|tv|camera|buy|purchase)\b/.test(t)) return 'alloc';   // things to buy: only money you give the goal counts
     if (u === 'aed' && +g.amt > 0) return 'in';   // any other money goal: all money coming in within its time frame
     return null;
   }
-  var SRCN = { sp_prop: 'my split: 🏠 Property bucket', sp_oth: 'my split: 📈 Shares, crypto, business bucket', sp_sav: 'my split: 🏦 Savings bucket', sp_me: 'my split: 🎓 Invest in me bucket', sp_fam: 'my split: 👨‍👩‍👧 Family bucket', sp_liv: 'my split: 🧾 Living costs bucket', sp_fun: 'my split: 🎁 Personal / treats bucket', debt: 'a loan / debt', in: 'all money coming in (commission received + other income)', man: 'I log it myself', comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth', nwg: 'growth in your net worth since you set this goal' };
+  var SRCN = { sp_prop: 'my split: 🏠 Property bucket', sp_oth: 'my split: 📈 Shares, crypto, business bucket', sp_sav: 'my split: 🏦 Savings bucket', sp_me: 'my split: 🎓 Invest in me bucket', sp_fam: 'my split: 👨‍👩‍👧 Family bucket', sp_liv: 'my split: 🧾 Living costs bucket', sp_fun: 'my split: 🎁 Personal / treats bucket', debt: 'a loan / debt', in: 'all money coming in (commission received + other income)', man: 'I log it myself', comm: 'your deals (commission)', deals: 'your deals', leads: 'leads you logged', meet: 'meetings you logged', calls: 'conversations you logged', propN: 'properties in your Portfolio', propV: 'property value in your Portfolio', pas: 'passive income in your Portfolio', save: 'savings you logged', nw: 'your net worth', alloc: 'money you give this goal when income lands', nwg: 'growth in your net worth since you set this goal' };
   // money goals from Portfolio join My goals: cash in the bank plus money coming in is shared out by deadline, earliest first
   function portGoals(D) {
     var S = (D.port && D.port.set) || {}, G = S.goals || [];
@@ -73,6 +74,7 @@
     try { if (window.PORT && PORT.money) pas = +PORT.money(D).pas || 0 } catch (e) {}
     var mo = (agent ? 0 : +S.earned || 0) + (+S.otherin || 0); if (!mo && !agent) mo = ((D.money && D.money.inc) || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0); mo += pas;
     var a = new Date(st + 'T00:00:00'), b = new Date(to + 'T00:00:00'), months = Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0));
+    ((D.money && D.money.bonus) || []).forEach(function (x) { var d = String(x.d || '').slice(0, 10); if (d >= st && d <= to) rec += +x.v || 0 });   // 🎁 bonus, lottery, one-off income
     return Math.round(rec + mo * months);
   }
   function track(D, g) {
@@ -87,6 +89,7 @@
     else if (s === 'propV') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
     else if (s === 'save') got = ((D.money && D.money.saved) || []).filter(function (x) { return String(x.m || '') + '-01' >= st }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
     else if (s === 'nw' || s === 'pas') { try { if (window.PORT && PORT.money) { var M = PORT.money(D); got = s === 'nw' ? M.nw : M.pas } } catch (e) {} if (got == null && s === 'nw') got = A.reduce(function (t, a) { return t + (+a.v || 0) }, 0) - ((D.port && D.port.debts) || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0) }
+    else if (s === 'alloc') got = (g.alloc || []).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
     else if (s === 'nwg') {   // only what you add from the day the goal is set counts, so money you already had never 'achieves' it (Sam, 10 Dec 2026)
       var nw = null; try { if (window.PORT && PORT.money) nw = PORT.money(D).nw } catch (e) {} if (nw == null) nw = A.reduce(function (t, a) { return t + (+a.v || 0) }, 0) - ((D.port && D.port.debts) || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0);
       if (g.nw0 == null) g.nw0 = nw; got = Math.max(0, nw - (+g.nw0 || 0)) }
@@ -142,7 +145,7 @@
   }
   function logProgress(D, g, k) {
     var v = prompt('How much did you add to "' + g.text + '"? (' + (g.unit || 'AED') + ')'); if (v == null) return; v = +String(v).replace(/[^\d.\-]/g, ''); if (!v) return;
-    g.got = (+g.got || 0) + v; (g.log = g.log || []).push({ d: td(), v: v }); k.save(); if (+g.amt && g.got >= +g.amt && window.FX && FX.win) FX.win('Target reached 🏆', g.text); else if (window.FX && FX.tick) FX.tick();
+    if (src(g) === 'alloc') (g.alloc = g.alloc || []).push({ at: td(), amt: v, from: 'me' }); else { g.got = (+g.got || 0) + v; (g.log = g.log || []).push({ d: td(), v: v }) }   // a goal funded by shares: what I put in myself counts as a share k.save(); if (+g.amt && (src(g) === 'alloc' ? track(D, g).got : g.got) >= +g.amt && window.FX && FX.win) FX.win('Target reached 🏆', g.text); else if (window.FX && FX.tick) FX.tick();
   }
   // ---------- Home: the system asks you to break goals down, and to plan each new week ----------
   function open(D) { var L = (D.goals || []).filter(function (x) { return !x.done }).concat(portGoals(D).filter(function (x) { return x.plan })); if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.unshift(D.goal); return L }
