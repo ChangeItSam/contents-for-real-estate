@@ -284,9 +284,9 @@
     }
   }
   // wealth vs debt meter: how much of what you own is really yours, and what to do about the debt
-  function dmeter(s, p) {
+  function dmeter(s, p, part) {
     var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) };
-    var a = s.a || 0, d = s.d || 0; if (!a && !d) return '';
+    var a = s.a || 0, d = s.d || 0; if (!a && !d) return part === 'tips' ? '' : apie(p);
     var r = a ? d / a : 1, pc = Math.min(100, Math.round(r * 100)), own = Math.max(0, 100 - pc);
     var z = r <= 0.3 ? ['#3ce6d2', 'Healthy'] : r <= 0.5 ? ['#F3DC97', 'Watch it'] : r <= 0.8 ? ['#ff9f43', 'High'] : ['#ff5d7a', 'Danger'];
     var h = '<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font:800 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em"><span style="color:#5aa0ff">WEALTH (YOURS) ' + own + '%</span><span style="color:#ff6b6b">DEBT ' + pc + '%</span></div>' +
@@ -303,7 +303,9 @@
       var pay = ds.reduce(function (t, x) { return t + x.pay }, 0); if (pay > 0) { var mo = Math.ceil(d / pay); tips.push('⏳ At AED ' + fmt(pay) + ' a month you are debt-free in about <b>' + (mo >= 24 ? Math.round(mo / 12) + ' years' : mo + ' months') + '</b>' + (ds.some(function (x) { return x.r > 0 }) ? ' (a bit longer with interest)' : '') + '.') }
       if (r <= 0.3) tips.push('👍 Your debt is at a healthy level. Good debt (a property that grows and pays rent) is fine; avoid new card and car debt.');
     }
-    return h + tips.map(function (t) { return '<div class="tip" style="margin-top:6px">' + t + '</div>' }).join('') + '</div>';
+    var th = tips.map(function (t) { return '<div class="tip" style="margin-top:6px">' + t + '</div>' }).join('');
+    if (part === 'tips') return th ? '<div style="margin-top:12px"><div class="sub" style="font-weight:700">💡 About my debt</div>' + th + '</div>' : '';
+    return h + apie(p) + '</div>';
   }
   function line(series, colors, mark) {
     var all = [].concat.apply([], series), W = 600, H = 150, mx = Math.max.apply(null, all.concat([1])), mn = Math.min.apply(null, all.concat([0])), n = Math.max.apply(null, series.map(function (s) { return s.length })) - 1 || 1;
@@ -320,6 +322,19 @@
     (M.assets || []).forEach(function (a) { p.assets.push({ n: a.n, cat: a.qz || /saving/i.test(a.n) ? 'bank' : a.mtag === 'grat' ? 'ret' : 'other', v: +a.v || 0, r: a.qz ? 2 : 0, mtag: a.mtag, qz: a.qz }) });
     (M.debts || []).forEach(function (a) { p.debts.push({ n: a.n, cat: /card/i.test(a.n) ? 'card' : /car/i.test(a.n) ? 'car' : /mortgage/i.test(a.n) ? 'mort' : /loan/i.test(a.n) ? 'loan' : 'other', bal: +a.v || 0, rate: +a.rate || (/card/i.test(a.n) ? 36 : 0), pay: +a.pay || 0 }) });
     return (D.port = p);
+  }
+  // 🥧 what makes up 100% of what I own: one slice per property / asset (Sam, 10 Dec 2026)
+  function apie(p) {
+    var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) };
+    var L = p.assets.filter(function (a) { return +a.v > 0 }).map(function (a) { return { n: a.n || 'Asset', v: +a.v, ic: (CAT[a.cat] || ['📦'])[0] } }).sort(function (a, b) { return b.v - a.v });
+    var tot = L.reduce(function (t, a) { return t + a.v }, 0); if (!tot || L.length < 1) return '';
+    if (L.length > 8) { var rest = L.slice(7).reduce(function (t, a) { return t + a.v }, 0); L = L.slice(0, 7).concat([{ n: 'Others (' + (L.length - 7) + ')', v: rest, ic: '📦' }]) }
+    var C = ['#ffd23f', '#5aa0ff', '#3ce6d2', '#ff8fb0', '#b48cff', '#ff9f43', '#7cf29c', '#9fb2cf'], R = 70, r = 44, cx = 90, cy = 90, a0 = -Math.PI / 2, paths = '';
+    L.forEach(function (x, i) { var f = x.v / tot, a1 = a0 + f * Math.PI * 2, big = f > 0.5 ? 1 : 0, P = function (rr, a) { return (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2) };
+      paths += f >= 0.9999 ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((R + r) / 2) + '" fill="none" stroke="' + C[i % 8] + '" stroke-width="' + (R - r) + '"/>' : '<path d="M ' + P(R, a0) + ' A ' + R + ' ' + R + ' 0 ' + big + ' 1 ' + P(R, a1) + ' L ' + P(r, a1) + ' A ' + r + ' ' + r + ' 0 ' + big + ' 0 ' + P(r, a0) + ' Z" fill="' + C[i % 8] + '" stroke="#0b1222" stroke-width="1.5"/>'; a0 = a1 });
+    var fmtK = function (v) { return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(Math.round(v)) };
+    return '<div class="sub" style="margin-top:14px;font-weight:700">🥧 What makes up my 100%</div><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px"><svg viewBox="0 0 180 180" style="width:150px;height:150px;flex:none">' + paths + '<text x="90" y="86" text-anchor="middle" font-size="13" fill="#9FB2CF">I own</text><text x="90" y="104" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">' + fmtK(tot) + '</text></svg>' +
+      '<div style="flex:1;min-width:170px">' + L.map(function (x, i) { var pc = x.v / tot * 100; return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><i style="width:11px;height:11px;border-radius:3px;background:' + C[i % 8] + ';flex:none"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff">' + x.ic + ' ' + esc(x.n) + '</span><b style="color:' + C[i % 8] + '">' + (pc >= 10 ? Math.round(pc) : pc.toFixed(1)) + '%</b><small style="color:#9FB2CF;width:46px;text-align:right">' + fmtK(x.v) + '</small></div>' }).join('') + '</div></div>';
   }
   function sums(p) {
     var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += +x.v || 0; wr += (+x.v || 0) * (+x.r || 0); if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
@@ -569,7 +584,7 @@
       (p.snaps.length > 1 && first && Math.abs(chg) < 400 ? '<div class="pt-chg" style="color:' + (chg >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (chg >= 0 ? '↑ ' : '↓ ') + Math.abs(chg).toFixed(1) + '% since ' + esc(first.d) + '</div>' : '<div class="pt-chg sub">Add what you own and owe below. Your history builds every day you update.</div>') +
       dmeter(s, p) +
       (p.snaps.length >= 5 ? '<div class="sub" style="margin-top:12px;font-weight:700">History</div>' + line([p.snaps.map(function (x) { return x.a - x.b }), p.snaps.map(function (x) { return x.b })], ['#5aa0ff', '#ff6b6b']) + '<div class="pt-leg"><span><i style="background:#5aa0ff"></i>Net worth</span><span><i style="background:#ff6b6b"></i>Debt</span></div>' : '') +
-      (s.gain ? '<div class="pt-chg" style="margin-top:6px;color:' + (s.gain >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (s.gain >= 0 ? '+' : '−') + 'AED ' + fmt(Math.abs(s.gain)) + ' gain on what you bought</div>' : '') + '<div class="pt-tile"><div class="stat"><b>' + fmt(s.a) + '</b><small>Assets</small></div><div class="stat"><b>' + fmt(s.d) + '</b><small>Debts</small></div><div class="stat"><b>' + fmt(s.liq) + '</b><small>Cash</small></div></div><button class="btn full" id="pgo" style="margin-top:12px">+ Add an asset</button>');
+      (s.gain ? '<div class="pt-chg" style="margin-top:6px;color:' + (s.gain >= 0 ? '#3ce6d2' : '#ff8fb0') + '">' + (s.gain >= 0 ? '+' : '−') + 'AED ' + fmt(Math.abs(s.gain)) + ' gain on what you bought</div>' : '') + '<div class="pt-tile"><div class="stat"><b>' + fmt(s.a) + '</b><small>Assets</small></div><div class="stat"><b>' + fmt(s.d) + '</b><small>Debts</small></div><div class="stat"><b>' + fmt(s.liq) + '</b><small>Cash</small></div></div><button class="btn full" id="pgo" style="margin-top:12px">+ Add an asset</button>' + dmeter(s, p, 'tips'));
     // 2 · assets
     var groups = {}; p.assets.forEach(function (a, i) { (groups[a.cat] = groups[a.cat] || []).push(i) });
     var ah = '<div class="h2">✅ What I own</div><p class="sub">No bank login needed. For a property: its title, what you bought it for (OP) and what it’s worth today. Your net worth uses today’s valuation.</p>';
