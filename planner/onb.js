@@ -700,7 +700,7 @@
     if (view === 'set') {
       var ct = cats(D, k); app.appendChild(ct);
       var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own);
-      var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); return view;
+      var bt = strip(k); bt.classList.add('gbtz'); app.appendChild(bt); var last = function () { if (bt.parentNode === app && app.lastElementChild !== bt) app.appendChild(bt) }; setTimeout(last, 0); setTimeout(last, 500); return view;   // the formula sits at the very end, just above the footer (Sam, 10 Dec 2026)
     }
     if (!act.length) {
       k.card('<img alt="" src="' + GIMG + 'cat_prop.jpg" style="width:100%;border-radius:14px;aspect-ratio:16/9;object-fit:cover;margin-bottom:10px"><div class="h2">🎯 No goals yet</div><p class="sub">Pick a category and tap an idea, or write your own. It takes 2 minutes.</p><button class="btn full" id="gtoset">➕ Set my first goal</button>').querySelector('#gtoset').onclick = function () { window.__gview = 'set'; k.go('plan') };
