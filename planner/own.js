@@ -13,8 +13,8 @@
   function J(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null }).catch(function () { return null }) }
   function data(cb) {
     if (DATA) return cb(DATA); if (WAIT) return WAIT.push(cb); WAIT = [cb];
-    Promise.all([J('/checklist/data/dd_projects.json'), J('/checklist/data/market_stats.json'), J('/checklist/data/insights.json'), J('/checklist/data/rent_hist.json')]).then(function (j) {
-      DATA = { pj: (j[0] && j[0].p) || [], thru: (j[0] && j[0].through) || '', cm: (j[1] && j[1].cm) || {}, mthru: (j[1] && j[1].data_through) || '', rent: (j[2] && j[2].r) || {}, yoy: (j[2] && j[2].y) || {}, g3: (j[2] && j[2].g) || {}, rh: (j[3] && j[3].q) || {} };
+    Promise.all([J('/checklist/data/dd_projects.json'), J('/checklist/data/market_stats.json'), J('/checklist/data/insights.json'), J('/checklist/data/rent_hist.json'), J('/checklist/data/service_charges.json')]).then(function (j) {
+      DATA = { pj: (j[0] && j[0].p) || [], thru: (j[0] && j[0].through) || '', cm: (j[1] && j[1].cm) || {}, mthru: (j[1] && j[1].data_through) || '', rent: (j[2] && j[2].r) || {}, yoy: (j[2] && j[2].y) || {}, g3: (j[2] && j[2].g) || {}, rh: (j[3] && j[3].q) || {}, sc: j[4] || { villa: 5, apt: { _default: 15 } } };
       var q = WAIT; WAIT = null; q.forEach(function (f) { f(DATA) });
     });
   }
@@ -32,6 +32,20 @@
     return Object.keys(Q).sort().map(function (q) { return { q: q, psf: Q[q].s / Q[q].n, n: Q[q].n } });
   }
   var BEDK = ['Studio', '1 B/R', '2 B/R', '3 B/R', '4 B/R', '5 B/R'];
+  function comOf(a) { var r = DATA && a.pj ? proj(DATA, a.pj) : null; return r ? (r[3] || '') : '' }
+  function szOf(a) { return +((a.est && (a.est.sz || (a.est.q && a.est.q.sz))) || 0) }
+  // yearly service charge: the owner's own figure, else an estimate from RERA Mollak index ranges (AED per sq ft)
+  function scOf(a) { if (+a.sc) return { v: +a.sc, est: 0 }; var sz = szOf(a); if (!sz || !DATA) return null; var S = DATA.sc, rate = /villa|townhouse/i.test(a.ptype || '') ? +S.villa : +((S.apt || {})[comOf(a)] || (S.apt || {})._default || 15); return { v: Math.round(rate * sz), est: 1, rate: rate } }
+  // RERA rent increase cap at renewal (Decree 43 of 2013): how far the rent is below the area's average decides the most it can rise
+  function rentCap(a) {
+    if (!a.rent || !(+a.rent.a) || !DATA) return null; var R = DATA.rent[comOf(a)]; if (!R) return null; var br = a.est && a.est.q && a.est.q.br != null ? +a.est.q.br : null, row = br != null && R[BEDK[Math.min(5, br)]] || R.all; if (!row || !row[0]) return null;
+    var mk = row[0], below = (mk - a.rent.a) / mk * 100, pct = below <= 10 ? 0 : below <= 20 ? 5 : below <= 30 ? 10 : below <= 40 ? 15 : 20;
+    return { mk: mk, below: below, pct: pct, max: Math.round(a.rent.a * pct / 100) } }
+  // a photo or PDF of the property papers, kept on this phone only (IndexedDB)
+  var DB = null;
+  function idb(cb) { if (DB) return cb(DB); try { var rq = indexedDB.open('pl_docs', 1); rq.onupgradeneeded = function () { rq.result.createObjectStore('d', { keyPath: 'id' }) }; rq.onsuccess = function () { DB = rq.result; cb(DB) }; rq.onerror = function () { cb(null) } } catch (e) { cb(null) } }
+  function docs(uid, cb) { idb(function (db) { if (!db) return cb([]); var o = [], tx = db.transaction('d').objectStore('d').openCursor(); tx.onsuccess = function (e) { var c = e.target.result; if (c) { if (c.value.a === uid) o.push(c.value); c.continue() } else cb(o.sort(function (x, y) { return x.at < y.at ? 1 : -1 })) } }) }
+  var DOCT = ['📄 SPA (sale agreement)', '📑 Oqood / pre-title', '🏷️ Title deed', '🧾 Payment receipts', '🔑 Handover & snagging', '📝 Ejari / tenancy', '🏦 Mortgage papers', '📎 Other'];
 
   // ---------- payment plan ----------
   function rowsOf(a) { return ((a.pp && a.pp.rows) || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1 }) }
@@ -65,18 +79,18 @@
   // ---------- the sheet ----------
   function open(D, a, k) {
     var css = document.getElementById('owncss'); if (!css) { css = document.createElement('style'); css.id = 'owncss';
-      css.textContent = '.own .bar{height:10px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.own .bar i{display:block;height:100%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)}.own .qt{width:100%;border-collapse:collapse;font-size:13px}.own .qt td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.07)}.own .qt td:last-child{text-align:right}.own .pp{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}.own .pp.paid{opacity:.55}.own .tabs3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}.own .tabs3 button{padding:9px 4px}.own .ppimg{width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#000;cursor:zoom-in}.own .ppimg.big{max-height:none}';
+      css.textContent = '.own .bar{height:10px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.own .bar i{display:block;height:100%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)}.own .qt{width:100%;border-collapse:collapse;font-size:13px}.own .qt td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.07)}.own .qt td:last-child{text-align:right}.own .pp{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}.own .pp.paid{opacity:.55}.own .tabs3{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px}.own .tabs3 button{padding:9px 4px}.own .ppimg{width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#000;cursor:zoom-in}.own .ppimg.big{max-height:none}';
       document.head.appendChild(css) }
     var m = document.createElement('div'); m.className = 'ob-wel own'; m.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
     m.innerHTML = '<div class="card" style="max-width:min(760px,100%);width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:left"><div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🏗️ ' + esc(a.n) + '</div><button class="btn ghost sm" data-ox style="flex:none">✕ Close</button></div><div id="ob"></div></div>';
     document.body.appendChild(m); m.querySelector('[data-ox]').onclick = function () { m.remove(); if (k && k.go) k.go(window.PLTAB || 'port') };
     var body = m.querySelector('#ob'), T = a.jt || 'pay', save = function () { if (k && k.save) k.save() };
     var draw = function () {
-      var h = '<div class="tabs3">' + [['pay', '💳 Payments'], ['build', '🏗️ Construction'], ['mkt', '📈 Market']].map(function (x) { return '<button class="btn ' + (T === x[0] ? '' : 'ghost ') + 'sm" data-ot="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
-      h += T === 'pay' ? payHTML() : T === 'build' ? buildHTML() : mktHTML();
+      var h = '<div class="tabs3">' + [['pay', '💳 Pay'], ['build', '🏗️ Build'], ['mkt', '📈 Market'], ['doc', '📁 Papers']].map(function (x) { return '<button class="btn ' + (T === x[0] ? '' : 'ghost ') + 'sm" data-ot="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
+      h += T === 'pay' ? payHTML() : T === 'build' ? buildHTML() : T === 'doc' ? '<div id="dbox"><p class="sub">Loading…</p></div>' : mktHTML();
       h += '<div class="stat" style="text-align:left;margin-top:14px;border:1px solid #ffd23f"><b style="color:#ffd23f;font-size:15px;display:block">🤝 Thinking of the next one?</b><div class="sub" style="margin:4px 0 8px">Sam can help you better than this app: shortlist, numbers, booking and paperwork. Put your requirement and he will call you to discuss.</div><button class="btn full" id="onext">🏠 Put my requirement</button></div>';
       h += '<p class="sub" style="font-size:11px;margin-top:10px;opacity:.85">Construction and market figures: Dubai Land Department open data via Dubai Data (CC BY 4.0), updated daily' + (DATA && DATA.thru ? ', through ' + esc(DATA.thru) : '') + '. A guide, not a valuation.</p>';
-      body.innerHTML = h; bind();
+      body.innerHTML = h; bind(); if (T === 'doc') docUI(body.querySelector('#dbox'));
     };
     // payments
     var pp = a.pp = a.pp || { rows: [] };
@@ -167,6 +181,19 @@
       [].forEach.call(body.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { a.pj = b.getAttribute('data-pk'); delete a.pjNo; delete a.pjAuto; save(); draw() } });
       var px = body.querySelector('#pjx'); if (px) px.onclick = function () { delete a.pj; a.pjNo = 1; save(); draw() };
     }
+    function docUI(box) {
+      var uid = aid(a);
+      docs(uid, function (L) {
+        box.innerHTML = '<p class="sub">Keep the important papers of this property in one place: tap a type to add a photo or PDF. They stay on this phone only, so also keep the originals safe.</p>' +
+          '<div class="grid2">' + DOCT.map(function (t, i) { var n = L.filter(function (d) { return d.t === i }).length; return '<label class="stat" style="text-align:left;cursor:pointer;padding:10px 12px"><span style="font-weight:800;font-size:13.5px">' + t + '</span><small style="display:block;color:' + (n ? '#3ce6d2' : '#9FB2CF') + '">' + (n ? n + ' saved ✓' : 'Add ＋') + '</small><input type="file" accept="image/*,application/pdf" data-dt="' + i + '" hidden></label>' }).join('') + '</div>' +
+          (L.length ? '<div class="lbl" style="margin-top:12px">Saved papers</div>' + L.map(function (d) { return '<div class="pp"><span style="font-size:20px">' + (d.mime === 'application/pdf' ? '📕' : '🖼️') + '</span><span><span style="font-weight:800">' + esc(DOCT[d.t] || 'Paper') + '</span><br><small style="color:#9FB2CF">' + esc(d.name) + ' · ' + nice(d.at) + '</small></span><span style="white-space:nowrap"><button class="btn ghost sm" data-dv="' + d.id + '">Open</button> <button class="btn ghost sm" data-dx="' + d.id + '">🗑️</button></span></div>' }).join('') : '');
+        [].forEach.call(box.querySelectorAll('[data-dt]'), function (inp) { inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return; if (f.size > 12e6) { alert('That file is over 12 MB. Try a smaller photo or PDF.'); return }
+          var put = function (blob, mime) { idb(function (db) { if (!db) { alert('This phone does not allow saving files here.'); return } db.transaction('d', 'readwrite').objectStore('d').put({ id: uid + '_' + Date.now(), a: uid, t: +inp.getAttribute('data-dt'), name: f.name, mime: mime, blob: blob, at: td() }).onsuccess = function () { docUI(box) } }) };
+          if (/^image\//.test(f.type)) { var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var W = Math.min(1600, im.width), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(function (b) { put(b, 'image/jpeg') }, 'image/jpeg', .8) }; im.src = rd.result }; rd.readAsDataURL(f) } else put(f, f.type || 'application/pdf') } });
+        [].forEach.call(box.querySelectorAll('[data-dv]'), function (b) { b.onclick = function () { var d = L.filter(function (x) { return x.id === b.getAttribute('data-dv') })[0]; if (d) window.open(URL.createObjectURL(d.blob), '_blank') } });
+        [].forEach.call(box.querySelectorAll('[data-dx]'), function (b) { b.onclick = function () { if (!confirm('Delete this paper from this phone?')) return; idb(function (db) { db.transaction('d', 'readwrite').objectStore('d').delete(b.getAttribute('data-dx')).onsuccess = function () { docUI(box) } }) } });
+      });
+    }
     draw(); data(function () { draw() });
   }
   // a line on the Portfolio row: construction % and handover, matched to the DLD project automatically when the name is clear
@@ -193,7 +220,7 @@
     var id = aid(a), R = a.rent; D.cal = (D.cal || []).filter(function (e) { return !(/^(rc|rnw)/.test(e.id || '') && (e.id || '').indexOf(id) > 0 && !e.done && e.date >= td()) });
     if (!R) return 0; var n = 0;
     rentDates(R).forEach(function (x) { if (x.d >= td()) n += calAdd(D, 'rc' + id + '_' + x.i, x.d, '💵 Rent cheque from tenant · ' + a.n + ' · AED ' + fmt(x.v)) });
-    var rn = addM(R.end, -2); if (rn >= td()) n += calAdd(D, 'rnw' + id, rn, '📝 Lease ends in 2 months · ' + a.n + ': decide renew, raise rent (RERA calculator) or re-let');
+    var rn = addM(R.end, -2); if (rn >= td()) n += calAdd(D, 'rnw' + id, rn, '📝 Lease ends in 2 months · ' + a.n + ': renew, raise the rent within the RERA cap (see My properties) or re-let');
     return n;
   }
   function svc(D, a, what, ask) {   // a request to Sam about one property: resell, tenant, snagging, mortgage, golden visa
@@ -223,7 +250,10 @@
   function section(D, k, el, p) {
     var L = p.assets.filter(function (a) { return a.cat === 'prop' });
     data(function () {
-      var ch = false; L.forEach(function (a) { if (a.auto) { var v = valueNow(a); if (v && v !== a.v) { a.v = v; ch = true } } }); if (ch && k.save) k.save();
+      var ch = false, said = false; L.forEach(function (a) { if (a.auto) { var v = valueNow(a); if (v && v !== a.v) { a.v = v; ch = true } }
+        var gp = a.op ? (a.v - a.op) / a.op * 100 : 0, T = [10, 20, 30, 50, 75, 100].filter(function (t) { return gp >= t }).pop();   // value alert: once per step up
+        if (T && T > (+a.va || 0)) { var first = a.va == null; a.va = T; ch = true; if (!first && !said && window.PLNOTE) { said = true; PLNOTE('📈 ' + a.n + ' is up ' + T + '%', 'Worth about AED ' + fmt(a.v) + ' now, AED ' + fmt(a.v - a.op) + ' more than you paid. Thinking of selling or using the gain? Tap 🤝 Sam can help.', { tab: 'port' }) } } });
+      if (ch && k.save) k.save();
       var h = '<div class="h2">🏠 My properties</div>';
       if (!L.length) h += '<p class="sub">Own a property already? Add it here once. The app then tracks your next payment, construction and handover, your rent, and how much it has gone up, all from Dubai Land Department data.</p>';
       else h += '<p class="sub">' + L.length + ' propert' + (L.length === 1 ? 'y' : 'ies') + ' · worth about AED ' + fmt(L.reduce(function (t, a) { return t + (+a.v || 0) }, 0)) + ' today</p>';
@@ -235,6 +265,8 @@
         if (nx) lines.push('💳 Next payment <span style="font-weight:800">AED ' + fmt(nx.v) + '</span> · <span style="color:' + (days(nx.d) <= 14 ? '#ff9f43' : '#9FB2CF') + '">' + nice(nx.d) + '</span>');
         else if (kd === 'off') lines.push('<a href="#" data-oa="' + i + '" data-ot2="pay" style="color:#3ce6d2">➕ Add the payment plan for reminders</a>');
         if (a.rent && +a.rent.a) lines.push('💵 Rent <span style="font-weight:800">AED ' + fmt(a.rent.a) + '/yr</span> · ' + (a.v ? (a.rent.a / a.v * 100).toFixed(1) + '% yield' : '') + (rc ? ' · next cheque ' + nice(rc.d) : '') + (a.rent.end ? ' · lease ends ' + nice(a.rent.end) : ''));
+        var scv = kd !== 'off' ? scOf(a) : null; if (scv) lines.push('🧾 Service charge ' + (scv.est ? '~' : '') + '<span style="font-weight:800">AED ' + fmt(scv.v) + '/yr</span>' + (scv.est ? ' <small style="color:#9FB2CF">(estimate)</small>' : ''));
+        var cap = rentCap(a); if (cap) lines.push('📈 Renewal: ' + (cap.pct ? 'you can raise the rent up to <span style="font-weight:800;color:#3ce6d2">' + cap.pct + '% (+AED ' + fmt(cap.max) + ')</span>' : 'rent is close to the area average, <span style="font-weight:800">no increase allowed</span>') + ' <small style="color:#9FB2CF">· area avg AED ' + fmt(cap.mk) + '</small>');
         if (!r) lines.push('<a href="#" data-oa="' + i + '" data-ot2="build" style="color:#3ce6d2">🔗 Link the DLD project for construction and market data</a>');
         return '<div class="stat" style="text-align:left;margin-top:10px;padding:14px">' +
           '<div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:16px;display:block">' + (KIND[kd] || ['🏠'])[0] + ' ' + esc(a.n) + '</b><small style="color:#9FB2CF">' + esc([a.unit ? 'Unit ' + a.unit : '', a.ptype || '', a.est && a.est.q && a.est.q.br != null ? BEDS[Math.min(5, a.est.q.br)] : '', r ? (r[3] || r[13]) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
@@ -305,7 +337,7 @@
       if (+g('#w_sc')) a.sc = +g('#w_sc');
       p.assets.push(a);
       if (+g('#w_ml')) p.debts.push({ n: 'Mortgage · ' + a.n, cat: 'mort', bal: +g('#w_ml'), rate: 0, pay: +g('#w_mp') || 0, base: +g('#w_ml'), at: td() });
-      if (a.pp) remind(D, a); if (a.rent) rentRemind(D, a);
+      if (a.pp) remind(D, a); if (a.rent) rentRemind(D, a); if (W.kind !== 'off') { var y = new Date().getFullYear() + (new Date().getMonth() > 0 ? 1 : 0); calAdd(D, 'scy' + aid(a), y + '-01-15', '🧾 Service charge time · ' + a.n + ': check the Mollak invoice and pay on time') }
       if (k.save) k.save(); m.remove(); if (window.FX && FX.win) FX.win('Property added 🏠', a.n); if (k.go) k.go('port');
     };
     data(function () { draw() }); draw();
