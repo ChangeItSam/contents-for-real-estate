@@ -212,20 +212,6 @@
    "src": "Property Finder (sales start 1 Sep 2026)"
   },
   {
-   "name": "The Yards Plaza",
-   "dev": "Beyond",
-   "area": "City Of Arabia",
-   "comm": "The Yards, City of Arabia",
-   "near": "IMG Worlds of Adventure",
-   "ll": [
-    25.08897,
-    55.33737
-   ],
-   "tags": "omniyat dubailand wadi al safa 4 offices retail commercial",
-   "added": "2026-11-17",
-   "src": "fäm Properties (launch 1 Oct 2026); yardsbeyond.com"
-  },
-  {
    "name": "VIBE by Arsenal East",
    "dev": "Arsenal East",
    "area": "Jumeirah Garden City",
@@ -846,6 +832,34 @@
    "tags": "warsan studios 1 bed 2 bed pre-launch",
    "added": "2026-12-06",
    "src": "Emerald City Properties (emcity.pro) listing, read 6 Dec 2026: Warsan 4, studios-2BR, handover Dec 2029, launch date to be announced"
+  },
+  {
+   "name": "Sera 2",
+   "dev": "Emaar",
+   "area": "Mina Rashid",
+   "comm": "Rashid Yachts & Marina",
+   "near": "Mina Rashid",
+   "ll": [
+    25.27111,
+    55.26593
+   ],
+   "tags": "emaar mina rashid rashid yachts marina port rashid sera",
+   "added": "2026-12-10",
+   "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 8 Dec 2026, read 10 Dec 2026): listed 16 Nov 2026, Launching, 1-3BR + 3BR townhouse, from AED 2.1M"
+  },
+  {
+   "name": "Siora by Beyond",
+   "dev": "Beyond",
+   "area": "Palm Deira",
+   "comm": "Dubai Islands",
+   "near": "Dubai Islands beachfront",
+   "ll": [
+    25.27614,
+    55.30168
+   ],
+   "tags": "siora omniyat beyond dubai islands deira islands beachfront shione",
+   "added": "2026-12-10",
+   "src": "Engel & Völkers off-plan page (read 10 Dec 2026): Siora by Beyond, Dubai Islands, 1-4BR apartments, handover Q3 2029, from AED 2.2M; angelindubai.com tracker 7 Dec 2026 (selling); no DLD number shown"
   }
  ]
 }
