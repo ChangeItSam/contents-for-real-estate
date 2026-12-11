@@ -3,6 +3,14 @@
 // building and its community (quarterly price per sq ft, rents and yield) from Dubai Land Department open data (CC BY 4.0).
 // Opened from Portfolio: each real-estate asset has "🏗️ Journey & payments". window.OWN.open(D, asset, k)
 (function () {
+  // 📑 Oqood: the DLD pre-registration of an off-plan sale, done after the SPA (Sam, 11 Dec 2026)
+  function oqHTML(a) {
+    if (a.kind !== 'off') return '';
+    var d = a.bought ? Math.max(0, Math.round((Date.now() - new Date(a.bought)) / 864e5)) : null, wa = (window.PLCO && PLCO.wa) || '971528728248';
+    if (a.oq) return '<div class="stat" style="text-align:left;border:1px solid #3ce6d2"><b>📑 Oqood registered ✅</b><small style="color:#9FB2CF">Marked on ' + a.oq + '. Keep the Oqood certificate in 📁 Papers.</small> <a href="#" data-oqu="1" style="color:#9FB2CF;font-size:12px">Undo</a></div>';
+    return '<div class="stat" style="text-align:left;border:1px solid #ffd23f"><b style="font-size:16px">📑 Oqood registration</b><small style="color:#D5DDEA">After the SPA, your sale is registered with Dubai Land Department in Oqood (the off-plan pre-title in your name). ' + (d != null ? 'Your SPA date was <span style="font-weight:800;color:#ffd23f">' + d + ' days ago</span>. ' : '') + 'Check with the developer that it is done and that you have the Oqood certificate.</small>' +
+      '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-oqy="1">✅ My Oqood is registered</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hi ' + ADV() + ', can you help me with the Oqood registration for ' + (a.n || 'my property') + (a.unit ? ' unit ' + a.unit : '') + '?') + '">💬 Ask ' + esc(ADV()) + ' to help</a></div></div>';
+  }
   function ADV() { return (window.PLCO && PLCO.short) || 'Sam' }   // the buyer's advisor: Sam, or the company that invited them
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function fmt(n) { return Math.round(+n || 0).toLocaleString('en-US') }
@@ -150,7 +158,7 @@
     document.body.appendChild(m); m.querySelector('[data-ox]').onclick = function () { m.remove(); if (k && k.go) k.go(window.PLTAB || 'port') };
     var body = m.querySelector('#ob'), T = a.jt || 'pay', save = function () { if (k && k.save) k.save() };
     var draw = function () {
-      var h = '<div class="tabs3">' + [['pay', '💳 Pay'], ['build', '🏗️ Build'], ['ten', '🔑 Landlord'], ['mkt', '📈 Market'], ['doc', '📁 Papers']].map(function (x) { return '<button class="btn ' + (T === x[0] ? '' : 'ghost ') + 'sm" data-ot="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
+      var h = '<div class="tabs3">' + [['pay', '💳 Pay'], ['build', '🏗️ Build'], ['ten', '🔑 Landlord'], ['mkt', '📊 My building'], ['doc', '📁 Papers']].map(function (x) { return '<button class="btn ' + (T === x[0] ? '' : 'ghost ') + 'sm" data-ot="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
       h += T === 'pay' ? payHTML() : T === 'build' ? buildHTML() : T === 'ten' ? tenHTML() : T === 'doc' ? '<div id="dbox"><p class="sub">Loading…</p></div>' : mktHTML();
       h += '<div class="stat" style="text-align:left;margin-top:14px;border:1px solid #ffd23f"><b style="color:#ffd23f;font-size:15px;display:block">🤝 Thinking of the next one?</b><div class="sub" style="margin:4px 0 8px">' + ADV() + ' can help you better than this app: shortlist, numbers, booking and paperwork. Put your requirement and you will get a call to discuss.</div><button class="btn full" id="onext">🏠 Put my requirement</button></div>';
       h += '<p class="sub" style="font-size:11px;margin-top:10px;opacity:.85">Construction and market figures: Dubai Land Department open data via Dubai Data (CC BY 4.0), updated daily' + (DATA && DATA.thru ? ', through ' + esc(DATA.thru) : '') + '. A guide, not a valuation.</p>';
@@ -270,8 +278,8 @@
       return h;
     }
     function buildHTML() {
-      if (!DATA) return '<p class="sub">Loading DLD data…</p>';
-      var r = a.pj ? proj(DATA, a.pj) : null, h = '';
+      if (!DATA) return oqHTML(a) + '<p class="sub">Loading DLD data…</p>';
+      var r = a.pj ? proj(DATA, a.pj) : null, h = oqHTML(a) + (oqHTML(a) ? '<div style="height:10px"></div>' : '');
       if (!r) {
         var L = search(DATA, a.jq || a.n);
         h += '<p class="sub">Which DLD project is it? Pick it once and the app follows its construction for you.</p><div class="row" style="gap:6px"><input class="in" id="pjq" value="' + esc(a.jq || a.n) + '" style="flex:1"><button class="btn sm" id="pjs" style="flex:none">🔎</button></div>' +
@@ -292,8 +300,8 @@
       if (!DATA) return '<p class="sub">Loading DLD data…</p>';
       var r = a.pj ? proj(DATA, a.pj) : null;
       if (!r) return '<p class="sub">First pick the project in 🏗️ Construction, then the market snapshot appears here.</p>';
-      var com = r[3] || '', Q = quarters(DATA.cm[com]).slice(-8), q = (a.est && a.est.q) || {}, br = q.br != null ? +q.br : null, sz = +(q.sz || (a.est && a.est.sz) || 0), buyPsf = sz && a.op ? a.op / sz : 0, h = '';
-      h += '<div class="stat" style="text-align:left"><b style="font-size:15px;display:block">🏢 ' + esc(r[1]) + '</b>' + (r[8] ? '<div class="row" style="margin-top:6px"><small style="flex:1">Building, last 12 months</small><b>AED ' + fmt(r[8]) + '/sq ft</b></div><small style="color:#9FB2CF">' + fmt(r[9]) + ' sales registered with DLD</small>' : '<small style="color:#9FB2CF">Not enough recent sales in the building yet.</small>') +
+      var com = r[3] || '', Q = quarters(DATA.cm[com]).slice(-8), q = (a.est && a.est.q) || {}, br = q.br != null ? +q.br : null, sz = +(q.sz || (a.est && a.est.sz) || 0), buyPsf = sz && a.op ? a.op / sz : 0, h = '<p class="sub" style="margin-top:0">Everything about your building and area in one place, from Dubai Land Department data. No need to check other websites.</p>';
+      h += '<div class="stat" style="text-align:left"><b style="font-size:15px;display:block">🏢 ' + esc(r[1]) + '</b>' + (r[8] ? '<div class="row" style="margin-top:6px"><small style="flex:1">Building, last 12 months</small><b>AED ' + fmt(r[8]) + '/sq ft</b></div><small style="color:#9FB2CF">' + fmt(r[9]) + ' sales registered with DLD</small>' : '<small style="color:#9FB2CF">Not enough recent sales in the building yet.</small>') + (r[8] && sz ? '<div class="row" style="margin-top:6px"><small style="flex:1">Your ' + fmt(sz) + ' sq ft at today\'s building price</small><b style="color:#ffd23f">≈ AED ' + fmt(Math.round(r[8] * sz / 1000) * 1000) + '</b></div>' : '') +
         (buyPsf ? '<div class="row" style="margin-top:6px"><small style="flex:1">What you paid</small><b>AED ' + fmt(buyPsf) + '/sq ft</b></div>' + (r[8] ? '<div class="row"><small style="flex:1">Difference</small><b style="color:' + (r[8] >= buyPsf ? '#3ce6d2' : '#ff9f43') + '">' + (r[8] >= buyPsf ? '▲ +' : '▼ ') + ((r[8] - buyPsf) / buyPsf * 100).toFixed(1) + '%</b></div>' : '') : '') + '</div>';
       if (Q.length) {
         h += '<div class="lbl" style="margin-top:12px">📈 ' + esc(com) + ' · price per sq ft by quarter</div><table class="qt">' + Q.slice().reverse().map(function (x, i, arr) { var prev = arr[i + 1], ch = prev ? (x.psf - prev.psf) / prev.psf * 100 : null; return '<tr><td>' + x.q + (i === 0 && x.q === (td().slice(0, 4) + ' Q' + (Math.floor((+td().slice(5, 7) - 1) / 3) + 1)) ? ' <small style="color:#9FB2CF">so far</small>' : '') + '</td><td>AED ' + fmt(x.psf) + '</td><td style="color:' + (ch == null ? '#9FB2CF' : ch >= 0 ? '#3ce6d2' : '#ff9f43') + '">' + (ch == null ? '' : (ch >= 0 ? '▲ +' : '▼ ') + ch.toFixed(1) + '%') + '</td><td><small style="color:#9FB2CF">' + fmt(x.n) + ' sales</small></td></tr>' }).join('') + '</table>';
@@ -341,6 +349,8 @@
       var s = body.querySelector('#pjs'); if (s) s.onclick = function () { a.jq = body.querySelector('#pjq').value.trim(); draw() };
       [].forEach.call(body.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { a.pj = b.getAttribute('data-pk'); delete a.pjNo; delete a.pjAuto; save(); draw() } });
       var px = body.querySelector('#pjx'); if (px) px.onclick = function () { delete a.pj; a.pjNo = 1; save(); draw() };
+      var oqy = body.querySelector('[data-oqy]'); if (oqy) oqy.onclick = function () { a.oq = td(); save(); draw() };
+      var oqu = body.querySelector('[data-oqu]'); if (oqu) oqu.onclick = function (e) { e.preventDefault(); delete a.oq; save(); draw() };
     }
     function docUI(box) {
       var uid = aid(a);
@@ -447,6 +457,8 @@
         var scv = kd !== 'off' ? scOf(a) : null; if (scv) lines.push('🧾 Service charge ' + (scv.est ? '~' : '') + '<span style="font-weight:800">AED ' + fmt(scv.v) + '/yr</span>' + (scv.est ? ' <small style="color:#9FB2CF">(estimate)</small>' : ''));
         var cap = rentCap(a); if (cap) lines.push('📈 Renewal: ' + (cap.pct ? 'you can raise the rent up to <span style="font-weight:800;color:#3ce6d2">' + cap.pct + '% (+AED ' + fmt(cap.max) + ')</span>' : 'rent is close to the area average, <span style="font-weight:800">no increase allowed</span>') + ' <small style="color:#9FB2CF">· area avg AED ' + fmt(cap.mk) + '</small>');
         if (!r) lines.push('<a href="#" data-oa="' + i + '" data-ot2="build" style="color:#3ce6d2">🔗 Link the DLD project for construction and market data</a>');
+        if (kd === 'off' && !a.oq) lines.push('<a href="#" data-oa="' + i + '" data-ot2="build" style="color:#ffd23f">📑 Oqood: is your registration done? Tap to check</a>');
+        if (r) lines.push('<a href="#" data-oa="' + i + '" data-ot2="mkt" style="color:#3ce6d2">📊 My building: sales, value and rents</a>');
         return '<div class="stat" style="text-align:left;margin-top:10px;padding:14px">' +
           '<div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:16px;display:block">' + (KIND[kd] || ['🏠'])[0] + ' ' + esc(a.n) + '</b><small style="color:#9FB2CF">' + esc([a.unit ? 'Unit ' + a.unit : '', a.ptype || '', a.est && a.est.q && a.est.q.br != null ? BEDS[Math.min(5, a.est.q.br)] : '', r ? (r[3] || r[13]) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
           '<div style="text-align:right;flex:none"><b style="font-size:17px;display:block">AED ' + fmt(a.v) + '</b>' + (gp != null ? '<small style="color:' + (gain >= 0 ? '#3ce6d2' : '#ff9f43') + ';font-weight:800">' + (gain >= 0 ? '▲ +' : '▼ ') + fmt(Math.abs(gain)) + ' (' + gp.toFixed(1) + '%)</small>' : '') + '</div></div>' +
