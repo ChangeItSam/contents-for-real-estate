@@ -3,7 +3,7 @@
   function yid(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(u || '') ? u : '') }
   function render(k) {
     var c = k.card('<div class="h2">🎓 How to use the Planner</div><p class="sub">Short videos, step by step. Start with the full walkthrough, then one short video a day.</p><div id="lrn" class="sub">Loading…</div>');
-    var c2 = k.card('<div class="h2">📘 User manual (PDF)</div><p class="sub">Every screen explained, with a 10-minute quick start and a 5-minute daily routine.</p><a class="btn full" href="/planner/manual.pdf" target="_blank" rel="noopener">📥 Open the manual</a>');
+    var c2 = k.card('<div class="h2">📘 User manual (PDF)</div><p class="sub">Every screen explained, with a 10-minute quick start and a 5-minute daily routine.</p><a class="btn full" href="/planner/manual.pdf?v=20261211" target="_blank" rel="noopener">📥 Open the manual</a>');
     fetch('/planner/tutorials.json?v=' + Date.now()).then(function (r) { return r.json() }).then(function (j) {
       var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
       var h = j.items.map(function (x, i) {
