@@ -63,6 +63,7 @@
   function profDone(D) { var p = prof(D); return !!p.role || !!p.skip }
   function goalDone(D) { return !!(D.goal && String(D.goal.text || '').trim().length >= 4) }
   function ladN(D) { LS(D); var cnt = function (l) { var tp = l === D.lads.pro ? 'pro' : 'per'; return RUNGS.filter(function (r) { return rungFilled(D, tp, r[0]) }).length }; var n = Math.max(cnt(D.ladder), cnt(D.ladder2)); if (n >= 5) D.ladDone = 1; return n }
+  function DRD(D) { return !!(D.port && D.port.set && D.port.set.dream) }
   function stepNow(D) { return !testDone(D) ? 0 : !profDone(D) ? 1 : !goalDone(D) ? 2 : ladN(D) < 5 && !D.ladDone ? 3 : 4 }
 
   // ---------- CV reading: in the browser only, nothing is uploaded ----------
@@ -128,12 +129,17 @@
     var first = String((k.S && k.S.name) || '').split(' ')[0];
     var row = function (i, h, sub) { return '<div class="ob-st' + (i < st ? ' ok' : i === st ? ' on' : '') + '"><span class="ob-n">' + (i < st ? '✓' : i) + '</span><div><b>' + h + '</b><small>' + sub + '</small></div></div>' };
     var h = '<div class="h2">🧭 Getting started' + (first ? ', ' + esc(first) : '') + '</div><p class="sub">Four short steps, about 5 minutes. They put you on your wheel and make every number in your Planner about you.</p><div class="ob-bar"><i style="width:' + pct + '%"></i></div><div class="sub">' + pct + '% done</div>' +
-      row(0, 'Find where I stand', '5 quick taps: your level on the Wealth Path wheel and your stage.').replace('<span class="ob-n">0</span>', '<span class="ob-n">★</span>') +
+      (DRD(D) || !window.PLDREAMGO ? row(0, 'Find where I stand', '5 quick taps: your level on the Wealth Path wheel and your stage.') : row(0, 'Let\'s get real', 'Your real numbers and the life you want: it places you on your wheel and sets your goals.')).replace('<span class="ob-n">0</span>', '<span class="ob-n">★</span>') +
       row(1, 'Complete my profile', 'Where you work and what you do, so tips and examples fit you.') +
       row(2, 'Write my first goal', 'One sentence: what you want, and by when.') +
       row(3, 'Build my goal ladder', 'This month → this year → 3 years → 5 years → 10 years' + (n ? ' · ' + n + ' of 5' : ''));
     if (RT) { var Lv0 = window.WP ? WP.levels : null, SN0 = window.WP ? WP.stages : [], ol = Math.max(0, Math.min(7, +(D.goal && D.goal.lv) || 0)), ok = Lv0 && Lv0[ol] ? Lv0[ol].k : null, os = ok && D.path && D.path[ok] ? (D.path[ok].complete ? 5 : D.path[ok].stage || 1) : 1;
       h = '<div class="h2">🔄 ReTest: see where you stand now</div><p class="sub">Things change once you start working the system. Answer the 5 questions again with where you are today, and your level and stage will be updated. Your steps, notes and numbers stay as they are.</p>' + (Lv0 && Lv0[ol] ? '<div class="sub" style="margin-top:6px">Last result: <b>' + Lv0[ol].ic + ' ' + esc(Lv0[ol].n) + '</b> · Level ' + (ol + 1) + ' of 8 · Stage ' + os + ' of 5' + (SN0[os - 1] ? ' · ' + esc(SN0[os - 1]) : '') + (D.wt && D.wt.at ? ' (' + esc(D.wt.at) + ')' : '') + '</div>' : '') }
+    if (st === 0 && !RT && !DRD(D) && window.PLDREAMGO) {   // one way in: Let's get real, not a second quiz (Sam, 11 Dec 2026)
+      var dft = D.port && D.port.set && D.port.set.dreamDraft;
+      h += '<div class="ob-q" style="text-align:center"><p class="sub" style="margin:4px 0 10px">Easy questions, saved as you go. About 5 minutes.</p><button class="btn full" id="obdr">' + (dft ? '▶️ Continue Let\'s get real' : '📍 Start Let\'s get real') + '</button></div>';
+      var c0 = k.card(h); c0.id = 'honb'; c0.className += ' full'; var b0 = c0.querySelector('#obdr'); if (b0) b0.onclick = function () { window.PLDREAMGO() }; return c0;
+    }
     if (st === 0) {
       var A = TA = TA || {}, done = TI >= WQ.length, Lv = window.WP ? WP.levels : null, SN = window.WP ? WP.stages : [];
       if (!done) { var x = WQ[TI]; h += '<div class="ob-q"><div class="ob-qn">Question ' + (TI + 1) + ' of ' + WQ.length + '</div><div class="ob-bar"><i style="width:' + (TI / WQ.length * 100) + '%"></i></div><div class="ob-qq">' + x.q + '</div>' + x.o.map(function (o) { return '<button class="ob-o' + (A[x.k] === o[0] ? ' on' : '') + '" data-wq="' + esc(o[0]) + '">' + esc(o[1]) + '</button>' }).join('') + (TI ? '<a href="#" id="obqb" class="sub" style="display:inline-block;margin-top:8px">← Back</a>' : '') + '</div>' }
@@ -312,7 +318,8 @@
   function lesson(D) { var i = Math.floor((Date.now() - new Date((lad(D).at || new Date().toISOString().slice(0, 10)) + 'T00:00:00')) / 6048e5); return LESSONS[Math.max(0, Math.min(LESSONS.length - 1, i))] }
   // first landing: a welcome sheet until the Planner is set up (once a day, 'Later' closes it)
   function welcome(D, k) {
-    css(); var st = stepNow(D), td = new Date().toISOString().slice(0, 10); try { if (st >= 4 || localStorage.getItem('pl_welc') === td) return } catch (e) { return }
+    css(); var st = stepNow(D), td = new Date().toISOString().slice(0, 10); if (!DRD(D) && window.PLDREAMGO) return;   // the Let's get real pop-up is the welcome until it is done (Sam, 11 Dec 2026)
+    try { if (st >= 4 || localStorage.getItem('pl_welc') === td) return } catch (e) { return }
     var first = String((k.S && k.S.name) || '').split(' ')[0], w = document.createElement('div'); w.className = 'ob-wel';
     w.innerHTML = '<div><div style="font-size:46px">🧭</div><h2>Welcome' + (first ? ', ' + esc(first) : '') + ' 👋</h2><p class="sub">Let\'s set up your Wealth Path Planner. It takes about 5 minutes:</p><ol>' + ['Find where you stand (5 taps)', 'Tell us about you (or upload your CV)', 'Write your first goal', 'Build your goal ladder: month → 10 years'].map(function (t, i) { return '<li' + (i < st ? ' style="opacity:.5;text-decoration:line-through"' : '') + '>' + t + '</li>' }).join('') + '</ol><p class="sub" style="font-size:12.5px;margin:0 0 12px">Built on <b>Brian Tracy\'s 7-step goal formula</b> · <a data-btv="1" href="' + BTV + '" style="color:#3ce6d2">▶ watch</a></p><button class="btn full" id="obw1">' + (st ? 'Continue where I left off →' : 'Let\'s start →') + '</button><a href="#" id="obw2" class="sub" style="display:inline-block;margin-top:10px">Later</a></div>';
     document.body.appendChild(w);
