@@ -256,7 +256,7 @@ html.fs3 .tabs button,html.fs3 #tabs2 .tbme{font-size:14px!important}
 #tabs2 .tbme{flex:1 1 0!important;padding:4px 0!important;margin-right:0!important}
 #tabs2 .tbme span{font-size:22px}
 body.thealth .wrap>.hero,body.thealth #gtick,body.thealth #topm,body.thealth #gdial,body.thealth #side{display:none!important}@media (min-width:1000px){body.thealth .wrap>#app{grid-column:1/-1!important}}
-@media (max-width:999px){#tabs2 button{min-width:0;font-size:10.5px!important;letter-spacing:-.2px;padding-left:1px!important;padding-right:1px!important}}
+@media (max-width:999px){#tabs button,#tabs2 button{min-width:0;font-size:10.5px!important;letter-spacing:-.2px;padding-left:1px!important;padding-right:1px!important}}
 /* nothing spills out of its card: two-column forms shrink to fit, date and select boxes included (Sam, 10 Dec 2026) */
 .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.grid2>*{min-width:0}
 .card input.in,.card select.in,.card select.sel,.card textarea.in,.grid2 input,.grid2 select{max-width:100%;min-width:0;box-sizing:border-box}
@@ -622,7 +622,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   window.addEventListener('ww-photo',function(e){if(D&&S&&S.t){D.photo=e.detail;save()}});
   function logout(){var gd=document.getElementById('gdial');if(gd)gd.remove();document.body.style.paddingBottom='';localStorage.removeItem('ww_photo');document.body.classList.remove('in');localStorage.removeItem('pl_s');localStorage.removeItem('pl_d');S=null;D=null;auth('in')}
   // ---------- navigation ----------
-  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['studio','🎬','Studio'],['path','🧭','Path'],['cal','📅','Calendar'],['money','💰','Money'],['port','📈','Portfolio'],['future','🔮','Future'],['health','💪','Health'],['day','☀️','Routine'],['jr','✍️','Journal'],['learn','🎓','Tutorial']];
+  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['cal','📅','Calendar'],['path','🧭','Path'],['studio','🎬','Studio'],['day','☀️','Routine'],['jr','✍️','Journal'],['health','💪','Health'],['money','💰','Money'],['port','📈','Portfolio'],['future','🔮','Future'],['learn','🎓','Tutorial']];   // Path next to Calendar; Health first in the footer (Sam, 11 Dec 2026)
   function nextGoal(){   // the nearest goal still ahead, for the top ticker
     try{
       var S=(D.port&&D.port.set)||{},best=null,now=new Date();
@@ -683,8 +683,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var t=TABS.slice(); // ⚙️ Settings takes Admin's place on desktop and phone; Admin opens from its menu (Sam, 9 Dec 2026)
     var B=function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+(todo(x[0])[0]?'<b class="dot">!</b>':'')+'</button>'};
     if(innerWidth<1000){
-      var TOP=['home','plan','cal','studio','day','jr'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
-      var BO=['jr','money','port','future','health','path','learn','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
+      var TOP=['home','plan','cal','path','studio','day','jr'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
+      var BO=['health','money','port','future','learn','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
       $('tabs').innerHTML=top.map(B).join(''); $('tabs2').innerHTML=bot.map(B).join(''); $('tabs2').hidden=$('tabs').hidden;
     } else
     $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
