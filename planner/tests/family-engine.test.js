@@ -54,3 +54,33 @@ test('rejected suggestions stay out when regenerating', () => {
   const s = F.suggest({ status: 'married' }, [], '2026-12-11', { date_night: 1 });
   assert.ok(!s.some(g => g.id === 'date_night'));
 });
+test('gift ideas respect budget, dislikes and what was already given', () => {
+  const p = { name: 'Shanti', rel: 'spouse', hob: 'cooking, music', gdis: 'perfume', gifts: [{ t: 'x', got: '2026-01-01', k: 'dinner' }] };
+  const g = F.gifts(p, 'ann', 500, 30);
+  assert.ok(g.length > 3); assert.ok(g.every(x => x.lo <= 500)); assert.ok(!g.some(x => x.k === 'perfume')); assert.ok(!g.some(x => x.k === 'dinner'));
+  assert.ok(['course', 'concert', 'cook'].includes(g[0].k), g[0].k);
+});
+test('a zero budget still gives meaningful free ideas', () => {
+  const g = F.gifts({ name: 'Mum', rel: 'parent' }, 'bd', 0, 10);
+  assert.ok(g.length >= 3); assert.ok(g.every(x => x.lo === 0));
+});
+test('children and pets get suitable ideas only', () => {
+  assert.ok(F.gifts({ rel: 'pet' }, '', 300, 10).every(x => x.k === 'petgift'));
+  assert.ok(!F.gifts({ rel: 'child' }, '', 5000, 50).some(x => ['jewel', 'perfume', 'spa', 'trip'].includes(x.k)));
+});
+test('activity due dates follow the chosen frequency', () => {
+  assert.equal(F.actDue({ freq: 'w', log: ['2026-12-05'] }, '2026-12-11'), '2026-12-12');
+  assert.equal(F.actDue({ freq: 'm', log: [] }, '2026-12-11'), '2026-12-11');
+});
+test('balance: weighted average and focus areas', () => {
+  const b = F.balance({ family: 8, health: 4, wealth: 6 }, { health: 3, family: 2, wealth: 1 });
+  assert.equal(b.avg, 5.7); assert.equal(b.focus[0][0], 'health');
+});
+test('Money link: free cash from income and expenses', () => {
+  assert.deepEqual(F.freeCash({ inc: [{ v: 20000 }], exp: [{ v: 12000 }, { v: 3000 }] }), { inc: 20000, exp: 15000, free: 5000 });
+  assert.equal(F.freeCash({}), null);
+});
+test('trip checklist asks for official visa sources when abroad', () => {
+  assert.ok(F.tripChecklist({ abroad: 'yes' }).some(x => /official government/.test(x)));
+  assert.ok(!F.tripChecklist({ abroad: 'no' }).some(x => /visa/i.test(x)));
+});

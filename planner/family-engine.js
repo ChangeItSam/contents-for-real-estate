@@ -136,6 +136,73 @@
     return out;
   }
 
-  var api = { VERSION: VERSION, ld: ld, addD: addD, days: days, leap: leap, onYear: onYear, nextOcc: nextOcc, nth: nth, ord: ord, reminders: reminders, step: step, months: months, perMonth: perMonth, feas: feas, feasOne: feasOne, suggest: suggest };
+  // ---------- Phase 2: gifts ----------
+  // [id, category, idea, low AED, high AED, interest words, who (rels, '' = anyone), occasions ('' = any)]
+  var GIFTS = [
+    ['note', 'free', 'A handwritten letter about your favourite memories together', 0, 0, 'memory love', '', ''], ['cook', 'free', 'Cook their favourite meal at home', 0, 100, 'food cooking momo dinner', '', ''],
+    ['day', 'free', 'A "day off" coupon: you handle everything for a day', 0, 0, 'rest relax', 'spouse partner parent', ''], ['photo', 'sentimental', 'A printed photo album of your year together', 80, 250, 'photo memory family', '', ''],
+    ['video', 'free', 'A video of messages from family and friends', 0, 0, 'family friends memory', '', 'bd ann'], ['walk', 'free', 'A sunset walk at their favourite place, phones away', 0, 0, 'walk beach nature', 'spouse partner', 'ann'],
+    ['flowers', 'flowers', 'A bouquet of their favourite flowers', 120, 400, 'flowers roses', 'spouse partner parent grand sibling friend', ''], ['plant', 'flowers', 'A long-lasting plant for their home', 80, 300, 'plants garden home nature', '', ''],
+    ['book', 'books', 'A book by an author or on a topic they love', 40, 150, 'reading books learning', '', ''], ['kindle', 'electronics', 'An e-reader', 400, 800, 'reading books', '', ''],
+    ['course', 'experience', 'A course or class in their hobby', 300, 1500, 'learning cooking art music dance language', '', ''], ['spa', 'experience', 'A spa or wellness day', 300, 1200, 'relax spa wellness', 'spouse partner parent sibling friend', ''],
+    ['dinner', 'experience', 'Dinner at a restaurant they love', 300, 1200, 'food restaurant', 'spouse partner parent sibling friend', ''], ['concert', 'experience', 'Tickets to a show, concert or match', 250, 1500, 'music concert cricket football sport theatre', '', ''],
+    ['staycation', 'travel', 'A one-night staycation', 600, 2500, 'travel hotel relax beach', 'spouse partner parent', 'ann bd'], ['trip', 'travel', 'A weekend trip together', 1500, 6000, 'travel adventure', 'spouse partner parent', 'ann'],
+    ['desert', 'experience', 'A desert safari or outdoor adventure', 200, 800, 'adventure outdoor desert', '', ''], ['jewel', 'jewellery', 'A piece of jewellery in their style', 500, 5000, 'jewellery gold necklace', 'spouse partner parent', 'ann bd'],
+    ['namejewel', 'personalised', 'A necklace or bracelet engraved with a name or date', 250, 1200, 'jewellery personal', 'spouse partner parent child', ''], ['watch', 'watches', 'A watch that fits their style', 500, 5000, 'watch style', 'spouse partner parent sibling', 'bd ann'],
+    ['bag', 'fashion', 'A bag from a brand they like', 300, 3000, 'fashion bag handbag style', 'spouse partner parent sibling friend', ''], ['perfume', 'fashion', 'Their favourite perfume', 250, 900, 'perfume fragrance', 'spouse partner parent sibling friend', ''],
+    ['clothes', 'fashion', 'Clothes in their favourite colour and size', 150, 800, 'fashion clothes style', '', ''], ['shoes', 'fashion', 'Shoes for their hobby or style', 200, 900, 'shoes running sport fashion', '', ''],
+    ['phone', 'electronics', 'A new phone or tablet', 1500, 5000, 'tech phone gadgets', '', 'bd'], ['earbuds', 'electronics', 'Wireless earbuds', 200, 1000, 'music tech gadgets fitness', '', ''],
+    ['smartwatch', 'electronics', 'A fitness or smart watch', 400, 2000, 'fitness running tech health', '', ''], ['camera', 'electronics', 'An instant camera for memories', 250, 600, 'photo memory', '', ''],
+    ['handmade', 'handmade', 'Something you make yourself (a card, a painting, a scrapbook)', 0, 100, 'art craft memory', '', ''], ['custom', 'personalised', 'A custom portrait or illustration of your family', 200, 800, 'art family memory', '', ''],
+    ['star', 'personalised', 'A framed map of where you met or got married', 150, 400, 'memory love', 'spouse partner', 'ann'], ['toy', 'practical', 'A learning toy or kit for their age', 80, 400, 'learning science lego art', 'child', ''],
+    ['lessons', 'experience', 'Lessons in what they want to learn (music, sport, art)', 300, 1500, 'music piano guitar sport swimming football art', 'child', ''], ['bike', 'practical', 'A bicycle or scooter', 300, 1500, 'outdoor sport bike', 'child', ''],
+    ['kitchen', 'practical', 'A good kitchen tool they keep wishing for', 150, 800, 'cooking food', '', ''], ['massager', 'practical', 'A massager or comfort gift', 150, 700, 'relax health comfort', 'parent grand', ''],
+    ['visit', 'travel', 'A trip to visit them (or bring them to you)', 2000, 10000, 'family travel', 'parent grand sibling', ''], ['call', 'free', 'A long video call with the whole family', 0, 0, 'family', 'parent grand sibling relative', ''],
+    ['charity', 'charity', 'A donation in their name to a cause they care about', 50, 1000, 'giving charity faith community', '', ''], ['tree', 'charity', 'Plant trees in their name', 50, 300, 'nature environment', '', ''],
+    ['subscription', 'practical', 'A subscription they would enjoy (music, films, magazine)', 100, 500, 'music movies reading', '', ''], ['hamper', 'practical', 'A hamper of their favourite treats', 150, 600, 'food sweets chocolate', '', ''],
+    ['petgift', 'practical', 'A treat or new toy', 30, 200, 'pet', 'pet', ''], ['frame', 'sentimental', 'A framed family photo for their wall', 80, 300, 'family photo memory', 'parent grand', '']
+  ];
+  var kw = function (t) { return String(t || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 }) };
+  // gift ideas for one person: best matches first; never above the budget; skips what they dislike and what was already given
+  function gifts(p, occ, budget, n) {
+    p = p || {}; budget = budget == null ? 500 : +budget; var likes = kw([p.hob, p.glike, p.col, p.brand, p.food, p.flw, (p.notes || []).map(function (x) { return x.t }).join(' ')].join(' ')), dis = kw(p.gdis), given = (p.gifts || []).filter(function (g) { return g.got }).map(function (g) { return g.k || '' });
+    var L = GIFTS.filter(function (g) { return g[3] <= budget && (!g[6] || g[6].split(' ').indexOf(p.rel || 'other') >= 0) && (!g[7] || !occ || g[7].split(' ').indexOf(occ) >= 0) && given.indexOf(g[0]) < 0 && !kw(g[1] + ' ' + g[2] + ' ' + g[5]).some(function (w) { return dis.indexOf(w) >= 0 }) && (p.rel === 'pet' ? g[6] === 'pet' : true) })
+      .map(function (g) { var hit = kw(g[5]).filter(function (w) { return likes.some(function (l) { return l.indexOf(w) === 0 || w.indexOf(l) === 0 }) }), sc = hit.length * 3 + (g[6] ? 1 : 0) + (budget > 0 && g[4] <= budget ? 1 : 0) + (g[3] === 0 && budget < 150 ? 1 : 0);
+        return { k: g[0], cat: g[1], t: g[2], lo: g[3], hi: Math.min(g[4], Math.max(g[3], budget)), score: sc, why: hit.length ? 'Matches what they like (' + hit.slice(0, 3).join(', ') + ')' : g[3] === 0 ? 'Costs nothing and means a lot' : 'A good fit for ' + (p.name || 'them') } })
+      .sort(function (a, b) { return b.score - a.score || a.lo - b.lo });
+    return L.slice(0, n || 6);
+  }
+  function giftMsg(p, kind, n) { var nm = (p && p.name) || ''; return kind === 'ann' ? 'Happy ' + (n ? ord(n) + ' ' : '') + 'anniversary, ' + nm + '. Every year with you is my favourite chapter. 💛' : kind === 'bd' ? 'Happy birthday, ' + nm + '! Thank you for everything you bring to our family. Here\'s to your best year yet 🎉' : 'Thinking of you, ' + nm + '. You mean so much to me 💛' }
+
+  // ---------- time together ----------
+  var ACT = { date: ['Date night', 'spouse partner', [['Dinner at a new restaurant', 2], ['Cook together at home', 0], ['Sunset walk on the beach', 0], ['Movie night at home with your favourite snacks', 0], ['A show or concert', 3], ['Coffee and a long talk, phones away', 1]]],
+    dinner: ['Family dinner', '', [['Everyone cooks one dish', 0], ['Theme night (Nepali, Italian, Indian…)', 1], ['Dinner out at a family favourite', 2], ['Picnic dinner in the park', 1]]],
+    weekend: ['Weekend outing', '', [['Beach morning and breakfast', 1], ['Park and bike ride', 0], ['Museum or exhibition', 1], ['Desert or nature trip', 2], ['Visit friends or relatives', 0]]],
+    kid: ['Parent-child time', 'child', [['Read or build something together', 0], ['Their choice of activity for an hour', 0], ['Teach them a skill you know', 0], ['Sports together', 0], ['A small "just us" outing', 1]]],
+    callp: ['Call my parents', 'parent grand', [['Weekly call with news and photos', 0], ['Video call with the whole family', 0], ['Ask them a story from their childhood', 0]]],
+    visit: ['Visit relatives', 'relative sibling parent grand', [['Lunch at their place', 0], ['Bring a small gift and spend the afternoon', 1]]],
+    hobby: ['Shared hobby', '', [['Walk, run or gym together', 0], ['Learn something together', 1], ['Play a game night', 0]]],
+    me: ['Time for me', '', [['A quiet hour with no screens', 0], ['Your own hobby', 0], ['Exercise or a long walk', 0]]] };
+  var FREQ = { w: 7, '2w': 14, m: 30, q: 91 };
+  function actDue(a, from) { var last = (a.log || []).slice(-1)[0], gap = FREQ[a.freq] || 7; return last ? addD(last, gap) : from }
+
+  // ---------- trips ----------
+  function tripChecklist(t) {
+    var abroad = t.abroad !== 'no';
+    return (abroad ? ['Check every passport is valid for 6+ months after the return date', 'Check visa rules on the destination\'s official government website', 'Buy travel insurance'] : []).concat(['Agree dates with everyone', 'Book flights or transport', 'Book where you will stay', 'Plan 2-3 things everyone will enjoy', 'Note any accessibility or food needs', 'Pack (see packing list)', 'Tell your bank you are travelling']);
+  }
+  var PACK = ['Passports and ID', 'Tickets and booking confirmations', 'Phone, charger and adapter', 'Medicines you take', 'Clothes for the weather', 'Comfortable shoes', 'Toiletries', 'Some local cash', 'Snacks and water for the journey'];
+
+  // ---------- life balance (a personal reflection tool, not a psychological test) ----------
+  var AREAS = [['family', '👪 Family'], ['rel', '❤️ Relationships'], ['health', '💪 Health'], ['wealth', '💰 Wealth'], ['career', '💼 Career'], ['grow', '📚 Personal growth'], ['fun', '🎉 Fun'], ['comm', '🤲 Community'], ['me', '🧘 Time for me'], ['life', '😊 Life overall']];
+  function balance(sc, wt) {   // weighted average 1-10 and the 2 areas where a small step helps most (low score x high importance)
+    var tot = 0, w = 0, gaps = []; AREAS.forEach(function (a) { var s = +((sc || {})[a[0]]) || 0, i = +((wt || {})[a[0]]) || 2; if (!s) return; tot += s * i; w += i; gaps.push([a, (10 - s) * i]) });
+    gaps.sort(function (x, y) { return y[1] - x[1] }); return { avg: w ? Math.round(tot / w * 10) / 10 : 0, focus: gaps.slice(0, 2).filter(function (g) { return g[1] > 0 }).map(function (g) { return g[0] }) };
+  }
+
+  // ---------- Money link (only with the member's permission) ----------
+  function freeCash(money) { if (!money) return null; var s = function (L) { return (L || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0) }, inc = s(money.inc), exp = s(money.exp); if (!inc) return null; return { inc: inc, exp: exp, free: inc - exp } }
+
+  var api = { VERSION: VERSION, ld: ld, addD: addD, days: days, leap: leap, onYear: onYear, nextOcc: nextOcc, nth: nth, ord: ord, reminders: reminders, step: step, months: months, perMonth: perMonth, feas: feas, feasOne: feasOne, suggest: suggest, GIFTS: GIFTS, gifts: gifts, giftMsg: giftMsg, ACT: ACT, FREQ: FREQ, actDue: actDue, tripChecklist: tripChecklist, PACK: PACK, AREAS: AREAS, balance: balance, freeCash: freeCash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FENG = api;
 })(this);

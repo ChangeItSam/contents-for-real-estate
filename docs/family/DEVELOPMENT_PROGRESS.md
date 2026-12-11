@@ -32,5 +32,24 @@ Sam's spec: "AI-Powered Lifestyle & Family Planner" (11 Dec 2026). Built inside 
 - Movable festivals (Eid, Diwali, Dashain) are added per year by the member; no lunar calendar library yet.
 - Phone alerts need the member to add the Planner calendar to their phone once (Calendar › Add to my phone calendar).
 
-## Phase 2 (next)
-Gift recommendation engine, lifestyle vision board, activity planner, travel planner, Money link with permission, life balance wheel.
+## Phase 2 (done, 11 Dec 2026), `planner/family2.js`
+- **🎁 Gifts:** ideas per person from 44 gift types (free gestures to travel), scored on what the person likes and the member's notes,
+  never above the chosen budget, skipping their dislikes and gifts already given; reason, estimated price range, buy-by date
+  (7 days before the occasion), a message suggestion, alternatives, "Look online" (a web search, no invented prices or stock).
+  Gift list with buy-by reminders, bought and delivered, gift history, surprise mode (hides gift names in reminders). Nothing is bought.
+- **🕒 Time together:** date nights, family dinners, outings, parent-child time, calls home, visits, shared hobbies, time for me;
+  weekly / 2-weekly / monthly / quarterly; ideas by budget level; "Done today" log; a reminder on the next due day; no scores, no guilt.
+- **✈️ Trips:** destination, dates, who, budget and saved with monthly saving, stay, transport, status, checklist (official visa
+  sources, passports valid 6+ months, insurance) plus packing list, itinerary, memory after the trip; reminders 30, 7, 1 days before
+  and on the day; passport-expiry warnings (optional expiry date on a person's profile, reminder 6 months before).
+- **🌟 Dream board:** dreams with picture, description, date, budget, saved, and level (essential, important, nice to have, lifetime);
+  progress and monthly amount; "Make it a goal" creates a suggested goal for approval; quick add from the dream answers.
+- **🧭 Balance:** 10 areas, satisfaction 1-10 and importance, a wheel, weighted average, the two areas where a small step helps most
+  (with links to Health, Money, Time together, Trips), check-in history. Labelled as a reflection tool, never compared with others.
+- **💰 Money link:** only when the member switches it on: reads income and expenses from Money (read-only), shows free money a month,
+  checks the family budget against it and offers 30% of free money as a starting budget.
+- Overview shows the next time-together plan, next trip countdown, gift list and dream board. 18 engine tests pass.
+
+## Phase 3 (next)
+AI life companion (needs a Claude API key decision), cross-module suggestions, shared family accounts, memory vault (needs file storage),
+external calendar write access, weekly and monthly reviews, annual family yearbook.
