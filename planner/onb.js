@@ -750,5 +750,20 @@
       document.body.appendChild(m); setTimeout(function () { fpArrows(m) }, 60) } });
     btEnd(app, k); var dn = act.length; return view;
   }
-  window.ONB = { gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  // first thing after login: a pop-up to set up the profile, then Let's get real (Sam, 11 Dec 2026)
+  function profPop(D, k) {
+    css(); var first = String((k.S && k.S.name) || '').split(' ')[0];
+    var o = document.createElement('div'); o.className = 'ob-wel'; o.id = 'obpp'; o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.9);display:flex;align-items:center;justify-content:center;padding:14px';
+    var box = document.createElement('div'); box.style.cssText = 'max-width:560px;width:100%;max-height:calc(100dvh - 28px);overflow:auto'; o.appendChild(box); document.body.appendChild(o);
+    var done = function () { if (o.parentNode) o.remove(); EP = false; k.go('home') };
+    var k2 = { S: k.S, save: k.save, go: function () { done() }, card: function (h) { var sc = document.createElement('section'); sc.className = 'card'; sc.style.margin = '0'; sc.innerHTML = h; box.innerHTML = ''; box.appendChild(sc); return sc } };
+    EP = true; var c = card(D, k2);
+    var h2 = c.querySelector('.h2'); if (h2) h2.innerHTML = '👋 Welcome' + (first ? ', ' + esc(first) : '') + '! First, tell us about you';
+    var sb = h2 && h2.nextElementSibling; if (sb && sb.classList.contains('sub')) sb.textContent = 'Where you work and what you do, so every tip and example fits you. Then we get real about your numbers.';
+    [].forEach.call(c.querySelectorAll('.ob-st,.ob-bar'), function (x) { x.style.display = 'none' });
+    [].forEach.call(c.querySelectorAll('.ob-bar + .sub'), function (x) { x.style.display = 'none' });
+    var sk = c.querySelector('#obsk'); if (sk) sk.onclick = function (e) { e.preventDefault(); prof(D).skip = 1; k.save(); done() };
+    return o;
+  }
+  window.ONB = { profPop: profPop, profDone: profDone, gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
