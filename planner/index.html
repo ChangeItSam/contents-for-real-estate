@@ -684,8 +684,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var t=TABS.filter(function(x){return x[0]!=='learn'}); // Tutorial lives in Settings now; 6 tabs on top and 6 at the bottom on phones (Sam, 11 Dec 2026). ⚙️ Settings takes Admin's place on desktop and phone; Admin opens from its menu (Sam, 9 Dec 2026)
     var B=function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+(todo(x[0])[0]?'<b class="dot">!</b>':'')+'</button>'};
     if(innerWidth<1000){
-      var TOP=['home','plan','cal','path','studio','day'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
-      var BO=['health','money','port','future','jr','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
+      var TOP=['home','cal','path','studio','day','jr'], top=TOP.map(function(k){return t.filter(function(x){return x[0]===k})[0]}).filter(Boolean), bot=t.filter(function(x){return TOP.indexOf(x[0])<0});
+      var BO=['plan','health','money','port','future','admin']; bot.sort(function(a,b){var i=BO.indexOf(a[0]),j=BO.indexOf(b[0]);return (i<0?99:i)-(j<0?99:j)});
       $('tabs').innerHTML=top.map(B).join(''); $('tabs2').innerHTML=bot.map(B).join(''); $('tabs2').hidden=$('tabs').hidden;
     } else
     $('tabs').innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('');
