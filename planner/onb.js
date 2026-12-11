@@ -762,7 +762,9 @@
     var sb = h2 && h2.nextElementSibling; if (sb && sb.classList.contains('sub')) sb.textContent = 'Where you work and what you do, so every tip and example fits you. Then we get real about your numbers.';
     [].forEach.call(c.querySelectorAll('.ob-st,.ob-bar'), function (x) { x.style.display = 'none' });
     [].forEach.call(c.querySelectorAll('.ob-bar + .sub'), function (x) { x.style.display = 'none' });
-    var sk = c.querySelector('#obsk'); if (sk) sk.onclick = function (e) { e.preventDefault(); prof(D).skip = 1; k.save(); done() };
+    var later = function () { if (o.parentNode) o.remove(); EP = false; document.removeEventListener('keydown', esc1) }, esc1 = function (e) { if (e.key === 'Escape') later() };
+    document.addEventListener('keydown', esc1);
+    var sk = c.querySelector('#obsk'); if (sk) { sk.textContent = '⏭️ I\'ll do it later: let me look around first (Esc)'; sk.style.cssText = 'display:block;text-align:center;margin-top:10px;color:#9FB2CF;font:700 13px Montserrat,system-ui'; sk.onclick = function (e) { e.preventDefault(); later() } }   // not a permanent skip: it comes back as they move around (Sam, 11 Dec 2026)
     return o;
   }
   window.ONB = { profPop: profPop, profDone: profDone, gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
