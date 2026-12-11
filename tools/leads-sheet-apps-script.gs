@@ -1037,7 +1037,7 @@ function plAdminAct(p) {
   }
   var id = Number(p.id); if (!(id > 1 && id <= r.v.length)) return agpOut({ ok: false });
   var u = r.v[id - 1];
-  if (p.a === 'pl_admin_get') { var ad = plData(u); if (ad && typeof ad === 'object') delete ad.health; return agpOut({ ok: true, name: String(u[1]), em: String(u[2]), ph: String(u[3]), note: String(u[16] || ''), d: ad, st: stInfo(u) }) }   // health answers never go to the admin view (Sam, 11 Dec 2026)
+  if (p.a === 'pl_admin_get') { var ad = plData(u); if (ad && typeof ad === 'object') { delete ad.health; delete ad.fam; } return agpOut({ ok: true, name: String(u[1]), em: String(u[2]), ph: String(u[3]), note: String(u[16] || ''), d: ad, st: stInfo(u) }) }   // health answers never go to the admin view (Sam, 11 Dec 2026)
   if (p.a === 'pl_admin_studio') {
     if (/^(free|paid|off|pending|)$/.test(String(p.acc))) r.sh.getRange(id, 29).setValue(String(p.acc));
     if (p.until != null) r.sh.getRange(id, 32).setValue(String(p.until).replace(/[^0-9-]/g, '').slice(0, 10));

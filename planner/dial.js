@@ -12,7 +12,7 @@
   function wkKey(d) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ld(x) }
   function goals(D) {   // open goals with a number, earliest deadline first
     var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.push({ id: 'main', g: D.goal });
-    (D.goals || []).forEach(function (g) { if (!g.done && !g.auto && !g.health) L.push({ id: g.id, g: g }) });   // ladder rungs copied into My goals (auto) stay off the dial unless planned
+    (D.goals || []).forEach(function (g) { if (!g.done && !g.auto && !g.health && !g.fam) L.push({ id: g.id, g: g }) });   // ladder rungs copied into My goals (auto) stay off the dial unless planned
     L.forEach(function (x) { var a = +x.g.amt; if (a >= 1000) { var m = Math.pow(10, Math.floor(Math.log(a) / Math.LN10) - 2), r = Math.round(a / m) * m; if (r !== a && Math.abs(r - a) / a < 3e-4) x.g.amt = r } });   // 700,015 → 700,000: leftovers of old currency round trips (Sam, 9 Dec 2026)
     L.forEach(function (x) { if (!(+x.g.amt > 0) && window.GPLAN && GPLAN.parseTarget) { var t = GPLAN.parseTarget(x.g.text); if (t.amt) { x.g.amt = t.amt; x.g.unit = x.g.unit || t.unit } } });
     return L.filter(function (x) { return +x.g.amt > 0 }).sort(function (a, b) { return due(a.g) - due(b.g) });
