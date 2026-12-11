@@ -1,373 +1,562 @@
-/* HEALTH — Health & Fitness (Sam, 11 Dec 2026)
-   1. "Where am I now": a check-up questionnaire like Let's get real (body, goal, activity, food, sleep and habits, health),
-      saved after every answer so a member who leaves comes back to the same question.
-   2. The plan worked out from it: health score and level, calories and macros, water, a step target that grows each week,
-      a weekly workout plan for their place, time and level, and a food plan for their diet.
-   3. Every day: steps, water, sleep, workout and meals ticked; weight log with a chart; streaks.
-   4. Reminders (water, walks, workout, wind-down, weigh-in) as in-app/phone notifications and calendar entries; health goals
-      go into Goals. General wellness guidance only, not medical advice. Data: D.health. */
+/* HEALTH — Health & Fitness in the Planner (Sam, 11 Dec 2026; v2 to the LifeFit AI spec, on the Planner's own stack).
+   Understand → Assess → Personalise → Plan → Guide → Monitor → Adapt → Achieve → Maintain.
+   Consent → one-question-per-screen check-up (units, safety screening, body, health, goals, movement, sleep, food, habits)
+   → safety class (health-engine.js, versioned) → validated goal and dates → plan (calories, macros, water, steps, workouts, food)
+   → Today / My plan / Progress / Coach / Profile. Weekly review proposes changes; the member confirms them. Data: D.health.
+   General wellness guidance, not medical advice. The engine's safety rules need professional review before production use. */
 (function () {
+  var E = function () { return window.HENG };
   var IMG = '/planner/img/goals/';
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) };
   var f = function (n) { return Math.round(+n || 0).toLocaleString('en-US') };
   var pad = function (n) { return (n < 10 ? '0' : '') + n };
   var ld = function (d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) };
   var addD = function (s, n) { var d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ld(d) };
-  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var nice = function (s) { var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() };
-  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var p0 = function (s) { var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + MON[d.getMonth()] };
+  var CONSENT_V = 'HC-1.0';
 
-  function H(D) { var h = D.health = D.health || {}; h.a = h.a || {}; h.log = h.log || {}; h.wl = h.wl || []; h.rem = h.rem || { on: 1 }; return h }
+  function H(D) { var h = D.health = D.health || {}; h.a = h.a || {}; h.log = h.log || {}; h.wl = h.wl || []; h.rem = h.rem || { on: 1 }; h.adj = h.adj || []; h.sx = h.sx || {}; h.meas = h.meas || []; h.safetyLog = h.safetyLog || []; h.mod = h.mod || {}; return h }
+  var imp = function (h) { return h.a.units === 'imp' };
+  var W = function (h, kg) { return kg == null ? '–' : imp(h) ? E().U.kgToLb(kg) + ' lb' : (Math.round(kg * 10) / 10) + ' kg' };
 
   // ---------- the check-up: [key, section, question, type, options, extra] ----------
-  // types: one (single choice), multi, num, time, text
   var Q = [
-    ['sex', '🧍 My body today', 'Which body plan should we use?', 'one', [['m', '👨 Male'], ['f', '👩 Female']]],
-    ['age', '🧍 My body today', 'How old are you?', 'num', null, { min: 14, max: 95, ph: 'e.g. 35', unit: 'years' }],
-    ['ht', '🧍 My body today', 'How tall are you?', 'num', null, { min: 120, max: 230, ph: 'e.g. 172', unit: 'cm' }],
-    ['wt', '🧍 My body today', 'What do you weigh now?', 'num', null, { min: 30, max: 300, ph: 'e.g. 82', unit: 'kg', step: 0.1 }],
-    ['waist', '🧍 My body today', 'Your waist, at the belly button (optional)', 'num', null, { min: 40, max: 200, ph: 'e.g. 92', unit: 'cm', opt: 1 }],
-    ['goal', '🎯 My goal', 'What do you want most?', 'one', [['lose', '🔥 Lose fat'], ['muscle', '💪 Build muscle'], ['fit', '🏃 Get fit and active'], ['athlete', '🏅 Perform like an athlete'], ['well', '🌿 Feel better, keep my weight']]],
-    ['twt', '🎯 My goal', 'Your target weight', 'num', null, { min: 30, max: 300, ph: 'e.g. 75', unit: 'kg', step: 0.1, when: function (a) { return a.goal === 'lose' || a.goal === 'muscle' } }],
-    ['job', '🚶 How I move today', 'What is your day like?', 'one', [['desk', '💻 Mostly sitting (office, driving)'], ['feet', '🚶 On my feet a lot (sales, retail, site visits)'], ['phys', '🏗️ Physical work']]],
-    ['steps', '🚶 How I move today', 'How many steps do you walk on a normal day?', 'one', [[2000, 'Under 3,000'], [4500, '3,000 – 6,000'], [7500, '6,000 – 9,000'], [10500, '9,000 – 12,000'], [13000, 'Over 12,000'], [4000, 'I don\'t know']]],
-    ['wpw', '🚶 How I move today', 'How many times a week do you work out now?', 'one', [[0, 'Not at the moment'], [1, '1 – 2 times'], [3, '3 – 4 times'], [5, '5 or more']]],
-    ['likes', '🚶 How I move today', 'What do you enjoy, or would try? Tick all', 'multi', [['walk', '🚶 Walking'], ['run', '🏃 Running'], ['gym', '🏋️ Gym weights'], ['home', '🏠 Home workouts'], ['yoga', '🧘 Yoga / stretching'], ['swim', '🏊 Swimming'], ['cycle', '🚴 Cycling'], ['sport', '⚽ Sports (football, padel, cricket…)']]],
+    ['units', '📏 Units', 'Which units do you use?', 'one', [['met', 'kg and cm'], ['imp', 'lb, feet and inches']]],
+    ['now', '🚨 Safety first', 'Right now, do you have any of these?', 'multi', [['none', '✅ None of these'], ['chest', 'Chest pain or pressure'], ['breath', 'Severe shortness of breath'], ['faint', 'Fainting or feeling about to faint'], ['stroke', 'Sudden weakness, numbness, face drooping or confusion']], { why: 'We ask first so we never coach through warning signs.' }],
+    ['sex', '🧍 My body today', 'Which body formula should we use?', 'one', [['m', '👨 Male'], ['f', '👩 Female']], { why: 'Only used for the calorie formula (Mifflin-St Jeor).' }],
+    ['age', '🧍 My body today', 'How old are you?', 'num', null, { min: 13, max: 100, ph: 'e.g. 35', unit: 'years' }],
+    ['ht', '🧍 My body today', 'How tall are you?', 'ht'],
+    ['wt', '🧍 My body today', 'What do you weigh now?', 'wt'],
+    ['waist', '🧍 My body today', 'Your waist at the belly button (optional)', 'num', null, { min: 40, max: 200, ph: 'e.g. 92', unit: 'cm', opt: 1 }],
+    ['parq', '🩺 Ready for exercise?', 'Tick any that are true for you', 'multi', [['none', '✅ None of these'], ['heart', 'A doctor said I have a heart condition or high blood pressure'], ['cpact', 'I get chest pain during daily activity or exercise'], ['dizzy', 'I lost balance from dizziness or lost consciousness in the last 12 months'], ['chronic', 'I have another long-term medical condition'], ['meds', 'I take medicine for a long-term condition'], ['joint', 'I have a bone, joint or muscle problem that activity could make worse'], ['sup', 'A doctor said I should only exercise under medical supervision']], { why: 'Based on the PAR-Q+ physical activity readiness questions.' }],
+    ['cond', '🩺 My health', 'Anything else your plan should respect? Tick all', 'multi', [['none', '✅ Nothing'], ['bp', 'High blood pressure'], ['sugar', 'Diabetes or high blood sugar'], ['heart', 'Heart condition'], ['joint', 'Joint, knee or back pain'], ['asthma', 'Asthma'], ['preg', 'Pregnant or gave birth in the last 6 months', 'f'], ['other', 'Something else']]],
+    ['inj', '🩺 My health', 'Any injury or recent surgery we should work around? (optional)', 'text', null, { ph: 'e.g. left knee, lower back, shoulder', opt: 1 }],
+    ['ed', '🩺 My health', 'Have you had an eating disorder, or do you often feel out of control or very anxious about food or your weight?', 'one', [['no', 'No'], ['yes', 'Yes'], ['skip', 'I\'d rather not say']], { why: 'If yes, we never set calorie targets or weight-loss goals, and show support instead.' }],
+    ['goal', '🎯 My goals', 'Your main goal', 'one', [['lose', '🔥 Lose fat'], ['muscle', '💪 Build muscle / gain healthy weight'], ['fit', '🏃 Get fit and active'], ['athlete', '🏅 Train for performance or an event'], ['well', '🌿 Feel better: energy, sleep, stress']]],
+    ['goal2', '🎯 My goals', 'Anything else you\'d like? Tick all (optional)', 'multi', [['sleep', '😴 Sleep better'], ['stress', '🧘 Less stress'], ['strength', '🏋️ Get stronger'], ['endurance', '🫀 More stamina'], ['mobility', '🤸 Move more freely'], ['nutrition', '🥗 Eat better'], ['water', '💧 Drink more water']], { opt: 1 }],
+    ['twt', '🎯 My goals', 'Your target weight', 'wt', null, { opt: 1, when: function (a) { return a.goal === 'lose' || a.goal === 'muscle' } }],
+    ['byM', '🎯 My goals', 'By when would you like to get there?', 'one', [[3, 'In 3 months'], [6, 'In 6 months'], [12, 'In a year'], [0, 'No deadline: at a safe pace']], { when: function (a) { return (a.goal === 'lose' || a.goal === 'muscle') && +a.twt } }],
+    ['why', '🎯 My goals', 'Why does it matter to you? (optional)', 'text', null, { ph: 'e.g. to keep up with my kids', opt: 1 }],
+    ['job', '🚶 How I move today', 'What is your day like?', 'one', [['desk', '💻 Mostly sitting (office, driving)'], ['feet', '🚶 On my feet a lot'], ['phys', '🏗️ Physical work']]],
+    ['steps', '🚶 How I move today', 'Steps on a normal day?', 'one', [[2000, 'Under 3,000'], [4500, '3,000 – 6,000'], [7500, '6,000 – 9,000'], [10500, '9,000 – 12,000'], [13000, 'Over 12,000'], [4000, 'I don\'t know']]],
+    ['exp', '🚶 How I move today', 'Your training experience', 'one', [['new', '🌱 New to exercise'], ['some', '🚶 Some, on and off'], ['exp', '🏋️ Regular for a year or more']]],
+    ['wpw', '🚶 How I move today', 'Workouts a week right now?', 'one', [[0, 'None at the moment'], [1, '1 – 2'], [3, '3 – 4'], [5, '5 or more']]],
+    ['likes', '🚶 How I move today', 'What do you enjoy, or would try? Tick all', 'multi', [['walk', '🚶 Walking'], ['run', '🏃 Running'], ['gym', '🏋️ Weights'], ['home', '🏠 Home workouts'], ['yoga', '🧘 Yoga / Pilates / stretching'], ['swim', '🏊 Swimming'], ['cycle', '🚴 Cycling'], ['sport', '⚽ Sports']]],
     ['place', '🚶 How I move today', 'Where can you train?', 'one', [['gym', '🏋️ A gym'], ['home', '🏠 At home, little or no equipment'], ['out', '🌳 Outdoors / building gym']]],
-    ['mins', '🚶 How I move today', 'How much time can you give it on a workout day?', 'one', [[20, '15 – 20 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, 'An hour or more']]],
-    ['wtime', '🚶 How I move today', 'Best time to work out', 'one', [['06:30', '🌅 Early morning'], ['12:30', '☀️ Lunch break'], ['18:30', '🌇 After work'], ['20:30', '🌙 Late evening']]],
+    ['days', '🚶 How I move today', 'How many days a week can you train?', 'one', [[2, '2 days'], [3, '3 days'], [4, '4 days'], [5, '5 days'], [6, '6 days']]],
+    ['mins', '🚶 How I move today', 'Time per workout', 'one', [[20, '15 – 20 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, 'An hour or more']]],
+    ['wtime', '🚶 How I move today', 'Best time to train', 'one', [['06:30', '🌅 Early morning'], ['12:30', '☀️ Lunch break'], ['18:30', '🌇 After work'], ['20:30', '🌙 Late evening']]],
     ['wake', '😴 Sleep and recovery', 'What time do you usually wake up?', 'time', null, { def: '07:00' }],
-    ['sleep', '😴 Sleep and recovery', 'How many hours do you sleep a night?', 'one', [[4.5, 'Under 5'], [5.5, '5 – 6'], [6.5, '6 – 7'], [7.5, '7 – 8'], [8.5, 'More than 8']]],
-    ['stress', '😴 Sleep and recovery', 'How stressed are you most days?', 'one', [['low', '😌 Low'], ['mid', '😐 Some'], ['high', '😣 A lot']]],
-    ['diet', '🥗 What I eat', 'How do you eat?', 'one', [['all', '🍗 Everything (halal)'], ['fish', '🐟 Fish, no meat'], ['egg', '🥚 Vegetarian with eggs'], ['veg', '🥦 Vegetarian (dairy, no eggs)'], ['vegan', '🌱 Vegan'], ['jain', '🙏 Jain (no onion, garlic or root veg)']]],
-    ['meals', '🥗 What I eat', 'How many meals a day suit you?', 'one', [[2, '2 meals'], [3, '3 meals'], [4, '3 meals + a snack'], [5, '3 meals + 2 snacks']]],
-    ['cook', '🥗 What I eat', 'Who makes your food?', 'one', [['me', '👨‍🍳 I cook'], ['mix', '🔀 Mix of home and outside'], ['out', '🛵 Mostly delivery / restaurants']]],
-    ['sugar', '🥗 What I eat', 'Sugary drinks a day (soda, juice, sweet tea or coffee)', 'one', [[0, 'None'], [1, 'One'], [2, 'Two or more']]],
+    ['sleep', '😴 Sleep and recovery', 'Hours of sleep a night?', 'one', [[4.5, 'Under 5'], [5.5, '5 – 6'], [6.5, '6 – 7'], [7.5, '7 – 8'], [8.5, 'More than 8']]],
+    ['stress', '😴 Sleep and recovery', 'Stress on most days?', 'one', [['low', '😌 Low'], ['mid', '😐 Some'], ['high', '😣 A lot']]],
+    ['energy', '😴 Sleep and recovery', 'Your energy most days?', 'one', [['low', '🪫 Low'], ['ok', '🙂 Okay'], ['high', '⚡ High']]],
+    ['diet', '🥗 What I eat', 'How do you eat?', 'one', [['all', '🍗 Everything (halal)'], ['fish', '🐟 Fish, no meat'], ['egg', '🥚 Vegetarian with eggs'], ['veg', '🥦 Vegetarian'], ['vegan', '🌱 Vegan'], ['jain', '🙏 Jain']]],
+    ['cuis', '🥗 What I eat', 'Food you love? Tick all', 'multi', [['ar', '🧆 Arabic'], ['in', '🍛 Indian'], ['np', '🥟 Nepali'], ['pk', '🍲 Pakistani'], ['ph', '🍚 Filipino'], ['we', '🥪 Western'], ['as', '🍜 East Asian']]],
+    ['meals', '🥗 What I eat', 'Meals a day that suit you?', 'one', [[2, '2 meals'], [3, '3 meals'], [4, '3 meals + a snack'], [5, '3 meals + 2 snacks']]],
+    ['cook', '🥗 What I eat', 'Who makes your food?', 'one', [['me', '👨‍🍳 I cook'], ['mix', '🔀 Home and outside'], ['out', '🛵 Mostly delivery / restaurants']]],
+    ['budget', '🥗 What I eat', 'Food budget', 'one', [['low', '💰 Tight'], ['mid', '💰💰 Medium'], ['high', '💰💰💰 Flexible']]],
+    ['sugar', '🥗 What I eat', 'Sugary drinks a day', 'one', [[0, 'None'], [1, 'One'], [2, 'Two or more']]],
     ['water', '🥗 What I eat', 'Glasses of water a day', 'one', [[3, 'Under 4'], [5, '4 – 6'], [8, '7 – 9'], [10, '10 or more']]],
     ['fv', '🥗 What I eat', 'Portions of fruit and vegetables a day', 'one', [[1, '0 – 1'], [3, '2 – 3'], [5, '4 – 5'], [6, 'More than 5']]],
-    ['avoid', '🥗 What I eat', 'Foods you don\'t eat or are allergic to (optional)', 'text', null, { ph: 'e.g. peanuts, mushrooms, lactose', opt: 1 }],
-    ['smoke', '🚭 Habits', 'Do you smoke or vape?', 'one', [['no', 'No'], ['some', 'Sometimes'], ['daily', 'Every day']]],
-    ['alc', '🚭 Habits', 'Alcohol', 'one', [['no', 'None'], ['wk', 'Some weekends'], ['often', 'Several times a week']]],
-    ['cond', '🩺 My health', 'Anything your doctor should know about? Tick all', 'multi', [['none', '✅ Nothing'], ['bp', 'High blood pressure'], ['sugar', 'Diabetes or high sugar'], ['heart', 'Heart condition'], ['joint', 'Joint, knee or back pain'], ['asthma', 'Asthma'], ['preg', 'Pregnant or just had a baby'], ['other', 'Something else']]],
-    ['inj', '🩺 My health', 'Any injury we should work around? (optional)', 'text', null, { ph: 'e.g. left knee, lower back', opt: 1 }]
+    ['avoid', '🥗 What I eat', 'Foods you don\'t eat or are allergic to (optional)', 'text', null, { ph: 'e.g. peanuts, mushrooms, lactose, gluten', opt: 1, why: 'We leave these out of your menus. Always check labels yourself: we can\'t guarantee a meal is allergen-free.' }],
+    ['smoke', '🚭 Habits (optional)', 'Do you smoke or vape?', 'one', [['no', 'No'], ['some', 'Sometimes'], ['daily', 'Every day'], ['skip', 'Skip']]],
+    ['alc', '🚭 Habits (optional)', 'Alcohol', 'one', [['no', 'None'], ['wk', 'Some weekends'], ['often', 'Several times a week'], ['skip', 'Skip']]]
   ];
-  function qs(a) { return Q.filter(function (q) { return !q[5] || !q[5].when || q[5].when(a) }) }
-  function done(D) { return !!(D.health && D.health.done) }
+  function qs(a) { return Q.filter(function (q) { return (!q[5] || !q[5].when || q[5].when(a)) }) }
+  var PICS = { '📏 Units': 'health_0', '🚨 Safety first': 'cat_health', '🧍 My body today': 'health_0', '🩺 Ready for exercise?': 'health_1', '🩺 My health': 'health_1', '🎯 My goals': 'cat_health', '🚶 How I move today': 'health_2', '😴 Sleep and recovery': 'health_4', '🥗 What I eat': 'health_5', '🚭 Habits (optional)': 'health_3' };
 
-  // ---------- the numbers ----------
-  function calc(a) {
-    var w = +a.wt || 75, h = +a.ht || 170, age = +a.age || 35, m = a.sex !== 'f';
-    var bmi = w / Math.pow(h / 100, 2);
-    var bmr = 10 * w + 6.25 * h - 5 * age + (m ? 5 : -161);
-    var af = a.job === 'phys' ? 1.55 : a.job === 'feet' ? 1.375 : 1.2; af += (+a.wpw >= 5 ? 0.2 : +a.wpw >= 3 ? 0.12 : +a.wpw >= 1 ? 0.05 : 0); af = Math.min(1.9, af);
-    var tdee = bmr * af, floor = m ? 1500 : 1200, kcal = tdee;
-    if (a.goal === 'lose') kcal = Math.max(floor, Math.min(tdee - 400, tdee * 0.8)); else if (a.goal === 'muscle') kcal = tdee + 250; else if (a.goal === 'athlete') kcal = tdee * 1.05;
-    kcal = Math.round(kcal / 10) * 10;
-    var refW = a.goal === 'lose' && +a.twt ? Math.max(+a.twt, w * 0.85) : w;   // protein from a sensible weight, not the heaviest
-    var pg = a.goal === 'muscle' || a.goal === 'athlete' ? 1.9 : a.goal === 'lose' ? 1.7 : 1.4;
-    var prot = Math.round(refW * pg), fat = Math.round(kcal * 0.28 / 9), carb = Math.max(80, Math.round((kcal - prot * 4 - fat * 9) / 4));
-    var water = Math.round(w * 0.03 * 4) / 4 + 0.25, glasses = Math.round(water * 4);   // 250 ml glasses
-    var cur = +a.steps || 4000, stepGoal = a.goal === 'athlete' ? 12000 : a.goal === 'lose' ? 10000 : 9000;
-    if (a.cond && a.cond.indexOf('preg') >= 0) stepGoal = Math.min(stepGoal, 7000);
-    var stepStart = Math.min(stepGoal, Math.round((cur + 1000) / 500) * 500);
-    var wo = a.goal === 'athlete' ? 5 : a.goal === 'well' ? 3 : +a.wpw >= 3 ? 4 : 3;
-    // weight timeline: about 0.5 kg a week down (never faster than 0.75% of body weight), 0.25 kg a week up
-    var tw = +a.twt || w, wk = 0, rate = 0;
-    if (a.goal === 'lose' && tw < w) { rate = Math.min(0.5, w * 0.0075); wk = Math.ceil((w - tw) / rate) }
-    if (a.goal === 'muscle' && tw > w) { rate = 0.25; wk = Math.ceil((tw - w) / rate) }
-    var sleepH = age >= 65 ? 7.5 : 8, wake = a.wake || '07:00', wm = +wake.split(':')[0] * 60 + +wake.split(':')[1], bm = (wm - sleepH * 60 + 1440) % 1440;
-    var bed = pad(Math.floor(bm / 60)) + ':' + pad(bm % 60);
-    // health score out of 100, from the habits that matter most
-    var sc = 0;
-    sc += Math.min(20, cur / 10000 * 20);
-    sc += [0, 9, 15, 15, 15, 15][Math.min(5, +a.wpw || 0)];
-    sc += { 4.5: 2, 5.5: 6, 6.5: 10, 7.5: 15, 8.5: 13 }[a.sleep] || 8;
-    sc += Math.min(10, (+a.water || 5) / 8 * 10);
-    sc += Math.min(10, (+a.fv || 1) / 5 * 10);
-    sc += [8, 4, 0][+a.sugar || 0] || 0;
-    sc += { no: 8, some: 3, daily: 0 }[a.smoke] != null ? { no: 8, some: 3, daily: 0 }[a.smoke] : 4;
-    sc += { no: 4, wk: 2, often: 0 }[a.alc] != null ? { no: 4, wk: 2, often: 0 }[a.alc] : 2;
-    sc += bmi >= 18.5 && bmi < 25 ? 10 : bmi >= 25 && bmi < 30 ? 6 : bmi < 18.5 ? 5 : 2;
-    sc = Math.max(0, Math.min(100, Math.round(sc)));
-    var lv = sc >= 85 ? 4 : sc >= 70 ? 3 : sc >= 55 ? 2 : sc >= 40 ? 1 : 0;
-    var whr = +a.waist && h ? +a.waist / h : null;
-    return { bmi: bmi, bmr: Math.round(bmr), tdee: Math.round(tdee), kcal: kcal, prot: prot, fat: fat, carb: carb, water: water, glasses: glasses, stepGoal: stepGoal, stepStart: stepStart, wo: wo, wk: wk, rate: rate, tw: tw, sleepH: sleepH, bed: bed, sc: sc, lv: lv, whr: whr, care: careFlags(a) };
+  // ---------- the plan ----------
+  function stepPlan(h, a) {
+    var cur = +a.steps || 4000, goal = a.goal === 'athlete' ? 12000 : a.goal === 'lose' ? 10000 : 9000, S = E().safety(a);
+    if (S.block.intensity) goal = Math.min(goal, 7000); goal += (h.mod.steps || 0);
+    var start = Math.min(goal, Math.round((cur + 1000) / 500) * 500), grow = h.mod.stepGrow || 1000, wk = Math.max(0, Math.floor((new Date(ld() + 'T12:00:00') - new Date((h.at || ld()) + 'T12:00:00')) / 6048e5));
+    return { goal: goal, start: start, today: Math.min(goal, start + wk * grow) };
   }
-  var LV = [['🌱', 'Starting out'], ['🚶', 'Moving'], ['🏃', 'Active'], ['💪', 'Fit'], ['🏅', 'Athlete']];
-  function careFlags(a) { var c = (a.cond || []).filter(function (x) { return x !== 'none' }); return c }
-  function bmiTxt(b) { return b < 18.5 ? ['Under the healthy range', '#ff9f43'] : b < 25 ? ['Healthy range', '#3ce6d2'] : b < 30 ? ['Above the healthy range', '#ffd23f'] : ['Well above the healthy range', '#ff9f43'] }
-  // today's step target: starts at what they do + 1,000, and grows 1,000 a week to the goal
-  function stepsToday(h, R) { var st = h.at || ld(), w = Math.max(0, Math.floor((new Date(ld() + 'T12:00:00') - new Date(st + 'T12:00:00')) / 6048e5)); return Math.min(R.stepGoal, R.stepStart + w * 1000) }
+  function all(h) {
+    var a = h.a, S = E().safety(a), B = E().baseline(a, S), G = E().validateGoal(a, S, h.at || ld()), M = E().milestones(a, G, h.at || ld()), st = stepPlan(h, a);
+    if (B && h.mod.kcal) B.kcal += h.mod.kcal;
+    var sleepH = +a.age >= 65 ? 7.5 : 8, wake = a.wake || '07:00', wm = +wake.split(':')[0] * 60 + +wake.split(':')[1], bm = (wm - sleepH * 60 + 1440) % 1440;
+    var wo = Math.max(2, Math.min(+a.days || 3, a.goal === 'athlete' ? 5 : 4) + (h.mod.wo || 0));
+    return { S: S, B: B, G: G, M: M, st: st, sleepH: sleepH, bed: pad(Math.floor(bm / 60)) + ':' + pad(bm % 60), wo: wo, hideKcal: S.block.deficit && a.ed !== 'no' };
+  }
+  function score(a) {   // a habit score (not a clinical measure): movement, sleep, water, food, habits
+    var sc = Math.min(20, (+a.steps || 4000) / 10000 * 20) + [0, 9, 15, 15, 15, 15][Math.min(5, +a.wpw || 0)] + ({ 4.5: 2, 5.5: 6, 6.5: 10, 7.5: 15, 8.5: 13 }[a.sleep] || 8) + Math.min(10, (+a.water || 5) / 8 * 10) + Math.min(10, (+a.fv || 1) / 5 * 10) + ([8, 4, 0][+a.sugar || 0] || 0) + ({ no: 8, some: 3, daily: 0 }[a.smoke] != null ? { no: 8, some: 3, daily: 0 }[a.smoke] : 4) + ({ no: 4, wk: 2, often: 0 }[a.alc] != null ? { no: 4, wk: 2, often: 0 }[a.alc] : 2) + ({ low: 5, mid: 3, high: 0 }[a.stress] != null ? { low: 5, mid: 3, high: 0 }[a.stress] : 3);
+    return Math.max(0, Math.min(100, Math.round(sc)));
+  }
+  var LV = [['🌱', 'Starting out'], ['🚶', 'Moving'], ['🏃', 'Active'], ['💪', 'Fit'], ['🏅', 'Thriving']];
+  var lvOf = function (sc) { return sc >= 85 ? 4 : sc >= 70 ? 3 : sc >= 55 ? 2 : sc >= 40 ? 1 : 0 };
 
-  // ---------- the workout plan ----------
-  var EX = {
-    gym: { A: [['Goblet squat or leg press', '3 × 10'], ['Dumbbell bench press', '3 × 10'], ['Lat pulldown', '3 × 10'], ['Romanian deadlift', '3 × 10'], ['Plank', '3 × 30 s']],
-      B: [['Walking lunges', '3 × 10 each leg'], ['Seated cable row', '3 × 12'], ['Shoulder press', '3 × 10'], ['Hip thrust', '3 × 12'], ['Dead bug', '3 × 10']] },
-    home: { A: [['Squats (to a chair if needed)', '3 × 12'], ['Push-ups (knees or wall is fine)', '3 × 8–12'], ['Backpack rows', '3 × 12'], ['Glute bridge', '3 × 15'], ['Plank', '3 × 30 s']],
-      B: [['Reverse lunges', '3 × 10 each leg'], ['Chair dips', '3 × 10'], ['Superman hold', '3 × 20 s'], ['Step-ups on a stair', '3 × 10 each leg'], ['Side plank', '2 × 20 s each side']] },
-    out: { A: [['Bodyweight squats', '3 × 15'], ['Incline push-ups on a bench', '3 × 12'], ['Park-bar or band rows', '3 × 10'], ['Walking lunges', '3 × 10 each leg'], ['Plank', '3 × 30 s']],
-      B: [['Step-ups on a bench', '3 × 12 each leg'], ['Bench dips', '3 × 10'], ['Hill or stair walks', '6 × 30 s'], ['Glute bridge', '3 × 15'], ['Mountain climbers (slow)', '3 × 20']] }
+  // ---------- exercise library ----------
+  // id: [name, type, equipment, level, how-to, common mistake, muscles, easier alternative, avoid-with (knee/back/shoulder)]
+  var X = {
+    gsq: ['Goblet squat', 'str', 'gym', 1, 'Hold a dumbbell at your chest, feet shoulder-width, sit back and down, stand up through your heels.', 'Knees caving in; heels lifting.', 'Legs, glutes', 'bxs', 'knee'],
+    bxs: ['Box squat to a chair', 'str', 'home', 1, 'Sit back to touch a chair lightly, then stand. Keep your chest up.', 'Dropping onto the chair.', 'Legs, glutes', null, ''],
+    sq: ['Bodyweight squat', 'str', 'home', 1, 'Feet shoulder-width, sit back and down as far as comfortable, stand up tall.', 'Rounding the back.', 'Legs, glutes', 'bxs', 'knee'],
+    lp: ['Leg press', 'str', 'gym', 1, 'Feet mid-platform, lower until knees are at about 90°, press without locking your knees.', 'Lower back lifting off the seat.', 'Legs', 'gbr', 'knee'],
+    bp: ['Dumbbell bench press', 'str', 'gym', 2, 'Lie on a bench, press the dumbbells up over your chest, lower with control.', 'Bouncing at the bottom; elbows flared wide.', 'Chest, shoulders, triceps', 'wpu', 'shoulder'],
+    pu: ['Push-up', 'str', 'home', 2, 'Hands under shoulders, body straight, lower your chest to the floor and press up. Knees down is fine.', 'Hips sagging.', 'Chest, shoulders, triceps', 'wpu', 'shoulder'],
+    wpu: ['Wall push-up', 'str', 'home', 1, 'Hands on a wall at chest height, lean in and push back.', 'Head poking forward.', 'Chest, shoulders', null, ''],
+    lpd: ['Lat pulldown', 'str', 'gym', 1, 'Pull the bar to your upper chest, squeeze your shoulder blades, return slowly.', 'Leaning far back; pulling behind the neck.', 'Back, biceps', 'brw', ''],
+    brw: ['Backpack or band row', 'str', 'home', 1, 'Hinge slightly, pull the bag or band to your ribs, lower slowly.', 'Shrugging the shoulders.', 'Back, biceps', null, ''],
+    crw: ['Seated cable row', 'str', 'gym', 1, 'Sit tall, pull the handle to your belly, squeeze, return slowly.', 'Rocking the body.', 'Back', 'brw', ''],
+    rdl: ['Romanian deadlift', 'str', 'gym', 2, 'Soft knees, push hips back with a flat back until you feel the hamstrings, stand up.', 'Rounding the back.', 'Hamstrings, glutes, back', 'gbr', 'back'],
+    gbr: ['Glute bridge', 'str', 'home', 1, 'Lie on your back, feet flat, lift your hips until your body is straight, lower slowly.', 'Arching the lower back.', 'Glutes, hamstrings', null, ''],
+    ohp: ['Dumbbell shoulder press', 'str', 'gym', 2, 'Seated, press the dumbbells overhead, lower to ear height.', 'Arching the back.', 'Shoulders, triceps', 'lra', 'shoulder'],
+    lra: ['Light lateral raise', 'str', 'home', 1, 'Raise light weights or bottles out to the side to shoulder height.', 'Swinging.', 'Shoulders', null, ''],
+    lun: ['Reverse lunge', 'str', 'home', 2, 'Step back, lower the back knee towards the floor, push back up through the front heel.', 'Front knee wobbling.', 'Legs, glutes', 'stp', 'knee'],
+    stp: ['Low step-up', 'str', 'home', 1, 'Step up onto a low step, stand tall, step down with control.', 'Pushing off the back foot.', 'Legs, glutes', null, ''],
+    pl: ['Plank', 'core', 'home', 1, 'Forearms down, body in a straight line, breathe; hold.', 'Hips too high or sagging.', 'Core', 'db', 'back'],
+    db: ['Dead bug', 'core', 'home', 1, 'Lie on your back, arms up, lower opposite arm and leg slowly, keep your lower back down.', 'Lower back lifting.', 'Core', null, ''],
+    sup: ['Superman hold', 'core', 'home', 1, 'Lie face down, lift arms and legs a little, hold, breathe.', 'Lifting too high.', 'Back', 'db', 'back'],
+    car1: ['Brisk walk', 'car', 'out', 1, 'Walk fast enough to breathe harder but still talk.', 'Too slow to raise your heart rate.', 'Heart, legs', null, ''],
+    car2: ['Run / walk intervals', 'car', 'out', 2, '2 minutes easy running, 1 minute walking; repeat.', 'Starting too fast.', 'Heart, legs', 'car1', 'knee'],
+    car3: ['Cycling', 'car', 'gym', 1, 'Steady pace with 5 short faster minutes.', 'Seat too low.', 'Heart, legs', null, ''],
+    car4: ['Swim', 'car', 'out', 1, 'Easy continuous lengths, rest as needed.', 'Holding your breath.', 'Whole body', null, ''],
+    mob: ['Mobility flow', 'mob', 'home', 1, 'Neck circles, shoulder rolls, cat-cow, hip circles, hamstring stretch: 1 minute each.', 'Rushing.', 'Whole body', null, ''],
+    yg: ['Yoga / Pilates session', 'mob', 'home', 1, 'Follow a beginner video for your time; breathe slowly.', 'Forcing a stretch.', 'Whole body', null, '']
   };
-  function cardio(a, low, mins) {
-    var L = a.likes || [], m = Math.max(20, mins);
-    if (low) return L.indexOf('swim') >= 0 ? ['🏊 Easy swim', m + ' min, steady'] : L.indexOf('cycle') >= 0 ? ['🚴 Cycling', m + ' min, easy to steady'] : ['🚶 Brisk walk', m + ' min on flat ground'];
-    if (L.indexOf('run') >= 0) return ['🏃 Run / walk intervals', m + ' min: 2 min easy run, 1 min walk'];
-    if (L.indexOf('cycle') >= 0) return ['🚴 Cycling', m + ' min with 5 × 1 min faster'];
-    if (L.indexOf('swim') >= 0) return ['🏊 Swim', m + ' min, rest as needed'];
-    if (L.indexOf('sport') >= 0) return ['⚽ Your sport', m + ' min game or practice'];
-    return ['🚶 Brisk walk / incline walk', m + ' min, slightly out of breath'];
+  var SES = { gym: { A: ['gsq', 'bp', 'lpd', 'rdl', 'pl'], B: ['lp', 'crw', 'ohp', 'gbr', 'db'] }, home: { A: ['sq', 'pu', 'brw', 'gbr', 'pl'], B: ['lun', 'wpu', 'sup', 'stp', 'db'] }, out: { A: ['sq', 'pu', 'brw', 'lun', 'pl'], B: ['stp', 'wpu', 'gbr', 'sup', 'db'] } };
+  function sore(a) { var t = String(a.inj || '').toLowerCase(), c = a.cond || [], pq = a.parq || [], out = []; if (/knee|ankle|hip|leg/.test(t) || c.indexOf('joint') >= 0 || pq.indexOf('joint') >= 0) out.push('knee'); if (/back|spine|disc/.test(t) || c.indexOf('joint') >= 0 || pq.indexOf('joint') >= 0) out.push('back'); if (/shoulder|arm|elbow|wrist/.test(t)) out.push('shoulder'); return out }
+  function exFor(id, a, S) { var s = sore(a), x = X[id]; while (x && x[7] && ((x[8] && s.indexOf(x[8]) >= 0) || (S.block.intensity && x[3] > 1))) { id = x[7]; x = X[id] } return id }
+  function dose(a, x) { var sets = a.exp === 'exp' ? 4 : a.exp === 'some' ? 3 : 2, reps = a.goal === 'muscle' ? '8–10' : '10–12'; return x[1] === 'core' ? sets + ' × 20–40 s' : sets + ' × ' + reps }
+  function cardioId(a, S) { var L = a.likes || [], s = sore(a); if (S.block.intensity) return L.indexOf('swim') >= 0 ? 'car4' : L.indexOf('cycle') >= 0 ? 'car3' : 'car1'; if (L.indexOf('run') >= 0 && s.indexOf('knee') < 0) return 'car2'; if (L.indexOf('cycle') >= 0) return 'car3'; if (L.indexOf('swim') >= 0) return 'car4'; return 'car1' }
+  function week(a, P) {
+    var S = P.S, place = a.place || 'home', mins = +a.mins || 30, n = P.wo, preg = (a.cond || []).indexOf('preg') >= 0;
+    var mk = function (k) {
+      if (k === 'rest') return { k: 'rest', t: '😌 Rest day', ex: [] };
+      if (k === 'walk') return { k: 'walk', t: '🚶 Easy walk', ex: [['car1', '20–30 min, relaxed']] };
+      if (k === 'mob') return { k: 'mob', t: '🧘 Mobility', ex: [[(a.likes || []).indexOf('yoga') >= 0 ? 'yg' : 'mob', mins + ' min']] };
+      if (k === 'car') return { k: 'car', t: '🫀 Cardio', ex: [[cardioId(a, S), mins + ' min']] };
+      if (S.block.intensity || preg) return { k: 'car', t: '🚶 Gentle walk', ex: [['car1', mins + ' min at a talking pace']] };
+      return { k: k, t: '💪 Strength ' + k, ex: SES[place][k].map(function (id) { var j = exFor(id, a, S); return [j, dose(a, X[j])] }) } };
+    var T = { 2: ['A', 'rest', 'rest', 'car', 'rest', 'B', 'walk'], 3: ['A', 'rest', 'car', 'rest', 'B', 'walk', 'rest'], 4: ['A', 'car', 'rest', 'B', 'rest', 'car', 'walk'], 5: ['A', 'car', 'B', 'mob', 'A', 'car', 'rest'] }[Math.min(5, n)];
+    if (a.goal === 'well') T = ['car', 'rest', 'A', 'mob', 'rest', 'car', 'walk'];
+    if (S.cls === 'assess' || preg) T = ['walk', 'mob', 'walk', 'rest', 'walk', 'mob', 'rest'];
+    return T.map(function (k, i) { var o = mk(k); o.day = (i + 1) % 7; return o });   // Monday first
   }
-  function plan(a, R) {
-    var low = R.care.length > 0 || (a.inj && a.inj.trim()), place = a.place || 'home', mins = +a.mins || 30, preg = (a.cond || []).indexOf('preg') >= 0;
-    var S = { strA: ['💪 Strength A', EX[place].A], strB: ['💪 Strength B', EX[place].B], car: [cardio(a, low, mins)[0], [[cardio(a, low, mins)[1], '']]],
-      mob: ['🧘 Mobility & stretch', [['Neck, shoulders, hips and hamstrings', '10–15 min'], ['Deep breathing', '2 min']]],
-      walk: ['🚶 Active rest', [['A relaxed walk', '20–30 min'], ['Stretch', '5 min']]] };
-    if (preg) S = { car: ['🚶 Gentle walk', [['Walk at a talking pace', mins + ' min']]], mob: ['🧘 Gentle stretch', [['As your doctor or midwife allows', '10 min']]], walk: S.walk, strA: ['🚶 Gentle walk', [['Walk at a talking pace', mins + ' min']]], strB: ['🧘 Gentle stretch', [['As your doctor or midwife allows', '10 min']]] };
-    var n = R.wo, W = {
-      3: ['strA', 'rest', 'car', 'rest', 'strB', 'walk', 'rest'],
-      4: ['strA', 'car', 'rest', 'strB', 'rest', 'car', 'walk'],
-      5: ['strA', 'car', 'strB', 'mob', 'strA', 'car', 'rest'] }[n] || ['strA', 'rest', 'car', 'rest', 'strB', 'walk', 'rest'];
-    if (a.goal === 'well') W = ['car', 'rest', 'strA', 'mob', 'rest', 'car', 'walk'];
-    return W.map(function (k, i) { var day = (i + 1) % 7; return k === 'rest' ? { day: day, k: 'rest', t: '😌 Rest day', ex: [['Just your steps', '']] } : { day: day, k: k, t: S[k][0], ex: S[k][1] } });   // Monday first
-  }
-  function todayPlan(a, R) { var dw = new Date().getDay(); return plan(a, R).filter(function (p) { return p.day === dw })[0] }
+  var dayPlan = function (a, P, d) { var dw = new Date((d || ld()) + 'T12:00:00').getDay(); return week(a, P).filter(function (p) { return p.day === dw })[0] };
 
-  // ---------- the food plan ----------
-  // [name, kcal, protein g, tags] tags: a = everything, f = fish, e = egg, v = vegetarian dairy, g = vegan, j = jain-friendly
+  // ---------- food library: [name, kcal, protein, diets, cuisines, ingredients] ----------
+  // diets: a everything, f fish, e egg-veg, v veg, g vegan, j jain · cuisines: ar in np pk ph we as (* = any)
   var FOOD = {
-    b: [['Oats with milk or laban, banana and a few nuts', 420, 16, 'afevj'], ['2–3 eggs, wholegrain toast, cucumber and tomato', 400, 22, 'afe'], ['Greek yoghurt, berries, honey and granola', 380, 22, 'afevj'],
-      ['Ful medames with wholegrain khubz and salad', 430, 18, 'afevg'], ['Poha or upma with peanuts and a glass of buttermilk', 400, 13, 'afev'], ['Paneer bhurji with 2 rotis', 450, 24, 'afevj'],
-      ['Tofu scramble on toast with spinach', 400, 24, 'afevg'], ['Smoothie: milk, oats, banana, peanut butter', 450, 20, 'afevj'], ['Moong dal chilla with mint chutney', 380, 20, 'afevgj']],
-    l: [['Grilled chicken, rice, salad and hummus', 620, 45, 'a'], ['Chicken shawarma plate (less sauce) with salad', 650, 40, 'a'], ['Grilled fish, rice, sautéed vegetables', 580, 40, 'af'],
-      ['Dal, rice, sabzi and curd', 600, 22, 'afev'], ['Rajma or chole with rice and salad', 620, 24, 'afevg'], ['Paneer tikka wrap with salad', 600, 30, 'afev'],
-      ['Lentil soup, falafel (baked) and fattoush', 580, 24, 'afevg'], ['Egg curry with 2 rotis and salad', 560, 28, 'afe'], ['Quinoa bowl with chickpeas, greens and tahini', 600, 24, 'afevgj']],
-    d: [['Grilled salmon, sweet potato and greens', 580, 38, 'af'], ['Chicken or beef kofta, grilled vegetables, small rice', 600, 42, 'a'], ['Chicken stir-fry with vegetables and noodles', 580, 40, 'a'],
-      ['Mixed dal, 2 rotis, cucumber raita', 540, 24, 'afevj'], ['Tofu and vegetable stir-fry with rice', 540, 26, 'afevg'], ['Omelette with vegetables and a side salad', 450, 28, 'afe'],
-      ['Grilled hammour, quinoa and salad', 520, 40, 'af'], ['Palak paneer with 2 rotis', 560, 26, 'afevj'], ['Chickpea and spinach curry with rice', 560, 22, 'afevg']],
-    s: [['Apple and a handful of almonds', 200, 6, 'afevgj'], ['Laban or Greek yoghurt', 150, 12, 'afevj'], ['Roasted chana', 180, 10, 'afevg'], ['2 boiled eggs', 150, 12, 'afe'],
-      ['Hummus with carrot and cucumber', 200, 7, 'afevg'], ['Dates (3) with a glass of milk', 260, 10, 'afevj'], ['Protein shake with water', 140, 25, 'afevj'], ['Makhana (fox nuts)', 150, 5, 'afevgj']]
+    b: [['Oats with milk or laban, banana and nuts', 420, 16, 'afevj', 'we ar in', 'oats, milk or laban, bananas, almonds'], ['2–3 eggs, wholegrain toast, cucumber and tomato', 400, 22, 'afe', 'we ar', 'eggs, wholegrain bread, cucumber, tomatoes'],
+      ['Greek yoghurt, berries, honey and granola', 380, 22, 'afevj', 'we', 'Greek yoghurt, berries, honey, granola'], ['Ful medames with khubz and salad', 430, 18, 'afevg', 'ar', 'fava beans (can), wholegrain khubz, tomatoes, cucumber, lemons'],
+      ['Poha with peanuts and buttermilk', 400, 13, 'afev', 'in', 'poha, peanuts, onions, peas, buttermilk'], ['Paneer bhurji with 2 rotis', 450, 24, 'afevj', 'in pk', 'paneer, tomatoes, wholewheat flour (atta)'],
+      ['Chiura with yoghurt and banana', 400, 14, 'afevj', 'np', 'chiura (beaten rice), plain yoghurt, bananas'], ['Tofu scramble on toast with spinach', 400, 24, 'afevg', 'we as', 'firm tofu, wholegrain bread, spinach'],
+      ['Moong dal chilla with mint chutney', 380, 20, 'afevgj', 'in np', 'moong dal, mint, coriander'], ['Oat champorado with milk', 380, 14, 'afevj', 'ph', 'oats, cocoa powder, milk'], ['Labneh, olives, eggs and za\'atar khubz', 450, 24, 'afe', 'ar', 'labneh, olives, eggs, za\'atar, wholegrain khubz']],
+    l: [['Grilled chicken, rice, salad and hummus', 620, 45, 'a', 'ar we', 'chicken breast, rice, mixed salad, hummus'], ['Chicken shawarma plate (light sauce) with salad', 650, 40, 'a', 'ar', 'chicken thighs, khubz, mixed salad, garlic sauce'],
+      ['Grilled fish, rice and sautéed vegetables', 580, 40, 'af', 'ar in we', 'white fish fillets, rice, mixed vegetables'], ['Dal bhat tarkari (dal, rice, vegetable curry)', 600, 22, 'afev', 'np in', 'lentils, rice, mixed vegetables, spinach'],
+      ['Dal, rice, sabzi and curd', 600, 22, 'afev', 'in pk', 'lentils, rice, seasonal vegetables, curd'], ['Rajma or chole with rice and salad', 620, 24, 'afevg', 'in pk', 'kidney beans or chickpeas, rice, onions, tomatoes'],
+      ['Steamed chicken momo (10) with tomato achar', 560, 32, 'a', 'np', 'chicken mince, momo wrappers, tomatoes, coriander'], ['Steamed veg momo (10) with tomato achar', 520, 16, 'afev', 'np', 'cabbage, carrots, paneer, momo wrappers, tomatoes'],
+      ['Chicken adobo with rice and greens', 620, 40, 'a', 'ph', 'chicken thighs, soy sauce, vinegar, rice, bok choy'], ['Chicken karahi (less oil) with 2 rotis', 640, 42, 'a', 'pk in', 'chicken, tomatoes, ginger, wholewheat flour (atta)'],
+      ['Lentil soup, baked falafel and fattoush', 580, 24, 'afevg', 'ar', 'red lentils, falafel, lettuce, tomatoes, cucumber, sumac'], ['Egg curry with 2 rotis and salad', 560, 28, 'afe', 'in np', 'eggs, tomatoes, onions, wholewheat flour (atta)'],
+      ['Quinoa bowl with chickpeas, greens and tahini', 600, 24, 'afevgj', 'we ar', 'quinoa, chickpeas (can), spinach, tahini'], ['Chicken and vegetable stir-fry with rice', 600, 40, 'a', 'as', 'chicken breast, mixed vegetables, rice, soy sauce']],
+    d: [['Grilled salmon, sweet potato and greens', 580, 38, 'af', 'we', 'salmon fillets, sweet potatoes, broccoli'], ['Chicken kofta, grilled vegetables and a little rice', 600, 42, 'a', 'ar', 'chicken mince, peppers, courgettes, rice'],
+      ['Mixed dal, 2 rotis and cucumber raita', 540, 24, 'afevj', 'in np pk', 'lentils, wholewheat flour (atta), cucumber, plain yoghurt'], ['Tofu and vegetable stir-fry with rice', 540, 26, 'afevg', 'as', 'firm tofu, mixed vegetables, rice'],
+      ['Vegetable omelette and a side salad', 450, 28, 'afe', 'we ar', 'eggs, peppers, spinach, mixed salad'], ['Grilled hammour, quinoa and salad', 520, 40, 'af', 'ar', 'hammour fillets, quinoa, mixed salad'],
+      ['Palak paneer with 2 rotis', 560, 26, 'afevj', 'in pk', 'spinach, paneer, wholewheat flour (atta)'], ['Chickpea and spinach curry with rice', 560, 22, 'afevg', 'in', 'chickpeas (can), spinach, tomatoes, rice'],
+      ['Chicken tinola (ginger soup) with rice', 520, 38, 'a', 'ph', 'chicken, ginger, chayote, spinach, rice'], ['Thukpa (noodle soup) with chicken or tofu', 540, 32, 'afevg', 'np as', 'noodles, chicken or tofu, cabbage, carrots, spinach'],
+      ['Grilled chicken salad with chickpeas and olive oil', 520, 44, 'a', 'we ar', 'chicken breast, lettuce, chickpeas (can), olive oil']],
+    s: [['Apple and a handful of almonds', 200, 6, 'afevgj', '*', 'apples, almonds'], ['Laban or Greek yoghurt', 150, 12, 'afevj', '*', 'laban or Greek yoghurt'], ['Roasted chana', 180, 10, 'afevg', 'in np pk', 'roasted chana'],
+      ['2 boiled eggs', 150, 12, 'afe', '*', 'eggs'], ['Hummus with carrot and cucumber', 200, 7, 'afevg', 'ar', 'hummus, carrots, cucumber'], ['3 dates and a glass of milk', 260, 10, 'afevj', 'ar', 'dates, milk'], ['Makhana (fox nuts)', 150, 5, 'afevgj', 'in', 'makhana'], ['Banana and peanut butter', 220, 7, 'afevgj', '*', 'bananas, peanut butter']]
   };
   var DT = { all: 'a', fish: 'f', egg: 'e', veg: 'v', vegan: 'g', jain: 'j' };
-  function pick(list, a, seed) {
-    var tg = DT[a.diet] || 'a', av = String(a.avoid || '').toLowerCase().split(/[,;/]+/).map(function (x) { return x.trim() }).filter(function (x) { return x.length > 2 });
-    var ok = list.filter(function (x) { if (x[3].indexOf(tg) < 0) return false; var n = x[0].toLowerCase(); return !av.some(function (w) { return n.indexOf(w) >= 0 || (w === 'lactose' || w === 'dairy' ? /milk|laban|yoghurt|curd|paneer|raita|buttermilk/.test(n) : w === 'gluten' ? /toast|khubz|roti|noodle|wrap|oats/.test(n) : w === 'nuts' || w === 'peanuts' ? /nut|almond|peanut/.test(n) : false) }) });
-    if (!ok.length) ok = list.filter(function (x) { return x[3].indexOf(tg) >= 0 }); if (!ok.length) ok = list;
-    return ok[seed % ok.length];
+  function avoidHit(name, ingr, av) {
+    var n = (name + ' ' + ingr).toLowerCase();
+    return av.some(function (w) { return n.indexOf(w) >= 0 || ((w === 'lactose' || w === 'dairy') && /milk|laban|yoghurt|curd|paneer|raita|buttermilk|labneh/.test(n)) || (w === 'gluten' && /bread|khubz|roti|noodle|wrap|oats|atta|flour|wrapper|granola/.test(n)) || ((w === 'nuts' || w === 'nut') && /nut|almond|peanut|granola|tahini/.test(n)) || (w === 'peanuts' && /peanut/.test(n)) || ((w === 'egg' || w === 'eggs') && /egg/.test(n)) || (w === 'fish' && /fish|salmon|hammour/.test(n)) || (w === 'soy' && /soy|tofu/.test(n)) });
   }
-  function food(a, R, dayOffset) {
-    var n = +a.meals || 3, seed = Math.floor(new Date(ld() + 'T12:00:00').getTime() / 864e5) + (dayOffset || 0);
+  function pick(list, a, seed) {
+    var tg = DT[a.diet] || 'a', av = String(a.avoid || '').toLowerCase().split(/[,;/]+| and /).map(function (x) { return x.trim() }).filter(function (x) { return x.length > 2 }), cu = a.cuis || [];
+    var ok = list.filter(function (x) { return x[3].indexOf(tg) >= 0 && !avoidHit(x[0], x[5], av) });
+    if (!ok.length) ok = list.filter(function (x) { return x[3].indexOf(tg) >= 0 }); if (!ok.length) ok = list;
+    var fav = ok.filter(function (x) { return x[4] === '*' || cu.some(function (c) { return x[4].indexOf(c) >= 0 }) }); if (fav.length >= 2 && seed % 4) ok = fav;   // mostly their cuisines, sometimes something new
+    return ok[((seed % ok.length) + ok.length) % ok.length];
+  }
+  function menu(h, P, d) {
+    var a = h.a, n = +a.meals || 3, kc = P.B ? P.B.kcal : 2000, base = Math.floor(new Date((d || ld()) + 'T12:00:00').getTime() / 864e5), sw = h.swap || {};
     var slots = n === 2 ? [['🍳 Brunch', 'b', 0.45], ['🍽️ Dinner', 'd', 0.55]] : n === 3 ? [['🍳 Breakfast', 'b', 0.28], ['🥗 Lunch', 'l', 0.4], ['🍽️ Dinner', 'd', 0.32]]
       : n === 4 ? [['🍳 Breakfast', 'b', 0.25], ['🥗 Lunch', 'l', 0.35], ['🍎 Snack', 's', 0.1], ['🍽️ Dinner', 'd', 0.3]] : [['🍳 Breakfast', 'b', 0.23], ['🍎 Snack', 's', 0.08], ['🥗 Lunch', 'l', 0.32], ['🍎 Snack', 's', 0.09], ['🍽️ Dinner', 'd', 0.28]];
-    return slots.map(function (s, i) { var m = pick(FOOD[s[1]], a, seed * 3 + i * 7), want = R.kcal * s[2], x = Math.max(0.6, Math.min(1.8, want / m[1])), por = x < 0.85 ? 'smaller portion' : x > 1.25 ? (x > 1.55 ? 'double portion' : 'bigger portion') : 'normal portion';
-      return { slot: s[0], name: m[0], kcal: Math.round(m[1] * x / 10) * 10, prot: Math.round(m[2] * x), por: por } });
+    return slots.map(function (s, i) { var key = (d || ld()) + ':' + i, m = pick(FOOD[s[1]], a, base * 3 + i * 7 + (sw[key] || 0)), want = kc * s[2], x = Math.max(0.6, Math.min(1.8, want / m[1]));
+      return { i: i, key: key, slot: s[0], name: m[0], kcal: Math.round(m[1] * x / 10) * 10, prot: Math.round(m[2] * x), por: x < 0.85 ? 'smaller portion' : x > 1.25 ? (x > 1.55 ? 'double portion' : 'bigger portion') : 'normal portion', ingr: m[5] } });
   }
-  var TIPS = { sugar: 'Swap sugary drinks for water, laban or sparkling water with lemon: one can a day is about 7 kg of sugar a year.', water: 'Keep a 1-litre bottle on your desk and finish it by lunch.',
-    fv: 'Add one fruit at breakfast and a salad or vegetables at lunch and dinner.', out: 'Eating out? Pick grilled, not fried; sauce on the side; half the rice or bread.', late: 'Finish dinner 2–3 hours before bed for better sleep.' };
+  function grocery(h, P) { var c = {}; for (var i = 0; i < 7; i++) menu(h, P, addD(ld(), i)).forEach(function (m) { m.ingr.split(',').forEach(function (x) { x = x.trim(); if (x) c[x] = (c[x] || 0) + 1 }) }); return Object.keys(c).sort().map(function (k) { return [k, c[k]] }) }
 
   // ---------- CSS ----------
   function css() { if (document.getElementById('hlcss')) return; var s = document.createElement('style'); s.id = 'hlcss';
-    s.textContent = '.hlq{position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.92);display:flex;align-items:center;justify-content:center;padding:14px}.hlq>.card{max-width:540px;width:100%;margin:0;max-height:calc(100dvh - 28px);overflow:auto}' +
+    s.textContent = '.hlq{position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.92);display:flex;align-items:center;justify-content:center;padding:14px}.hlq>.card{max-width:540px;width:100%;margin:0;max-height:calc(100dvh - 28px);overflow:auto;text-align:left}' +
       '.hlq .hlimg{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:14px;display:block;margin-bottom:10px}.hlo{display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px;border-radius:14px;border:1px solid rgba(243,220,151,.28);background:rgba(255,255,255,.04);color:inherit;font:700 15px Montserrat,system-ui;cursor:pointer}.hlo.on{border-color:#ffd23f;background:rgba(255,210,63,.16)}' +
       '.hlbar{height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 10px}.hlbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#3ce6d2)}.hlsec{font:800 12px Montserrat;letter-spacing:.08em;color:#F3DC97;text-transform:uppercase}' +
       '.hlg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.hlg .stat{margin:0;text-align:left}.hlg .stat b{display:block;font:800 22px Montserrat;color:#ffd23f}.hlg .stat small{color:#AFC0D8;font-weight:700}' +
       '.hlrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}.hlrow:last-child{border-bottom:0}.hlrow .tx{flex:1;min-width:0}.hlrow small{display:block;color:#AFC0D8}' +
-      '.hlck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid rgba(243,220,151,.5);background:transparent;color:#0b1f3a;font-weight:900;cursor:pointer}.hlck.on{background:#3ce6d2;border-color:#3ce6d2}' +
+      '.hlck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid rgba(243,220,151,.5);background:transparent;color:#F3DC97;font-weight:900;cursor:pointer}.hlck.on{background:#3ce6d2;border-color:#3ce6d2;color:#0b1f3a}' +
       '.hlwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0}.hlwk div{border-radius:10px;padding:6px 3px;text-align:center;background:rgba(255,255,255,.05);font:700 11px Montserrat;border:1px solid transparent}.hlwk div.td{border-color:#ffd23f}.hlwk div span{display:block;font-size:18px}' +
-      '.hlhero{position:relative;border-radius:16px;overflow:hidden;margin:-4px 0 10px}.hlhero img{width:100%;aspect-ratio:16/6;object-fit:cover;display:block}.hlhero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(3,8,20,.85))}.hlhero .hlcap{position:absolute;z-index:1;left:14px;bottom:10px;right:14px;text-shadow:0 2px 8px #000;color:#fff;text-align:left}.hlhero .hlt{display:block;font:800 21px/1.2 Montserrat,system-ui}.hlhero .hls{display:block;font:700 13px/1.35 Montserrat,system-ui;color:#F3DC97;margin-top:2px}html.lt .hlhero .hlcap{color:#fff}' +
+      '.hlhero{position:relative;border-radius:16px;overflow:hidden;margin:-4px 0 10px}.hlhero img{width:100%;aspect-ratio:16/6;object-fit:cover;display:block}.hlhero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(3,8,20,.85))}.hlhero .hlcap{position:absolute;z-index:1;left:14px;bottom:10px;right:14px;text-shadow:0 2px 8px #000;color:#fff;text-align:left}.hlhero .hlt{display:block;font:800 21px/1.2 Montserrat,system-ui}.hlhero .hls{display:block;font:700 13px/1.35 Montserrat,system-ui;color:#F3DC97;margin-top:2px}' +
       '.hlwat{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.hlwat button{width:30px;height:36px;border-radius:7px 7px 10px 10px;border:2px solid #4C8DFF;background:transparent;cursor:pointer;padding:0}.hlwat button.on{background:linear-gradient(0deg,#4C8DFF,#7fb0ff)}' +
-      '@media (min-width:700px){.hlg{grid-template-columns:repeat(3,minmax(0,1fr))}}' +
-      'html.lt .hlo{background:#fff;border-color:#d7dde6}html.lt .hlq{background:rgba(20,30,50,.55)}';
+      '.hlseg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.hlseg::-webkit-scrollbar{display:none}.hlseg button{flex:none}.hlring{display:flex;gap:14px;align-items:center}.hlring svg{flex:none}' +
+      '.hlwarn{border:2px solid #ff5a5f!important;background:rgba(255,90,95,.1)!important}.hlamber{border:1px solid #ff9f43!important;background:rgba(255,159,67,.08)!important}.hlchip{display:inline-block;border:1px solid rgba(243,220,151,.4);border-radius:999px;padding:6px 12px;margin:4px 4px 0 0;font:700 13px Montserrat;background:transparent;color:inherit;cursor:pointer}.hlchip.on{background:#ffd23f;color:#111827;border-color:#ffd23f}' +
+      '.hlscale{display:flex;gap:4px}.hlscale button{flex:1;padding:8px 0;border-radius:10px;border:1px solid rgba(243,220,151,.3);background:transparent;color:inherit;font:800 14px Montserrat;cursor:pointer}.hlscale button.on{background:#ffd23f;color:#111827}' +
+      '@media (min-width:700px){.hlg{grid-template-columns:repeat(3,minmax(0,1fr))}}html.lt .hlo,html.lt .hlscale button,html.lt .hlchip{background:#fff;border-color:#d7dde6}html.lt .hlq{background:rgba(20,30,50,.55)}';
     document.head.appendChild(s) }
+  var hero = function (img, t, s) { return '<div class="hlhero"><img alt="" src="' + IMG + img + '.jpg"><div class="hlcap"><span class="hlt">' + t + '</span>' + (s ? '<span class="hls">' + s + '</span>' : '') + '</div></div>' };
 
-  // ---------- the questionnaire ----------
-  function test(D, k, from) {
-    css(); var h = H(D), A = h.a, L = qs(A), i = from != null ? from : Math.min(h.qi || 0, L.length - 1);
+  // ---------- consent + check-up ----------
+  function consent(D, k, then) {
+    css(); var h = H(D), o = document.createElement('div'); o.className = 'hlq ob-wel'; document.body.appendChild(o);
+    o.innerHTML = '<div class="card"><img class="hlimg" alt="" src="' + IMG + 'cat_health.jpg"><div class="h2">🔒 Your health data, your choice</div><p class="sub">To build your plan, the Planner keeps your health answers (body, health conditions, food and habits) in your private account. Your advisor does not see your health answers.</p>' +
+      '<div style="line-height:1.7;margin:8px 0">✅ Used only to build and adjust your plan<br>✅ Never used for ads or shared<br>✅ Export or delete it any time in Health › Profile<br>✅ Sensitive questions say why we ask; optional ones can be skipped</div>' +
+      '<p class="sub" style="font-size:12px">A wellness companion for adults, not a doctor. It does not diagnose or treat. If you have a health condition, check your plan with your doctor.</p>' +
+      '<label class="row" style="gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="hlc1" style="margin-top:3px"> <span>I agree that my health answers are stored and used to build my plan.</span></label>' +
+      '<div class="sub" id="hlcm" style="color:#ff9f43;min-height:16px"></div><button class="btn full" id="hlcy">Agree and start</button><button class="btn ghost full sm" id="hlcn" style="margin-top:8px">Not now</button></div>';
+    o.querySelector('#hlcn').onclick = function () { o.remove(); k.go('health') };
+    o.querySelector('#hlcy').onclick = function () { if (!o.querySelector('#hlc1').checked) { o.querySelector('#hlcm').textContent = 'Tick the box to agree, or tap Not now.'; return } h.consent = { at: new Date().toISOString(), v: CONSENT_V }; k.save(); o.remove(); then() };
+  }
+  function test(D, k, from, only) {
+    css(); var h = H(D); if (!h.consent) { consent(D, k, function () { test(D, k, from, only) }); return }
+    var A = h.a, L = function () { var l = qs(A); return only ? l.filter(function (q) { return only.indexOf(q[0]) >= 0 }) : l }, i = from != null ? from : Math.min(h.qi || 0, L().length - 1);
     document.querySelectorAll('.hlq').forEach(function (x) { x.remove() });
     var o = document.createElement('div'); o.className = 'hlq ob-wel'; document.body.appendChild(o);
     var escK = function (e) { if (e.key === 'Escape') close() }; document.addEventListener('keydown', escK);
     function close() { o.remove(); document.removeEventListener('keydown', escK); k.go('health') }
-    var pics = { '🧍 My body today': 'health_0', '🎯 My goal': 'cat_health', '🚶 How I move today': 'health_2', '😴 Sleep and recovery': 'health_4', '🥗 What I eat': 'health_5', '🚭 Habits': 'health_3', '🩺 My health': 'health_1' };
     function draw() {
-      L = qs(A); if (i >= L.length) { finish(); return }
-      var q = L[i], v = A[q[0]], x = q[5] || {};
-      var hh = '<img class="hlimg" alt="" src="' + IMG + (pics[q[1]] || 'cat_health') + '.jpg"><div class="hlsec">' + q[1] + ' · ' + (i + 1) + ' of ' + L.length + '</div><div class="hlbar"><i style="width:' + Math.round(i / L.length * 100) + '%"></i></div><div class="h2" style="margin:4px 0 8px">' + esc(q[2]) + '</div>';
-      if (q[3] === 'one' || q[3] === 'multi') hh += q[4].map(function (op) { var on = q[3] === 'multi' ? (v || []).indexOf(op[0]) >= 0 : v === op[0]; return '<button type="button" class="hlo' + (on ? ' on' : '') + '" data-hv="' + esc(op[0]) + '">' + esc(op[1]) + '</button>' }).join('');
-      else if (q[3] === 'num') hh += '<div class="row" style="gap:8px;align-items:center"><input class="in" id="hlin" type="number" inputmode="decimal" step="' + (x.step || 1) + '" min="' + x.min + '" max="' + x.max + '" placeholder="' + esc(x.ph || '') + '" value="' + (v != null ? esc(v) : '') + '" style="flex:1;margin:0"><b>' + esc(x.unit || '') + '</b></div>';
+      var LL = L(); if (i >= LL.length) { finish(); return }
+      var q = LL[i], v = A[q[0]], x = q[5] || {}, opts = (q[4] || []).filter(function (op) { return !op[2] || op[2] === A.sex });
+      var hh = '<img class="hlimg" alt="" src="' + IMG + (PICS[q[1]] || 'cat_health') + '.jpg"><div class="hlsec">' + q[1] + ' · ' + (i + 1) + ' of ' + LL.length + '</div><div class="hlbar"><i style="width:' + Math.round(i / LL.length * 100) + '%"></i></div><div class="h2" style="margin:4px 0 6px">' + esc(q[2]) + '</div>' + (x.why ? '<p class="sub" style="font-size:12.5px;margin:0 0 6px">ℹ️ ' + esc(x.why) + '</p>' : '');
+      if (q[3] === 'one' || q[3] === 'multi') hh += opts.map(function (op) { var on = q[3] === 'multi' ? (v || []).indexOf(op[0]) >= 0 : v === op[0]; return '<button type="button" class="hlo' + (on ? ' on' : '') + '" data-hv="' + esc(op[0]) + '">' + esc(op[1]) + '</button>' }).join('');
+      else if (q[3] === 'ht') { if (imp(h)) { var fi = v ? E().U.cmToFtIn(v) : ['', '']; hh += '<div class="row" style="gap:8px;align-items:center"><input class="in" id="hlft" type="number" inputmode="numeric" placeholder="5" value="' + fi[0] + '" style="flex:1;margin:0"><b>ft</b><input class="in" id="hlinch" type="number" inputmode="numeric" placeholder="9" value="' + fi[1] + '" style="flex:1;margin:0"><b>in</b></div>' } else hh += '<div class="row" style="gap:8px;align-items:center"><input class="in" id="hlin" type="number" inputmode="numeric" placeholder="e.g. 172" value="' + (v || '') + '" style="flex:1;margin:0"><b>cm</b></div>' }
+      else if (q[3] === 'wt') hh += '<div class="row" style="gap:8px;align-items:center"><input class="in" id="hlin" type="number" inputmode="decimal" step="0.1" placeholder="' + (imp(h) ? 'e.g. 180' : 'e.g. 82') + '" value="' + (v ? (imp(h) ? E().U.kgToLb(v) : v) : '') + '" style="flex:1;margin:0"><b>' + (imp(h) ? 'lb' : 'kg') + '</b></div>';
+      else if (q[3] === 'num') hh += '<div class="row" style="gap:8px;align-items:center"><input class="in" id="hlin" type="number" inputmode="decimal" min="' + x.min + '" max="' + x.max + '" placeholder="' + esc(x.ph || '') + '" value="' + (v != null ? esc(v) : '') + '" style="flex:1;margin:0"><b>' + esc(x.unit || '') + '</b></div>';
       else if (q[3] === 'time') hh += '<input class="in" id="hlin" type="time" value="' + esc(v || x.def || '07:00') + '">';
       else hh += '<input class="in" id="hlin" type="text" maxlength="120" placeholder="' + esc(x.ph || '') + '" value="' + esc(v || '') + '">';
-      hh += '<div class="sub" id="hlmsg" style="color:#ff9f43;min-height:18px"></div><div class="row" style="gap:8px;margin-top:6px">' + (i > 0 ? '<button class="btn ghost" id="hlbk" style="flex:none">‹ Back</button>' : '') + '<button class="btn" id="hlnx" style="flex:1">' + (i === L.length - 1 ? 'See my plan ›' : 'Next ›') + '</button></div>' +
+      hh += '<div class="sub" id="hlmsg" style="color:#ff9f43;min-height:18px"></div><div class="row" style="gap:8px;margin-top:6px">' + (i > 0 ? '<button class="btn ghost" id="hlbk" style="flex:none">‹ Back</button>' : '') + '<button class="btn" id="hlnx" style="flex:1">' + (i === LL.length - 1 ? (only ? 'Save ›' : 'See my plan ›') : 'Next ›') + '</button></div>' +
+        (x.opt ? '<button class="btn ghost full sm" id="hlsk" style="margin-top:6px">Skip this one</button>' : '') +
         '<div class="row" style="justify-content:space-between;margin-top:8px"><small class="sub">💾 Saved as you go</small><a href="#" id="hlx" style="color:#9FB2CF;font:700 12px Montserrat">Later (Esc)</a></div>' +
-        '<p class="sub" style="font-size:11px;margin-top:8px">General wellness guidance, not medical advice. If you have a health condition, check with your doctor before starting.</p>';
-      o.innerHTML = '<div class="card">' + hh + '</div>';
+        '<p class="sub" style="font-size:11px;margin-top:8px">Wellness guidance for adults, not medical advice.</p>';
+      o.innerHTML = '<div class="card" data-qk="' + q[0] + '">' + hh + '</div>';
       var msg = o.querySelector('#hlmsg'), inp = o.querySelector('#hlin');
-      var save1 = function () { h.qi = i; k.save() };
+      var next = function () { i++; if (!only) h.qi = i; k.save(); if (q[0] === 'now' && (A.now || []).some(function (z) { return z !== 'none' })) { urgent(); return } draw() };
       [].forEach.call(o.querySelectorAll('[data-hv]'), function (b) { b.onclick = function () {
-        var raw = b.getAttribute('data-hv'), op = q[4].filter(function (p) { return String(p[0]) === raw })[0], val = op ? op[0] : raw;
-        if (q[3] === 'multi') { var arr = (A[q[0]] || []).slice(), j = arr.indexOf(val); if (val === 'none') arr = j >= 0 ? [] : ['none']; else { arr = arr.filter(function (z) { return z !== 'none' }); if (j >= 0) arr.splice(arr.indexOf(val), 1); else arr.push(val) } A[q[0]] = arr; save1(); draw() }
-        else { A[q[0]] = val; i++; h.qi = i; k.save(); draw() } } });
+        var raw = b.getAttribute('data-hv'), op = opts.filter(function (p) { return String(p[0]) === raw })[0], val = op ? op[0] : raw;
+        if (q[3] === 'multi') { var arr = (A[q[0]] || []).slice(), j = arr.indexOf(val); if (val === 'none') arr = j >= 0 ? [] : ['none']; else { arr = arr.filter(function (z) { return z !== 'none' }); if (j >= 0) arr.splice(j, 1); else arr.push(val) } A[q[0]] = arr; k.save(); draw() }
+        else { A[q[0]] = val; next() } } });
       if (inp) { inp.focus(); inp.onkeydown = function (e) { if (e.key === 'Enter') o.querySelector('#hlnx').click() } }
       o.querySelector('#hlnx').onclick = function () {
-        if (inp) { var t = inp.value.trim(); if (q[3] === 'num') { if (!t && x.opt) { delete A[q[0]] } else { var n = +t; if (!t || isNaN(n) || n < x.min || n > x.max) { msg.textContent = 'Please enter a number between ' + x.min + ' and ' + x.max + ' ' + (x.unit || '') + '.'; return } A[q[0]] = n } } else A[q[0]] = t }
+        if (q[3] === 'ht') { var cm = imp(h) ? E().U.ftInToCm(o.querySelector('#hlft').value, o.querySelector('#hlinch').value) : +inp.value; if (!cm || cm < 120 || cm > 230) { msg.textContent = 'Please enter your height' + (imp(h) ? ' (4 ft to 7 ft 6 in).' : ' between 120 and 230 cm.'); return } A.ht = cm }
+        else if (q[3] === 'wt') { var t = inp.value.trim(); if (!t && x.opt) { delete A[q[0]] } else { var kg = imp(h) ? E().U.lbToKg(+t) : +t; if (!kg || kg < 30 || kg > 300) { msg.textContent = 'Please enter a weight between ' + (imp(h) ? '66 and 660 lb.' : '30 and 300 kg.'); return } A[q[0]] = Math.round(kg * 10) / 10 } }
+        else if (q[3] === 'num') { var t2 = inp.value.trim(); if (!t2 && x.opt) delete A[q[0]]; else { var n = +t2; if (!t2 || isNaN(n) || n < x.min || n > x.max) { msg.textContent = 'Please enter a number between ' + x.min + ' and ' + x.max + ' ' + (x.unit || '') + '.'; return } A[q[0]] = n } }
+        else if (inp) A[q[0]] = inp.value.trim();
         else if (q[3] === 'one' && A[q[0]] == null) { msg.textContent = 'Pick one to continue.'; return }
-        else if (q[3] === 'multi' && !(A[q[0]] || []).length) { msg.textContent = 'Tick at least one.'; return }
-        i++; h.qi = i; k.save(); draw() };
-      var bk = o.querySelector('#hlbk'); if (bk) bk.onclick = function () { i--; h.qi = i; draw() };
-      o.querySelector('#hlx').onclick = function (e) { e.preventDefault(); save1(); close() };
+        else if (q[3] === 'multi' && !(A[q[0]] || []).length && !x.opt) { msg.textContent = 'Tick at least one.'; return }
+        next() };
+      var sk = o.querySelector('#hlsk'); if (sk) sk.onclick = function () { delete A[q[0]]; next() };
+      var bk = o.querySelector('#hlbk'); if (bk) bk.onclick = function () { i--; if (!only) h.qi = i; draw() };
+      o.querySelector('#hlx').onclick = function (e) { e.preventDefault(); close() };
     }
+    function urgent() { logSafety(h); k.save(); document.removeEventListener('keydown', escK);
+      o.innerHTML = '<div class="card hlwarn"><div class="h2">🚨 Please get help now</div><p>The signs you ticked can be serious. <b>Stop any activity.</b></p><p style="font-size:18px;line-height:1.6">📞 UAE ambulance: <a href="tel:998" style="color:#ffd23f;font-weight:900">998</a><br>📞 Elsewhere: your local emergency number</p><p class="sub">If you are not in danger right now, still speak to a doctor today. Your health coaching is paused until you tell us the warning signs have been checked.</p><button class="btn ghost full" id="hlok">Close</button></div>';
+      o.querySelector('#hlok').onclick = function () { o.remove(); k.go('health') } }
     function finish() {
-      var first = !h.done; h.done = 1; h.qi = 0; h.at = h.at || ld(); h.upd = ld();
-      var R = calc(A); h.score = h.score || []; h.score.push([ld(), R.sc]); h.score = h.score.slice(-24);
-      if (!h.wl.length || h.wl[h.wl.length - 1][0] !== ld()) h.wl.push([ld(), +A.wt]); else h.wl[h.wl.length - 1][1] = +A.wt;
-      goals(D, A, R); if (first) { h.rem = { on: 1, water: 1, walk: 1, wo: 1, sleep: 1, wt: 1 } }
-      k.save(); document.removeEventListener('keydown', escK);
-      o.innerHTML = '<div class="card" style="text-align:center"><img class="hlimg" alt="" src="' + IMG + 'health_3.jpg"><div style="font-size:44px">' + LV[R.lv][0] + '</div><div class="hlsec">Where you are today</div><div class="h2" style="margin:4px 0">' + LV[R.lv][1] + ' · health score ' + R.sc + '/100</div>' +
-        '<p class="sub">Your plan is ready: ' + f(R.kcal) + ' kcal a day, ' + f(stepsToday(h, R)) + ' steps to start, ' + R.wo + ' workouts a week, ' + R.glasses + ' glasses of water and ' + R.sleepH + ' hours of sleep.' + (R.wk ? ' At a safe pace you reach ' + R.tw + ' kg around ' + nice(addD(ld(), R.wk * 7)) + '.' : '') + '</p>' +
-        (R.care.length ? '<p class="sub" style="color:#ff9f43">🩺 You ticked a health condition, so your plan is kept gentle. Please check it with your doctor before you start.</p>' : '') +
-        '<button class="btn full" id="hlgo">💪 Show my plan</button></div>';
-      o.querySelector('#hlgo').onclick = function () { o.remove(); if (window.FX && FX.win) FX.win('Your health plan is ready 💪', LV[R.lv][1] + ' · ' + R.sc + '/100'); k.go('health') };
+      var first = !h.done; h.done = 1; h.v2 = 1; h.qi = 0; h.at = h.at || ld(); h.upd = ld();
+      var P = all(h); logSafety(h); var sc = score(A); h.score = (h.score || []).concat([[ld(), sc]]).slice(-24);
+      if (+A.wt) { if (!h.wl.length || h.wl[h.wl.length - 1][0] !== ld()) h.wl.push([ld(), +A.wt]); else h.wl[h.wl.length - 1][1] = +A.wt }
+      h.plan = { v: ((h.plan && h.plan.v) || 0) + 1, at: ld(), kcal: P.B ? P.B.kcal : null, steps: P.st.goal, wo: P.wo, by: P.G.by, target: P.G.target, safety: P.S.cls, accepted: false };
+      h.plans = (h.plans || []).concat([h.plan]).slice(-30);
+      if (first || !h.rem.q) h.rem = { on: 1, water: 1, walk: 1, wo: 1, sleep: 1, wt: 1, q: { on: 1, from: '22:30', to: '07:00' }, priv: 0 };
+      k.save(); document.removeEventListener('keydown', escK); review0(P, sc);
+    }
+    function review0(P, sc) {   // the roadmap, for the member to review and accept
+      var lv = lvOf(sc), G = P.G;
+      o.innerHTML = '<div class="card"><img class="hlimg" alt="" src="' + IMG + 'health_3.jpg"><div class="hlsec">Your roadmap · plan v' + h.plan.v + '</div><div class="h2" style="margin:4px 0">' + LV[lv][0] + ' ' + LV[lv][1] + ' · habit score ' + sc + '/100</div>' +
+        safetyBox(P.S) +
+        '<div style="line-height:1.75;margin:8px 0">' + (P.B && !P.hideKcal ? '🔥 About <b>' + f(P.B.kcal) + ' kcal</b> a day (estimate), ' + P.B.prot + ' g protein<br>' : P.B ? '🥗 Balanced plates, no calorie counting<br>' : '') + '👟 <b>' + f(P.st.today) + ' steps</b> to start, building to ' + f(P.st.goal) + '<br>💪 <b>' + P.wo + ' sessions</b> a week, ' + (+A.mins || 30) + ' min<br>💧 ' + (P.B ? P.B.glasses + ' glasses of water' : 'Water through the day') + ' · 😴 ' + P.sleepH + ' h sleep, bed at ' + P.bed + '<br>' +
+        (G.target ? '🎯 <b>' + W(h, G.target) + ' around ' + nice(G.by) + '</b> at about ' + G.rate.toFixed(2).replace(/0$/, '') + ' kg a week (estimate, not a promise)' : '') + '</div>' +
+        G.msgs.map(function (m) { return '<p class="sub" style="color:#ff9f43">⚠️ ' + esc(m) + '</p>' }).join('') +
+        '<button class="btn full" id="hlacc">✅ Accept my plan</button><button class="btn ghost full sm" id="hlchg" style="margin-top:8px">✏️ Change my answers</button></div>';
+      o.querySelector('#hlacc').onclick = function () { h.plan.accepted = true; goals(D, h, P); k.save(); o.remove(); if (window.FX && FX.win) FX.win('Your health plan is ready 💪', 'Plan v' + h.plan.v); k.go('health') };
+      o.querySelector('#hlchg').onclick = function () { i = 0; only = null; draw() };
+    }
+    if (from == null && h.done && !only) i = 0;
+    draw();
+  }
+  function logSafety(h) { var S = E().safety(h.a), last = h.safetyLog.filter(function (x) { return x.cls !== 'event' }).slice(-1)[0]; if (!last || last.cls !== S.cls || last.reasons.join('|') !== S.reasons.join('|')) { h.safetyLog.push({ at: new Date().toISOString(), v: S.v, cls: S.cls, reasons: S.reasons }); h.safetyLog = h.safetyLog.slice(-50) } }
+  function safetyBox(S) {
+    if (S.cls === 'standard') return '<p class="sub">🟢 Safety check: no concerns found from your answers. (This is a screen, not medical clearance.)</p>';
+    var t = { urgent: ['hlwarn', '🚨 Coaching paused: please get urgent help (UAE ambulance 998).'], assess: ['hlamber', '🩺 Please see a doctor before the paused parts of your plan. Until then you get gentle walking, mobility, sleep and food quality.'], modified: ['hlamber', '🟠 Your plan is adjusted for what you told us.'] }[S.cls];
+    return '<div class="stat ' + t[0] + '" style="text-align:left;margin:8px 0"><b style="font-size:14px;color:inherit">' + t[1] + '</b><div class="sub" style="font-size:12px;margin-top:4px">' + S.reasons.filter(function (r) { return r.indexOf('not answered') < 0 }).map(esc).join(' · ') + '</div></div>';
+  }
+  // health goals go into Goals too
+  function goals(D, h, P) {
+    D.goals = D.goals || []; var G = P.G, mk = function (id, text, by) { var g = D.goals.filter(function (x) { return x.id === id })[0]; if (!g) { g = { id: id, typeSet: 1, type: 'per', cat: 'health', at: ld() }; D.goals.push(g) } g.text = text; g.by = by; g.health = 1 };
+    var hg = h.goals = h.goals || {}; hg.primary = h.a.goal; hg.secondary = h.a.goal2 || []; if (!hg.status || hg.status === 'complete') hg.status = 'active';
+    if (G.target && !P.S.block.weightGoal) mk('hg_wt', (G.target < +h.a.wt ? 'Reach ' : 'Build up to ') + W(h, G.target) + ' by ' + nice(G.by), G.by); else D.goals = D.goals.filter(function (x) { return x.id !== 'hg_wt' });
+    var wks = Math.max(0, Math.ceil((P.st.goal - P.st.start) / 1000)); mk('hg_steps', 'Walk ' + f(P.st.goal) + ' steps a day by ' + nice(addD(ld(), wks * 7 + 7)), addD(ld(), wks * 7 + 7));
+    mk('hg_wo', 'Train ' + P.wo + ' times a week for 12 weeks, to ' + nice(addD(ld(), 84)), addD(ld(), 84));
+  }
+
+  // ---------- workout player ----------
+  function player(D, k, dp) {
+    css(); var h = H(D), td = ld(), lg = h.log[td] = h.log[td] || {}, ex = dp.ex, j = 0, done = lg.sets || {}, timer = null;
+    var o = document.createElement('div'); o.className = 'hlq ob-wel'; document.body.appendChild(o);
+    var stop = function () { if (timer) { clearInterval(timer); timer = null } };
+    function draw() {
+      stop(); if (j >= ex.length) return end();
+      var id = ex[j][0], x = X[id], last = (h.sx[id] || []).slice(-1)[0], pr = E().progress(last), nSets = x[1] === 'str' || x[1] === 'core' ? (+String(ex[j][1]).split(' ')[0] || 3) : 1, ds = done[id] || 0;
+      o.innerHTML = '<div class="card"><div class="hlsec">' + esc(dp.t) + ' · ' + (j + 1) + ' of ' + ex.length + '</div><div class="hlbar"><i style="width:' + Math.round(j / ex.length * 100) + '%"></i></div>' +
+        '<div class="h2" style="margin:4px 0">' + esc(x[0]) + '</div><div class="sub"><b>' + esc(ex[j][1]) + '</b> · ' + esc(x[6]) + '</div>' +
+        '<p style="margin:8px 0">' + esc(x[4]) + '</p><p class="sub" style="font-size:12.5px">⚠️ Common mistake: ' + esc(x[5]) + '</p>' + (pr ? '<p class="sub" style="font-size:12.5px">📈 ' + esc(pr.txt) + '</p>' : '') +
+        '<div class="lbl">' + (nSets > 1 ? 'Sets done' : 'Done') + '</div><div class="row" style="gap:6px;flex-wrap:wrap">' + Array.apply(null, Array(nSets)).map(function (_, s) { return '<button class="hlck' + (s < ds ? ' on' : '') + '" data-st="' + (s + 1) + '">' + (s < ds ? '✓' : s + 1) + '</button>' }).join('') + '</div>' +
+        '<div id="hlrt" class="sub" style="font:800 20px Montserrat;margin:10px 0;min-height:26px"></div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" id="hlr60" style="flex:1">⏱️ Rest 60 s</button><button class="btn ghost sm" id="hlr90" style="flex:1">⏱️ Rest 90 s</button>' + (x[7] ? '<button class="btn ghost sm" id="hlsw" style="flex:1">🔄 Easier option</button>' : '') + '</div>' +
+        '<div class="row" style="gap:8px;margin-top:10px">' + (j > 0 ? '<button class="btn ghost" id="hlpv" style="flex:none">‹</button>' : '') + '<button class="btn" id="hlnx2" style="flex:1">' + (j === ex.length - 1 ? 'Finish ›' : 'Next exercise ›') + '</button></div>' +
+        '<div class="row" style="justify-content:space-between;margin-top:8px"><a href="#" id="hlpain" style="color:#ff9f43;font:700 12px Montserrat">🤕 It hurts: stop</a><a href="#" id="hlps" style="color:#9FB2CF;font:700 12px Montserrat">Pause and close</a></div></div>';
+      [].forEach.call(o.querySelectorAll('[data-st]'), function (b) { b.onclick = function () { var s = +b.getAttribute('data-st'); done[id] = (done[id] || 0) === s ? s - 1 : s; lg.sets = done; k.save(); draw(); if (done[id] >= s && s < nSets) rest(60) } });
+      o.querySelector('#hlr60').onclick = function () { rest(60) }; o.querySelector('#hlr90').onclick = function () { rest(90) };
+      var sw = o.querySelector('#hlsw'); if (sw) sw.onclick = function () { ex[j] = [x[7], ex[j][1]]; draw() };
+      var pv = o.querySelector('#hlpv'); if (pv) pv.onclick = function () { j--; draw() };
+      o.querySelector('#hlnx2').onclick = function () { j++; draw() };
+      o.querySelector('#hlps').onclick = function (e) { e.preventDefault(); stop(); o.remove(); k.go('health') };
+      o.querySelector('#hlpain').onclick = function (e) { e.preventDefault(); stop(); lg.pain = 1; lg.ci = Object.assign(lg.ci || {}, { pain: 1 }); (h.sx[id] = h.sx[id] || []).push({ d: td, pain: 1 }); h.safetyLog.push({ at: new Date().toISOString(), v: E().SAFETY_VERSION, cls: 'event', reasons: ['Pain reported during ' + x[0]] }); k.save();
+        o.innerHTML = '<div class="card hlamber"><div class="h2">🤕 Stop for today</div><p>Rest and don\'t push through pain. Your plan won\'t increase until you feel better.</p><p class="sub">Sharp pain, swelling, or pain lasting more than a few days: see a doctor or physiotherapist. Chest pain, severe breathlessness or fainting: call 998.</p><button class="btn full" id="hlok">OK</button></div>';
+        o.querySelector('#hlok').onclick = function () { o.remove(); k.go('health') } };
+    }
+    function rest(s) { stop(); var el = o.querySelector('#hlrt'), t = s; var tk = function () { if (!el) return; el.textContent = t > 0 ? '⏱️ Rest ' + t + ' s' : '✅ Go!'; if (t-- <= 0) stop() }; tk(); timer = setInterval(tk, 1000) }
+    function end() {
+      o.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:44px">💪</div><div class="h2">Session done</div><p class="sub">How hard did it feel? (1 very easy · 10 maximum)</p><div class="hlscale">' + [3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button data-rpe="' + n + '">' + n + '</button>' }).join('') + '</div><label class="row" style="gap:8px;margin:12px 0;justify-content:center"><input type="checkbox" id="hlpn"> I had pain</label><button class="btn full" id="hlfin" disabled>Save</button></div>';
+      var rpe = null; [].forEach.call(o.querySelectorAll('[data-rpe]'), function (b) { b.onclick = function () { rpe = +b.getAttribute('data-rpe'); [].forEach.call(o.querySelectorAll('[data-rpe]'), function (z) { z.classList.toggle('on', z === b) }); o.querySelector('#hlfin').disabled = false } });
+      o.querySelector('#hlfin').onclick = function () { var pn = o.querySelector('#hlpn').checked; lg.wdone = 1; lg.rpe = rpe; if (pn) { lg.pain = 1; lg.ci = Object.assign(lg.ci || {}, { pain: 1 }) } ex.forEach(function (e) { (h.sx[e[0]] = h.sx[e[0]] || []).push({ d: td, rpe: rpe, pain: pn ? 1 : 0 }); h.sx[e[0]] = h.sx[e[0]].slice(-20) }); k.save(); o.remove(); if (window.FX && FX.win) FX.win('Workout done 💪', dp.t + ' · effort ' + rpe + '/10'); k.go('health') };
     }
     draw();
   }
 
-  // health goals go into Goals too (one per kind, updated when they retake the check-up)
-  function goals(D, A, R) {
-    D.goals = D.goals || []; var yr = new Date().getFullYear(), mk = function (id, text, by) { var g = D.goals.filter(function (x) { return x.id === id })[0]; if (!g) { g = { id: id, typeSet: 1, type: 'per', cat: 'health', at: ld() }; D.goals.push(g) } g.text = text; g.by = by; g.health = 1 };
-    D.goals = D.goals.filter(function (x) { return !(x.health && ['hg_wt', 'hg_steps', 'hg_wo'].indexOf(x.id) < 0) });
-    if (R.wk) mk('hg_wt', (A.goal === 'lose' ? 'Reach ' : 'Build up to ') + R.tw + ' kg by ' + nice(addD(ld(), R.wk * 7)), addD(ld(), R.wk * 7)); else D.goals = D.goals.filter(function (x) { return x.id !== 'hg_wt' });
-    var wks = Math.max(0, Math.ceil((R.stepGoal - R.stepStart) / 1000)); mk('hg_steps', 'Walk ' + f(R.stepGoal) + ' steps a day by ' + nice(addD(ld(), wks * 7 + 7)), addD(ld(), wks * 7 + 7));
-    mk('hg_wo', 'Work out ' + R.wo + ' times a week for 12 weeks, to ' + nice(addD(ld(), 84)), addD(ld(), 84));
-  }
-
-  // ---------- reminders: in-app / phone notifications while the Planner is open, plus calendar entries ----------
-  function remTimes(h, R) {
-    var a = h.a, r = h.rem || {}, out = [];
-    if (!r.on) return out;
-    if (r.water) ['10:00', '12:00', '14:00', '16:00', '18:00', '20:00'].forEach(function (t) { out.push([t, 'water', '💧 Water time', 'A glass of water now: ' + R.glasses + ' glasses is today\'s target.']) });
-    if (r.walk) { out.push(['13:30', 'walk', '🚶 Walk break', 'A 10-minute walk after lunch: ' + f(stepsToday(h, R)) + ' steps is today\'s target.']); out.push(['19:30', 'walk2', '👟 Steps check', 'How many steps so far? Log them and close the gap with an evening walk.']) }
-    var tp = todayPlan(a, R); if (r.wo && tp && tp.k !== 'rest') out.push([a.wtime || '18:30', 'wo', '💪 Workout time', tp.t + ': ' + tp.ex.map(function (x) { return x[0] }).slice(0, 2).join(', ') + '…']);
-    if (r.sleep) { var b = R.bed.split(':'), m = (+b[0] * 60 + +b[1] - 30 + 1440) % 1440; out.push([pad(Math.floor(m / 60)) + ':' + pad(m % 60), 'sleep', '😴 Wind down', 'Screens off in 30 minutes: bed at ' + R.bed + ' gives you ' + R.sleepH + ' hours.']) }
-    if (r.wt && new Date().getDay() === 1) out.push(['08:00', 'wt', '⚖️ Weigh-in Monday', 'Weigh yourself before breakfast and log it.']);
+  // ---------- reminders (respect quiet hours; private previews hide health details; no guilt wording) ----------
+  function remTimes(h, P) {
+    var a = h.a, r = h.rem || {}, out = []; if (!r.on || P.S.cls === 'urgent') return out;
+    if (r.water) ['10:00', '12:00', '14:00', '16:00', '18:00', '20:00'].forEach(function (t, i) { out.push([t, 'water' + i, '💧 Water time', 'A glass of water now.']) });
+    if (r.walk) { out.push(['13:30', 'walk', '🚶 Walk break', 'A 10-minute walk after lunch helps you reach ' + f(P.st.today) + ' steps.']); out.push(['19:30', 'walk2', '👟 Steps check', 'Log your steps; an evening walk closes any gap.']) }
+    var dp = dayPlan(a, P); if (r.wo && dp && dp.k !== 'rest') out.push([a.wtime || '18:30', 'wo', '💪 Your session', dp.t + ' is ready when you are.']);
+    if (r.sleep) { var b = P.bed.split(':'), m = (+b[0] * 60 + +b[1] - 30 + 1440) % 1440; out.push([pad(Math.floor(m / 60)) + ':' + pad(m % 60), 'sleep', '😴 Wind down', 'Screens off soon: bed at ' + P.bed + '.']) }
+    if (r.wt && new Date().getDay() === 1) out.push(['08:00', 'wt', '⚖️ Monday check-in', 'Weigh in before breakfast if you track weight.']);
     return out;
   }
   var tickOn = 0;
   function tick(D, go) {
     if (tickOn) return; tickOn = 1;
     setInterval(function () { try {
-      if (!D || !D.health || !D.health.done || !window.PLNOTE) return; var h = D.health, R = calc(h.a), now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), sent = h.sent = h.sent || {};
-      if (sent.d !== ld()) h.sent = sent = { d: ld() };
-      remTimes(h, R).forEach(function (x) { if (x[0] <= hm && !sent[x[1]] && hm < addMin(x[0], 45)) { sent[x[1]] = 1; PLNOTE(x[2], x[3], { remind: 1, tab: 'health', act: function () { go('health') } }) } });
+      if (!D || !D.health || !D.health.done || !window.PLNOTE) return; var h = D.health, P = all(h), now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), s = h.sent = h.sent || {};
+      if (s.d !== ld()) h.sent = s = { d: ld() };
+      remTimes(h, P).forEach(function (x) { if (x[0] <= hm && !s[x[1]] && hm < addMin(x[0], 45) && !E().quiet(hm, h.rem.q)) { s[x[1]] = 1; var pv = h.rem.priv; PLNOTE(pv ? '💚 Health reminder' : x[2], pv ? 'Open the Planner to see it.' : x[3], { remind: 1, tab: 'health', act: function () { go('health') } }) } });
     } catch (e) {} }, 60000);
   }
-  function addMin(t, n) { var m = +t.split(':')[0] * 60 + +t.split(':')[1] + n; m = Math.min(m, 1439); return pad(Math.floor(m / 60)) + ':' + pad(m % 60) }
-  function calSync(D, R) {
-    var h = D.health, a = h.a; D.cal = (D.cal || []).filter(function (e) { return String(e.id || '').indexOf('hl_') !== 0 });
-    var until = addD(ld(), 365), t0 = ld();
-    plan(a, R).forEach(function (p) { if (p.k === 'rest') return; var d = new Date(); var diff = (p.day - d.getDay() + 7) % 7; D.cal.push({ id: 'hl_w' + p.day, date: addD(t0, diff), time: a.wtime || '18:30', title: p.t + ' (' + (+a.mins || 30) + ' min)', done: false, remind: 1, rep: 'w', until: until, dl: {} }) });
+  function addMin(t, n) { var m = Math.min(1439, +t.split(':')[0] * 60 + +t.split(':')[1] + n); return pad(Math.floor(m / 60)) + ':' + pad(m % 60) }
+  function calSync(D, h, P) {
+    var a = h.a; D.cal = (D.cal || []).filter(function (e) { return String(e.id || '').indexOf('hl_') !== 0 }); var until = addD(ld(), 365), t0 = ld();
+    week(a, P).forEach(function (p) { if (p.k === 'rest') return; var diff = (p.day - new Date().getDay() + 7) % 7; D.cal.push({ id: 'hl_w' + p.day, date: addD(t0, diff), time: a.wtime || '18:30', title: p.t + ' (' + (+a.mins || 30) + ' min)', done: false, remind: 1, rep: 'w', until: until, dl: {} }) });
     D.cal.push({ id: 'hl_walk', date: t0, time: '13:30', title: '🚶 10-minute walk after lunch', done: false, remind: 1, rep: 'd', until: until, dl: {} });
-    var b = R.bed.split(':'), m = (+b[0] * 60 + +b[1] - 30 + 1440) % 1440; D.cal.push({ id: 'hl_sleep', date: t0, time: pad(Math.floor(m / 60)) + ':' + pad(m % 60), title: '😴 Wind down, bed at ' + R.bed, done: false, remind: 1, rep: 'd', until: until, dl: {} });
+    var b = P.bed.split(':'), m = (+b[0] * 60 + +b[1] - 30 + 1440) % 1440; D.cal.push({ id: 'hl_sleep', date: t0, time: pad(Math.floor(m / 60)) + ':' + pad(m % 60), title: '😴 Wind down, bed at ' + P.bed, done: false, remind: 1, rep: 'd', until: until, dl: {} });
     h.calOn = 1;
   }
 
   // ---------- charts ----------
-  function line(pts, col, unit) {
-    if (pts.length < 2) return '<p class="sub">Log your weight each week to see your line here.</p>';
-    var W = 320, Hh = 120, ys = pts.map(function (p) { return p[1] }), mn = Math.min.apply(0, ys), mx = Math.max.apply(0, ys); if (mx - mn < 2) { mn -= 1; mx += 1 }
-    var X = function (i) { return 10 + i * (W - 20) / (pts.length - 1) }, Y = function (v) { return 12 + (mx - v) / (mx - mn) * (Hh - 30) };
-    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1) }).join(' ');
-    return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" style="width:100%;height:auto"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round"/>' + pts.map(function (p, i) { return '<circle cx="' + X(i) + '" cy="' + Y(p[1]) + '" r="3.5" fill="' + col + '"/>' }).join('') +
-      '<text x="' + X(0) + '" y="' + (Hh - 4) + '" font-size="10" fill="#9FB2CF">' + p0(pts[0][0]) + '</text><text x="' + X(pts.length - 1) + '" y="' + (Hh - 4) + '" font-size="10" fill="#9FB2CF" text-anchor="end">' + p0(pts[pts.length - 1][0]) + ' · ' + pts[pts.length - 1][1] + ' ' + unit + '</text></svg>';
+  function line(pts, col, unit, target) {
+    if (pts.length < 2) return '<p class="sub">Log your weight on a few mornings to see your trend line.</p>';
+    var Wd = 320, Hh = 130, ys = pts.map(function (p) { return p[1] }).concat(target ? [target] : []), mn = Math.min.apply(0, ys), mx = Math.max.apply(0, ys); if (mx - mn < 2) { mn -= 1; mx += 1 }
+    var X2 = function (i) { return 10 + i * (Wd - 20) / (pts.length - 1) }, Y = function (v) { return 12 + (mx - v) / (mx - mn) * (Hh - 32) };
+    var av = pts.map(function (p, i) { var s = pts.slice(Math.max(0, i - 6), i + 1); return s.reduce(function (t, x) { return t + x[1] }, 0) / s.length });
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X2(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1) }).join(' '), d2 = av.map(function (v, i) { return (i ? 'L' : 'M') + X2(i).toFixed(1) + ' ' + Y(v).toFixed(1) }).join(' ');
+    return '<svg viewBox="0 0 ' + Wd + ' ' + Hh + '" style="width:100%;height:auto">' + (target ? '<line x1="8" x2="' + (Wd - 6) + '" y1="' + Y(target) + '" y2="' + Y(target) + '" stroke="#3ce6d2" stroke-dasharray="4 4"/>' : '') +
+      '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-opacity=".35" stroke-width="2"/>' + pts.map(function (p, i) { return '<circle cx="' + X2(i) + '" cy="' + Y(p[1]) + '" r="2.5" fill="' + col + '" fill-opacity=".5"/>' }).join('') + '<path d="' + d2 + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round"/>' +
+      '<text x="' + X2(0) + '" y="' + (Hh - 4) + '" font-size="10" fill="#9FB2CF">' + p0(pts[0][0]) + '</text><text x="' + X2(pts.length - 1) + '" y="' + (Hh - 4) + '" font-size="10" fill="#9FB2CF" text-anchor="end">' + p0(pts[pts.length - 1][0]) + ' · trend ' + (Math.round(av[av.length - 1] * 10) / 10) + ' ' + unit + '</text></svg><small class="sub">Bold line = 7-day average (single days go up and down). Dashed = target.</small>';
   }
-  function p0(s) { var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + MON[d.getMonth()] }
   function bars(days, goal) {
-    var W = 320, Hh = 110, mx = Math.max(goal, Math.max.apply(0, days.map(function (x) { return x[1] || 0 }))) * 1.1, bw = (W - 20) / days.length;
-    var gy = 10 + (1 - goal / mx) * (Hh - 30);
-    return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" style="width:100%;height:auto"><line x1="8" x2="' + (W - 6) + '" y1="' + gy + '" y2="' + gy + '" stroke="#ffd23f" stroke-dasharray="4 4"/>' +
-      days.map(function (x, i) { var v = x[1] || 0, bh = v / mx * (Hh - 30), y = Hh - 20 - bh; return '<rect x="' + (12 + i * bw) + '" y="' + y + '" width="' + (bw - 8) + '" height="' + Math.max(1, bh) + '" rx="4" fill="' + (v >= goal ? '#3ce6d2' : '#4C8DFF') + '"/><text x="' + (12 + i * bw + (bw - 8) / 2) + '" y="' + (Hh - 6) + '" font-size="10" fill="#9FB2CF" text-anchor="middle">' + DAYS[new Date(x[0] + 'T12:00:00').getDay()] + '</text>' }).join('') + '</svg>';
+    var Wd = 320, Hh = 110, mx = Math.max(goal, Math.max.apply(0, days.map(function (x) { return x[1] || 0 }))) * 1.1, bw = (Wd - 20) / days.length, gy = 10 + (1 - goal / mx) * (Hh - 30);
+    return '<svg viewBox="0 0 ' + Wd + ' ' + Hh + '" style="width:100%;height:auto"><line x1="8" x2="' + (Wd - 6) + '" y1="' + gy + '" y2="' + gy + '" stroke="#ffd23f" stroke-dasharray="4 4"/>' + days.map(function (x, i) { var v = x[1] || 0, bh = v / mx * (Hh - 30); return '<rect x="' + (12 + i * bw) + '" y="' + (Hh - 20 - bh) + '" width="' + (bw - 8) + '" height="' + Math.max(1, bh) + '" rx="4" fill="' + (v >= goal ? '#3ce6d2' : '#4C8DFF') + '"/><text x="' + (12 + i * bw + (bw - 8) / 2) + '" y="' + (Hh - 6) + '" font-size="10" fill="#9FB2CF" text-anchor="middle">' + DAYS[new Date(x[0] + 'T12:00:00').getDay()] + '</text>' }).join('') + '</svg>';
   }
+  function ring(pct, lab) { var r = 34, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct)); return '<svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="' + lab + ' progress"><circle cx="42" cy="42" r="' + r + '" stroke="rgba(255,255,255,.12)" stroke-width="8" fill="none"/><circle cx="42" cy="42" r="' + r + '" stroke="#ffd23f" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="' + (c * p / 100) + ' ' + c + '" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="16" font-weight="800" fill="#ffd23f">' + lab + '</text></svg>' }
+
+  // ---------- weekly review ----------
+  function weekly(h, P) {
+    var age = Math.floor((new Date(ld() + 'T12:00:00') - new Date((h.at || ld()) + 'T12:00:00')) / 864e5);
+    if (age < 7) { var st0 = E().weekStats(h, ld(), [], P.st.today, P.B ? P.B.glasses : 8); return { st: st0, tr: { change: null }, status: 'new', msg: 'Your first weekly review comes on ' + nice(addD(h.at || ld(), 7)) + '. Until then, log your steps, water, meals and workouts each day.', prop: null } }
+    var end = addD(ld(), -1), planDays = week(h.a, P).filter(function (p) { return p.k !== 'rest' && p.k !== 'walk' }).map(function (p) { return p.day });
+    var rv = E().review(h, { end: end, planDays: planDays, stepT: P.st.today, glasses: P.B ? P.B.glasses : 8, goal: h.a.goal, rate: P.G.rate || 0, S: P.S, stall: h.stall || 0 });
+    var wkKey = addD(end, -((new Date(end + 'T12:00:00').getDay() + 6) % 7));   // the Monday of that week, reviewed once
+    h.rvs = h.rvs || {}; if (!h.rvs[wkKey] && Object.keys(h.log).length >= 5) { h.rvs[wkKey] = rv.status; h.stall = rv.status === 'watch' || rv.status === 'adjust' ? (h.stall || 0) + 1 : 0 }
+    return rv;
+  }
+  function applyProp(h, p) { var c = p.change || {}; if (c.wo) h.mod.wo = (h.mod.wo || 0) + c.wo; if (c.stepGrow) h.mod.stepGrow = c.stepGrow; if (c.steps) h.mod.steps = (h.mod.steps || 0) + c.steps; if (c.kcal) h.mod.kcal = (h.mod.kcal || 0) + c.kcal; h.stall = 0 }
+  var chTxt = function (c) { var o = []; if (c.wo) o.push(c.wo < 0 ? 'one session fewer a week' : 'one more session a week'); if (c.stepGrow) o.push('step target grows ' + f(c.stepGrow) + ' a week'); if (c.steps) o.push('+' + f(c.steps) + ' steps a day'); if (c.kcal) o.push('+' + c.kcal + ' kcal a day'); return o.join(', ') || 'no change' };
 
   // ---------- the Health tab ----------
   function render(D, k) {
-    css(); var h = H(D), A = h.a; tick(D, k.go);
-    if (!h.done) {
-      var c0 = k.card('<div class="hlhero"><img alt="" src="' + IMG + 'cat_health.jpg' + '"><div class="hlcap"><span class="hlt">' + '💪 Health & Fitness' + '</span><span class="hls">' + 'Your body, your energy, your plan.' + '</span></div></div>' +
-        '<p class="sub">First, let\'s see where you are today: your body, how you move, what you eat, your sleep and habits. About 4 minutes, saved as you go.</p>' +
-        '<div style="text-align:left;line-height:1.8;margin:8px 0">🎯 Your calories, protein and water, worked out for you<br>👟 A daily step target that grows each week<br>💪 A weekly workout plan for your place and time<br>🥗 A food plan for how you eat<br>🔔 Reminders for water, walks, workouts and sleep</div>' +
-        '<button class="btn full" id="hlst">' + (h.qi ? '▶️ Continue my check-up' : '🩺 Start my health check-up') + '</button><p class="sub" style="font-size:11px;margin-top:8px">General wellness guidance, not medical advice.</p>');
+    css(); var h = H(D); tick(D, k.go);
+    if ((!h.done || !h.v2) && E().safety(h.a).cls === 'urgent') {
+      var cu0 = k.card('<div class="h2">🚨 Please get help now</div><p>You told us about warning signs. Please get urgent help: UAE ambulance <a href="tel:998" style="color:#ffd23f;font-weight:900">998</a>, or your local emergency number.</p><p class="sub">Your check-up and coaching are paused. Once a doctor has checked you and the signs have passed, update your answer to continue.</p><button class="btn full" id="hlsa0">The signs have been checked: update my answer</button>');
+      cu0.classList.add('hlwarn', 'full'); cu0.querySelector('#hlsa0').onclick = function () { test(D, k, 1) }; return;
+    }
+    if (!h.done || !h.v2) {
+      var c0 = k.card(hero('cat_health', '💪 Health & Fitness', 'Your body, your energy, your plan.') +
+        '<p class="sub">' + (h.done ? 'Your Health section has been upgraded with safety checks, goals with safe dates, a workout player and weekly reviews. Check your answers (most are already filled in) and answer the new safety questions.' : 'First, let\'s see where you are today: your body, health, how you move, what you eat, your sleep and habits. About 5 minutes, one question at a time, saved as you go.') + '</p>' +
+        '<div style="text-align:left;line-height:1.8;margin:8px 0">🩺 A safety check first, every time<br>🎯 Goals with safe, realistic dates<br>💪 Workouts for your place and time, with a guided player<br>🥗 Daily menus for how you eat, plus a grocery list<br>📈 A weekly review that adapts your plan, with your OK</div>' +
+        '<button class="btn full" id="hlst">' + (h.qi ? '▶️ Continue my check-up' : h.done ? '🩺 Update my check-up' : '🩺 Start my health check-up') + '</button><p class="sub" style="font-size:11px;margin-top:8px">Wellness guidance for adults, not medical advice.</p>');
       c0.classList.add('full'); c0.querySelector('#hlst').onclick = function () { test(D, k) };
       if (!window.__hlAuto) { window.__hlAuto = 1; setTimeout(function () { if (!document.querySelector('.ob-wel')) test(D, k) }, 350) }   // it starts asking as soon as they open the section
       return;
     }
-    var R = calc(A), td = ld(), lg = h.log[td] = h.log[td] || {}, sT = stepsToday(h, R), tp = todayPlan(A, R), meals = food(A, R, 0);
-    var save = function () { k.save() };
-    // 1 · where I am + today's targets
-    var bt = bmiTxt(R.bmi), lw = h.wl.length ? h.wl[h.wl.length - 1][1] : +A.wt;
-    var c1 = k.card('<div class="hlhero"><img alt="" src="' + IMG + 'cat_health.jpg' + '"><div class="hlcap"><span class="hlt">' + '💪 My health today' + '</span><span class="hls">' + LV[R.lv][0] + ' ' + LV[R.lv][1] + ' · health score ' + R.sc + '/100' + '</span></div></div>' +
-      '<div class="hlbar" style="height:10px"><i style="width:' + R.sc + '%"></i></div>' +
-      '<div class="hlg"><div class="stat"><small>🔥 Calories a day</small><b>' + f(R.kcal) + '</b><small>P ' + R.prot + 'g · C ' + R.carb + 'g · F ' + R.fat + 'g</small></div><div class="stat"><small>👟 Steps today</small><b>' + f(lg.steps || 0) + '</b><small>of ' + f(sT) + (sT < R.stepGoal ? ' · goal ' + f(R.stepGoal) : '') + '</small></div>' +
-      '<div class="stat"><small>💧 Water</small><b>' + (lg.water || 0) + '/' + R.glasses + '</b><small>glasses (' + R.water + ' L)</small></div><div class="stat"><small>😴 Sleep</small><b>' + R.sleepH + ' h</b><small>bed at ' + R.bed + '</small></div>' +
-      '<div class="stat"><small>⚖️ Weight</small><b>' + lw + ' kg</b><small>' + (R.wk ? 'target ' + R.tw + ' kg' : 'BMI ' + R.bmi.toFixed(1)) + '</small></div><div class="stat"><small>📏 BMI</small><b style="color:' + bt[1] + '">' + R.bmi.toFixed(1) + '</b><small>' + bt[0] + '</small></div></div>' +
-      (R.wk ? '<p class="sub">🎯 At about ' + R.rate.toFixed(2).replace(/0$/, '') + ' kg a week, you reach <b>' + R.tw + ' kg around ' + nice(addD(h.at, R.wk * 7)) + '</b>.</p>' : '') +
-      (R.care.length ? '<p class="sub" style="color:#ff9f43">🩺 Your plan is kept gentle because of the health condition you ticked. Check it with your doctor first.</p>' : '') +
-      '<div class="row" style="gap:8px"><button class="btn ghost sm" id="hlre" style="flex:1">🔄 Retake my check-up</button><button class="btn ghost sm" id="hlrm" style="flex:1">🔔 Reminders</button></div>');
-    c1.classList.add('full');
-    c1.querySelector('#hlre').onclick = function () { test(D, k, 0) };
-    c1.querySelector('#hlrm').onclick = function () { var e = document.getElementById('hlrem'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
-
-    // 2 · today: steps, water, workout, sleep
-    var c2 = k.card('<div class="h2">✅ Today</div>' +
-      '<div class="lbl">👟 Steps</div><div class="row" style="gap:6px;flex-wrap:wrap"><input class="in" id="hlsp" type="number" inputmode="numeric" placeholder="Steps so far" value="' + (lg.steps || '') + '" style="flex:1;min-width:120px;margin:0"><button class="btn sm" data-hs="1000" style="flex:none">+1,000</button><button class="btn sm" data-hs="2500" style="flex:none">+2,500</button></div>' +
-      '<div class="hlbar"><i style="width:' + Math.min(100, Math.round((lg.steps || 0) / sT * 100)) + '%"></i></div><small class="sub">Copy the number from your phone\'s Health app or watch. ' + ((lg.steps || 0) >= sT ? '🎉 Target hit!' : f(Math.max(0, sT - (lg.steps || 0))) + ' to go: about ' + Math.ceil(Math.max(0, sT - (lg.steps || 0)) / 110) + ' minutes of brisk walking.') + '</small>' +
-      '<div class="lbl" style="margin-top:12px">💧 Water · tap a glass</div><div class="hlwat">' + Array.apply(null, Array(R.glasses)).map(function (_, i) { return '<button type="button" data-hw="' + (i + 1) + '" class="' + (i < (lg.water || 0) ? 'on' : '') + '" aria-label="Glass ' + (i + 1) + '"></button>' }).join('') + '</div>' +
-      '<div class="lbl" style="margin-top:12px">💪 ' + esc(tp ? tp.t : 'Workout') + (tp && tp.k !== 'rest' ? ' · ' + (+A.mins || 30) + ' min at ' + (A.wtime || '18:30') : '') + '</div>' +
-      (tp ? tp.ex.map(function (x, i) { var on = (lg.wo || []).indexOf(i) >= 0; return '<div class="hlrow"><button class="hlck' + (on ? ' on' : '') + '" data-hx="' + i + '">' + (on ? '✓' : '') + '</button><div class="tx"><b>' + esc(x[0]) + '</b>' + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div></div>' }).join('') : '') +
-      '<div class="lbl" style="margin-top:12px">😴 Sleep last night</div><div class="row" style="gap:6px;flex-wrap:wrap">' + [5, 6, 7, 8, 9].map(function (n) { return '<button class="btn sm ' + (lg.sl === n ? '' : 'ghost') + '" data-hz="' + n + '" style="flex:1">' + n + (n === 9 ? '+' : '') + ' h</button>' }).join('') + '</div>');
-    c2.id = 'hltoday';
-    var sp = c2.querySelector('#hlsp'); sp.onchange = function () { lg.steps = Math.max(0, Math.round(+sp.value || 0)); save(); k.go('health') };
-    [].forEach.call(c2.querySelectorAll('[data-hs]'), function (b) { b.onclick = function () { lg.steps = (lg.steps || 0) + +b.getAttribute('data-hs'); save(); if (lg.steps >= sT && window.FX && FX.win && !lg.sw) { lg.sw = 1; save(); FX.win('Step target hit 👟', f(lg.steps) + ' steps today') } k.go('health') } });
-    [].forEach.call(c2.querySelectorAll('[data-hw]'), function (b) { b.onclick = function () { var n = +b.getAttribute('data-hw'); lg.water = (lg.water || 0) === n ? n - 1 : n; save(); if (window.FX && FX.tick) FX.tick(); k.go('health') } });
-    [].forEach.call(c2.querySelectorAll('[data-hx]'), function (b) { b.onclick = function () { var n = +b.getAttribute('data-hx'), w = lg.wo = lg.wo || [], j = w.indexOf(n); if (j >= 0) w.splice(j, 1); else w.push(n); save(); if (tp && w.length === tp.ex.length && window.FX && FX.win) FX.win('Workout done 💪', tp.t); k.go('health') } });
-    [].forEach.call(c2.querySelectorAll('[data-hz]'), function (b) { b.onclick = function () { lg.sl = +b.getAttribute('data-hz'); save(); k.go('health') } });
-
-    // 3 · food plan
-    var tot = meals.reduce(function (s, m) { return s + m.kcal }, 0), totP = meals.reduce(function (s, m) { return s + m.prot }, 0);
-    var tips = []; if (+A.sugar) tips.push(TIPS.sugar); if (+A.water < 8) tips.push(TIPS.water); if (+A.fv < 5) tips.push(TIPS.fv); if (A.cook === 'out' || A.cook === 'mix') tips.push(TIPS.out); tips.push(TIPS.late);
-    var c3 = k.card('<div class="hlhero"><img alt="" src="' + IMG + 'health_5.jpg' + '"><div class="hlcap"><span class="hlt">' + '🥗 Today\'s food plan' + '</span><span class="hls">' + 'About ' + f(tot) + ' kcal · ' + totP + ' g protein' + '</span></div></div>' +
-      meals.map(function (m, i) { var on = (lg.ml || []).indexOf(i) >= 0; return '<div class="hlrow"><button class="hlck' + (on ? ' on' : '') + '" data-hm="' + i + '">' + (on ? '✓' : '') + '</button><div class="tx"><small>' + m.slot + ' · ' + m.por + '</small><b>' + esc(m.name) + '</b><small>~' + f(m.kcal) + ' kcal · ' + m.prot + ' g protein</small></div></div>' }).join('') +
-      '<details style="margin-top:8px"><summary class="btn ghost full sm" style="list-style:none">📅 Tomorrow\'s menu</summary>' + food(A, R, 1).map(function (m) { return '<div class="hlrow"><div class="tx"><small>' + m.slot + '</small><b>' + esc(m.name) + '</b><small>~' + f(m.kcal) + ' kcal</small></div></div>' }).join('') + '</details>' +
-      '<div class="lbl" style="margin-top:10px">💡 Your swaps</div>' + tips.slice(0, 3).map(function (t) { return '<p class="sub" style="margin:4px 0">• ' + esc(t) + '</p>' }).join('') +
-      '<p class="sub" style="font-size:11px">Menus change every day and follow how you eat' + (A.avoid ? ', leaving out: ' + esc(A.avoid) : '') + '. Portions are a guide; for a medical diet, follow your doctor or dietitian.</p>');
-    [].forEach.call(c3.querySelectorAll('[data-hm]'), function (b) { b.onclick = function () { var n = +b.getAttribute('data-hm'), w = lg.ml = lg.ml || [], j = w.indexOf(n); if (j >= 0) w.splice(j, 1); else w.push(n); save(); k.go('health') } });
-
-    // 4 · the week's workout plan
-    var P = plan(A, R), dw = new Date().getDay();
-    var c4 = k.card('<div class="hlhero"><img alt="" src="' + IMG + (A.place === 'gym' ? 'health_1' : 'health_3') + '.jpg' + '"><div class="hlcap"><span class="hlt">' + '🏋️ My week' + '</span><span class="hls">' + R.wo + ' workouts · ' + (+A.mins || 30) + ' min · ' + ({ gym: 'gym', home: 'at home', out: 'outdoors' }[A.place] || 'at home') + '</span></div></div>' +
-      '<div class="hlwk">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { var p = P.filter(function (x) { return x.day === d })[0], l = h.log[addD(td, d - dw)] || {}, dn = p.k !== 'rest' && (l.wo || []).length >= p.ex.length; return '<div class="' + (d === dw ? 'td' : '') + '"><span>' + (dn ? '✅' : p.t.split(' ')[0]) + '</span>' + DAYS[d] + '</div>' }).join('') + '</div>' +
-      P.filter(function (p) { return p.k !== 'rest' }).map(function (p) { return '<details><summary style="cursor:pointer;padding:8px 0;font-weight:800">' + DAYS[p.day] + ' · ' + esc(p.t) + '</summary>' + p.ex.map(function (x) { return '<div class="hlrow"><div class="tx"><b>' + esc(x[0]) + '</b>' + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div></div>' }).join('') + '</details>' }).join('') +
-      '<p class="sub" style="font-size:12px">Warm up 5 minutes first. When the last set feels easy, add 2 reps or a little weight next week.' + (A.inj ? ' Work around your ' + esc(A.inj) + ': skip anything that hurts.' : '') + '</p>' +
-      '<button class="btn ghost full sm" id="hlcal">' + (h.calOn ? '🔄 Update my calendar' : '📅 Put my workouts, walks and bedtime in my calendar') + '</button>');
-    c4.querySelector('#hlcal').onclick = function () { calSync(D, R); save(); if (window.FX && FX.toast) FX.toast('📅 Added to your calendar with reminders'); k.go('health') };
-
-    // 5 · progress: steps this week, weight line, log weight
-    var wk7 = []; for (var i = 6; i >= 0; i--) { var dd = addD(td, -i); wk7.push([dd, (h.log[dd] || {}).steps || 0]) }
-    var hit = wk7.filter(function (x) { return x[1] >= sT }).length, streak = 0; for (var j = 0; j < 400; j++) { var l2 = h.log[addD(td, -j)]; if (l2 && ((l2.steps || 0) >= sT || (l2.wo || []).length)) streak++; else if (j > 0) break }
-    var c5 = k.card('<div class="h2">📈 My progress</div><div class="hlg"><div class="stat"><small>🔥 Active streak</small><b>' + streak + ' day' + (streak === 1 ? '' : 's') + '</b></div><div class="stat"><small>👟 Step target hit</small><b>' + hit + '/7</b><small>days this week</small></div></div>' +
-      '<div class="lbl">👟 Steps, last 7 days</div>' + bars(wk7, sT) + '<div class="lbl" style="margin-top:10px">⚖️ Weight</div>' + line(h.wl.slice(-12), '#ffd23f', 'kg') +
-      '<div class="row" style="gap:8px;margin-top:8px"><input class="in" id="hlwi" type="number" inputmode="decimal" step="0.1" placeholder="Today\'s weight (kg)" style="flex:1;margin:0"><button class="btn sm" id="hlws" style="flex:none">Log</button></div><small class="sub">Weigh in once a week, Monday morning before breakfast.</small>');
-    c5.querySelector('#hlws').onclick = function () { var v = +c5.querySelector('#hlwi').value; if (!v || v < 30 || v > 300) return; if (h.wl.length && h.wl[h.wl.length - 1][0] === td) h.wl[h.wl.length - 1][1] = v; else h.wl.push([td, v]); h.wl = h.wl.slice(-120); save(); k.go('health') };
-
-    // 6 · reminders
-    var r = h.rem, RT = remTimes({ a: A, rem: { on: 1, water: 1, walk: 1, wo: 1, sleep: 1, wt: 1 }, at: h.at, log: h.log }, R);
-    var tm = function (id) { return RT.filter(function (x) { return x[1] === id }).map(function (x) { return x[0] }).join(', ') };
-    var perm = ('Notification' in window) ? Notification.permission : 'none';
-    var c6 = k.card('<div class="h2">🔔 My reminders</div><p class="sub">They pop up in the Planner and on your phone' + (perm === 'granted' ? '' : ' once you allow notifications') + '. Use 📅 above to also put them in your phone\'s calendar.</p>' +
-      [['on', 'All health reminders', ''], ['water', '💧 Water', '10:00 to 20:00, every 2 hours'], ['walk', '🚶 Walk break and steps check', tm('walk') + ', ' + tm('walk2')], ['wo', '💪 Workout', (A.wtime || '18:30') + ' on workout days'], ['sleep', '😴 Wind down', tm('sleep')], ['wt', '⚖️ Weigh-in', 'Mondays 08:00']]
-        .map(function (x) { var on = x[0] === 'on' ? !!r.on : !!r[x[0]]; return '<div class="hlrow"><button class="hlck' + (on ? ' on' : '') + '" data-hr="' + x[0] + '">' + (on ? '✓' : '') + '</button><div class="tx"><b>' + x[1] + '</b>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div></div>' }).join('') +
-      (perm === 'default' ? '<button class="btn full sm" id="hlnp" style="margin-top:8px">🔔 Allow notifications on this phone</button>' : ''));
-    c6.id = 'hlrem';
-    [].forEach.call(c6.querySelectorAll('[data-hr]'), function (b) { b.onclick = function () { var x = b.getAttribute('data-hr'); r[x] = r[x] ? 0 : 1; save(); k.go('health'); setTimeout(function () { var e = document.getElementById('hlrem'); if (e) e.scrollIntoView({ block: 'start' }) }, 60) } });
-    var np = c6.querySelector('#hlnp'); if (np) np.onclick = function () { try { Notification.requestPermission().then(function () { k.go('health') }) } catch (e) {} };
-    k.card('<p class="sub" style="font-size:11.5px;margin:0">💡 Your plan uses standard formulas (Mifflin-St Jeor for calories, about 0.5 kg a week for weight loss) and general fitness guidance. It is not medical advice. Check with your doctor before starting if you have a health condition, are pregnant, or feel pain, dizziness or chest discomfort when exercising.</p>');
+    var P = all(h), td = ld(), lg = h.log[td] = h.log[td] || {}, save = function () { k.save() }, T = h.ui || 'today';
+    var seg = k.card([['today', '☀️ Today'], ['plan', '🗺️ My plan'], ['prog', '📈 Progress'], ['coach', '💬 Coach'], ['prof', '👤 Profile']].map(function (x) { return '<button class="btn sm ' + (T === x[0] ? '' : 'ghost') + '" data-hu="' + x[0] + '">' + x[1] + '</button>' }).join(''));
+    seg.classList.add('hlseg', 'full'); seg.style.padding = '8px';
+    [].forEach.call(seg.querySelectorAll('[data-hu]'), function (b) { b.onclick = function () { h.ui = b.getAttribute('data-hu'); save(); k.go('health') } });
+    if (P.S.cls === 'urgent') {
+      var cu = k.card('<div class="h2">🚨 Coaching paused</div><p>You told us about warning signs. Please get urgent help: UAE ambulance <a href="tel:998" style="color:#ffd23f;font-weight:900">998</a>, or your local emergency number.</p><p class="sub">Once a doctor has checked you and the signs have passed, update your answer to continue.</p><button class="btn full" id="hlsa">The signs have been checked: update my answer</button>');
+      cu.classList.add('hlwarn', 'full'); cu.querySelector('#hlsa').onclick = function () { test(D, k, 0, ['now']) }; return;
+    }
+    ({ today: today, plan: planV, prog: progV, coach: coachV, prof: profV })[T](D, k, h, P, td, lg, save);
+    k.card('<p class="sub" style="font-size:11.5px;margin:0">💡 Estimates use standard formulas (Mifflin-St Jeor) and general fitness guidance. Safety rules ' + esc(E().SAFETY_VERSION) + '. Not medical advice: check with your doctor if you have a health condition, are pregnant, or feel pain, dizziness or chest discomfort when exercising.</p>');
   }
 
-  window.HEALTH = { render: render, test: test, calc: calc, plan: plan, food: food, done: done, Q: Q };
+  function today(D, k, h, P, td, lg, save) {
+    var A = h.a, first = String((k.S && k.S.name) || '').split(' ')[0], hr = new Date().getHours(), dp = dayPlan(A, P), meals = menu(h, P), lw = h.wl.length ? h.wl[h.wl.length - 1][1] : +A.wt, G = P.G;
+    var pct = G.target && +A.wt !== G.target ? Math.round(Math.max(0, Math.min(1, (+A.wt - lw) / (+A.wt - G.target))) * 100) : Math.round(Math.min(1, (lg.steps || 0) / P.st.today) * 100);
+    var c1 = k.card(hero('cat_health', (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (first ? ', ' + esc(first) : '') + ' 👋', esc({ lose: '🔥 Lose fat', muscle: '💪 Build muscle', fit: '🏃 Get fit', athlete: '🏅 Perform', well: '🌿 Feel better' }[A.goal] || '') + (h.goals && h.goals.status === 'paused' ? ' · paused' : '')) +
+      (P.S.cls !== 'standard' ? safetyBox(P.S) : '') +
+      '<div class="hlring">' + ring(pct, pct + '%') + '<div><b>' + (G.target ? W(h, lw) + ' → ' + W(h, G.target) : 'Today\'s steps') + '</b><div class="sub">' + (G.target ? 'Estimated around ' + nice(G.by) : f(lg.steps || 0) + ' of ' + f(P.st.today)) + '</div></div></div>' +
+      '<div class="hlg">' + (P.B && !P.hideKcal ? '<div class="stat"><small>🔥 Energy (estimate)</small><b>' + f(P.B.kcal) + '</b><small>P ' + P.B.prot + 'g · C ' + P.B.carb + 'g · F ' + P.B.fat + 'g</small></div>' : '<div class="stat"><small>🥗 Food</small><b>Balanced</b><small>½ veg · ¼ protein · ¼ grains</small></div>') +
+      '<div class="stat"><small>👟 Steps</small><b>' + f(lg.steps || 0) + '</b><small>of ' + f(P.st.today) + '</small></div><div class="stat"><small>💧 Water</small><b>' + (lg.water || 0) + '/' + (P.B ? P.B.glasses : 8) + '</b><small>glasses</small></div><div class="stat"><small>😴 Sleep</small><b>' + P.sleepH + ' h</b><small>bed at ' + P.bed + '</small></div></div>');
+    c1.classList.add('full');
+    var c2 = k.card('<div class="h2">⚡ Quick log</div><div class="lbl">👟 Steps</div><div class="row" style="gap:6px;flex-wrap:wrap"><input class="in" id="hlsp" type="number" inputmode="numeric" placeholder="Steps so far" value="' + (lg.steps || '') + '" style="flex:1;min-width:120px;margin:0"><button class="btn sm" data-hs="1000" style="flex:none">+1,000</button><button class="btn sm" data-hs="2500" style="flex:none">+2,500</button></div>' +
+      '<small class="sub">From your phone\'s Health app or watch. ' + ((lg.steps || 0) >= P.st.today ? '🎉 Target hit!' : f(Math.max(0, P.st.today - (lg.steps || 0))) + ' to go, about ' + Math.ceil(Math.max(0, P.st.today - (lg.steps || 0)) / 110) + ' min of brisk walking.') + '</small>' +
+      '<div class="lbl" style="margin-top:12px">💧 Water · tap a glass</div><div class="hlwat">' + Array.apply(null, Array(P.B ? P.B.glasses : 8)).map(function (_, i) { return '<button type="button" data-hw="' + (i + 1) + '" class="' + (i < (lg.water || 0) ? 'on' : '') + '" aria-label="Glass ' + (i + 1) + '"></button>' }).join('') + '</div>' +
+      '<div class="lbl" style="margin-top:12px">⚖️ Weight today (optional)</div><div class="row" style="gap:6px"><input class="in" id="hlwi" type="number" inputmode="decimal" step="0.1" placeholder="' + (imp(h) ? 'lb' : 'kg') + '" style="flex:1;margin:0"><button class="btn sm" id="hlws" style="flex:none">Log</button></div>');
+    var sp = c2.querySelector('#hlsp'); sp.onchange = function () { lg.steps = Math.max(0, Math.round(+sp.value || 0)); save(); k.go('health') };
+    [].forEach.call(c2.querySelectorAll('[data-hs]'), function (b) { b.onclick = function () { lg.steps = (lg.steps || 0) + +b.getAttribute('data-hs'); save(); if (lg.steps >= P.st.today && !lg.sw && window.FX && FX.win) { lg.sw = 1; save(); FX.win('Step target hit 👟', f(lg.steps) + ' steps') } k.go('health') } });
+    [].forEach.call(c2.querySelectorAll('[data-hw]'), function (b) { b.onclick = function () { var n = +b.getAttribute('data-hw'); lg.water = (lg.water || 0) === n ? n - 1 : n; save(); if (window.FX && FX.tick) FX.tick(); k.go('health') } });
+    c2.querySelector('#hlws').onclick = function () { var v = +c2.querySelector('#hlwi').value; if (!v) return; var kg = imp(h) ? E().U.lbToKg(v) : v; if (kg < 30 || kg > 300) return; if (h.wl.length && h.wl[h.wl.length - 1][0] === td) h.wl[h.wl.length - 1][1] = kg; else h.wl.push([td, kg]); h.wl = h.wl.slice(-400); save(); k.go('health') };
+    var c3 = k.card(hero(A.place === 'gym' ? 'health_1' : 'health_3', '💪 ' + esc(dp.t), dp.k === 'rest' ? 'Recovery matters: just your steps today' : (+A.mins || 30) + ' min · ' + (A.wtime || '18:30')) +
+      (dp.k === 'rest' ? '<p class="sub">Rest helps your muscles recover. A relaxed walk and stretching are perfect.</p>' : dp.ex.map(function (e) { return '<div class="hlrow"><div class="tx"><b>' + esc(X[e[0]][0]) + '</b><small>' + esc(e[1]) + '</small></div></div>' }).join('') + (lg.wdone ? '<p class="sub">✅ Done today' + (lg.rpe ? ' · effort ' + lg.rpe + '/10' : '') + '</p>' : '<button class="btn full" id="hlpl">▶️ Start workout</button>')));
+    var pl = c3.querySelector('#hlpl'); if (pl) pl.onclick = function () { player(D, k, JSON.parse(JSON.stringify(dp))) };
+    var tot = meals.reduce(function (s, m) { return s + m.kcal }, 0);
+    var c4 = k.card(hero('health_5', '🥗 Today\'s meals', P.hideKcal ? 'Balanced, regular meals' : 'About ' + f(tot) + ' kcal · ' + meals.reduce(function (s, m) { return s + m.prot }, 0) + ' g protein') +
+      meals.map(function (m) { var on = (lg.ml || []).indexOf(m.i) >= 0; return '<div class="hlrow"><button class="hlck' + (on ? ' on' : '') + '" data-hm="' + m.i + '" aria-label="Ate it">' + (on ? '✓' : '') + '</button><div class="tx"><small>' + m.slot + (P.hideKcal ? '' : ' · ' + m.por) + '</small><b>' + esc(m.name) + '</b>' + (P.hideKcal ? '' : '<small>~' + f(m.kcal) + ' kcal · ' + m.prot + ' g protein</small>') + '</div><button class="btn ghost sm" data-hsw="' + m.key + '" style="flex:none" aria-label="Swap this meal">🔄</button></div>' }).join('') +
+      '<div class="lbl" style="margin-top:10px">🍽️ Ate something else?</div><div class="row" style="gap:6px;flex-wrap:wrap"><input class="in" id="hlfn" placeholder="What did you eat?" style="flex:2;min-width:140px;margin:0">' + (P.hideKcal ? '' : '<input class="in" id="hlfk" type="number" inputmode="numeric" placeholder="kcal (estimate)" style="flex:1;min-width:90px;margin:0">') + '<button class="btn sm" id="hlfa" style="flex:none">Add</button></div>' +
+      (lg.food || []).map(function (x) { return '<div class="hlrow"><div class="tx"><b>' + esc(x[0]) + '</b>' + (x[1] && !P.hideKcal ? '<small>~' + f(x[1]) + ' kcal (your estimate)</small>' : '') + '</div></div>' }).join('') +
+      '<p class="sub" style="font-size:11px">Always check labels for allergens: menus leave out what you told us, but can\'t guarantee it.</p>');
+    [].forEach.call(c4.querySelectorAll('[data-hm]'), function (b) { b.onclick = function () { var n = +b.getAttribute('data-hm'), w = lg.ml = lg.ml || [], j = w.indexOf(n); if (j >= 0) w.splice(j, 1); else w.push(n); save(); k.go('health') } });
+    [].forEach.call(c4.querySelectorAll('[data-hsw]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-hsw'); h.swap = h.swap || {}; h.swap[key] = (h.swap[key] || 0) + 1; save(); k.go('health') } });
+    c4.querySelector('#hlfa').onclick = function () { var n = c4.querySelector('#hlfn').value.trim(); if (!n) return; var kc = c4.querySelector('#hlfk'); (lg.food = lg.food || []).push([n.slice(0, 80), kc ? Math.max(0, Math.round(+kc.value || 0)) : 0]); save(); k.go('health') };
+    var ci = lg.ci = lg.ci || {}, scl = function (key, lab, em) { return '<div class="lbl" style="margin-top:8px">' + lab + '</div><div class="hlscale">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-ci="' + key + '" data-v="' + n + '" class="' + (ci[key] === n ? 'on' : '') + '">' + em[n - 1] + '</button>' }).join('') + '</div>' };
+    var c5 = k.card('<div class="h2">📝 Daily check-in</div>' + scl('en', '⚡ Energy', ['🪫', '😕', '🙂', '😃', '⚡']) + scl('mo', '🙂 Mood', ['😞', '😕', '😐', '🙂', '😄']) + scl('so', '💢 Muscle soreness', ['None', 'Mild', 'Some', 'A lot', 'Very']) +
+      '<div class="lbl" style="margin-top:8px">😴 Sleep last night</div><div class="hlscale">' + [5, 6, 7, 8, 9].map(function (n) { return '<button data-sl="' + n + '" class="' + (lg.sl === n ? 'on' : '') + '">' + n + (n === 9 ? '+' : '') + 'h</button>' }).join('') + '</div>' +
+      '<label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="hlpain"' + (ci.pain ? ' checked' : '') + '> 🤕 I have pain today</label>' + (ci.pain ? '<p class="sub" style="color:#ff9f43">Your plan won\'t increase while you have pain. Sharp or lasting pain: see a doctor or physiotherapist. Chest pain: call 998.</p>' : ''));
+    [].forEach.call(c5.querySelectorAll('[data-ci]'), function (b) { b.onclick = function () { ci[b.getAttribute('data-ci')] = +b.getAttribute('data-v'); save(); k.go('health') } });
+    [].forEach.call(c5.querySelectorAll('[data-sl]'), function (b) { b.onclick = function () { lg.sl = +b.getAttribute('data-sl'); save(); k.go('health') } });
+    c5.querySelector('#hlpain').onchange = function () { ci.pain = this.checked ? 1 : 0; if (ci.pain) h.safetyLog.push({ at: new Date().toISOString(), v: E().SAFETY_VERSION, cls: 'event', reasons: ['Pain reported in check-in'] }); save(); k.go('health') };
+    var tip = (lg.steps || 0) < P.st.today && hr >= 17 ? 'An after-dinner walk of 20 minutes adds about 2,000 steps.' : (lg.water || 0) < 3 && hr >= 13 ? 'Have a glass of water now and one with each meal.' : ci.en && ci.en <= 2 ? 'Low energy today? Keep the session light and get to bed on time.' : 'Small steps every day beat big efforts once in a while.';
+    k.card('<div class="h2">💬 Coach tip</div><p style="margin:0">' + esc(tip) + '</p>');
+  }
+
+  function planV(D, k, h, P, td, lg, save) {
+    var A = h.a, G = P.G, Wk = week(A, P), dw = new Date().getDay();
+    var c1 = k.card(hero('cat_health', '🗺️ My roadmap', 'Plan v' + ((h.plan && h.plan.v) || 1) + (h.plan && h.plan.accepted ? ' · accepted' : '') + ' · ' + nice((h.plan && h.plan.at) || ld())) + safetyBox(P.S) +
+      (G.target ? '<div class="lbl">📅 Monthly milestones (estimates)</div>' + P.M.map(function (m) { return '<div class="hlrow"><div class="tx"><b>Month ' + m.m + ' · ' + W(h, m.kg) + '</b><small>by ' + nice(m.by) + '</small></div></div>' }).join('') : '') +
+      '<div class="lbl" style="margin-top:8px">🗓️ Every week</div><div style="line-height:1.7">💪 ' + P.wo + ' sessions · 👟 step target grows ' + f(h.mod.stepGrow || 1000) + ' a week to ' + f(P.st.goal) + ' · 😴 ' + P.sleepH + ' h sleep · 💧 water with every meal</div>' +
+      '<div class="lbl" style="margin-top:8px">✅ Every day</div><div style="line-height:1.7">👟 ' + f(P.st.today) + ' steps · 🥗 your meals · 💧 ' + (P.B ? P.B.glasses : 8) + ' glasses · 📝 check in</div>');
+    c1.classList.add('full');
+    var c2 = k.card('<div class="h2">🏋️ My week</div><div class="hlwk">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { var p = Wk.filter(function (x) { return x.day === d })[0], l = h.log[addD(td, d - dw)] || {}; return '<div class="' + (d === dw ? 'td' : '') + '"><span>' + (l.wdone ? '✅' : p.t.split(' ')[0]) + '</span>' + DAYS[d] + '</div>' }).join('') + '</div>' +
+      Wk.filter(function (p) { return p.k !== 'rest' }).map(function (p) { return '<details><summary style="cursor:pointer;padding:8px 0;font-weight:800">' + DAYS[p.day] + ' · ' + esc(p.t) + '</summary>' + p.ex.map(function (e) { var x = X[e[0]]; return '<div class="hlrow"><div class="tx"><b>' + esc(x[0]) + ' · ' + esc(e[1]) + '</b><small>' + esc(x[4]) + '</small><small>⚠️ ' + esc(x[5]) + '</small></div></div>' }).join('') + '</details>' }).join('') +
+      '<p class="sub" style="font-size:12px">Warm up 5 minutes first. Progress only when the last session felt manageable (effort 7 or less) and pain-free.</p><button class="btn ghost full sm" id="hlcal">' + (h.calOn ? '🔄 Update my calendar' : '📅 Put my sessions, walks and bedtime in my calendar') + '</button>');
+    c2.querySelector('#hlcal').onclick = function () { calSync(D, h, P); save(); if (window.FX && FX.toast) FX.toast('📅 Added to your calendar with reminders'); k.go('health') };
+    var gl = grocery(h, P);
+    k.card(hero('health_5', '🛒 Grocery list', 'For your next 7 days of meals') + '<div style="columns:2;column-gap:16px">' + gl.map(function (x) { return '<label style="display:block;break-inside:avoid;padding:3px 0"><input type="checkbox"> ' + esc(x[0]) + (x[1] > 1 ? ' <small class="sub">×' + x[1] + '</small>' : '') + '</label>' }).join('') + '</div>' +
+      '<div class="lbl" style="margin-top:10px">📅 Next 3 days</div>' + [1, 2, 3].map(function (n) { return '<details><summary style="cursor:pointer;padding:6px 0;font-weight:800">' + DAYS[new Date(addD(td, n) + 'T12:00:00').getDay()] + ' ' + p0(addD(td, n)) + '</summary>' + menu(h, P, addD(td, n)).map(function (m) { return '<div class="hlrow"><div class="tx"><small>' + m.slot + '</small><b>' + esc(m.name) + '</b></div></div>' }).join('') + '</details>' }).join(''));
+    k.card('<div class="h2">📚 Exercise library</div>' + Object.keys(X).map(function (id) { var x = X[id]; return '<details><summary style="cursor:pointer;padding:6px 0;font-weight:700">' + esc(x[0]) + ' <small class="sub">· ' + { str: 'strength', core: 'core', car: 'cardio', mob: 'mobility' }[x[1]] + ' · ' + { gym: 'gym', home: 'no equipment', out: 'outdoors' }[x[2]] + '</small></summary><p style="margin:4px 0">' + esc(x[4]) + '</p><p class="sub" style="font-size:12.5px">Muscles: ' + esc(x[6]) + ' · ⚠️ ' + esc(x[5]) + (x[7] ? ' · Easier: ' + esc(X[x[7]][0]) : '') + '</p></details>' }).join(''));
+  }
+
+  function progV(D, k, h, P, td, lg, save) {
+    var A = h.a, rv = weekly(h, P), st = rv.st, pend = h.adj.filter(function (x) { return x.status === 'proposed' })[0];
+    if (rv.prop && rv.prop.type !== 'hold' && !pend && !h.adj.some(function (x) { return x.wk === td.slice(0, 7) + rv.prop.type })) { pend = { id: 'adj' + Date.now().toString(36), wk: td.slice(0, 7) + rv.prop.type, at: new Date().toISOString(), type: rv.prop.type, reason: rv.prop.reason, benefit: rv.prop.benefit, change: rv.prop.change || {}, prev: JSON.parse(JSON.stringify(h.mod)), planV: (h.plan && h.plan.v) || 1, safety: P.S.cls + ' (' + P.S.v + ')', status: 'proposed' }; h.adj.push(pend); save() }
+    var c1 = k.card(hero('health_2', '📈 Weekly review', rv.status === 'new' ? 'Your first review is after 7 days' : 'Last 7 days · ' + st.adh + '% on plan') +
+      '<div class="hlg"><div class="stat"><small>💪 Sessions</small><b>' + st.wo + '/' + st.woDue + '</b></div><div class="stat"><small>👟 Step days</small><b>' + st.stepHit + '/7</b></div><div class="stat"><small>💧 Water days</small><b>' + st.water + '/7</b></div><div class="stat"><small>🥗 Meal days</small><b>' + st.meals + '/7</b></div>' + (rv.tr.change != null ? '<div class="stat"><small>⚖️ Weight trend</small><b>' + (rv.tr.change > 0 ? '+' : '') + rv.tr.change + ' kg</b><small>7-day average</small></div>' : '') + (st.energy ? '<div class="stat"><small>⚡ Energy</small><b>' + st.energy.toFixed(1) + '/5</b></div>' : '') + '</div>' +
+      '<p>' + esc(rv.msg) + '</p>' +
+      (pend ? '<div class="stat hlamber" style="text-align:left"><b style="color:inherit">Suggested change to your plan</b><div class="sub" style="margin:4px 0;line-height:1.6">Why: ' + esc(pend.reason) + '<br>Change: <b>' + esc(chTxt(pend.change)) + '</b><br>Expected benefit: ' + esc(pend.benefit) + '<br>Safety check: ' + esc(pend.safety) + '</div><div class="row" style="gap:8px"><button class="btn sm" id="hlay" style="flex:1">✅ Yes, change my plan</button><button class="btn ghost sm" id="hlan" style="flex:1">Not now</button></div></div>' : ''));
+    c1.classList.add('full');
+    if (pend) { c1.querySelector('#hlay').onclick = function () { applyProp(h, pend); pend.status = 'confirmed'; pend.eff = ld(); pend.next = JSON.parse(JSON.stringify(h.mod)); h.plan.v++; h.plan.at = ld(); h.plans = (h.plans || []).concat([JSON.parse(JSON.stringify(h.plan))]); save(); if (window.FX && FX.toast) FX.toast('✅ Plan updated (v' + h.plan.v + ')'); k.go('health') }; c1.querySelector('#hlan').onclick = function () { pend.status = 'declined'; save(); k.go('health') } }
+    var wk7 = []; for (var i = 6; i >= 0; i--) { var dd = addD(td, -i); wk7.push([dd, (h.log[dd] || {}).steps || 0]) }
+    var streak = 0; for (var j = 0; j < 400; j++) { var l2 = h.log[addD(td, -j)]; if (l2 && ((l2.steps || 0) >= P.st.today || l2.wdone)) streak++; else if (j > 0) break }
+    k.card('<div class="h2">📊 Trends</div><div class="hlg"><div class="stat"><small>🔥 Active streak</small><b>' + streak + ' day' + (streak === 1 ? '' : 's') + '</b></div><div class="stat"><small>📈 Habit score</small><b>' + ((h.score || []).slice(-1)[0] || [0, '–'])[1] + '</b><small>from your last check-up</small></div></div>' +
+      '<div class="lbl">👟 Steps, last 7 days</div>' + bars(wk7, P.st.today) + '<div class="lbl" style="margin-top:10px">⚖️ Weight</div>' + line(h.wl.slice(-60).map(function (x) { return [x[0], imp(h) ? E().U.kgToLb(x[1]) : x[1]] }), '#ffd23f', imp(h) ? 'lb' : 'kg', P.G.target ? (imp(h) ? E().U.kgToLb(P.G.target) : P.G.target) : null));
+    var lm = h.meas.slice(-1)[0];
+    var c3 = k.card('<div class="h2">📏 Measurements</div><p class="sub">Every 2–4 weeks, same time of day. Optional.</p><div class="grid2">' + [['waist', 'Waist'], ['hip', 'Hips'], ['chest', 'Chest'], ['arm', 'Upper arm']].map(function (x) { return '<div><div class="lbl">' + x[1] + ' (cm)</div><input class="in" data-ms="' + x[0] + '" type="number" inputmode="decimal" placeholder="' + (lm && lm[1][x[0]] ? lm[1][x[0]] : '') + '"></div>' }).join('') + '</div><button class="btn sm full" id="hlmsv" style="margin-top:6px">Save measurements</button>' +
+      h.meas.slice(-6).reverse().map(function (m) { return '<div class="hlrow"><div class="tx"><b>' + p0(m[0]) + '</b><small>' + Object.keys(m[1]).map(function (key) { return key + ' ' + m[1][key] + ' cm' }).join(' · ') + '</small></div></div>' }).join(''));
+    c3.querySelector('#hlmsv').onclick = function () { var o = {}; [].forEach.call(c3.querySelectorAll('[data-ms]'), function (i2) { if (+i2.value) o[i2.getAttribute('data-ms')] = +i2.value }); if (!Object.keys(o).length) return; h.meas.push([td, o]); h.meas = h.meas.slice(-60); save(); k.go('health') };
+    var sx = Object.keys(h.sx).filter(function (id) { return X[id] && X[id][1] !== 'car' && X[id][1] !== 'mob' });
+    if (sx.length) k.card('<div class="h2">🏋️ Strength log</div>' + sx.map(function (id) { var L = h.sx[id], l = L[L.length - 1], pr = E().progress(l); return '<div class="hlrow"><div class="tx"><b>' + esc(X[id][0]) + '</b><small>' + L.length + ' session' + (L.length === 1 ? '' : 's') + ' · last effort ' + (l.rpe || '–') + '/10' + (l.pain ? ' · pain' : '') + ' · ' + esc(pr ? pr.txt : '') + '</small></div></div>' }).join(''));
+    if (h.adj.length) k.card('<div class="h2">🗂️ Plan history</div>' + h.adj.slice(-8).reverse().map(function (x) { return '<div class="hlrow"><div class="tx"><b>' + esc(x.at.slice(0, 10)) + ' · ' + esc(chTxt(x.change)) + '</b><small>' + esc(x.reason) + ' · ' + esc(x.status) + (x.eff ? ' from ' + x.eff : '') + '</small></div></div>' }).join(''));
+    var lw = h.wl.length ? h.wl[h.wl.length - 1][1] : null, G = P.G, hit = G.target && lw != null && ((A.goal === 'lose' && lw <= G.target) || (A.goal === 'muscle' && lw >= G.target));
+    var c4 = k.card((hit ? '<div class="h2">🏆 Goal reached!</div><p>You reached ' + W(h, G.target) + '. That took real consistency. Well done.</p><p class="sub">Next: keep it. Maintenance means eating at your new balance and keeping your habits. No pressure to go further.</p><button class="btn full" id="hlmn">🌿 Start my maintenance plan</button>' : '<div class="h2">📄 My report</div><p class="sub">A summary of your plan, trends, measurements and plan changes, to keep or show your doctor or coach.</p>') + '<button class="btn ghost full sm" id="hlrp" style="margin-top:8px">⬇️ Download my progress report</button>');
+    var mn = c4.querySelector('#hlmn'); if (mn) mn.onclick = function () { h.goals = h.goals || {}; h.goals.history = (h.goals.history || []).concat([{ goal: A.goal, target: G.target, done: ld() }]); h.goals.status = 'maintain'; A.goal = 'well'; A.wt = lw; delete A.twt; delete A.byM; h.mod = {}; h.plan.v++; h.plan.at = ld(); goals(D, h, all(h)); save(); if (window.FX && FX.win) FX.win('Maintenance plan on 🌿', 'Keep what you built'); k.go('health') };
+    c4.querySelector('#hlrp').onclick = function () { download('health-report-' + td + '.html', report(h, P, rv), 'text/html') };
+  }
+  function report(h, P, rv) {
+    var A = h.a, r = function (l, v) { return '<tr><td>' + l + '</td><td><b>' + v + '</b></td></tr>' };
+    return '<!doctype html><meta charset="utf-8"><title>My health report</title><style>body{font:15px/1.5 system-ui;max-width:720px;margin:24px auto;padding:0 16px;color:#111}h1{color:#0b1f3a}td{padding:4px 10px;border-bottom:1px solid #eee}small{color:#666}</style>' +
+      '<h1>💪 My health report</h1><small>' + nice(ld()) + ' · Wealth Path Planner · wellness summary, not a medical record</small><h2>Plan v' + ((h.plan && h.plan.v) || 1) + '</h2><table>' + r('Main goal', esc(A.goal)) + (P.B ? r('BMI (estimate)', P.B.bmi.toFixed(1) + ' (' + E().bmiBand(P.B.bmi) + ')') + (P.hideKcal ? '' : r('Energy target (estimate)', f(P.B.kcal) + ' kcal')) + r('Protein', P.B.prot + ' g') : '') + r('Steps target', f(P.st.today) + ' → ' + f(P.st.goal)) + r('Sessions a week', P.wo) + (P.G.target ? r('Target', W(h, P.G.target) + ' by ' + nice(P.G.by)) : '') + r('Safety screen', P.S.cls + ' (' + esc(P.S.v) + ')') + '</table>' +
+      '<h2>Last 7 days</h2><table>' + r('On plan', rv.st.adh + '%') + r('Sessions', rv.st.wo + '/' + rv.st.woDue) + r('Step target days', rv.st.stepHit + '/7') + (rv.tr.change != null ? r('Weight trend', rv.tr.change + ' kg') : '') + '</table>' +
+      '<h2>Weight log</h2><table>' + h.wl.slice(-20).map(function (x) { return r(x[0], W(h, x[1])) }).join('') + '</table><h2>Measurements</h2><table>' + h.meas.slice(-10).map(function (m) { return r(m[0], Object.keys(m[1]).map(function (key) { return key + ' ' + m[1][key] + ' cm' }).join(', ')) }).join('') + '</table>' +
+      '<h2>Plan changes</h2><table>' + h.adj.map(function (x) { return r(x.at.slice(0, 10), esc(chTxt(x.change) + ': ' + x.reason + ' (' + x.status + ')')) }).join('') + '</table><p><small>Estimates from standard formulas. Not medical advice.</small></p>';
+  }
+  function download(name, text, type) { try { var b = new Blob([text], { type: type }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove() }, 1500) } catch (e) {} }
+
+  // ---------- coach: guided answers from their own plan (free-text AI chat when an API key is added) ----------
+  var TOPICS = [['explain', '❓ Explain my plan'], ['busy', '⏱️ Busy day'], ['out', '🍽️ Eating out'], ['travel', '✈️ Travelling'], ['fast', '🌙 Fasting / Ramadan'], ['energy', '🪫 Low energy'], ['plateau', '⏸️ Stuck'], ['motiv', '🔥 Motivation']];
+  function coachAns(t, h, P) {
+    var A = h.a, S = P.S, cond = A.cond || [];
+    if (t === 'busy') return 'No time today? Do the 10-minute version: 2 rounds of ' + X[exFor('sq', A, S)][0].toLowerCase() + ', ' + X[exFor('pu', A, S)][0].toLowerCase() + ' and a ' + X[exFor('pl', A, S)][0].toLowerCase() + ', then take calls while walking. Steps count. Something beats nothing.';
+    if (t === 'out') return 'Pick grilled, not fried. Ask for sauce on the side, half the rice or bread, and add a salad. Water or sparkling water instead of sweet drinks. Enjoy it: one meal doesn\'t undo your week, and there is nothing to make up tomorrow.';
+    if (t === 'travel') return 'Hotel-room plan, 20 minutes: ' + [exFor('sq', A, S), exFor('pu', A, S), exFor('gbr', A, S), exFor('pl', A, S)].map(function (id) { return X[id][0].toLowerCase() }).join(', ') + ': 3 rounds. Walk to explore instead of taxis. Breakfast with eggs or yoghurt and fruit; water with every meal; keep your bedtime if you can.';
+    if (t === 'fast') return (cond.indexOf('sugar') >= 0 || cond.indexOf('preg') >= 0 || A.ed !== 'no' || +A.age < 18 || cond.indexOf('heart') >= 0 || (A.parq || []).indexOf('meds') >= 0) ? 'Because of what you told us (a health condition, medicine, pregnancy, age or eating history), please speak to your doctor before fasting. We won\'t give a fasting plan until then.' : 'During a fast: break it with water and dates, then a balanced meal; at suhoor choose slow foods (oats, eggs, yoghurt, whole grains) and plenty of water. Train lightly after iftar and keep walks easy. Stop and eat or drink if you feel dizzy or unwell.';
+    if (t === 'energy') return 'Low energy often comes from short sleep, little water, skipped meals or stress. Tonight: bed at ' + P.bed + '. Today: 2 glasses of water now, a protein-rich meal, and a 10-minute walk outside. If tiredness lasts for weeks, see a doctor.';
+    if (t === 'plateau') return 'A slow week is normal: weight goes up and down with water and salt. We look at your 7-day average over 3 weeks, and first check that snacks and drinks are all counted, that you weigh at the same time, and how you sleep. We never cut your food just because of a plateau; your weekly review suggests a safe change only if one is needed, and only with your OK.';
+    if (t === 'motiv') return (A.why ? 'You said this matters because: "' + A.why + '". ' : '') + 'Don\'t wait to feel motivated: start with 2 minutes and let it grow. Your streak is your proof. Tick off today\'s steps and one set of your workout, and you\'ve won the day.';
+    return 'Your plan: ' + (P.B && !P.hideKcal ? 'about ' + f(P.B.kcal) + ' kcal a day (estimated from your body and activity with the Mifflin-St Jeor formula), ' + P.B.prot + ' g protein to protect your muscle, ' : 'balanced, regular meals, ') + f(P.st.today) + ' steps growing to ' + f(P.st.goal) + ', ' + P.wo + ' sessions a week, ' + P.sleepH + ' hours of sleep.' + (P.G.target ? ' Your target date uses a safe pace of about ' + P.G.rate.toFixed(2).replace(/0$/, '') + ' kg a week; it is an estimate, not a promise.' : '') + ' Each week it adapts from your trends, and only with your OK.';
+  }
+  function coachV(D, k, h, P) {
+    var t = h.ct || 'explain', c = k.card(hero('health_4', '💬 Coach', 'Answers from your own plan') + '<div>' + TOPICS.map(function (x) { return '<button class="hlchip' + (t === x[0] ? ' on' : '') + '" data-ct="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div><div class="stat" style="text-align:left;margin-top:12px"><p style="margin:0">' + esc(coachAns(t, h, P)) + '</p></div>' +
+      '<p class="sub" style="font-size:12px;margin-top:10px">🤖 Free-text AI chat can be switched on once an AI key is added to the server. Until then, the coach answers from your own plan. It never diagnoses, changes medicine or suggests supplements.</p>');
+    c.classList.add('full'); [].forEach.call(c.querySelectorAll('[data-ct]'), function (b) { b.onclick = function () { h.ct = b.getAttribute('data-ct'); k.save(); k.go('health') } });
+  }
+
+  function profV(D, k, h, P, td, lg, save) {
+    var A = h.a, G = h.goals || {}, S = P.S;
+    var c1 = k.card('<div class="h2">🎯 My goals</div><div class="hlrow"><div class="tx"><b>Main: ' + esc({ lose: '🔥 Lose fat', muscle: '💪 Build muscle', fit: '🏃 Get fit', athlete: '🏅 Perform', well: '🌿 Feel better' }[A.goal] || '') + '</b><small>Status: ' + esc(G.status || 'active') + (P.G.target ? ' · ' + W(h, P.G.target) + ' by ' + nice(P.G.by) : '') + '</small></div></div>' + ((A.goal2 || []).length ? '<div class="hlrow"><div class="tx"><b>Also</b><small>' + esc((A.goal2 || []).join(', ')) + '</small></div></div>' : '') +
+      (P.G.msgs.length ? P.G.msgs.map(function (m) { return '<p class="sub" style="color:#ff9f43">⚠️ ' + esc(m) + '</p>' }).join('') : '') +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost sm" id="hlgp" style="flex:1">' + (G.status === 'paused' ? '▶️ Resume' : '⏸️ Pause') + '</button><button class="btn ghost sm" id="hlgr" style="flex:1">🔁 Change my goal</button><button class="btn ghost sm" id="hlgc" style="flex:1">✅ Mark complete</button></div>');
+    c1.classList.add('full');
+    c1.querySelector('#hlgp').onclick = function () { G.status = G.status === 'paused' ? 'active' : 'paused'; h.goals = G; save(); k.go('health') };
+    c1.querySelector('#hlgr').onclick = function () { test(D, k, 0, ['goal', 'goal2', 'twt', 'byM', 'why']) };
+    c1.querySelector('#hlgc').onclick = function () { G.history = (G.history || []).concat([{ goal: A.goal, done: ld() }]); G.status = 'complete'; h.goals = G; save(); if (window.FX && FX.win) FX.win('Goal complete 🏆', 'Set a new one when you\'re ready'); k.go('health') };
+    k.card('<div class="h2">🩺 Safety check</div>' + safetyBox(S) + '<p class="sub" style="font-size:12px">Rules ' + esc(S.v) + ' · last checked ' + esc((h.safetyLog.slice(-1)[0] || {}).at ? h.safetyLog.slice(-1)[0].at.slice(0, 10) : '–') + '</p><button class="btn ghost full sm" id="hlsq">🔄 Update my safety answers</button>').querySelector('#hlsq').onclick = function () { test(D, k, 0, ['now', 'parq', 'cond', 'inj', 'ed']) };
+    var r = h.rem, q = r.q = r.q || { on: 1, from: '22:30', to: '07:00' }, perm = ('Notification' in window) ? Notification.permission : 'none';
+    var c3 = k.card('<div class="h2">🔔 Reminders</div>' + [['on', 'All health reminders'], ['water', '💧 Water, every 2 hours'], ['walk', '🚶 Walk break and steps check'], ['wo', '💪 Session time'], ['sleep', '😴 Wind down'], ['wt', '⚖️ Monday check-in'], ['priv', '🙈 Private previews (no health details on the lock screen)']].map(function (x) { var on = !!r[x[0]]; return '<div class="hlrow"><button class="hlck' + (on ? ' on' : '') + '" data-hr="' + x[0] + '" aria-label="' + x[1] + '">' + (on ? '✓' : '') + '</button><div class="tx"><b>' + x[1] + '</b></div></div>' }).join('') +
+      '<div class="hlrow"><button class="hlck' + (q.on ? ' on' : '') + '" data-hq="1" aria-label="Quiet hours">' + (q.on ? '✓' : '') + '</button><div class="tx"><b>🌙 Quiet hours</b><div class="row" style="gap:6px;margin-top:4px"><input class="in" type="time" id="hlqf" value="' + q.from + '" style="margin:0"><input class="in" type="time" id="hlqt" value="' + q.to + '" style="margin:0"></div></div></div>' +
+      (perm === 'default' ? '<button class="btn full sm" id="hlnp" style="margin-top:8px">🔔 Allow notifications on this device</button>' : ''));
+    [].forEach.call(c3.querySelectorAll('[data-hr]'), function (b) { b.onclick = function () { var x = b.getAttribute('data-hr'); r[x] = r[x] ? 0 : 1; save(); k.go('health') } });
+    c3.querySelector('[data-hq]').onclick = function () { q.on = q.on ? 0 : 1; save(); k.go('health') };
+    c3.querySelector('#hlqf').onchange = function () { q.from = this.value; save() }; c3.querySelector('#hlqt').onchange = function () { q.to = this.value; save() };
+    var np = c3.querySelector('#hlnp'); if (np) np.onclick = function () { try { Notification.requestPermission().then(function () { k.go('health') }) } catch (e) {} };
+    var c4 = k.card('<div class="h2">🧍 My answers</div><div class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm ' + (imp(h) ? 'ghost' : '') + '" data-un="met" style="flex:1">kg · cm</button><button class="btn sm ' + (imp(h) ? '' : 'ghost') + '" data-un="imp" style="flex:1">lb · ft</button></div>' +
+      '<div class="sub" style="line-height:1.7">' + [['Age', A.age], ['Height', A.ht ? (imp(h) ? E().U.cmToFtIn(A.ht).join(' ft ') + ' in' : A.ht + ' cm') : null], ['Weight at check-up', A.wt ? W(h, A.wt) : null], ['Diet', A.diet], ['Cuisines', (A.cuis || []).join(', ')], ['Avoid', A.avoid], ['Train at', A.place], ['Days / minutes', (A.days || '–') + ' / ' + (A.mins || '–')]].filter(function (x) { return x[1] }).map(function (x) { return x[0] + ': <b>' + esc(x[1]) + '</b>' }).join('<br>') + '</div>' +
+      '<button class="btn ghost full sm" id="hlrt" style="margin-top:8px">✏️ Retake my full check-up</button>');
+    [].forEach.call(c4.querySelectorAll('[data-un]'), function (b) { b.onclick = function () { A.units = b.getAttribute('data-un'); save(); k.go('health') } });
+    c4.querySelector('#hlrt').onclick = function () { test(D, k, 0) };
+    var c5 = k.card('<div class="h2">🔒 Privacy</div><p class="sub">Consent given ' + esc(h.consent ? h.consent.at.slice(0, 10) : '–') + ' (' + esc(h.consent ? h.consent.v : '') + '). Your health answers are private to you and not used for ads.</p><button class="btn ghost full sm" id="hlex">⬇️ Export my health data (JSON)</button><button class="btn ghost full sm" id="hldl" style="margin-top:8px;color:#ff9f43">🗑️ Delete all my health data</button>');
+    c5.querySelector('#hlex').onclick = function () { download('my-health-data-' + td + '.json', JSON.stringify(D.health, null, 2), 'application/json') };
+    c5.querySelector('#hldl').onclick = function () {
+      var o = document.createElement('div'); o.className = 'hlq ob-wel'; document.body.appendChild(o);
+      o.innerHTML = '<div class="card"><div class="h2">🗑️ Delete all health data?</div><p>This removes your check-up answers, logs, weights, measurements, plan history and health goals. It cannot be undone.</p><div class="row" style="gap:8px"><button class="btn ghost" id="hlno" style="flex:1">Keep it</button><button class="btn" id="hlyes" style="flex:1;background:#ff5a5f;color:#fff">Delete</button></div></div>';
+      o.querySelector('#hlno').onclick = function () { o.remove() };
+      o.querySelector('#hlyes').onclick = function () { delete D.health; D.goals = (D.goals || []).filter(function (g) { return !g.health }); D.cal = (D.cal || []).filter(function (e) { return String(e.id || '').indexOf('hl_') !== 0 }); window.__hlAuto = 1; save(); o.remove(); if (window.FX && FX.toast) FX.toast('Health data deleted'); k.go('health') } };
+  }
+
+  window.HEALTH = { render: render, test: test, all: all, week: week, menu: menu, grocery: grocery, X: X, Q: Q, done: function (D) { return !!(D.health && D.health.done && D.health.v2) } };
 })();
