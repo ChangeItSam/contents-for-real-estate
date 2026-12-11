@@ -127,7 +127,7 @@
     css(); var st = RT ? 0 : EP ? 1 : stepNow(D), p = prof(D), l = lad(D), n = ladN(D), pct = Math.round(((testDone(D) ? 1 : 0) + (profDone(D) ? 1 : 0) + (goalDone(D) ? 1 : 0) + n / 5) / 4 * 100);
     if (st === 4 && !RT && !EP) return ladderCard(D, k, true);
     var first = String((k.S && k.S.name) || '').split(' ')[0];
-    var row = function (i, h, sub) { return '<div class="ob-st' + (i < st ? ' ok' : i === st ? ' on' : '') + '"><span class="ob-n">' + (i < st ? '✓' : i) + '</span><div><b>' + h + '</b><small>' + sub + '</small></div></div>' };
+    var dn = [testDone(D), profDone(D), goalDone(D), false], row = function (i, h, sub) { var ok = i !== st && (i < st || dn[i]); return '<div class="ob-st' + (ok ? ' ok' : i === st ? ' on' : '') + '"><span class="ob-n">' + (ok ? '✓' : i) + '</span><div><b>' + h + '</b><small>' + sub + '</small></div></div>' };
     var h = '<div class="h2">🧭 Getting started' + (first ? ', ' + esc(first) : '') + '</div><p class="sub">Four short steps, about 5 minutes. They put you on your wheel and make every number in your Planner about you.</p><div class="ob-bar"><i style="width:' + pct + '%"></i></div><div class="sub">' + pct + '% done</div>' +
       (DRD(D) || !window.PLDREAMGO ? row(0, 'Find where I stand', '5 quick taps: your level on the Wealth Path wheel and your stage.') : row(0, 'Let\'s get real', 'Your real numbers and the life you want: it places you on your wheel and sets your goals.')).replace('<span class="ob-n">0</span>', '<span class="ob-n">★</span>') +
       row(1, 'Complete my profile', 'Where you work and what you do, so tips and examples fit you.') +
