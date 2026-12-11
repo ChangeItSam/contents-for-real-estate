@@ -60,6 +60,9 @@
       '.fmchip{display:inline-block;margin:3px 4px 3px 0;padding:6px 10px;border-radius:20px;border:1px solid rgba(243,220,151,.35);background:rgba(255,255,255,.04);color:inherit;font:700 12.5px Montserrat;cursor:pointer}.fmchip.on{background:#ffd23f;color:#111827;border-color:#ffd23f}' +
       '.fmg{border:1px solid rgba(243,220,151,.25);border-radius:14px;padding:12px;margin:10px 0;background:rgba(255,255,255,.03)}.fmg h4{margin:0 0 4px;font:800 16px Montserrat}.fmg .why{color:#9FB2CF;font-size:13px;margin:0 0 8px}.fmtag{display:inline-block;font:800 11px Montserrat;padding:3px 8px;border-radius:8px;margin:0 4px 4px 0;background:rgba(255,255,255,.07)}.fmtag.ok{background:rgba(60,230,210,.15);color:#3ce6d2}.fmtag.tight{background:rgba(255,210,63,.15);color:#ffd23f}.fmtag.over{background:rgba(255,93,122,.15);color:#ff7a90}' +
       '.fmg details{margin-top:6px}.fmg summary{cursor:pointer;color:#F3DC97;font-weight:700;font-size:13px}.fmg ul{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.5}.fmacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.fmacts .btn{flex:1 1 auto}.fmck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid #ffd23f;background:none;color:#111827;font-weight:900;cursor:pointer}.fmck.on{background:#ffd23f}' +
+      '#fmmeter{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:6px;align-items:stretch;padding:8px max(10px,env(safe-area-inset-left));background:rgba(5,11,24,.96);border-top:1px solid rgba(255,210,63,.45);box-shadow:0 -8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px)}#fmmeter .fmr{flex:none;background:none;border:0;padding:0;cursor:pointer;color:inherit}' +
+      '#fmmeter .fmc{flex:1;min-width:0;text-align:left;border:1px solid rgba(243,220,151,.3);border-radius:12px;background:rgba(255,255,255,.04);color:#fff;padding:5px 8px;cursor:pointer;font:700 12px Montserrat,system-ui;line-height:1.25}#fmmeter .fmc b{font-size:14px;color:#ffd23f}#fmmeter .fmc.ok b{color:#3ce6d2}#fmmeter .fmc small{display:block;color:#AFC0D8;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fmmeter .fmc em{display:block;font-style:normal;color:#fff;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '@media (min-width:1000px){#fmmeter{left:50%;right:auto;transform:translateX(-50%);width:min(1100px,96vw);border:1px solid rgba(255,210,63,.45);border-radius:16px 16px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}#fmmeter .fmc b{font-size:16px}#fmmeter .fmc em{font-size:12.5px}}' +
       '.fmqa{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fmqa .btn{padding:10px 4px;font-size:12px}@media (max-width:420px){.fmqa{grid-template-columns:1fr 1fr}}';
     document.head.appendChild(s) }
   var hero = function (img, t, s) { return '<div class="fmhero" data-nolt><img alt="" src="' + IMG + img + '.jpg"><div style="color:#fff"><b style="color:#fff">' + t + '</b>' + (s ? '<small style="color:#F3DC97">' + s + '</small>' : '') + '</div></div>' };   // white text on the photo in every theme
@@ -254,6 +257,7 @@
     seg.classList.add('full'); seg.style.padding = '8px';
     [].forEach.call(seg.querySelectorAll('[data-fu]'), function (b) { b.onclick = function () { x.ui = b.getAttribute('data-fu'); k.save(); k.go('fam') } });
     var VW = Object.assign({ home: homeV, people: peopleV, dates: datesV, goals: goalsV, me: meV }, (window.FAM2 && FAM2.views) || {}); (VW[T] || homeV)(D, k, x, td);
+    setTimeout(function () { dock(D, k) }, 0);
     if (!x.done && !x.qi && !window.__fmAuto) { window.__fmAuto = 1; setTimeout(function () { if (!document.querySelector('.ob-wel,.fmq')) ask(D, k) }, 400) }   // first visit: the questions start (skippable)
   }
   function homeV(D, k, x, td) {
@@ -325,6 +329,31 @@
     c3.querySelector('#fdel').onclick = function () { if (!confirm('Delete all your Life & Family data: answers, people, dates, notes and family goals? This cannot be undone.')) return; (x.goals || []).forEach(function (g) { toPlanner(D, g, 0) }); D.fam = { mailSig: x.mailSig }; sync(D, k); window.__fmAuto = 1; k.save(); k.go('fam') };
   }
 
-  window.FAM = { render: render, sync: sync, ask: ask, Q: Q, upcoming: function (D, n) { return upcoming(F(D), ld(), n) },
+  // ---------- the family meter at the bottom (like the Health meter): goal progress, next date, today, and the next thing to do ----------
+  function ring(p) { var r = 19, c = 2 * Math.PI * r; return '<svg width="50" height="50" viewBox="0 0 50 50" role="img" aria-label="Family goals ' + p + '%"><circle cx="25" cy="25" r="' + r + '" stroke="rgba(255,255,255,.12)" stroke-width="5" fill="none"/><circle cx="25" cy="25" r="' + r + '" stroke="#ffd23f" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 25 25)"/><text x="25" y="29" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">' + p + '%</text></svg>' }
+  function nextStep(D, x, td) {   // the one most useful thing to do now
+    var up = upcoming(x, td, 1)[0], act = x.goals.filter(function (g) { return g.st === 'active' && !g.auto }), rank = { high: 0, med: 1, low: 2 };
+    if (up && up.in <= 14) return { t: E().step(up.kind, up.in), s: 'for ' + label(up), go: 'dates' };
+    act.sort(function (a, b) { return rank[a.pri] - rank[b.pri] || (a.by < b.by ? -1 : 1) });
+    for (var i = 0; i < act.length; i++) { var g = act[i], j = (g.ms || []).findIndex(function (m, n) { return !(g.msd || [])[n] }); if (j >= 0) return { t: g.ms[j], s: 'for ' + g.title, go: 'goals' } }
+    var sug = x.goals.filter(function (g) { return g.st === 'sug' }).length; if (sug) return { t: 'Approve a family goal', s: sug + ' suggestion' + (sug > 1 ? 's' : '') + ' waiting', go: 'goals' };
+    if (!x.people.length) return { t: 'Add the people in your life', s: 'My circle', go: 'people' };
+    return { t: 'Plan time together', s: 'a date night, a dinner or a call home', go: 'time' };
+  }
+  function dock(D, k) {
+    var el = document.getElementById('fmmeter');
+    if (!D || !document.body.classList.contains('tfam') || !document.body.classList.contains('in')) { if (el) el.remove(); return }
+    css(); var x = F(D), td = ld(), act = x.goals.filter(function (g) { return g.st === 'active' && !g.auto }), pct = act.length ? Math.round(act.reduce(function (s, g) { return s + gpct(g) }, 0) / act.length) : 0;
+    var up = upcoming(x, td, 1)[0], todo = (D.cal || []).filter(function (e) { return e.fam && (e.date === td && !e.done || (e.rep === 'w' && e.date <= td && (!e.until || td <= e.until) && new Date(e.date + 'T12:00:00').getDay() === new Date().getDay() && !(e.dl || {})[td])) }), ns = nextStep(D, x, td);
+    if (!el) { el = document.createElement('div'); el.id = 'fmmeter'; document.body.appendChild(el) }
+    var chip = function (k2, ic, top, sub, ok, em) { return '<button type="button" data-fmk="' + k2 + '" class="fmc' + (ok ? ' ok' : '') + '"><span>' + ic + ' <b>' + top + '</b></span>' + (em ? '<em>' + esc(em) + '</em>' : '') + '<small>' + esc(sub) + '</small></button>' };
+    el.innerHTML = '<button type="button" data-fmk="goals" class="fmr" aria-label="My family goals">' + ring(pct) + '</button>' +
+      chip('dates', up ? up.icon : '🎂', up ? (up.in === 0 ? 'Today' : up.in + ' d') : '–', up ? label(up) : 'Add a birthday', up && up.in === 0) +
+      chip('home', '☀️', todo.length ? todo.length + ' to do' : 'Done', todo.length ? todo[0].title.replace(/^\S+\s/, '') : 'nothing more today', !todo.length) +
+      chip(ns.go, '👉', 'Do next', ns.s, false, ns.t);
+    [].forEach.call(el.querySelectorAll('[data-fmk]'), function (b) { b.onclick = function () { x.ui = b.getAttribute('data-fmk'); k.save(); k.go('fam') } });
+    if (innerWidth < 1000) { var t2 = document.getElementById('tabs2'), h2 = t2 && !t2.hidden ? t2.offsetHeight : 0; el.style.bottom = h2 + 'px'; document.body.style.paddingBottom = (el.offsetHeight + h2 - 20) + 'px' } else { el.style.bottom = ''; document.body.style.paddingBottom = (el.offsetHeight - 16) + 'px' }   // sits just above the phone's bottom tabs, like the Health meter
+  }
+  window.FAM = { dock: dock, render: render, sync: sync, ask: ask, Q: Q, upcoming: function (D, n) { return upcoming(F(D), ld(), n) },
     _: { css: css, RI: RI, person: person, label: label, upcoming: upcoming, sync: sync } };
 })();
