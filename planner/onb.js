@@ -433,12 +433,23 @@
     [].forEach.call(d.querySelectorAll('[data-gcat]'), function (b) { b.onclick = function () { catBox(D, k, b.getAttribute('data-gcat'), all) } });
     return d;
   }
+  // a goal typed as just a number ("3000000") reads as a real goal (Sam, 11 Dec 2026)
+  function gByTxt(g) { var b = String(g.by || g.year || ''); if (!b) return ''; var x = new Date(b.length === 4 ? b + '-12-01' : b + '-01'); return isNaN(x) ? b : x.toLocaleString('en-US', { month: 'short', year: 'numeric' }) }
+  function gTitle(g) { var t = String(g.text || '').trim(), raw = t.replace(/aed|dhs?|dirhams?|[,\s]/gi, ''); if (!/^\d+(\.\d+)?[kmb]?$/i.test(raw)) return t;
+    var n = parseFloat(raw), u = raw.slice(-1).toLowerCase(); n *= u === 'k' ? 1e3 : u === 'm' ? 1e6 : u === 'b' ? 1e9 : 1; if (+g.amt > 0 && !/[kmb]$/i.test(raw)) n = +g.amt || n;
+    var un = g.unit && g.unit !== 'AED' ? ' ' + g.unit : '', amt = un ? Math.round(n).toLocaleString('en-US') + un : 'AED ' + Math.round(n).toLocaleString('en-US'), by = gByTxt(g);
+    return (un ? 'Reach ' : (gcatOf(g) === 'prop' ? 'Own property worth ' : 'Grow my wealth to ')) + amt + (by ? ' by ' + by : '') }
   function catBox(D, k, id, all) {
     var c = GCATS.filter(function (x) { return x[0] === id })[0]; if (!c) return; css();
     var mine = all.filter(function (g) { return gcatOf(g) === id });
     var m = document.createElement('div'); m.className = 'ob-wel';
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">' + c[1] + ' ' + esc(c[2]) + '</h2>' +
-      (mine.length ? '<div class="lbl">My goals here · ' + mine.length + '</div>' + mine.map(function (g) { return '<div class="li" style="display:block"><b class="notranslate">' + esc(g.text) + '</b></div>' }).join('') : '<p class="sub" style="text-align:center">No goals here yet. Pick an idea to start one.</p>') +
+      (mine.length ? '<div class="lbl">My goals here · ' + mine.length + '</div>' + mine.map(function (g) { var p = -1, tr = {}; if (+g.amt > 0 && window.GPLAN) { try { tr = GPLAN.track(D, g) || {} } catch (e) {} p = Math.max(0, Math.min(100, Math.round((+tr.got || 0) / +g.amt * 100))) }
+        var b = gByTxt(g), info = [g.type === 'pro' ? '💼 Work' : '🏠 Personal'];
+        if (+g.amt > 0 && (!g.unit || g.unit === 'AED')) info.push('Target AED ' + Math.round(+g.amt).toLocaleString('en-US')); else if (+g.amt > 0) info.push('Target ' + Math.round(+g.amt).toLocaleString('en-US') + ' ' + g.unit);
+        if (b) info.push('By ' + b); if (p >= 0) info.push(p + '% done');
+        if (p >= 0 && p < 100 && (!g.unit || g.unit === 'AED')) { var bb = String(g.by || g.year || ''), d = bb.length === 4 ? new Date(+bb, 11, 31) : new Date(bb + '-28'); if (!isNaN(d)) { var n = new Date(), mo = Math.max(1, (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth() + 1); info.push('Need AED ' + Math.round(+g.amt * (1 - p / 100) / mo).toLocaleString('en-US') + '/month') } }
+        return '<div class="li" style="display:block"><b class="notranslate">' + esc(gTitle(g)) + '</b><br><small class="sub">' + esc(info.join(' · ')) + '</small></div>' }).join('') : '<p class="sub" style="text-align:center">No goals here yet. Pick an idea to start one.</p>') +
       '<div class="lbl" style="margin-top:12px">💡 Goal ideas · tap one</div><div class="gidea">' + c[4].map(function (x, i) { return '<button data-gi="' + i + '"><img class="gii" loading="lazy" alt="" src="' + GIMG + id + '_' + i + '.jpg"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>' }).join('') + '</div>' +
       '<button class="btn ghost full" data-gown style="margin-top:10px">✍️ Write my own goal here</button>' +
       '<div style="text-align:center;margin-top:10px"><a href="#" data-gcx class="sub" style="color:#9FB2CF">Close</a></div></div>';
@@ -732,7 +743,7 @@
       return '<span class="gpm">Need AED ' + Math.round(left / mo).toLocaleString('en-US') + ' / month</span>' };
     var box = function (x, i) { var g = x.g, p = pct(g), c = ce(g), cid = gcatOf(g);
       return '<button class="gbox' + (x.main ? ' gbmain' : '') + '" data-gbx="' + esc(x.id) + '"' + (i >= 6 ? ' data-gbm hidden' : '') + '><span class="gbimw"><img class="gbim" alt="" decoding="async" src="' + GIMG + 'cat_' + cid + '.jpg"></span><span class="gbin"><span class="gbh"><span class="gbn">GOAL ' + (i + 1) + '</span>' + (x.main ? '<span class="gbs">⭐</span>' : '') + '</span>' +
-        '<span class="gbc">' + c[0] + ' ' + esc(c[1]) + '</span><b class="notranslate">' + esc(g.text) + '</b>' +
+        '<span class="gbc">' + c[0] + ' ' + esc(c[1]) + '</span><b class="notranslate">' + esc(gTitle(g)) + '</b>' +
         '<span class="gbf">' + (p >= 0 ? ring(p) : '') + '<span class="gbm2">' + tag(g) + '<span class="gby">' + esc(by(g)) + '</span></span></span>' + perMo(g, p) + '</span></button>' };
     var gc = k.card('<div class="h2" style="margin:0 0 4px">🎯 My goals</div><p class="sub" style="margin:0 0 10px">Tap a goal to see its plan and update it.</p><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gRg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ce6d2"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs></svg><div class="gboxes">' + act.map(box).join('') + '</div>' +
       (act.length > 6 ? '<button class="btn ghost full" id="gbmore" style="margin-top:10px">More goals (' + (act.length - 6) + ') ›</button>' : '') +
@@ -767,5 +778,5 @@
     var sk = c.querySelector('#obsk'); if (sk) { sk.textContent = '⏭️ I\'ll do it later: let me look around first (Esc)'; sk.style.cssText = 'display:block;text-align:center;margin-top:10px;color:#9FB2CF;font:700 13px Montserrat,system-ui'; sk.onclick = function (e) { e.preventDefault(); later() } }   // not a permanent skip: it comes back as they move around (Sam, 11 Dec 2026)
     return o;
   }
-  window.ONB = { profPop: profPop, profDone: profDone, gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  window.ONB = { gTitle: gTitle, profPop: profPop, profDone: profDone, gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();

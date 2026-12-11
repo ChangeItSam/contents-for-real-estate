@@ -275,7 +275,7 @@ html[data-th=sapphire] #gtick{background:#07163e!important}html[data-th=emerald]
 
 /* keep Money and Settings clear of the iPhone's rounded corners */
 #tabs2,.tabs{padding-left:max(18px,env(safe-area-inset-left))!important;padding-right:max(18px,env(safe-area-inset-right))!important}
-/* iPad status bar (Sam, 11 Dec 2026): the page now runs under the clock/Wi-Fi/battery strip, and the top tab bar paints over that strip so scrolled words never show there */@media (min-width:1000px){#hlmeter{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}#gdial{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}}/* iPad / laptop (Sam, 11 Dec 2026): every tab fits on the top bar; Home and Settings were pushed off the edges */@media (min-width:1000px){#tabs{justify-content:space-between!important;overflow:visible!important}#tabs button,#tabs button.tbme{flex:1 1 auto!important;min-width:0!important;white-space:nowrap;padding:8px 6px!important;margin-right:0!important}}@media (min-width:1000px) and (max-width:1499px){#tabs button,#tabs button.tbme{flex:1 1 0!important;flex-direction:column!important;gap:2px!important;padding:3px 1px!important;font-size:11.5px!important;letter-spacing:-.2px}#tabs button span{font-size:20px!important;line-height:1}}
+/* pop-ups never slide sideways on iPad (Sam, 11 Dec 2026): month/date boxes no longer push the form wider than the pop-up */.ob-wel>div,.ob-wel>.card{overflow-x:hidden!important;box-sizing:border-box}.ob-wel input,.ob-wel select,.ob-wel textarea{max-width:100%!important;min-width:0!important;box-sizing:border-box}.ob-wel input[type=month],.ob-wel input[type=date],.ob-wel input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%!important;min-height:44px;text-align:left}.ob-wel .grid2>*,.ob-wel [style*="grid"]>*{min-width:0}/* iPad status bar (Sam, 11 Dec 2026): the page now runs under the clock/Wi-Fi/battery strip, and the top tab bar paints over that strip so scrolled words never show there */@media (min-width:1000px){#hlmeter{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}#gdial{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}}/* iPad / laptop (Sam, 11 Dec 2026): every tab fits on the top bar; Home and Settings were pushed off the edges */@media (min-width:1000px){#tabs{justify-content:space-between!important;overflow:visible!important}#tabs button,#tabs button.tbme{flex:1 1 auto!important;min-width:0!important;white-space:nowrap;padding:8px 6px!important;margin-right:0!important}}@media (min-width:1000px) and (max-width:1499px){#tabs button,#tabs button.tbme{flex:1 1 0!important;flex-direction:column!important;gap:2px!important;padding:3px 1px!important;font-size:11.5px!important;letter-spacing:-.2px}#tabs button span{font-size:20px!important;line-height:1}}
 </style>
 </head>
 <body>
@@ -310,11 +310,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/health.js?v=10"></script>
 <script src="/planner/learn.js?v=6"></script>
 <script src="/planner/plan.js?v=21"></script>
-<script src="/planner/onb.js?v=79"></script>
+<script src="/planner/onb.js?v=80"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=24"></script>
 <script src="/planner/gplan.js?v=21"></script><script src="/planner/flowp.js?v=15"></script>
-<script src="/planner/dial.js?v=28"></script>
+<script src="/planner/dial.js?v=29"></script>
 <script src="/planner/cele.js?v=6"></script>
 <script src="/planner/money.js?v=22"></script>
 <script src="/planner/co.js?v=3" defer></script>
