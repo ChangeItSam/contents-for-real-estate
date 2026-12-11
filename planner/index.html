@@ -305,7 +305,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/reels.js?v=34"></script>
 <script src="/planner/dream.js?v=5"></script>
 <script src="/planner/health-engine.js?v=1"></script>
-<script src="/planner/health.js?v=6"></script>
+<script src="/planner/health.js?v=7"></script>
 <script src="/planner/learn.js?v=6"></script>
 <script src="/planner/plan.js?v=21"></script>
 <script src="/planner/onb.js?v=79"></script>
@@ -1376,7 +1376,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     $('app').innerHTML=''; var c=card('<p class="sub">Loading…</p>');
     post({a:'pl_admin_get',t:S.t,id:id}).then(function(j){
       if(!j||!j.ok){c.innerHTML='<p class="sub">Not found.</p>';return}
-      var d=j.d||{}, g=d.goal||{}, lv=L[g.lv||0], p=(d.path||{})[lv.k]||{stage:1,ans:{}}, a=(p.ans||{})['s'+p.stage]||[];
+      var d=j.d||{};delete d.health;var g=d.goal||{}, lv=L[g.lv||0], p=(d.path||{})[lv.k]||{stage:1,ans:{}}, a=(p.ans||{})['s'+p.stage]||[];
       var sv2=(d.money&&d.money.saved||[]).reduce(function(x,y){return x+(+y.amt||0)},0), ph=String(j.ph||'').replace(/\D/g,'');
       c.innerHTML='<button class="btn ghost sm" id="bk">‹ All members</button><div class="h2" style="margin-top:10px">'+esc(j.name)+'</div><div class="sub">'+esc(j.em)+' · '+esc(j.ph)+'</div>'+
         '<div class="stat" style="margin-top:10px"><b>'+lv.ic+' '+esc(lv.n)+' · Stage '+p.stage+'</b><small>'+a.filter(okA).length+'/10 steps · saved '+fmt(sv2)+(d.money&&d.money.target?' of '+fmt(d.money.target):'')+'</small></div>'+
