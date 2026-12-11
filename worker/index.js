@@ -372,6 +372,52 @@ async function plApi(request, env, url) {
     if (B && B.img) B.img = "/api/pl/bnimg?v=" + encodeURIComponent(B.at || "1");   // the picture is fetched separately and cached
     return J({ ok: true, wa: r ? r.v : "971528728248", bn: B });
   }
+  // My properties & Landlord: for Sam's buyers only, switched on per member by Sam in Admin (Sam, 11 Dec 2026)
+  if (route === "pp" && request.method === "POST") {
+    const t = cut(b.t, 80); if (!t) return J({ ok: false, err: "auth" }, 403);
+    const adm = await plIsAdmin(t);
+    // buyer codes: Sam makes one per buyer and sends it; the buyer types it once in the app
+    if (b.act === "mk" || b.act === "codes" || b.act === "rmcode") {
+      if (!adm) return J({ ok: false, err: "auth" }, 403);
+      if (b.act === "mk") {
+        const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = crypto.getRandomValues(new Uint8Array(8)); let c = "SAM-";
+        for (let i = 0; i < 8; i++) { c += A[rnd[i] % A.length]; if (i === 3) c += "-"; }
+        await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2)").bind("ppc:" + c, JSON.stringify({ n: cut(b.n, 60), at: now, em: "" })).run();
+        return J({ ok: true, code: c });
+      }
+      if (b.act === "rmcode") { await db.prepare("DELETE FROM conf WHERE k = ?1").bind("ppc:" + cut(b.code, 20).toUpperCase()).run(); return J({ ok: true }); }
+      const r = await db.prepare("SELECT k, v FROM conf WHERE k LIKE 'ppc:%'").all();
+      return J({ ok: true, codes: (r.results || []).map(x => { let v = {}; try { v = JSON.parse(x.v); } catch (e) {} return { code: x.k.slice(4), n: v.n || "", at: v.at || "", em: v.em || "", used: v.used || "" }; }).sort((x, y) => String(y.at).localeCompare(String(x.at))) });
+    }
+    if (b.act === "redeem") {
+      let em = ""; try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(); em = m ? acMail(m.em) : ""; } catch (e) {}
+      if (!em) em = acMail(b.em); if (!em) return J({ ok: false, err: "em" }, 400);
+      const code = cut(String(b.code || "").trim().toUpperCase(), 20), row = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("ppc:" + code).first();
+      if (!row) return J({ ok: false, err: "code" }, 404);
+      let v = {}; try { v = JSON.parse(row.v); } catch (e) {}
+      if (v.em && v.em !== em) return J({ ok: false, err: "used" }, 409);
+      v.em = em; v.used = now;
+      await db.prepare("UPDATE conf SET v = ?2 WHERE k = ?1").bind("ppc:" + code, JSON.stringify(v)).run();
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("pp:" + em, now).run();
+      return J({ ok: true, on: true });
+    }
+    if (b.act === "set" || b.act === "get" || b.act === "list") {
+      if (!adm) return J({ ok: false, err: "auth" }, 403);
+      if (b.act === "list") { const r = await db.prepare("SELECT k FROM conf WHERE k LIKE 'pp:%'").all(); return J({ ok: true, ems: (r.results || []).map(x => x.k.slice(3)) }); }
+      const em = acMail(b.em); if (!em) return J({ ok: false, err: "em" }, 400);
+      if (b.act === "set") {
+        if (b.on) await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("pp:" + em, now).run();
+        else await db.prepare("DELETE FROM conf WHERE k = ?1").bind("pp:" + em).run();
+      }
+      const r = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("pp:" + em).first();
+      return J({ ok: true, on: !!r, at: r ? r.v : "" });
+    }
+    if (adm) return J({ ok: true, on: true, adm: true });
+    let em = ""; try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(); em = m ? acMail(m.em) : ""; } catch (e) {}
+    if (!em) em = acMail(b.em);
+    const r = em ? await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("pp:" + em).first() : null;
+    return J({ ok: true, on: !!r });
+  }
   if (route === "bug" && request.method === "POST") {
     const by = cut(b.by || "", 40); if (!okId(by)) return J({ ok: false, err: "id" }, 400);
     const n = await db.prepare("SELECT COUNT(*) AS n FROM bugs WHERE by = ?1 AND at > ?2").bind(by, new Date(Date.now() - 864e5).toISOString()).first();

@@ -12,6 +12,30 @@
       '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-oqy="1">✅ My Oqood is registered</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hi ' + ADV() + ', can you help me with the Oqood registration for ' + (a.n || 'my property') + (a.unit ? ' unit ' + a.unit : '') + '?') + '">💬 Ask ' + esc(ADV()) + ' to help</a></div></div>';
   }
   function ADV() { return (window.PLCO && PLCO.short) || 'Sam' }   // the buyer's advisor: Sam, or the company that invited them
+  // live value, construction %, rents and the landlord tools are for the advisor's buyers: unlocked with a code from Sam (Sam, 11 Dec 2026)
+  function PP() { return !!window.PLPP }
+  function lockHTML(what) {
+    var wa = (window.PLCO && PLCO.wa) || window.PLWA || '971528728248';
+    return '<div class="stat" style="text-align:left;padding:16px;margin-top:10px;border:1px solid #ffd23f"><b style="font-size:16px;display:block">🔒 ' + esc(what || 'For ' + ADV() + "'s buyers") + '</b>' +
+      '<p class="sub" style="margin:6px 0 8px">When you buy through ' + ADV() + ', your app unlocks: the live value of your unit from Dubai Land Department sales, construction % and handover updates, rents and yield in your building, and the landlord tools (tenant, cheques, renewal).</p>' +
+      '<label class="lbl" for="ppcode">Bought with ' + ADV() + '? Enter your code</label><input class="in" id="ppcode" placeholder="e.g. SAM-7K2Q-94XD" autocomplete="off" style="text-transform:uppercase">' +
+      '<button class="btn full" id="ppgo" style="margin-top:8px">🔓 Unlock</button><p class="sub" id="ppmsg" style="text-align:center"></p>' +
+      '<a class="btn ghost full sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hi ' + ADV() + ', I bought through you. Please send my code to unlock My properties in the Planner.') + '">💬 Ask ' + ADV() + ' for my code</a>' +
+      '<a class="btn ghost full sm" style="margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hi ' + ADV() + ', I am looking to buy in Dubai. Can we talk?') + '">🏠 I want to buy with ' + ADV() + '</a></div>';
+  }
+  function lockBind(box, done) {
+    var b = box.querySelector('#ppgo'); if (!b) return;
+    b.onclick = function () {
+      var c = String(box.querySelector('#ppcode').value || '').trim().toUpperCase(), msg = box.querySelector('#ppmsg'); if (c.length < 6) { msg.textContent = 'Type the code ' + ADV() + ' sent you.'; return }
+      var me = window.PLAPI ? PLAPI.me() : {}; if (!me || !me.t) { msg.textContent = 'Please sign in first.'; return }
+      msg.textContent = 'Checking…'; b.disabled = true;
+      fetch('/api/pl/pp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: me.t, em: me.em || '', act: 'redeem', code: c }) }).then(function (r) { return r.json() }).catch(function () { return null }).then(function (j) {
+        b.disabled = false;
+        if (j && j.ok && j.on) { window.PLPP = true; try { localStorage.setItem('pl_pp', '1') } catch (e) {} if (window.FX && FX.win) FX.win('Unlocked 🔓', 'Welcome, buyer. Everything is on.'); done && done() }
+        else msg.textContent = j && j.err === 'used' ? 'This code was already used by another account.' : j && j.err === 'code' ? 'That code is not right. Check it, or ask ' + ADV() + '.' : 'No connection. Try again.';
+      });
+    };
+  }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function fmt(n) { return Math.round(+n || 0).toLocaleString('en-US') }
   function td() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }
@@ -159,10 +183,11 @@
     var body = m.querySelector('#ob'), T = a.jt || 'pay', save = function () { if (k && k.save) k.save() };
     var draw = function () {
       var h = '<div class="tabs3">' + [['pay', '💳 Pay'], ['build', '🏗️ Build'], ['ten', '🔑 Landlord'], ['mkt', '📊 My building'], ['doc', '📁 Papers']].map(function (x) { return '<button class="btn ' + (T === x[0] ? '' : 'ghost ') + 'sm" data-ot="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
-      h += T === 'pay' ? payHTML() : T === 'build' ? buildHTML() : T === 'ten' ? tenHTML() : T === 'doc' ? '<div id="dbox"><p class="sub">Loading…</p></div>' : mktHTML();
+      var LK = !PP() && /^(build|ten|mkt)$/.test(T);
+      h += LK ? lockHTML(T === 'build' ? 'Construction updates: for ' + ADV() + "'s buyers" : T === 'ten' ? 'Landlord tools: for ' + ADV() + "'s buyers" : 'My building data: for ' + ADV() + "'s buyers") : T === 'pay' ? payHTML() : T === 'build' ? buildHTML() : T === 'ten' ? tenHTML() : T === 'doc' ? '<div id="dbox"><p class="sub">Loading…</p></div>' : mktHTML();
       h += '<div class="stat" style="text-align:left;margin-top:14px;border:1px solid #ffd23f"><b style="color:#ffd23f;font-size:15px;display:block">🤝 Thinking of the next one?</b><div class="sub" style="margin:4px 0 8px">' + ADV() + ' can help you better than this app: shortlist, numbers, booking and paperwork. Put your requirement and you will get a call to discuss.</div><button class="btn full" id="onext">🏠 Put my requirement</button></div>';
       h += '<p class="sub" style="font-size:11px;margin-top:10px;opacity:.85">Construction and market figures: Dubai Land Department open data via Dubai Data (CC BY 4.0), updated daily' + (DATA && DATA.thru ? ', through ' + esc(DATA.thru) : '') + '. A guide, not a valuation.</p>';
-      body.innerHTML = h; bind(); if (T === 'ten') bindTen(); if (T === 'doc') docUI(body.querySelector('#dbox'));
+      body.innerHTML = h; bind(); if (LK) { lockBind(body, function () { draw() }); return } if (T === 'ten') bindTen(); if (T === 'doc') docUI(body.querySelector('#dbox'));
     };
     // payments
     var pp = a.pp = a.pp || { rows: [] }, OCRX = null, AUTO = null;
@@ -434,7 +459,7 @@
   function section(D, k, el, p) {
     var L = p.assets.filter(function (a) { return a.cat === 'prop' });
     data(function () {
-      var ch = false, said = false; L.forEach(function (a) { if (a.auto) { var v = valueNow(a); if (v && v !== a.v) { a.v = v; ch = true } }
+      var ch = false, said = false; L.forEach(function (a) { if (a.auto && PP()) { var v = valueNow(a); if (v && v !== a.v) { a.v = v; ch = true } }
         var gp = a.op ? (a.v - a.op) / a.op * 100 : 0, T = [10, 20, 30, 50, 75, 100].filter(function (t) { return gp >= t }).pop();   // value alert: once per step up
         if (T && T > (+a.va || 0)) { var first = a.va == null; a.va = T; ch = true; if (!first && !said && window.PLNOTE) { said = true; PLNOTE('📈 ' + a.n + ' is up ' + T + '%', 'Worth about AED ' + fmt(a.v) + ' now, AED ' + fmt(a.v - a.op) + ' more than you paid. Thinking of selling or using the gain? Tap 🤝 ' + ADV() + ' can help.', { tab: 'port' }) } } });
       L.forEach(function (a) { if (a.pp && (a.pp.rows || []).length && (a.pp.cal || (D.cal || []).some(function (e) { return /^(rmd_)?pp|^od/.test(e.id || '') && (e.id || '').indexOf(aid(a)) > 0 }))) { if (remind(D, a, true)) ch = true } });   // keeps late-payment nudges coming
@@ -447,7 +472,7 @@
         var r = a.pj ? proj(DATA, a.pj) : null, gain = a.op ? a.v - a.op : null, gp = a.op ? gain / a.op * 100 : null, kd = a.kind || (a.est && a.est.q && a.est.q.st === 'off' ? 'off' : r && r[4] !== 'Finished' && (+r[5] || 0) < 100 ? 'off' : null);
         var nx = rowsOf(a).filter(function (x) { return !x.paid })[0], rc = rentDates(a.rent).filter(function (x) { return x.d >= td() && !x.got })[0], pct = r ? +r[5] || 0 : null;
         var lines = [];
-        if (kd === 'off' && r) lines.push('🏗️ <span style="font-weight:800;color:#ffd23f">' + pct + '% built</span>' + (r[6] ? ' · handover ' + (r[6] < td() ? '<span style="color:#ff9f43">was due ' + nice(r[6]) + '</span>' : nice(r[6])) : ''));
+        if (kd === 'off' && r && PP()) lines.push('🏗️ <span style="font-weight:800;color:#ffd23f">' + pct + '% built</span>' + (r[6] ? ' · handover ' + (r[6] < td() ? '<span style="color:#ff9f43">was due ' + nice(r[6]) + '</span>' : nice(r[6])) : ''));
         var odL = overdue(a); if (odL.length) { var odT = odL.reduce(function (t, x) { return t + x.v }, 0); lines.push('<span style="color:#ff6b6b;font-weight:800">⚠️ Overdue: AED ' + fmt(odT) + '</span> <span style="color:#ff9f43">· ' + (odL.length === 1 ? esc(odL[0].n) + ' was due ' + nice(odL[0].d) + ' (' + Math.abs(days(odL[0].d)) + ' days ago)' : odL.length + ' payments, since ' + nice(odL[0].d)) + '</span>'); nx = rowsOf(a).filter(function (x) { return !x.paid && x.d >= td() })[0] }
         if (nx) lines.push('💳 Next payment <span style="font-weight:800">AED ' + fmt(nx.v) + '</span> · <span style="color:' + (days(nx.d) <= 14 ? '#ff9f43' : '#9FB2CF') + '">' + nice(nx.d) + '</span>');
         else if (kd === 'off') lines.push('<a href="#" data-oa="' + i + '" data-ot2="pay" style="color:#3ce6d2">➕ Add the payment plan for reminders</a>');
@@ -455,17 +480,18 @@
         var rl = a.rent && +a.rent.a ? rentLate(a.rent) : []; if (rl.length) lines.push('<a href="#" data-oa="' + i + '" data-ot2="ten" style="color:#ff6b6b;font-weight:800">⚠️ Rent not received: AED ' + fmt(rl.reduce(function (t, x) { return t + x.v }, 0)) + ' ›</a>');
         if (a.rent && +a.rent.a) lines.push('💵 Rent <span style="font-weight:800">AED ' + fmt(a.rent.a) + '/yr</span>' + (a.rent.tn ? ' · ' + esc(a.rent.tn) : '') + ' · ' + (a.v ? (a.rent.a / a.v * 100).toFixed(1) + '% yield' : '') + (rc ? ' · next cheque ' + nice(rc.d) : '') + (a.rent.end ? ' · lease ends ' + nice(a.rent.end) : ''));
         var scv = kd !== 'off' ? scOf(a) : null; if (scv) lines.push('🧾 Service charge ' + (scv.est ? '~' : '') + '<span style="font-weight:800">AED ' + fmt(scv.v) + '/yr</span>' + (scv.est ? ' <small style="color:#9FB2CF">(estimate)</small>' : ''));
-        var cap = rentCap(a); if (cap) lines.push('📈 Renewal: ' + (cap.pct ? 'you can raise the rent up to <span style="font-weight:800;color:#3ce6d2">' + cap.pct + '% (+AED ' + fmt(cap.max) + ')</span>' : 'rent is close to the area average, <span style="font-weight:800">no increase allowed</span>') + ' <small style="color:#9FB2CF">· area avg AED ' + fmt(cap.mk) + '</small>');
+        var cap = PP() ? rentCap(a) : null; if (cap) lines.push('📈 Renewal: ' + (cap.pct ? 'you can raise the rent up to <span style="font-weight:800;color:#3ce6d2">' + cap.pct + '% (+AED ' + fmt(cap.max) + ')</span>' : 'rent is close to the area average, <span style="font-weight:800">no increase allowed</span>') + ' <small style="color:#9FB2CF">· area avg AED ' + fmt(cap.mk) + '</small>');
         if (!r) lines.push('<a href="#" data-oa="' + i + '" data-ot2="build" style="color:#3ce6d2">🔗 Link the DLD project for construction and market data</a>');
         if (kd === 'off' && !a.oq) lines.push('<a href="#" data-oa="' + i + '" data-ot2="build" style="color:#ffd23f">📑 Oqood: is your registration done? Tap to check</a>');
-        if (r) lines.push('<a href="#" data-oa="' + i + '" data-ot2="mkt" style="color:#3ce6d2">📊 My building: sales, value and rents</a>');
+        if (r && PP()) lines.push('<a href="#" data-oa="' + i + '" data-ot2="mkt" style="color:#3ce6d2">📊 My building: sales, value and rents</a>');
+        if (!PP()) lines.push('<a href="#" data-unl="1" style="color:#ffd23f;font-weight:800">🔒 Live value, construction % and rents: for ' + ADV() + '\'s buyers · unlock ›</a>');
         return '<div class="stat" style="text-align:left;margin-top:10px;padding:14px">' +
           '<div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:16px;display:block">' + (KIND[kd] || ['🏠'])[0] + ' ' + esc(a.n) + '</b><small style="color:#9FB2CF">' + esc([a.unit ? 'Unit ' + a.unit : '', a.ptype || '', a.est && a.est.q && a.est.q.br != null ? BEDS[Math.min(5, a.est.q.br)] : '', r ? (r[3] || r[13]) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
           '<div style="text-align:right;flex:none"><b style="font-size:17px;display:block">AED ' + fmt(a.v) + '</b>' + (gp != null ? '<small style="color:' + (gain >= 0 ? '#3ce6d2' : '#ff9f43') + ';font-weight:800">' + (gain >= 0 ? '▲ +' : '▼ ') + fmt(Math.abs(gain)) + ' (' + gp.toFixed(1) + '%)</small>' : '') + '</div></div>' +
           '<div style="font-size:13px;line-height:1.75;margin-top:8px">' + lines.join('<br>') + '</div>' +
           (a.v >= 2000000 ? '<div style="margin-top:6px"><span style="font:800 11.5px Montserrat;background:rgba(60,230,210,.15);color:#3ce6d2;border-radius:999px;padding:3px 9px">🛂 Golden Visa value (AED 2M+)</span></div>' : '') +
           '<div class="grid2" style="margin-top:10px"><button class="btn sm" data-oa="' + i + '">🏗️ Journey & payments</button><button class="btn ghost sm" data-os="' + i + '">🤝 ' + ADV() + ' can help</button></div>' +
-          (a.auto ? '<p class="sub" style="font-size:11px;margin:6px 0 0">Value follows DLD sales in the building' + (DATA && DATA.thru ? ' (through ' + esc(DATA.thru) + ')' : '') + '. A guide, not a valuation.</p>' : '') + '</div>';
+          (a.auto && PP() ? '<p class="sub" style="font-size:11px;margin:6px 0 0">Value follows DLD sales in the building' + (DATA && DATA.thru ? ' (through ' + esc(DATA.thru) + ')' : '') + '. A guide, not a valuation.</p>' : '') + '</div>';
       }).join('');
       h += '<button class="btn full" id="opadd" style="margin-top:12px">➕ ' + (L.length ? 'Add another property' : 'Add my property') + '</button>';
       if (L.length) h += '<div class="lbl" style="margin-top:14px">🤝 ' + ADV() + ' can help you with</div><div class="grid2">' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="text-align:left;cursor:pointer;color:inherit;font:inherit;padding:10px 12px"><b style="font-size:13.5px;display:block">' + x[1] + '</b></button>' }).join('') + '</div>';
@@ -478,6 +504,7 @@
       [].forEach.call(el.querySelectorAll('[data-os]'), function (b) { b.onclick = function () { menu(L[+b.getAttribute('data-os')]) } });
       [].forEach.call(el.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-sv'); if (id === 'buy') return go('buy'); pick(function (a) { go(id, a) }) } });
       el.querySelector('#opadd').onclick = function () { wizard(D, k, p) };
+      [].forEach.call(el.querySelectorAll('[data-unl]'), function (b) { b.onclick = function (ev) { ev.preventDefault(); var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🔓 Unlock for buyers</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' + lockHTML()); m.querySelector('[data-x]').onclick = function () { m.remove() }; lockBind(m, function () { m.remove(); if (k.go) k.go('port') }) } });
     });
   }
   // the add-a-property wizard: kind → project → numbers → saved, with reminders set up
@@ -543,7 +570,7 @@
       var g = function (id) { var e = box.querySelector(id); return e ? e.value : '' }, op = +g('#wp'); if (!op) { box.querySelector('#wm').textContent = 'Add the price you paid.'; return }
       var r = W.pj ? proj(DATA, W.pj) : null, sz = +W.sz || 0, a = { n: (r ? r[1] : W.q) || 'My property', cat: 'prop', op: op, v: op, kind: W.kind, ptype: W.ptype, unit: W.unit || '', bought: g('#wd') || td(), auto: 1, r: 5,
         est: { sz: sz, src: 'DLD', at: td(), q: { br: NORES(W.ptype) ? null : W.br, sz: sz, st: W.kind === 'off' ? 'off' : 'ready' } } };
-      aid(a); if (r) a.pj = String(r[0]); var v = valueNow(a); if (v) a.v = v;
+      aid(a); if (r) a.pj = String(r[0]); var v = PP() ? valueNow(a) : 0; if (v) a.v = v;
       if (W.kind === 'off' && !box.querySelector('#w_np').checked) { var o = { price: op, start: a.bought, book: +g('#w_b'), dur: +g('#w_dur'), each: +g('#w_e'), every: +g('#w_v'), ho: +g('#w_h'), post: +g('#w_o'), pm: +g('#w_o') ? 24 : 0 }; a.pp = { price: op, b: o, rows: build(o) } }
       if (W.kind === 'rent' && +g('#w_ra')) { a.rent = { a: +g('#w_ra'), ch: +g('#w_rc') || 1, end: g('#w_re') || addM(td(), 12) }; a.cin = Math.round(a.rent.a / 12) }
       if (+g('#w_sc')) a.sc = +g('#w_sc');
