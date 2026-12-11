@@ -21,14 +21,14 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'celebg'; document.body.insertBefore(cv, document.body.firstChild) }
     if (raf) return;
-    var g = cv.getContext('2d'), C = ['#ffd23f', '#F3DC97', '#3ce6d2', '#ffffff', '#5aa0ff', '#ff8fb0'], W, H;
+    var g = cv.getContext('2d'), C = ['#ffd23f', '#F3DC97', '#ffffff', '#5aa0ff'], W, H;
     var size = function () { W = cv.width = innerWidth; H = cv.height = innerHeight }; size(); addEventListener('resize', size);
     var burst = function () { var x = Math.random() * W, y = H * (0.25 + Math.random() * 0.5); for (var i = 0; i < 40; i++) { var a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 5; P.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, r: Math.random() * 6, s: (Math.random() - .5) * .3, w: 4 + Math.random() * 6, h: 3 + Math.random() * 4, c: C[i % C.length], life: 1 }) } };
     var last = 0;
     (function fr(t) {
       raf = requestAnimationFrame(fr); if (document.hidden) return;
-      if (t - last > 1800) { burst(); last = t }
-      if (Math.random() < 0.25) P.push({ x: Math.random() * W, y: -10, vx: (Math.random() - .5) * .6, vy: 1 + Math.random() * 1.4, r: Math.random() * 6, s: (Math.random() - .5) * .1, w: 5 + Math.random() * 5, h: 3 + Math.random() * 3, c: C[(Math.random() * 6) | 0], life: 1 });
+      if (t - last > 4500) { burst(); last = t }
+      if (Math.random() < 0.08) P.push({ x: Math.random() * W, y: -10, vx: (Math.random() - .5) * .6, vy: 1 + Math.random() * 1.4, r: Math.random() * 6, s: (Math.random() - .5) * .1, w: 5 + Math.random() * 5, h: 3 + Math.random() * 3, c: C[(Math.random() * 6) | 0], life: 1 });
       g.clearRect(0, 0, W, H);
       P = P.filter(function (p) { p.vy += 0.04; p.x += p.vx; p.y += p.vy; p.r += p.s; p.life -= 0.003; return p.y < H + 20 && p.life > 0 });
       if (P.length > 500) P.splice(0, P.length - 500);
