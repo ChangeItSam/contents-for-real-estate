@@ -305,7 +305,7 @@
 
   // ---------- teleprompter studio: camera, voice-following script, beauty, make-up, backgrounds, hooks, grid, trim ----------
   var norm = function (w) { return String(w).toLowerCase().replace(/[^a-z0-9]/g, '') };
-  var BG = [['none', 'None', ''], ['blur', 'Blur', ''], ['burj', 'Burj Khalifa', 'burj'], ['skyline', 'Dubai skyline', 'skyline'], ['burjarab', 'Burj Al Arab', 'burjarab'], ['marina', 'Marina', 'marina'], ['palm', 'Palm trees', 'palm'], ['villa', 'Villa & pool', 'villa']];
+  var BG = [['none', 'None', ''], ['blur', 'Blur', ''], ['white', 'White', ''], ['burj', 'Burj Khalifa', 'burj'], ['skyline', 'Dubai skyline', 'skyline'], ['burjarab', 'Burj Al Arab', 'burjarab'], ['marina', 'Marina', 'marina'], ['palm', 'Palm trees', 'palm'], ['villa', 'Villa & pool', 'villa']];
   var FXP = { off: [0, 0, 0, 0], natural: [0.5, 0.02, 0.25, 0.06], glow: [0.75, 0.04, 0.55, 0.22], studio: [0.6, 0.03, 0, 0.1], bright: [0.55, 0.07, 0.3, 0.15] };
   var MK = { off: [0, 0, 0], woman: [0.55, 0.45, 0.7], man: [0, 0, 0.6] };
   // own background photos stay on this phone (IndexedDB)
@@ -559,7 +559,8 @@
     var loadBg = function () {
       var b = s.bg || 'none'; bgImg = null; segOk = segOk && b !== 'none';
       var use = function (src) { var im = new Image(); im.onload = function () { bgImg = im; if (gl) { upTex('bt', 1, im) } pipe() }; im.src = src };
-      if (b.indexOf('u:') === 0) bgGet(b, function (blob) { if (blob) use(URL.createObjectURL(blob)); else { s.bg = 'none'; pipe() } });
+      if (b === 'white') { var wc = document.createElement('canvas'); wc.width = 720; wc.height = 1280; var wx = wc.getContext('2d'); wx.fillStyle = '#ffffff'; wx.fillRect(0, 0, 720, 1280); use(wc.toDataURL('image/png')) }
+      else if (b.indexOf('u:') === 0) bgGet(b, function (blob) { if (blob) use(URL.createObjectURL(blob)); else { s.bg = 'none'; pipe() } });
       else { var e = BG.filter(function (x) { return x[0] === b })[0]; if (e && e[2]) use('/planner/bg/' + e[2] + '.jpg'); else pipe() }
       bgList();
     };
@@ -584,7 +585,7 @@
     };
     var bgList = function () {
       var cust = r.bgs || [];
-      $('.tpbgl').innerHTML = BG.map(function (b) { return '<button data-bg="' + b[0] + '" class="' + ((s.bg || 'none') === b[0] ? 'on' : '') + '">' + (b[2] ? '<img src="/planner/bg/' + b[2] + '_t.jpg" alt="">' : '') + b[1] + '</button>' }).join('') +
+      $('.tpbgl').innerHTML = BG.map(function (b) { return '<button data-bg="' + b[0] + '" class="' + ((s.bg || 'none') === b[0] ? 'on' : '') + '">' + (b[2] ? '<img src="/planner/bg/' + b[2] + '_t.jpg" alt="">' : b[0] === 'white' ? '<img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2290%22 height=%22160%22%3E%3Crect width=%2290%22 height=%22160%22 fill=%22white%22/%3E%3C/svg%3E" alt="" style="background:#fff">' : '') + b[1] + '</button>' }).join('') +
         cust.map(function (c) { return '<button data-bg="' + c.id + '" class="' + (s.bg === c.id ? 'on' : '') + '">📷 ' + esc(c.name) + ' <i data-bgx="' + c.id + '">✕</i></button>' }).join('') + '<button data-bgup>＋ Upload my photo</button>';
       labels();
     };
