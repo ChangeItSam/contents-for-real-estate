@@ -389,6 +389,41 @@
   var chTxt = function (c) { var o = []; if (c.wo) o.push(c.wo < 0 ? 'one session fewer a week' : 'one more session a week'); if (c.stepGrow) o.push('step target grows ' + f(c.stepGrow) + ' a week'); if (c.steps) o.push('+' + f(c.steps) + ' steps a day'); if (c.kcal) o.push('+' + c.kcal + ' kcal a day'); return o.join(', ') || 'no change' };
 
 
+
+  // ---------- 👟 automatic steps from Apple Health (an Apple Shortcuts automation sends today's steps with the member's private key) ----------
+  var STEPAPI = '/api/pl/steps', lastSync = 0;
+  function stepSync(D, k, force) {
+    var S = k.S || window.__plS; if (!S || !S.t || !D.health || (!force && Date.now() - lastSync < 120000)) return; lastSync = Date.now();
+    fetch(STEPAPI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t }) }).then(function (r) { return r.json() }).then(function (j) {
+      if (!j || !j.ok) return; var h = D.health, ch = false; if (!!h.stepAuto !== !!j.on) { h.stepAuto = j.on ? 1 : 0; ch = true }
+      (j.days || []).forEach(function (x) { var l = h.log[x[0]] = h.log[x[0]] || {}; if ((+x[1] || 0) > (l.steps || 0)) { l.steps = +x[1]; l.auto = 1; ch = true } });
+      h.stepSyncAt = new Date().toISOString(); if (ch) { k.save(); if (window.PLTAB && PLTAB() === 'health' && !document.querySelector('.hlq')) k.go('health') }
+    }).catch(function () {});
+  }
+  function stepSetup(D, k, h) {
+    var S = k.S || window.__plS, o = document.createElement('div'); o.className = 'hlq ob-wel'; document.body.appendChild(o);
+    o.innerHTML = '<div class="card"><div class="h2">📲 Automatic steps from your iPhone</div><p class="sub">Getting your private link…</p></div>';
+    fetch(STEPAPI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S && S.t, act: 'key' }) }).then(function (r) { return r.json() }).then(function (j) {
+      if (!j || !j.ok) { o.querySelector('.sub').textContent = 'Could not set it up right now. Check your connection and try again.'; return }
+      var url = location.origin + STEPAPI + '?k=' + j.k + '&steps=';
+      h.stepAuto = 1; k.save();
+      o.innerHTML = '<div class="card"><div class="h2">📲 Automatic steps from your iPhone</div><p class="sub">Your iPhone (and Apple Watch) already count your steps in the Health app, on the road and on the treadmill, whenever the phone or watch is on you. This sends that number to your Planner by itself, a few times a day.</p>' +
+        '<div class="lbl">1 · Your private link (keep it to yourself)</div><div class="row" style="gap:6px"><input class="in" id="hlsu" readonly value="' + esc(url) + '" style="flex:1;margin:0;font-size:12px"><button class="btn sm" id="hlsc" style="flex:none">Copy</button></div>' +
+        '<div class="lbl" style="margin-top:10px">2 · Make the automation (2 minutes, once)</div><ol style="line-height:1.65;padding-left:20px;margin:6px 0">' +
+        '<li>Open the <b>Shortcuts</b> app › <b>Automation</b> › <b>+</b> › <b>Time of Day</b>. Pick <b>9:00 PM</b>, <b>Daily</b>, and <b>Run Immediately</b>. Tap Next › <b>New Blank Automation</b>.</li>' +
+        '<li>Add <b>Find Health Samples</b>: Type <b>Steps</b>, add the filter <b>Start Date is Today</b>, and set <b>Group By: Day</b>.</li>' +
+        '<li>Add <b>Calculate Statistics</b>: <b>Sum</b> of the Health Samples.</li>' +
+        '<li>Add <b>Get Contents of URL</b>. Paste your link, then put the <b>Statistics</b> result right after <b>steps=</b>.</li>' +
+        '<li>Tap Done. The first time, allow Shortcuts to read Health and to connect to planner.samsuryarealty.com.</li></ol>' +
+        '<p class="sub" style="font-size:12.5px">Tip: duplicate it for 1:00 PM and 6:00 PM so your meter moves during the day. If the number looks double your Health app (phone and watch both counted), add the filter <b>Source is</b> your Apple Watch, or your iPhone if you have no watch.</p>' +
+        '<p class="sub" style="font-size:12.5px">Android: automatic steps come with the Play Store app. Until then, type your steps from Google Fit or Samsung Health.</p>' +
+        '<button class="btn full" id="hlsok">Done</button></div>';
+      o.querySelector('#hlsc').onclick = function () { var i = o.querySelector('#hlsu'); i.select(); try { navigator.clipboard.writeText(i.value) } catch (e) { document.execCommand('copy') } this.textContent = 'Copied ✓' };
+      o.querySelector('#hlsok').onclick = function () { o.remove(); k.go('health') };
+    }).catch(function () { o.querySelector('.sub').textContent = 'No connection. Try again.' });
+    o.addEventListener('click', function (e) { if (e.target === o) { o.remove() } });
+  }
+
   // ---------- 💚 Health meter: the health goal as a ring, this week's targets, and a dock at the bottom of the Health section ----------
   function wkNums(h, P) {
     var td = ld(), dw = new Date(td + 'T12:00:00').getDay(), mon = addD(td, -((dw + 6) % 7)), Wk = week(h.a, P), due = Wk.filter(function (p) { return p.k !== 'rest' && p.k !== 'walk' }), done = 0, stepD = 0, watD = 0, mealD = 0, wts = 0;
@@ -444,6 +479,7 @@
       return;
     }
     var P = all(h), td = ld(), lg = h.log[td] = h.log[td] || {}, save = function () { k.save() }, T = h.ui || 'today';
+    stepSync(D, k);
     var seg = k.card([['today', '☀️ Today'], ['plan', '🗺️ My plan'], ['prog', '📈 Progress'], ['coach', '💬 Coach'], ['prof', '👤 Profile']].map(function (x) { return '<button class="btn sm ' + (T === x[0] ? '' : 'ghost') + '" data-hu="' + x[0] + '">' + x[1] + '</button>' }).join(''));
     seg.classList.add('hlseg', 'full'); seg.style.padding = '8px';
     [].forEach.call(seg.querySelectorAll('[data-hu]'), function (b) { b.onclick = function () { h.ui = b.getAttribute('data-hu'); save(); k.go('health') } });
@@ -465,9 +501,10 @@
       '<div class="stat"><small>👟 Steps</small><b>' + f(lg.steps || 0) + '</b><small>of ' + f(P.st.today) + '</small></div><div class="stat"><small>💧 Water</small><b>' + (lg.water || 0) + '/' + (P.B ? P.B.glasses : 8) + '</b><small>glasses</small></div><div class="stat"><small>😴 Sleep</small><b>' + P.sleepH + ' h</b><small>bed at ' + P.bed + '</small></div></div>');
     c1.classList.add('full');
     var c2 = k.card('<div class="h2">⚡ Quick log</div><div class="lbl">👟 Steps</div><div class="row" style="gap:6px;flex-wrap:wrap"><input class="in" id="hlsp" type="number" inputmode="numeric" placeholder="Steps so far" value="' + (lg.steps || '') + '" style="flex:1;min-width:120px;margin:0"><button class="btn sm" data-hs="1000" style="flex:none">+1,000</button><button class="btn sm" data-hs="2500" style="flex:none">+2,500</button></div>' +
-      '<small class="sub">From your phone\'s Health app or watch. ' + ((lg.steps || 0) >= P.st.today ? '🎉 Target hit!' : f(Math.max(0, P.st.today - (lg.steps || 0))) + ' to go, about ' + Math.ceil(Math.max(0, P.st.today - (lg.steps || 0)) / 110) + ' min of brisk walking.') + '</small>' +
+      '<small class="sub">' + (h.stepAuto ? '📲 Automatic from Apple Health' + (lg.auto ? ' ✓' : ' (updates when your Shortcut runs)') + '. ' : 'From your phone\'s Health app or watch. <a href="#" id="hlauto" style="color:#ffd23f">📲 Make it automatic</a>. ') + ((lg.steps || 0) >= P.st.today ? '🎉 Target hit!' : f(Math.max(0, P.st.today - (lg.steps || 0))) + ' to go, about ' + Math.ceil(Math.max(0, P.st.today - (lg.steps || 0)) / 110) + ' min of brisk walking.') + '</small>' +
       '<div class="lbl" style="margin-top:12px">💧 Water · tap a glass</div><div class="hlwat">' + Array.apply(null, Array(P.B ? P.B.glasses : 8)).map(function (_, i) { return '<button type="button" data-hw="' + (i + 1) + '" class="' + (i < (lg.water || 0) ? 'on' : '') + '" aria-label="Glass ' + (i + 1) + '"></button>' }).join('') + '</div>' +
       '<div class="lbl" style="margin-top:12px">⚖️ Weight today (optional)</div><div class="row" style="gap:6px"><input class="in" id="hlwi" type="number" inputmode="decimal" step="0.1" placeholder="' + (imp(h) ? 'lb' : 'kg') + '" style="flex:1;margin:0"><button class="btn sm" id="hlws" style="flex:none">Log</button></div>');
+    var au = c2.querySelector('#hlauto'); if (au) au.onclick = function (e) { e.preventDefault(); stepSetup(D, k, h) };
     var sp = c2.querySelector('#hlsp'); sp.onchange = function () { lg.steps = Math.max(0, Math.round(+sp.value || 0)); save(); k.go('health') };
     [].forEach.call(c2.querySelectorAll('[data-hs]'), function (b) { b.onclick = function () { lg.steps = (lg.steps || 0) + +b.getAttribute('data-hs'); save(); if (lg.steps >= P.st.today && !lg.sw && window.FX && FX.win) { lg.sw = 1; save(); FX.win('Step target hit 👟', f(lg.steps) + ' steps') } k.go('health') } });
     [].forEach.call(c2.querySelectorAll('[data-hw]'), function (b) { b.onclick = function () { var n = +b.getAttribute('data-hw'); lg.water = (lg.water || 0) === n ? n - 1 : n; save(); if (window.FX && FX.tick) FX.tick(); k.go('health') } });
@@ -591,14 +628,18 @@
       '<button class="btn ghost full sm" id="hlrt" style="margin-top:8px">✏️ Retake my full check-up</button>');
     [].forEach.call(c4.querySelectorAll('[data-un]'), function (b) { b.onclick = function () { A.units = b.getAttribute('data-un'); save(); k.go('health') } });
     c4.querySelector('#hlrt').onclick = function () { test(D, k, 0) };
+    var cs = k.card('<div class="h2">📲 Automatic steps</div><p class="sub">' + (h.stepAuto ? '✅ On. Last check ' + esc(h.stepSyncAt ? new Date(h.stepSyncAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–') + '. Your iPhone sends today\'s steps from Apple Health.' : 'Let your iPhone send your steps from Apple Health (phone or Apple Watch, outdoors and on the treadmill) automatically.') + '</p>' +
+      '<div class="row" style="gap:6px"><button class="btn sm" id="hlas" style="flex:1">' + (h.stepAuto ? '🔁 New link / set up again' : '📲 Set it up (iPhone)') + '</button>' + (h.stepAuto ? '<button class="btn ghost sm" id="hlao" style="flex:1">Turn off</button>' : '') + '</div>');
+    cs.querySelector('#hlas').onclick = function () { stepSetup(D, k, h) };
+    var ao = cs.querySelector('#hlao'); if (ao) ao.onclick = function () { var S2 = k.S || window.__plS; fetch(STEPAPI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S2 && S2.t, act: 'del' }) }).catch(function () {}); h.stepAuto = 0; save(); k.go('health') };
     var c5 = k.card('<div class="h2">🔒 Privacy</div><p class="sub">Consent given ' + esc(h.consent ? h.consent.at.slice(0, 10) : '–') + ' (' + esc(h.consent ? h.consent.v : '') + '). Your health answers are private to you and not used for ads.</p><p class="sub" style="font-size:12px"><a href="/planner/privacy/#health" target="_blank" rel="noopener">Privacy policy</a> · <a href="/planner/terms/#health" target="_blank" rel="noopener">Terms</a></p><button class="btn ghost full sm" id="hlex">⬇️ Export my health data (JSON)</button><button class="btn ghost full sm" id="hldl" style="margin-top:8px;color:#ff9f43">🗑️ Delete all my health data</button>');
     c5.querySelector('#hlex').onclick = function () { download('my-health-data-' + td + '.json', JSON.stringify(D.health, null, 2), 'application/json') };
     c5.querySelector('#hldl').onclick = function () {
       var o = document.createElement('div'); o.className = 'hlq ob-wel'; document.body.appendChild(o);
       o.innerHTML = '<div class="card"><div class="h2">🗑️ Delete all health data?</div><p>This removes your check-up answers, logs, weights, measurements, plan history and health goals. It cannot be undone.</p><div class="row" style="gap:8px"><button class="btn ghost" id="hlno" style="flex:1">Keep it</button><button class="btn" id="hlyes" style="flex:1;background:#ff5a5f;color:#fff">Delete</button></div></div>';
       o.querySelector('#hlno').onclick = function () { o.remove() };
-      o.querySelector('#hlyes').onclick = function () { delete D.health; D.goals = (D.goals || []).filter(function (g) { return !g.health }); D.cal = (D.cal || []).filter(function (e) { return String(e.id || '').indexOf('hl_') !== 0 }); window.__hlAuto = 1; save(); o.remove(); if (window.FX && FX.toast) FX.toast('Health data deleted'); k.go('health') } };
+      o.querySelector('#hlyes').onclick = function () { var S3 = k.S || window.__plS; try { fetch(STEPAPI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S3 && S3.t, act: 'del' }) }) } catch (e) {} delete D.health; D.goals = (D.goals || []).filter(function (g) { return !g.health }); D.cal = (D.cal || []).filter(function (e) { return String(e.id || '').indexOf('hl_') !== 0 }); window.__hlAuto = 1; save(); o.remove(); if (window.FX && FX.toast) FX.toast('Health data deleted'); k.go('health') } };
   }
 
-  window.HEALTH = { dock: dock, render: render, test: test, all: all, week: week, menu: menu, grocery: grocery, X: X, Q: Q, done: function (D) { return !!(D.health && D.health.done && D.health.v2) } };
+  window.HEALTH = { sync: stepSync, dock: dock, render: render, test: test, all: all, week: week, menu: menu, grocery: grocery, X: X, Q: Q, done: function (D) { return !!(D.health && D.health.done && D.health.v2) } };
 })();

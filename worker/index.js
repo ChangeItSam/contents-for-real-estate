@@ -133,6 +133,16 @@ async function plIsAdmin(t) {
   try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); ok = !!(j && j.ok && j.s && j.s.admin); } catch (e) {}
   plAdm.set(t, { ok, exp: Date.now() + 10 * 60 * 1000 }); return ok;
 }
+// any signed-in Planner member (not only admins): the token is in the D1 accounts or the Apps Script says it loads
+const plOk = new Map();
+async function plValid(t) {
+  t = cut(t, 80); if (!t) return false;
+  const c = plOk.get(t); if (c && c.exp > Date.now()) return c.ok;
+  let ok = false;
+  try { if (globalThis.__acdb) { const r = await globalThis.__acdb.prepare("SELECT 1 AS x FROM acct WHERE t = ?1").bind(t).first(); if (r) ok = true; } } catch (e) {}
+  if (!ok) { try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); ok = !!(j && j.ok); } catch (e) {} }
+  plOk.set(t, { ok, exp: Date.now() + 10 * 60 * 1000 }); return ok;
+}
 async function sha(x) { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 async function mailKey(db) {
   let r = await db.prepare("SELECT v FROM conf WHERE k = 'mailkey'").first(); if (r) return r.v;
@@ -373,6 +383,40 @@ async function plApi(request, env, url) {
     return J({ ok: true, wa: r ? r.v : "971528728248", bn: B });
   }
   // My properties & Landlord: for Sam's buyers only, switched on per member by Sam in Admin (Sam, 11 Dec 2026)
+  // 👟 steps sent automatically from the member's iPhone (an Apple Shortcuts automation reads Apple Health and calls this link
+  // with the member's private step key); the Planner pulls them into Health › Today (Sam, 11 Dec 2026). Keys and members are stored hashed.
+  if (route === "steps") {
+    const dub = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+    const okDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : dub();
+    if (request.method === "GET" || b.k) {
+      const k = cut(url.searchParams.get("k") || b.k, 80); if (!k || k.length < 20) return J({ ok: false, err: "key" }, 403);
+      const row = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("stk:" + await sha(k)).first();
+      if (!row) return J({ ok: false, err: "key" }, 403);
+      const n = Math.round(+String(url.searchParams.get("steps") ?? b.steps ?? "").replace(/[^0-9.]/g, "")); if (!(n >= 0 && n <= 150000)) return J({ ok: false, err: "steps" }, 400);
+      const d = okDate(url.searchParams.get("date") || b.date), key = "sts:" + row.v + ":" + d, old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind(key).first();
+      const v = Math.max(n, old ? +old.v || 0 : 0);
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(key, String(v)).run();
+      return J({ ok: true, date: d, steps: v });
+    }
+    const t = cut(b.t, 80); if (!(await plValid(t))) return J({ ok: false, err: "auth" }, 403);
+    const uid = (await sha("u:" + t)).slice(0, 32);
+    if (b.act === "key") {
+      const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("stu:" + uid).first(); if (old) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("stk:" + old.v).run();
+      const k = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, "0")).join(""), kh = await sha(k);
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("stu:" + uid, kh).run();
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2)").bind("stk:" + kh, uid).run();
+      return J({ ok: true, k });
+    }
+    if (b.act === "del") {
+      const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("stu:" + uid).first(); if (old) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("stk:" + old.v).run();
+      await db.prepare("DELETE FROM conf WHERE k = ?1 OR k LIKE ?2").bind("stu:" + uid, "sts:" + uid + ":%").run();
+      return J({ ok: true });
+    }
+    const on = !!(await db.prepare("SELECT 1 AS x FROM conf WHERE k = ?1").bind("stu:" + uid).first());
+    const r = await db.prepare("SELECT k, v FROM conf WHERE k LIKE ?1").bind("sts:" + uid + ":%").all();
+    const since = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+    return J({ ok: true, on, days: (r.results || []).map(x => [x.k.slice(-10), +x.v || 0]).filter(x => x[0] >= since) });
+  }
   if (route === "pp" && request.method === "POST") {
     const t = cut(b.t, 80); if (!t) return J({ ok: false, err: "auth" }, 403);
     const adm = await plIsAdmin(t);
