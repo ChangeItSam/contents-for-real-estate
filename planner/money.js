@@ -701,10 +701,10 @@
       pullSpends.busy = 0; pullSpends.on = !!(j && j.on); if (!j || !j.ok || !(j.items || []).length) return; D = Dd; init();
       var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, dup = 0, ids = [];
       j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
-        var n = (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment')) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
-        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(r.n), v: r.v, n: r.n, im: 2 }); add++ });
+        var n = (x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
+        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined }); add++ });
       if (add) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
-      if (add && !quiet) toast('💳 ' + add + ' card payment' + (add > 1 ? 's' : '') + ' added from your phone' + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
+      if (add && !quiet) toast('💳 ' + add + ' payment' + (add > 1 ? 's' : '') + ' added from your phone' + (j.items.some(function (x) { return x.k === 'tr' }) ? ' · transfers marked ↗️, check their category' : '') + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
     }).catch(function () { pullSpends.busy = 0 });
   }
   // read screenshots of bank SMS / app payments on the phone itself (Tesseract OCR); the images never leave the device and are not kept

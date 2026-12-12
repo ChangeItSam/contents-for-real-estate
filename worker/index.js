@@ -402,7 +402,7 @@ async function plApi(request, env, url) {
         const v = +String(b.amount ?? url.searchParams.get("amount")).replace(/[^0-9.]/g, ""); if (v > 0 && v < 1e6) x = { v, n: cut(b.merchant || url.searchParams.get("merchant") || "", 40), cur: /[A-Z]{3}/.test(String(b.amount ?? url.searchParams.get("amount"))) ? String(b.amount ?? url.searchParams.get("amount")).match(/[A-Z]{3}/)[0] : "" };
       } else x = spendParse(txt);
       if (!x) return J({ ok: true, skipped: "not a spend" });
-      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", src: b.amount != null ? "pay" : "sms", at: Date.now() };
+      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", k: x.k || "", src: b.amount != null ? "pay" : "sms", at: Date.now() };
       const hk = (await sha(row.v + "|" + d + "|" + rec.v + "|" + rec.n.toLowerCase() + "|" + (txt ? txt.length : 0))).slice(0, 24);   // the same SMS sent twice is stored once
       await db.prepare("INSERT OR IGNORE INTO conf (k, v) VALUES (?1, ?2)").bind("spq:" + row.v + ":" + hk, JSON.stringify(rec)).run();
       return J({ ok: true, added: rec });
@@ -729,8 +729,10 @@ async function pushSend(keys, sub, payload) {
 function spendParse(t) {
   t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length < 8) return null;
   if (/\b(OTP|one[- ]time (pass)?code|verification code)\b/i.test(t)) return null;
-  if (/credited|salary|refund|reversal|received|deposited|cashback/i.test(t) && !/debited|purchase|spent|paid|payment of|withdraw/i.test(t)) return null;
-  if (!/debit|purchase|spent|paid|payment|withdraw|pos|txn|transaction|charged|used/i.test(t)) return null;
+  if (/credited|salary|refund|reversal|received|deposited|cashback/i.test(t) && !/debited|purchase|spent|paid|payment of|withdraw|transferred to|sent to/i.test(t)) return null;
+  if (/own account|between (your|my) accounts|self[- ]transfer|to your (own|savings|deposit)|credit card payment received|card payment.*(received|credited)/i.test(t)) return null;   // moving your own money is not spending
+  const tr = /transfer|transferred|remit|sent to|beneficiary|\bIPP\b|aani|wire|\bFTS\b|\bIBAN\b/i.test(t);
+  if (!tr && !/debit|purchase|spent|paid|payment|withdraw|pos|txn|transaction|charged|used/i.test(t)) return null;
   const m = t.match(/\b(AED|Dhs?\.?|USD|EUR|GBP|INR|NPR|SAR)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/([\d,]+(?:\.\d{1,2})?)\s*(AED|Dhs?|USD|EUR|GBP|INR|NPR|SAR)\b/i);
   if (!m) return null;
   const isCurFirst = /[A-Za-z]/.test(m[1]), cur = (isCurFirst ? m[1] : m[2]).toUpperCase().replace(/^DHS?\.?$/, "AED"), v = +String(isCurFirst ? m[2] : m[1]).replace(/,/g, "");
@@ -738,8 +740,9 @@ function spendParse(t) {
   let d = ""; const dm = t.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ](\d{2,4})/);
   if (dm) { const mo = isNaN(+dm[2]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(dm[2].toLowerCase().slice(0, 3)) / 3 + 1 : +dm[2], yy = +dm[3] < 100 ? 2000 + +dm[3] : +dm[3];
     if (mo >= 1 && mo <= 12 && +dm[1] >= 1 && +dm[1] <= 31 && yy > 2000) d = yy + "-" + String(mo).padStart(2, "0") + "-" + String(+dm[1]).padStart(2, "0"); }
-  const who = ((t.match(/\b(?:at|to|@|merchant:?)\s+([A-Za-z0-9&'.\- ]{3,40}?)(?=\s+(?:on|is|was|has|for|dated|using|with|via|card|ref|avl|available|bal|balance|\d{1,2}[\/\-.])|[.,;]|$)/i) || [])[1] || "").trim();
-  return { v, cur, d, n: who.slice(0, 40) };
+  const STOP = String.raw`(?=\s+(?:on|is|was|has|for|dated|using|with|via|card|a\/c|acc|account|iban|ref|avl|available|bal|balance|from|successful|successfully|done|completed)\b|\s+\d|[.,;]|$)`, grab = re => (t.match(new RegExp(re + STOP, "i")) || [])[1] || "";
+  const who = (tr ? (grab(String.raw`\b(?:beneficiary|benef\.?)\s*:?\s+(?:name\s*:?\s*)?([A-Za-z][A-Za-z&'.\- ]{2,40}?)`) || grab(String.raw`\bto\s+(?:beneficiary\s+)?([A-Za-z][A-Za-z&'.\- ]{2,40}?)`)) : "") || grab(String.raw`\b(?:at|to|@|merchant:?)\s+([A-Za-z0-9&'.\- ]{3,40}?)`);
+  return { v, cur, d, n: who.trim().slice(0, 40), k: tr ? "tr" : "" };
 }
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
