@@ -57,6 +57,9 @@
     });
   }
   // a debt pays itself down: each full month since it was entered, add the month's interest and take off the monthly payment
+  // what one asset pays you each month (one rule for every screen, Sam's number audit 12 Dec 2026): your own rent/income figure,
+  // else dividend/interest %, else bank interest, else land/planned income once it has started
+  function cinOf(a) { var Y0 = new Date().getFullYear(); if (a.cin != null) return +a.cin; if (+a.dy > 0) return Math.round((+a.v || 0) * a.dy / 1200); if (a.cat === 'bank') return Math.round((+a.v || 0) * (a.r || 0) / 1200); if (a.cat === 'land' || (a.fp && a.cat !== 'prop')) { var pl = fnPlan(a, { ry: 0 }, Y0); return pl.rs <= Y0 ? Math.round((+a.v || 0) * pl.ry / 1200) : 0 } if (a.fp && a.fp.rs <= Y0) return Math.round((+a.v || 0) * (+a.fp.ry || 0) / 1200); return 0 }
   function debtNow(d) {
     if (!d.at) return d.bal;
     // only regular loans pay down by themselves each month; other debts (payment plans, money owed to people) stay as entered until you change them
@@ -67,10 +70,10 @@
   }
   // the numbers behind the Home money meter and the goals section
   function money(p) {
-    var S = p.set, Y0 = new Date().getFullYear(), cin = function (a) { if (a.cin != null) return +a.cin; if (+a.dy > 0) return Math.round((+a.v || 0) * a.dy / 1200); if (a.cat === 'bank') return Math.round(a.v * (a.r || 0) / 1200); if (a.cat === 'land' || (a.fp && a.cat !== 'prop')) { var pl = fnPlan(a, { ry: 0 }, Y0); return pl.rs <= Y0 ? Math.round(a.v * pl.ry / 1200) : 0 } if (a.fp && a.fp.rs <= Y0) return Math.round(a.v * (+a.fp.ry || 0) / 1200); return 0 };
+    var S = p.set, Y0 = new Date().getFullYear(), cin = cinOf;
     var A = p.assets.reduce(function (t, a) { return t + (+a.v || 0) }, 0), Dt = p.debts.reduce(function (t, d) { return t + (debtNow(d) || 0) }, 0);
     var pas = p.assets.reduce(function (t, a) { return t + cin(a) }, 0), cash = p.assets.filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
-    var inc = (+S.earned || 0) + (+S.otherin || 0) + pas, out = (+S.expenses || 0) + p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0) + p.assets.reduce(function (t, a) { return t + (+a.cout || 0) }, 0);
+    var ymC = (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) })(), cmi = S.comM === ymC ? +S.comIn || 0 : 0, inc = (+S.earned || 0) + (+S.otherin || 0) + pas + cmi, ovr = S.overM === ymC ? +S.over || 0 : 0, out = (+S.expenses || 0) + ovr + p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0) + p.assets.reduce(function (t, a) { return t + (+a.cout || 0) }, 0);
     var G = (S.goals || []).filter(function (g) { return +g.amt > 0 }), need = G.reduce(function (t, g) { return t + (+g.amt) }, 0);
     var pend = (S.pending || []).reduce(function (t, x) { return t + (+x.amt || 0) }, 0), have = Math.min(need, cash + pend);
     var now = new Date(), mons = G.map(function (g) { var d = new Date((g.by || '') + '-01'); return isNaN(d) ? 36 : Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth()) });
@@ -82,7 +85,7 @@
     var dfM = 0, freed = 0, extra = 0, H = M || 36;
     p.debts.forEach(function (d) { var b = debtNow(d), pay = +d.pay || 0, r = (+d.rate || 0) / 1200, n = 0; if (!(b > 0) || !(pay > 0)) return; while (b > 0 && n < 600) { b = b * (1 + r) - pay; n++ } if (n >= 600) return; dfM = Math.max(dfM, n); freed += pay; extra += pay * Math.max(0, H - n) });
     var canSave = Math.max(0, spare) * H + extra;
-    return { A: A, D: Dt, nw: A - Dt, pas: pas, cash: cash, inc: inc, out: out, spare: spare, G: G, need: need, pend: pend, have: have, gap: gap, M: M, perMo: perMo, pct: need ? Math.round(have / need * 100) : 0, dfM: dfM, freed: freed, canSave: canSave, H: H };
+    return { A: A, D: Dt, nw: A - Dt, pas: pas, cash: cash, inc: inc, out: out, ovr: ovr, spare: spare, G: G, need: need, pend: pend, have: have, gap: gap, M: M, perMo: perMo, pct: need ? Math.round(have / need * 100) : 0, dfM: dfM, freed: freed, canSave: canSave, H: H };
   }
   function meter(D) {
     var p = init(D);
@@ -339,7 +342,7 @@
   }
   function sums(p) {
     var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += +x.v || 0; wr += (+x.v || 0) * (+x.r || 0); if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
-    var d = p.debts.reduce(function (s, x) { return s + x.bal }, 0);
+    var d = p.debts.reduce(function (s, x) { return s + (debtNow(x) || 0) }, 0);
     return { a: a, d: d, nw: a - d, liq: l, r: a ? wr / a : 5, gain: gain };
   }
   function snap(p, k) {
@@ -365,7 +368,7 @@
   // 1) recurring (passive) income covers monthly expenses, 2) net worth (own − owe) reaches My number.
   function retire(p, xtra) {
     var S = p.set, s = sums(p); s.nw += +xtra || 0; var mn = money(p), mo = +S.monthly || 0, y = (S.yld == null ? 6 : +S.yld) / 100;
-    var out = Math.max(0, mn.out - p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0)), pas = mn.pas, T = +S.target > 0 ? +S.target : out * 12 * 25;
+    var out = Math.max(0, mn.out - (mn.ovr || 0) - p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0)), pas = mn.pas, T = +S.target > 0 ? +S.target : out * 12 * 25;
     var m1 = pas >= out ? 0 : (mo * y > 0 ? Math.ceil((out - pas) / (mo * y / 12)) : -1); if (m1 > 1200) m1 = -1;
     var m2 = until(s.nw, mo, s.r, T);
     var m = (m1 < 0 || m2 < 0) ? -1 : Math.max(m1, m2);
@@ -578,7 +581,7 @@
     var p = init(D), S = p.set, s = sums(p), fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US') }, esc = k.esc, card = k.card, $ = k.$, GT = k.future ? 'future' : 'port';
     var put = function (nv) { var b0 = sums(p).nw; snap(p, k); k.save(); var a0 = sums(p).nw; if (window.FX && S.target && b0 < S.target && a0 >= S.target) FX.win('You hit your number! 🏁', 'Net worth AED ' + fmt(a0)); if (nv) view = nv; k.go(GT) };
     var dch = false, today = new Date().toISOString().slice(0, 10);
-    p.debts.forEach(function (x) { if (!x.at) { x.at = today; x.base = x.bal; dch = true } var nb = debtNow(x); if (nb !== x.bal) { x.bal = nb; dch = true } });
+    p.debts.forEach(function (x) { if (!x.at) { x.at = today; x.base = x.bal; dch = true } var nb = debtNow(x); if (nb !== x.bal) { x.bal = nb; dch = true } if (!(+x.bal > 0) && +x.pay > 0) { x.pay0 = +x.pay; x.pay = 0; dch = true } else if (+x.bal > 0 && !(+x.pay > 0) && +x.pay0 > 0) { x.pay = +x.pay0; delete x.pay0; dch = true } });
     if (dch) { k.save(); s = sums(p) }
     if (!p.snaps.length && (s.a || s.d)) snap(p, k);
     // gold assets follow today's gold price
@@ -861,7 +864,7 @@
     })();
     // 3a · Moment of Truth: all money in vs all money out, the gap, and where it goes wrong
     (function () {
-      var cin = function (a) { return a.cin != null ? +a.cin : +a.dy > 0 ? Math.round((+a.v || 0) * a.dy / 1200) : (a.cat === 'bank' ? Math.round(a.v * (a.r || 0) / 1200) : 0) };
+      var cin = cinOf;
       var EB = [['housing', '🏠 Housing (rent, service charge)'], ['bills', '🍽️ Food & bills'], ['transport', '🚗 Transport'], ['family', '👨‍👩‍👧 Family, school & sending home'], ['life', '🛍️ Lifestyle & wants']];
       var xb = S.exb || {}, xs = EB.reduce(function (t, e) { return t + (+xb[e[0]] || 0) }, 0);
       if (xs) S.expenses = xs;
@@ -922,7 +925,7 @@
     })();
     // 3b · Rich Dad Poor Dad check (Robert Kiyosaki): assets put money in your pocket, liabilities take it out
     (function () {
-      var cin = function (a) { return a.cin != null ? +a.cin : +a.dy > 0 ? Math.round((+a.v || 0) * a.dy / 1200) : (a.cat === 'bank' ? Math.round(a.v * (a.r || 0) / 1200) : 0) }, cout = function (a) { return +a.cout || 0 };
+      var cin = cinOf, cout = function (a) { return +a.cout || 0 };
       var pas = p.assets.reduce(function (t, a) { return t + cin(a) }, 0), acost = p.assets.reduce(function (t, a) { return t + cout(a) }, 0);
       var dpay = p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), ex = +S.expenses || 0, out = ex + dpay + acost, earned = +S.earned || 0;
       var pct = out ? Math.min(100, Math.round(pas / out * 100)) : 0, pyf = earned ? Math.round((+S.monthly || 0) / earned * 100) : 0;

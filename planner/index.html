@@ -305,7 +305,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/wealth-skin.js?v=9"></script>
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=34"></script>
-<script src="/planner/dream.js?v=6"></script>
+<script src="/planner/dream.js?v=8"></script>
 <script src="/planner/health-engine.js?v=1"></script>
 <script src="/planner/health.js?v=12"></script>
 <script src="/planner/family-engine.js?v=2"></script>
@@ -315,11 +315,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/plan.js?v=22"></script>
 <script src="/planner/onb.js?v=80"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=25"></script>
+<script src="/planner/grow.js?v=26"></script>
 <script src="/planner/gplan.js?v=22"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=32"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=32"></script>
+<script src="/planner/money.js?v=34"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -380,16 +380,23 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var M=D.money, A=M.auto=M.auto&&typeof M.auto==='object'?M.auto:{}, PS=(D.port&&D.port.set)||{};
     var sum=function(a,k){return (a||[]).reduce(function(t,x){return t+(+x[k]||0)},0)};
     var bon=(Array.isArray(M.bonus)?M.bonus:[]).filter(function(x){return String(x.d).slice(0,7)===today().slice(0,7)}).reduce(function(t,x){return t+(+x.v||0)},0);
-    var auto={i:(sum(M.inc,'v')||((+PS.earned||0)+(+PS.otherin||0)))+bon,e:sum(M.exp,'v')||(+PS.expenses||0),d:D.port?sum(D.port.debts,'pay'):sum(M.debts,'pay')};
+    var plan0=sum(M.exp,'v')||(+PS.expenses||0), ymN=today().slice(0,7), pl={}, ac={};
+    // this month's expenses = for each category the higher of what you planned and what you really spent (Sam's number audit, 12 Dec 2026):
+    // a spend inside your plan is already counted; going over the plan counts the extra straight away, everywhere
+    (M.exp||[]).forEach(function(x){pl[x.n]=(pl[x.n]||0)+(+x.v||0)});(M.tx||[]).forEach(function(t){if(String(t.d||'').slice(0,7)===ymN&&!t.au){var c=t.c||'Other';ac[c]=(ac[c]||0)+(+t.v||0)}});
+    var over=0;Object.keys(ac).forEach(function(c){over+=Math.max(0,ac[c]-(pl[c]||0))});
+    var pas0=0;try{if(window.PORT&&PORT.money&&D.port)pas0=Math.round(+PORT.money(D).pas||0)}catch(e){}
+    var com0=0;((D.plan&&D.plan.deals)||[]).forEach(function(x){if(x.t!=='deal')return;(x.parts||(x.rcv?[{d:x.rcv,amt:+x.rcvAmt||+x.comm||0}]:[])).forEach(function(q){if(String(q.d||'').slice(0,7)===ymN)com0+=+q.amt||0})});   // commission received this month joins this month's money in
+    var auto={i:(sum(M.inc,'v')||((+PS.earned||0)+(+PS.otherin||0)))+bon,p:pas0,c:Math.round(com0),e:plan0+over,d:D.port?sum(D.port.debts,'pay'):sum(M.debts,'pay'),plan:plan0,act:Object.keys(ac).reduce(function(t,c){return t+ac[c]},0),over:over};
     var ym=today().slice(0,7), y=+ym.slice(0,4), mo=+ym.slice(5,7), st=String(D.created||ym).slice(0,7), keys=[];
     for(var i=5;i>=0;i--){var dt=new Date(y,mo-1-i,15),k=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2);if(k>=st)keys.push(k)}
-    var prev=null, mk=function(au){return prev&&prev.ed&&!au?{i:prev.i,e:prev.e,d:prev.d,ed:1,cf:1}:{i:auto.i,e:auto.e,d:auto.d,au:au?1:undefined}};
+    var prev=null, mk=function(au){return prev&&prev.ed&&!au?{i:prev.i,p:prev.p||0,c:0,e:prev.e,d:prev.d,ed:1,cf:1}:{i:auto.i,p:auto.p,c:auto.c,e:auto.e,d:auto.d,au:au?1:undefined}};
     keys.forEach(function(k){var r=A[k];
       if(k===ym){if(!(r&&r.ed&&!r.cf))A[k]=mk(!!(r&&r.au))}   // this month follows your lists live until you edit it
-      else if(!r||r.i==null)A[k]=r&&r.au?{i:auto.i,e:auto.e,d:auto.d,au:1}:mk(false);   // a month that passed is kept as it was
+      else if(!r||r.i==null)A[k]=r&&r.au?{i:auto.i,p:auto.p,c:auto.c,e:auto.e,d:auto.d,au:1}:mk(false);   // a month that passed is kept as it was
       prev=A[k]});
     var cur=A[ym];
-    return {ym:ym,cur:cur,past:keys.filter(function(k){return k!==ym}).reverse().map(function(k){return {m:k,v:A[k]}})};
+    return {ym:ym,cur:cur,plan:auto.plan,act:auto.act,over:auto.over,past:keys.filter(function(k){return k!==ym}).reverse().map(function(k){return {m:k,v:A[k]}})};
   }
   function savedTotal(){return D.money.saved.reduce(function(a,b){return a+(+b.amt||0)},0)}
   function summary(){var p=P(),a=p.ans['s'+p.stage]||[],c=a.filter(okA).length;return L[lvl()].n.replace('The ','')+' · Stage '+p.stage+' '+SN[p.stage-1]+' · '+c+'/10 steps · saved '+fmt(savedTotal())}
@@ -718,12 +725,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
         '<div style="text-align:left;font-size:15px;line-height:1.7;margin:0 auto 12px;max-width:400px">📍 Where you stand today: income, what you own, what you owe<br>🌴 The life you want: tick what matters to you<br>💾 Saved as you go, so you can stop and come back<br>🧭 Your real place on the wheel, and your goals set for you<br>🏁 Your freedom number and the year work becomes optional<br>📈 Then it helps you reach every goal, step by step</div>'+
         '<p class="sub" style="font-size:12px!important;margin:0 0 10px">People who write their goals down are much more likely to reach them.</p>'+(D.port&&D.port.set&&D.port.set.dreamDraft?'<button class="btn full" id="drst">▶️ Continue where I left off</button>':'<button class="btn full" id="drst">📍 Let\'s get real: start</button>')+'<button class="btn ghost full sm" id="drlt" style="margin-top:8px">⏭️ Later: let me look around first (Esc)</button></div>';
       document.body.appendChild(o);var dEsc=function(e){if(e.key==='Escape'){o.remove();document.removeEventListener('keydown',dEsc)}};document.addEventListener('keydown',dEsc);o.querySelector('#drlt').onclick=function(){o.remove();document.removeEventListener('keydown',dEsc)};o.querySelector('#drst').onclick=function(){o.remove();PORT.dreamCur(D);DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))}};
-    if(window.PORT)run();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=162';sc.onload=run;document.head.appendChild(sc)}}
+    if(window.PORT)run();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=164';sc.onload=run;document.head.appendChild(sc)}}
   // Let's get real straight from the Getting started card (Sam, 11 Dec 2026)
-  window.PLDREAMGO=function(){if(!D)return;var go2=function(){if(!window.PORT||!window.DREAM)return;document.querySelectorAll('.ob-wel').forEach(function(x){x.remove()});PORT.dreamCur(D);DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)go2();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=162';sc.onload=go2;document.head.appendChild(sc)}};
+  window.PLDREAMGO=function(){if(!D)return;var go2=function(){if(!window.PORT||!window.DREAM)return;document.querySelectorAll('.ob-wel').forEach(function(x){x.remove()});PORT.dreamCur(D);DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)go2();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=164';sc.onload=go2;document.head.appendChild(sc)}};
   setInterval(function(){try{dreamAsk()}catch(e){}},1500);   // the welcome pop-up comes up right after login (Sam, 11 Dec 2026)
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-plang]');if(b&&window.PLLANG){e.preventDefault();e.stopPropagation();try{sessionStorage.removeItem('pl_drask')}catch(x){}PLLANG.picker()}},true);
-  function go(t){try{if(D&&window.ONB&&ONB.gclean)ONB.gclean(D)}catch(e){}if(t==='co'){setTimeout(function(){window.CO&&CO.dash()},700);t='home'}if(EMB){if(t!=='plan'&&t!=='studio'&&t!=='cal')t=EMB;if(D){D.prof=D.prof||{};if(!D.prof.role){D.prof.role='Real estate agent / broker';D.prof.pay='comm'}}}var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}document.body.classList.toggle('tmoney',t==='money'||t==='port'||t==='future');document.body.classList.toggle('tfuture',t==='future');document.body.classList.toggle('thealth',t==='health');document.body.classList.toggle('tfam',t==='fam');document.body.classList.toggle('tapps',t==='apps');[].forEach.call(document.querySelectorAll('.hero .mdash'),function(x){x.remove()});nav();var R={home:home,plan:function(){if(window.ONB&&ONB.page){if(ONB.page(D,{card:card,save:save,go:go},$('app'))==='set')return}else if(window.ONB&&ONB.goals)ONB.goals(D,{card:card,save:save,go:go});PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},health:function(){if(window.HEALTH)HEALTH.render(D,{card:card,save:save,go:go,esc:esc,S:S})},fam:function(){if(window.FAM)FAM.render(D,{card:card,save:save,go:go,esc:esc,S:S})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:function(){jr();if(window.GROW&&GROW.jrLink)GROW.jrLink(D,{card:card,save:save,go:go})},admin:admin,notif:notif,astro:astroApp,apps:appsHome};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();if(APPS.indexOf(t)>0)try{appStrip(t);ugLoad(function(){var A=$('app');if(A&&!A.querySelector('.ugchip')&&tab===t){UGOAL.chip(t,A);var b=A.children[1];if(b)b.classList.add('ugchip')}})}catch(e){}clearTimeout(window.__pqT);window.__pqT=setTimeout(function(){pushPlan()},2500);side();tick();setTimeout(fitHero,60);setTimeout(mtPin,80);setTimeout(fitH2,150);if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun();try{needNums(t)}catch(e){}if(!same){try{var at=+sessionStorage.getItem('pl_askAt')||0;if(at&&Date.now()-at>120000&&!document.querySelector('.ob-wel')){sessionStorage.removeItem('pl_ppask');sessionStorage.removeItem('pl_drask');sessionStorage.removeItem('pl_askAt')}}catch(e){}}if(t==='health'){var gd0=$('gdial');if(gd0)gd0.remove();var fm2=$('fmmeter');if(fm2)fm2.remove();try{if(window.HEALTH)HEALTH.dock(D,{save:save,go:go})}catch(e){}}else if(t==='fam'||t==='apps'){var gd1=$('gdial');if(gd1)gd1.remove();var hm1=$('hlmeter');if(hm1)hm1.remove();var fm3=$('fmmeter');if(fm3)fm3.remove();if(t==='fam')try{if(window.FAM&&FAM.dock)FAM.dock(D,{save:save,go:go})}catch(e){}}else{var hm0=$('hlmeter');if(hm0)hm0.remove();var fm0=$('fmmeter');if(fm0)fm0.remove();if(window.DIAL){try{var dk={card:card,save:save,go:go};DIAL.panel(D,dk);DIAL.dock(D,dk)}catch(e){}}}}
+  function go(t){try{if(D&&window.ONB&&ONB.gclean)ONB.gclean(D)}catch(e){}try{if(D&&D.money&&window.MONEY&&t!=='money')MONEY.sync(D,save)}catch(e){}if(t==='co'){setTimeout(function(){window.CO&&CO.dash()},700);t='home'}if(EMB){if(t!=='plan'&&t!=='studio'&&t!=='cal')t=EMB;if(D){D.prof=D.prof||{};if(!D.prof.role){D.prof.role='Real estate agent / broker';D.prof.pay='comm'}}}var same=t===tab&&$('app').children.length>0,y0=scrollY;tab=t;if(D){D.use=D.use||{};D.use[t]=(D.use[t]||0)+1;D.useDays=D.useDays||{};D.useDays[today()]=1}document.body.classList.toggle('tmoney',t==='money'||t==='port'||t==='future');document.body.classList.toggle('tfuture',t==='future');document.body.classList.toggle('thealth',t==='health');document.body.classList.toggle('tfam',t==='fam');document.body.classList.toggle('tapps',t==='apps');[].forEach.call(document.querySelectorAll('.hero .mdash'),function(x){x.remove()});nav();var R={home:home,plan:function(){if(window.ONB&&ONB.page){if(ONB.page(D,{card:card,save:save,go:go},$('app'))==='set')return}else if(window.ONB&&ONB.goals)ONB.goals(D,{card:card,save:save,go:go});PLAN.render(D,{card:card,save:save,go:go,esc:esc,$:$});if(window.GROW&&GROW.guru)GROW.guru(D,{card:card,save:save,go:go})},learn:function(){if(window.LEARN)LEARN.render({card:card,esc:esc})},studio:function(){if(window.REELS)REELS.render(D,{card:card,save:save,go:go,esc:esc,$:$,tab:'studio'})},health:function(){if(window.HEALTH)HEALTH.render(D,{card:card,save:save,go:go,esc:esc,S:S})},fam:function(){if(window.FAM)FAM.render(D,{card:card,save:save,go:go,esc:esc,S:S})},path:path,cal:cal,money:money,port:port,future:future,day:day,jr:function(){jr();if(window.GROW&&GROW.jrLink)GROW.jrLink(D,{card:card,save:save,go:go})},admin:admin,notif:notif,astro:astroApp,apps:appsHome};$('app').innerHTML='';D.notif=D.notif||{email:'daily',hour:7};bar();(R[t]||home)();if(APPS.indexOf(t)>0)try{appStrip(t);ugLoad(function(){var A=$('app');if(A&&!A.querySelector('.ugchip')&&tab===t){UGOAL.chip(t,A);var b=A.children[1];if(b)b.classList.add('ugchip')}})}catch(e){}clearTimeout(window.__pqT);window.__pqT=setTimeout(function(){pushPlan()},2500);side();tick();setTimeout(fitHero,60);setTimeout(mtPin,80);setTimeout(fitH2,150);if(t==='home'&&innerWidth<1000){var mc=card(sideHTML());wireAct(mc)}if(same)scrollTo(0,y0);else scrollTo({top:$('app').offsetTop-80,behavior:'smooth'});if(window.WW){WW.set(lvl());PLCD()}celeRun();try{needNums(t)}catch(e){}if(!same){try{var at=+sessionStorage.getItem('pl_askAt')||0;if(at&&Date.now()-at>120000&&!document.querySelector('.ob-wel')){sessionStorage.removeItem('pl_ppask');sessionStorage.removeItem('pl_drask');sessionStorage.removeItem('pl_askAt')}}catch(e){}}if(t==='health'){var gd0=$('gdial');if(gd0)gd0.remove();var fm2=$('fmmeter');if(fm2)fm2.remove();try{if(window.HEALTH)HEALTH.dock(D,{save:save,go:go})}catch(e){}}else if(t==='fam'||t==='apps'){var gd1=$('gdial');if(gd1)gd1.remove();var hm1=$('hlmeter');if(hm1)hm1.remove();var fm3=$('fmmeter');if(fm3)fm3.remove();if(t==='fam')try{if(window.FAM&&FAM.dock)FAM.dock(D,{save:save,go:go})}catch(e){}}else{var hm0=$('hlmeter');if(hm0)hm0.remove();var fm0=$('fmmeter');if(fm0)fm0.remove();if(window.DIAL){try{var dk={card:card,save:save,go:go};DIAL.panel(D,dk);DIAL.dock(D,dk)}catch(e){}}}}
   // ---------- goal flowchart (planner/flow.js): full screen, saved with the member's planner ----------
   window.PLFLOW=function(){flow()};
   function flow(){
@@ -822,12 +829,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);viewTabs('future',FDEF,'🔮 Projections');return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=162';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=164';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=162';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=164';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -845,12 +852,12 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();viewTabs('port',PDEF,'📈 My net worth');if(D.ui&&D.ui.v_port==='rich')richExtras();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=162';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=164';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
   function home(){
-    if(!(D.port&&D.port.set&&D.port.set.dream)&&!EMB){var dc=card('<div class="h2">📍 Let\'s get real</div><p class="sub">Your real numbers today, the life you want, and the plan to get there. Easy questions, saved as you go. Your answers place you on your wheel and set your goals.</p><button class="btn full" id="hdrg">'+(D.port&&D.port.set&&D.port.set.dreamDraft?'▶️ Continue where I left off':'📍 Start now')+'</button>'+'<div class="row notranslate" translate="no" style="gap:8px;align-items:center;margin:8px 0 4px"><button type="button" class="btn ghost sm" data-plang style="flex:none">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+' ▾</button><small style="color:#9FB2CF">Choose your language first</small></div>');dc.classList.add('full');dc.style.border='1px solid #ffd23f';dc.querySelector('#hdrg').onclick=function(){var r=function(){DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)r();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=162';sc.onload=r;document.head.appendChild(sc)}}}
+    if(!(D.port&&D.port.set&&D.port.set.dream)&&!EMB){var dc=card('<div class="h2">📍 Let\'s get real</div><p class="sub">Your real numbers today, the life you want, and the plan to get there. Easy questions, saved as you go. Your answers place you on your wheel and set your goals.</p><button class="btn full" id="hdrg">'+(D.port&&D.port.set&&D.port.set.dreamDraft?'▶️ Continue where I left off':'📍 Start now')+'</button>'+'<div class="row notranslate" translate="no" style="gap:8px;align-items:center;margin:8px 0 4px"><button type="button" class="btn ghost sm" data-plang style="flex:none">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+' ▾</button><small style="color:#9FB2CF">Choose your language first</small></div>');dc.classList.add('full');dc.style.border='1px solid #ffd23f';dc.querySelector('#hdrg').onclick=function(){var r=function(){DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)r();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=164';sc.onload=r;document.head.appendChild(sc)}}}
     var lv=L[lvl()], p=P(), a=p.ans['s'+p.stage]||[], c=a.filter(okA).length, td=today(), items=D.cal.filter(function(e){return e.date===td});
     var rl=D.routine.log[td]||[], rd=rl.length, rt=D.routine.items.length;
     var first=(S.name||'').split(' ')[0];
@@ -875,7 +882,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=162';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=164';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -1119,13 +1126,13 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function moneyDash(LG){
     var M=D.money, cm=LG.cur, ym=LG.ym;
     var mon=function(k){return new Date(k+'-15T12:00:00').toLocaleString('en-US',{month:'short'})};
-    var rows=LG.past.slice().reverse().filter(function(r){return (+r.v.i||0)+(+r.v.e||0)+(+r.v.d||0)>0}).concat([{m:ym,v:cm}]).slice(-6);
-    var inc=+cm.i||0, out=(+cm.e||0)+(+cm.d||0), net=inc-out, rate=inc?Math.round(net/inc*100):0;
+    var rows=LG.past.slice().reverse().filter(function(r){return ((+r.v.i||0)+(+r.v.p||0)+(+r.v.c||0))+(+r.v.e||0)+(+r.v.d||0)>0}).concat([{m:ym,v:cm}]).slice(-6);
+    var inc=(+cm.i||0)+(+cm.p||0)+(+cm.c||0), out=(+cm.e||0)+(+cm.d||0), net=inc-out, rate=inc?Math.round(net/inc*100):0;
     var k=function(n){n=Math.round(window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n||0));return Math.abs(n)>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':Math.abs(n)>=1e4?Math.round(n/1e3)+'K':n.toLocaleString('en-US')};
     var tile=function(v,l,c){return '<div class="stat" style="text-align:center;padding:12px 6px"><b style="color:'+c+';font-size:20px">'+v+'</b><small style="display:block;font-size:10.5px;letter-spacing:.06em;font-weight:800;opacity:.75">'+l+'</small></div>'};
     var mx=Math.max.apply(null,rows.map(function(r){return Math.max(+r.v.i||0,(+r.v.e||0)+(+r.v.d||0))}).concat([1]));
     var W=320,H=120,bw=W/rows.length;
-    var svg='<svg viewBox="0 0 '+W+' '+(H+18)+'" style="width:100%;height:auto;display:block;margin-top:6px">'+rows.map(function(r,i){var x=i*bw,hi=(+r.v.i||0)/mx*H,ho=((+r.v.e||0)+(+r.v.d||0))/mx*H,w=Math.min(18,bw/3.2);
+    var svg='<svg viewBox="0 0 '+W+' '+(H+18)+'" style="width:100%;height:auto;display:block;margin-top:6px">'+rows.map(function(r,i){var x=i*bw,hi=((+r.v.i||0)+(+r.v.p||0)+(+r.v.c||0))/mx*H,ho=((+r.v.e||0)+(+r.v.d||0))/mx*H,w=Math.min(18,bw/3.2);
       return '<rect x="'+(x+bw/2-w-2)+'" y="'+(H-hi)+'" width="'+w+'" height="'+hi+'" rx="4" fill="#3ce6d2"/><rect x="'+(x+bw/2+2)+'" y="'+(H-ho)+'" width="'+w+'" height="'+ho+'" rx="4" fill="#ff7a8a"/><text x="'+(x+bw/2)+'" y="'+(H+14)+'" text-anchor="middle" font-size="11" fill="'+(r.m===ym?'#ffd23f':'#9fb0c8')+'" font-weight="700">'+mon(r.m)+'</text>'}).join('')+'</svg>';
     var ex=(M.exp||[]).filter(function(x){return +x.v>0}).slice().sort(function(a,b){return b.v-a.v}), et=ex.reduce(function(t,x){return t+(+x.v)},0)+(+cm.d||0);
     var COL=['#ffd23f','#5aa0ff','#3ce6d2','#ff9f43','#c58bff','#ff7a8a','#9fe3c8','#9fb0c8'];
@@ -1148,6 +1155,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     return c;
   }
   function money(){
+    if(!window.PORT&&D.port&&!money.lp){money.lp=1;var sc0=document.createElement('script');sc0.src='/planner/port.js?v=164';sc0.onload=function(){if(tab==='money')go('money')};document.head.appendChild(sc0)}
     var M0=D.money; if(!M0.qz&&!(M0.inc||[]).length&&!(M0.exp||[]).length&&!EMB&&D.port&&D.port.set&&D.port.set.dream)setTimeout(function(){if(tab==='money')moneyQuiz()},300);
     if(window.MONEY)MONEY.sync(D,save);
     if(window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')});
@@ -1203,17 +1211,17 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     }
     // Each month worked out by itself (Sam, 8 Dec 2026): income minus expenses minus debt repayments, recorded every month from the member's own lists;
     // a month they edit keeps their numbers, and those numbers carry into the next months until they change them again.
-    var LG=monthLedger(), cm=LG.cur, left=cm.i-cm.e-cm.d;
+    var LG=monthLedger(), cm=LG.cur, left=cm.i+(+cm.p||0)+(+cm.c||0)-cm.e-cm.d;
     var bc=card('<div class="h2">📊 My month, worked out for me</div><p class="sub">'+esc(new Date().toLocaleString('en-US',{month:'long',year:'numeric'}))+(cm.ed?' · <b style="color:#ffd23f">your numbers</b>':' · automatic from your income, expenses and debts')+'</p>'+
-      '<div class="pt-row"><span>💵 Income</span><b style="color:#fff">'+fmt(cm.i)+'</b></div><div class="pt-row"><span>🧾 Expenses</span><b style="color:#ff9f43">− '+fmt(cm.e)+'</b></div><div class="pt-row"><span>🏦 Debt repayments</span><b style="color:#ff9f43">− '+fmt(cm.d)+'</b></div>'+
+      '<div class="pt-row"><span>💵 Income</span><b style="color:#fff">'+fmt(cm.i)+'</b></div>'+(+cm.c>0?'<div class="pt-row"><span>💼 Commission received</span><b style="color:#3ce6d2">+ '+fmt(cm.c)+'</b></div>':'')+(+cm.p>0?'<div class="pt-row"><span>📘 Passive income <small class="sub">rent, dividends, interest</small></span><b style="color:#3ce6d2">+ '+fmt(cm.p)+'</b></div>':'')+'<div class="pt-row"><span>🧾 Expenses</span><b style="color:#ff9f43">− '+fmt(cm.e)+'</b></div>'+(!cm.ed&&LG.act!=null?'<p class="sub" style="font-size:12px;margin:2px 0 6px">Spent so far '+fmt(LG.act)+' of your planned '+fmt(LG.plan)+(LG.over>0?' · <b style="color:#ff9f43">'+fmt(LG.over)+' over plan, counted above</b>':'')+'</p>':'')+'<div class="pt-row"><span>🏦 Debt repayments</span><b style="color:#ff9f43">− '+fmt(cm.d)+'</b></div>'+
       '<div class="stat" style="margin-top:10px"><b style="color:'+(left>=0?'#3ce6d2':'#ff5082')+'">'+fmt(left)+'</b><small>Left this month to save and invest</small></div>'+
       '<div id="mled" style="display:none;margin-top:10px"><div class="grid2"><div><label class="lbl" for="mli">Income</label><input class="in" id="mli" type="number" value="'+Math.round(cm.i)+'"></div><div><label class="lbl" for="mle">Expenses</label><input class="in" id="mle" type="number" value="'+Math.round(cm.e)+'"></div></div><label class="lbl" for="mld">Debt repayments</label><input class="in" id="mld" type="number" value="'+Math.round(cm.d)+'"><button class="btn full" id="mls" style="margin-top:8px">Save this month</button><p class="sub" style="font-size:12px">Saved numbers also carry into the coming months until you change them.</p></div>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost sm" id="mlo">✏️ Edit this month</button>'+(cm.ed?'<button class="btn ghost sm" id="mla">↺ Back to automatic</button>':'')+'</div>'+
-      (LG.past.length?'<div class="lbl" style="margin-top:12px">Past months</div>'+LG.past.map(function(r){var l=r.v.i-r.v.e-r.v.d;return '<div class="pt-row"><span>'+esc(new Date(r.m+'-15T12:00:00').toLocaleString('en-US',{month:'short',year:'numeric'}))+(r.v.ed?' ✏️':'')+'<br><small class="sub">in '+fmt(r.v.i).replace('AED ','')+' · out '+fmt(r.v.e).replace('AED ','')+' · debts '+fmt(r.v.d).replace('AED ','')+'</small></span><b style="color:'+(l>=0?'#3ce6d2':'#ff5082')+'">'+fmt(l)+'</b></div>'}).join(''):'')+
+      (LG.past.length?'<div class="lbl" style="margin-top:12px">Past months</div>'+LG.past.map(function(r){var l=r.v.i+(+r.v.p||0)+(+r.v.c||0)-r.v.e-r.v.d;return '<div class="pt-row"><span>'+esc(new Date(r.m+'-15T12:00:00').toLocaleString('en-US',{month:'short',year:'numeric'}))+(r.v.ed?' ✏️':'')+'<br><small class="sub">in '+fmt(r.v.i).replace('AED ','')+' · out '+fmt(r.v.e).replace('AED ','')+' · debts '+fmt(r.v.d).replace('AED ','')+'</small></span><b style="color:'+(l>=0?'#3ce6d2':'#ff5082')+'">'+fmt(l)+'</b></div>'}).join(''):'')+
       '<p class="sub" style="font-size:12px;margin-top:8px">Expenses come from your Expenses list below (or Portfolio living expenses), debt repayments from what you pay a month on each debt in your Portfolio.</p>');
     KEEP.push(bc);
     $('mlo').onclick=function(){var e=$('mled');e.style.display=e.style.display==='none'?'block':'none'};
-    $('mls').onclick=function(){M.auto[LG.ym]={i:+$('mli').value||0,e:+$('mle').value||0,d:+$('mld').value||0,ed:1};save();go('money');if(window.FX&&FX.toast)FX.toast('✅ Saved for this month and the months after')};
+    $('mls').onclick=function(){M.auto[LG.ym]={i:+$('mli').value||0,p:+cm.p||0,c:+cm.c||0,e:+$('mle').value||0,d:+$('mld').value||0,ed:1};save();go('money');if(window.FX&&FX.toast)FX.toast('✅ Saved for this month and the months after')};
     if($('mla'))$('mla').onclick=function(){M.auto[LG.ym]={au:1};save();go('money')};
     var PS=D.port&&D.port.set; if(PS&&(PS.earned||PS.otherin||PS.expenses||inc||exp)){var pin=(+PS.earned||0)+(+PS.otherin||0),pex=+PS.expenses||0,same=pin===inc&&pex===exp;
       var lk=card('<div class="h2">🔗 Linked to my Portfolio</div><p class="sub">Your money meter on Home and the Moment of Truth use <b>income AED '+Math.round(pin).toLocaleString('en-US')+'</b> and <b>living expenses AED '+Math.round(pex).toLocaleString('en-US')+'</b> a month.'+(same?' ✅ Same as your lists below.':(inc||exp)?' Your lists below add up to income AED '+Math.round(inc).toLocaleString('en-US')+' and expenses AED '+Math.round(exp).toLocaleString('en-US')+'.':'')+'</p><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'+(!same&&(inc||exp)?'<button class="btn sm" id="lku">Use my lists there</button>':'')+'<button class="btn ghost sm" id="lko">⚖️ Open Moment of Truth</button></div>');

@@ -30,7 +30,7 @@
   function assets() { return D.port ? (D.port.assets || []) : (M.assets || []) }
   function liquid() { var a = assets().filter(function (x) { return !D.port || x.cat === 'bank' || x.qz }).reduce(function (s, x) { return s + (+x.v || 0) }, 0); var sv = (M.saved || []).reduce(function (s, x) { return s + (+x.amt || 0) }, 0); return Math.max(a, sv) }   // savings pots are money set aside inside these savings, so they are not added again
   function potsTotal() { return M.pots.reduce(function (s, p) { return s + (+p.s || 0) }, 0) }
-  function month() { var L = k.LG ? k.LG.cur : { i: 0, e: 0, d: 0 }; return { i: +L.i || 0, e: +L.e || 0, d: +L.d || 0 } }
+  function month() { var L = k.LG ? k.LG.cur : { i: 0, e: 0, d: 0 }; return { i: (+L.i || 0) + (+L.p || 0) + (+L.c || 0), e: +L.e || 0, d: +L.d || 0 } }   // income includes passive income, as on the Money month card
   function netWorth() { var a = assets().reduce(function (s, x) { return s + (+x.v || 0) }, 0), d = debts().reduce(function (s, x) { return s + x.bal }, 0); return a - d }
   function upsertAsset(tag, row) { var A = assets(), i = -1; A.forEach(function (x, j) { if (x.mtag === tag) i = j }); row.mtag = tag; if (D.port) row.cat = row.cat || 'other'; if (i >= 0) A[i] = Object.assign(A[i], row); else A.push(row) }
   function calAdd(id, date, title) { D.cal = D.cal || []; if (D.cal.some(function (e) { return e.id === id })) return false; D.cal.push({ id: id, date: date, time: '10:00', title: title, done: false, remind: 1 }); return true }
@@ -595,7 +595,8 @@
     // your payday / commission split sits (Money › saved), with edit, delete and add
     var src = function (x) { var t = String(x.src || ''); return t.indexOf('c_') === 0 ? '💼 Commission split' : t.indexOf('p_') === 0 ? '💸 Payday split' : t.indexOf('b_') === 0 ? '🎁 Extra income split' : '✋ ' + (x.n ? esc(x.n) : 'Added by me') };
     sheet('🛟 Rainy-day fund', {
-      html: function () { var mt = month(), need = mt.e + mt.d, pt = potsTotal(), have = Math.max(0, liquid() - pt), goal = +M.efGoal || 6, own = +M.efAmt || 0, T = own || need * goal, mo = need ? have / need : 0, pc = T ? have / T * 100 : 0, sv = M.saved || [], svT = sv.reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
+      html: function () { var mt = month(), need = ((M.exp || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0) || mt.e) + mt.d, pt = potsTotal(),   // a month of your planned costs + debt repayments (same base as the Future rainy-day bar)
+        have = Math.max(0, liquid() - pt), goal = +M.efGoal || 6, own = +M.efAmt || 0, T = own || need * goal, mo = need ? have / need : 0, pc = T ? have / T * 100 : 0, sv = M.saved || [], svT = sv.reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
         return '<p class="sub">Money you can reach in a day if you lose your job or get sick. Aim for 3–6 months of what you spend.</p>' +
           '<div class="stat" style="text-align:center"><b style="font-size:30px;color:' + (pc >= 100 ? '#3ce6d2' : mo >= 3 ? '#ffd23f' : '#ff9f43') + '">' + f(have) + '</b><small style="display:block">saved of ' + f(T) + ' target' + (need ? ' · ' + mo.toFixed(1) + ' months covered' : '') + '</small></div>' + bar(pc, pc >= 100 ? '#3ce6d2' : '#ffd23f') +
           (pt ? '<p class="sub" style="font-size:12px">' + f(pt) + ' is set aside in savings pots for planned costs, so it is not counted here.</p>' : '') + (need ? row('You spend a month', f(need)) : '') + (T > have ? row('Still to build', f(T - have), '#ff9f43') : '<p style="color:#3ce6d2">✅ Fully built. Keep it safe and separate.</p>') +
@@ -751,8 +752,8 @@
   // credit card debt from bank SMS (Sam, 12 Dec 2026): the bank's balance wins; else limit − available; else add the purchase. A card bill payment takes it off.
   // Only the card debt the member already has in Portfolio › What I owe is touched (matched by its last 4 digits, or the only card). No automatic monthly deduction.
   function cardSync(Dd, x) {
-    if (!x || !(x.cc || x.k === 'cpay')) return '';
-    var P = Dd.port, L = ((P && P.debts) || []).filter(function (d) { return d.cat === 'card' }); if (!L.length) return '';
+    if (!x) return ''; var P = Dd.port, L = ((P && P.debts) || []).filter(function (d) { return d.cat === 'card' }); if (!L.length) return '';
+    if (!(x.cc || x.k === 'cpay' || (x.c4 && L.some(function (z) { return z.c4 === x.c4 })))) return '';   // a spend on a card you listed (by its last 4 digits) is a credit card spend even when the SMS doesn't say 'credit card'
     var d = x.c4 ? L.filter(function (z) { return z.c4 === x.c4 })[0] : null;
     if (!d) { var free = L.filter(function (z) { return !z.c4 }); if (L.length === 1 && (!x.c4 || !L[0].c4)) d = L[0]; else if (x.c4 && free.length === 1 && L.length === free.length) d = free[0] }
     if (!d) return '';
@@ -766,6 +767,14 @@
     d.bal = d.base = b; d.at = td(); d.sms = dd; (d.log = d.log || []).push({ d: dd, v: v, k: x.k || 'buy', b: b, w: why }); if (d.log.length > 40) d.log = d.log.slice(-40);
     return x.k === 'cpay' ? '✅ ' + d.n + ': AED ' + fmtN(v) + ' paid · you now owe AED ' + fmtN(b) : '💳 ' + d.n + ' balance updated: AED ' + fmtN(b);
   }
+  // money that leaves your bank account (Sam's number audit, 12 Dec 2026): a card bill paid from the bank, a debit card spend or a transfer
+  // takes the amount off your biggest bank account in Portfolio, so net worth, savings and goals move with it (credit card spends raise the card debt instead; cash withdrawals only move money into cash)
+  function bankOut(Dd, x) {
+    var isCard = x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 }));
+    if (!(+x.v > 0) || x.k === 'atm' || (isCard && x.k !== 'cpay')) return;
+    var A = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' && +a.v > 0 }).sort(function (a, b) { return b.v - a.v })[0]; if (!A) return;
+    A.v = Math.max(0, Math.round(((+A.v || 0) - +x.v) * 100) / 100); A.smsAt = td();
+  }
   function fmtN(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US') }
   function pullSpends(Dd, S, save, quiet) {
     if (!S || !S.t || pullSpends.busy) return; pullSpends.busy = 1;
@@ -775,7 +784,7 @@
       j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
         var SEEN = Dd.money.sps = Dd.money.sps || []; if (x.id && SEEN.indexOf(x.id) >= 0) return; if (x.id) { SEEN.push(x.id); if (SEEN.length > 300) SEEN.splice(0, SEEN.length - 300) }   // never apply the same bank SMS twice
         if (x.cur === 'RS') x.cur = main === 'NPR' ? 'NPR' : 'INR';   // "Rs" = rupees: Nepal or India, whichever is the member's currency
-        var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
+        var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
         var n = (x.k === 'atm' ? '🏧 Cash withdrawal' : x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
         if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined }); add++ });
       if (add || cmsg.length) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
@@ -845,7 +854,7 @@
   // ---- tools grid ----
   function toolsCard(keys, title) {
     var ym = td().slice(0, 7), due = M.bills.filter(function (b) { var d = daysTo(nextDue(b)); return d <= 7 }).length, sb = M.subs.reduce(function (s, x) { return s + (+x.v || 0) / (x.y ? 12 : 1) }, 0),
-      db = debts().reduce(function (s, d) { return s + d.bal }, 0), cd = debts().filter(function (d) { return /card/i.test(d.n) }), mt = month(), em = (mt.e + mt.d) ? liquid() / (mt.e + mt.d) : 0, gr = gratCalc(M.grat), R = M.rent,
+      db = debts().reduce(function (s, d) { return s + d.bal }, 0), cd = debts().filter(function (d) { return /card/i.test(d.n) }), mt = month(), emN = ((M.exp || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0) || mt.e) + mt.d, em = emN ? Math.max(0, liquid() - potsTotal()) / emN : 0, gr = gratCalc(M.grat), R = M.rent,
       remY = M.rem.filter(function (x) { return String(x.d).slice(0, 4) === ym.slice(0, 4) }).reduce(function (s, x) { return s + (+x.v || 0) }, 0), newRep = M.repSeen !== lastYm() && reportData(lastYm()).i;
     var nx = null; if (R && R.a && R.n && R.f) for (var i = 0; i < R.n; i++) { var d = mAdd(R.f, i * 12 / R.n); if (d >= td()) { nx = d; break } }
     var T = [
@@ -906,11 +915,19 @@
     if (D.port) {
       var P = D.port, S = P.set = P.set || {};
       // debts go down by their monthly payment, the same way Portfolio counts them
-      (P.debts || []).forEach(function (x) { if (!x.at) { x.at = td(); x.base = x.bal; ch = true } var nb = debtNow(x); if (nb !== x.bal) { x.bal = nb; ch = true } });
+      (P.debts || []).forEach(function (x) { if (!x.at) { x.at = td(); x.base = x.bal; ch = true } var nb = debtNow(x); if (nb !== x.bal) { x.bal = nb; ch = true }
+        // a debt paid off has no monthly payment any more (it comes back if the balance does, e.g. new card spends): one rule for every screen
+        if (!(+x.bal > 0) && +x.pay > 0) { x.pay0 = +x.pay; x.pay = 0; ch = true } else if (+x.bal > 0 && !(+x.pay > 0) && +x.pay0 > 0) { x.pay = +x.pay0; delete x.pay0; ch = true } });
       // Money is where income and living costs are kept: Portfolio, the money meter and Future use the same numbers
       var inc = sum(M.inc, 'v'), exp = sum(M.exp, 'v'), dp = sum(P.debts, 'pay'), left = Math.max(0, Math.round(inc - exp - dp));
       if (inc && (+S.earned !== inc || +S.otherin)) { S.earned = inc; S.otherin = 0; ch = true }
       if (exp && +S.expenses !== exp) { S.expenses = exp; S.exb = {}; ch = true }
+      // spending over your plan this month (same rule as the Money month card): counted in this month's out and spare on every screen, not in your long-term lifestyle number
+      var ymN = td().slice(0, 7), pl = {}, ac = {}, ov = 0; (M.exp || []).forEach(function (x) { pl[x.n] = (pl[x.n] || 0) + (+x.v || 0) }); (M.tx || []).forEach(function (t) { if (String(t.d || '').slice(0, 7) === ymN && !t.au) { var c = t.c || 'Other'; ac[c] = (ac[c] || 0) + (+t.v || 0) } }); Object.keys(ac).forEach(function (c) { ov += Math.max(0, ac[c] - (pl[c] || 0)) }); ov = Math.round(ov);
+      if ((+S.over || 0) !== ov || S.overM !== ymN) { S.over = ov; S.overM = ymN; ch = true }
+      // commission received this month (same as the Money month card): counted in this month's money in on every screen
+      var cm = 0; ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t !== 'deal') return; (x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : [])).forEach(function (q) { if (String(q.d || '').slice(0, 7) === ymN) cm += +q.amt || 0 }) }); cm = Math.round(cm);
+      if ((+S.comIn || 0) !== cm || S.comM !== ymN) { S.comIn = cm; S.comM = ymN; ch = true }
       // "what I can add each month" follows your left-over until you type your own number in Portfolio
       if (inc && (S.monthly == null || S.monthly === '' || +S.monthly === 0 || (S.moAuto != null && +S.monthly === +S.moAuto)) && +S.monthly !== left) { S.monthly = left; S.moAuto = left; ch = true }
       // net worth history (also kept by Portfolio)
