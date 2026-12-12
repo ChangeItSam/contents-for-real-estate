@@ -139,8 +139,8 @@
     if (m) {
       c2.querySelector('#p2nx').onclick = function () { P.mix = (+P.mix || 0) + 1; k.save(); k.go('path') };
       c2.querySelector('#p2ok').onclick = function () {
-        if (m.kind === 'card' && confirm('Record a ' + A(m.amt) + ' extra payment on ' + n.card.n + '? It comes off the card debt and off your bank account.')) { n.card.bal = n.card.base = Math.max(0, Math.round(n.card.bal - m.amt)); n.card.at = td(); var bk = (D.port.assets || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (bk) bk.v = Math.max(0, Math.round(bk.v - m.amt)) }
-        else if (m.kind === 'save' && confirm('Record ' + A(m.amt) + ' moved into your rainy-day fund?')) { D.money.saved = D.money.saved || []; D.money.saved.push({ m: td().slice(0, 7), amt: m.amt, n: 'Mission' }) }
+        if (m.kind === 'card') { if (!confirm('Record a ' + A(m.amt) + ' extra payment on ' + n.card.n + '? It comes off the card debt and off your bank account.')) return; n.card.bal = n.card.base = Math.max(0, Math.round(n.card.bal - m.amt)); n.card.at = td(); var bk = (D.port.assets || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (bk) bk.v = Math.max(0, Math.round(bk.v - m.amt)) }
+        else if (m.kind === 'save') { if (!confirm('Record ' + A(m.amt) + ' moved into your rainy-day fund?')) return; D.money.saved = D.money.saved || []; D.money.saved.push({ m: td().slice(0, 7), amt: m.amt, n: 'Mission' }) }
         P.days[td()] = dn.concat([m.id]); P.xp += 20; k.save(); if (window.FX && FX.win) FX.win('Mission done! +20 XP', m.t.replace(/<[^>]*>/g, ''));
         if (m.go) k.go(m.go); else if (m.les) { k.go('path'); setTimeout(function () { var e = document.getElementById('p2les'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 300) } else k.go('path') };
     }
