@@ -711,6 +711,14 @@ async function pushApi(request, env, url) {
     return J({ ok: true });
   }
   if (b.act === "unsub") { await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(cut(b.ep, 600)).run(); return J({ ok: true }); }
+  if (b.act === "test") {   // "Send a test to my phone": a real push from the server to every device on this account (Sam, 12 Dec 2026)
+    if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
+    const tk = String(b.t), a = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(tk).first(), em = a ? a.em : "";
+    const S = await db.prepare("SELECT ep, p256dh, auth FROM pushsub WHERE t = ?1 OR (em != '' AND em = ?2)").bind(tk, em).all(), L = S.results || [];
+    const payload = JSON.stringify({ title: "✅ Test: notifications work", body: "This came from the Planner server, so reminders will reach this device even when the app is closed.", tab: "notif", tag: "test" });
+    let sent = 0; for (const s2 of L) { try { const st = await pushSend(keys, s2, payload); if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(s2.ep).run(); } catch (e) {} }
+    return J({ ok: true, devices: L.length, sent, kinds: L.map(x => /apple/.test(x.ep) ? "iPhone/iPad/Mac" : /fcm|google/.test(x.ep) ? "Android/Chrome" : /mozilla/.test(x.ep) ? "Firefox" : /windows|notify\.windows/.test(x.ep) ? "Windows/Edge" : "browser") });
+  }
   if (b.act === "plan") {   // a member's own reminders for the next 2 days (water, calendar, family…), sent later as notifications even when the app is closed (Sam, 12 Dec 2026)
     if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
     const tk = String(b.t), a = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(tk).first(), em = a ? a.em : "", now = Date.now();
