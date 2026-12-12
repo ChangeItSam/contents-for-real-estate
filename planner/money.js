@@ -591,14 +591,28 @@
 
   // ======== 12 · emergency fund ========
   function emerg() {
-    sheet('🛟 Emergency fund', {
-      html: function () { var mt = month(), need = mt.e + mt.d, pt = potsTotal(), have = Math.max(0, liquid() - pt), mo = need ? have / need : 0, goal = +M.efGoal || 6;
+    // Rainy-day fund (Sam, 12 Dec 2026): set the target as months OR your own amount, and see where the money saved from
+    // your payday / commission split sits (Money › saved), with edit, delete and add
+    var src = function (x) { var t = String(x.src || ''); return t.indexOf('c_') === 0 ? '💼 Commission split' : t.indexOf('p_') === 0 ? '💸 Payday split' : t.indexOf('b_') === 0 ? '🎁 Extra income split' : '✋ ' + (x.n ? esc(x.n) : 'Added by me') };
+    sheet('🛟 Rainy-day fund', {
+      html: function () { var mt = month(), need = mt.e + mt.d, pt = potsTotal(), have = Math.max(0, liquid() - pt), goal = +M.efGoal || 6, own = +M.efAmt || 0, T = own || need * goal, mo = need ? have / need : 0, pc = T ? have / T * 100 : 0, sv = M.saved || [], svT = sv.reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
         return '<p class="sub">Money you can reach in a day if you lose your job or get sick. Aim for 3–6 months of what you spend.</p>' +
-          '<div class="stat" style="text-align:center"><b style="font-size:30px;color:' + (mo >= goal ? '#3ce6d2' : mo >= 3 ? '#ffd23f' : '#ff9f43') + '">' + mo.toFixed(1) + '</b><small style="display:block">months covered</small></div>' + bar(mo / goal * 100, mo >= goal ? '#3ce6d2' : '#ffd23f') +
-          row('Cash & savings, not in pots', f(have)) + (pt ? '<p class="sub" style="font-size:12px">' + f(pt) + ' is set aside in savings pots for planned costs, so it is not counted as emergency money.</p>' : '') + row('You spend a month', f(need)) + row('Target (' + goal + ' months)', f(need * goal)) + (need * goal > have ? row('Still to build', f(need * goal - have), '#ff9f43') : '<p style="color:#3ce6d2">✅ Fully built. Keep it safe and separate.</p>') +
-          lbl('My target') + '<div style="display:flex;gap:6px">' + [3, 4, 6, 9, 12].map(function (n) { return '<button class="btn ' + (goal === n ? '' : 'ghost ') + 'sm" data-g="' + n + '" style="flex:1">' + n + 'm</button>' }).join('') + '</div>' +
-          (need * goal > have && (mt.i - need) > 0 ? '<p class="sub" style="margin-top:8px">Putting half your left-over (' + f((mt.i - need) / 2) + ') in each month, you get there in about <b>' + Math.ceil((need * goal - have) / ((mt.i - need) / 2)) + ' months</b>.</p>' : '') },
-      bind: function (o, api) { [].forEach.call(o.querySelectorAll('[data-g]'), function (b) { b.onclick = function () { M.efGoal = +b.getAttribute('data-g'); k.save(); api.redraw() } }) }
+          '<div class="stat" style="text-align:center"><b style="font-size:30px;color:' + (pc >= 100 ? '#3ce6d2' : mo >= 3 ? '#ffd23f' : '#ff9f43') + '">' + f(have) + '</b><small style="display:block">saved of ' + f(T) + ' target' + (need ? ' · ' + mo.toFixed(1) + ' months covered' : '') + '</small></div>' + bar(pc, pc >= 100 ? '#3ce6d2' : '#ffd23f') +
+          (pt ? '<p class="sub" style="font-size:12px">' + f(pt) + ' is set aside in savings pots for planned costs, so it is not counted here.</p>' : '') + (need ? row('You spend a month', f(need)) : '') + (T > have ? row('Still to build', f(T - have), '#ff9f43') : '<p style="color:#3ce6d2">✅ Fully built. Keep it safe and separate.</p>') +
+          lbl('My target') + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + [3, 4, 6, 9, 12].map(function (n) { return '<button class="btn ' + (!own && goal === n ? '' : 'ghost ') + 'sm" data-g="' + n + '" style="flex:1">' + n + ' months</button>' }).join('') + '</div>' +
+          lbl('Or my own target amount') + '<div style="display:flex;gap:6px">' + inp('ef_amt', own || '', 'e.g. 60000') + '<button class="btn sm" id="ef_set" style="flex:none">Save</button></div>' +
+          (T > have && (mt.i - need) > 0 ? '<p class="sub" style="margin-top:8px">Putting half your left-over (' + f((mt.i - need) / 2) + ') in each month, you get there in about <b>' + Math.ceil((T - have) / ((mt.i - need) / 2)) + ' months</b>.</p>' : '') +
+          '<div class="lbl" style="margin-top:16px">🏦 Where my saved money is</div><p class="sub" style="font-size:12px">The Savings % of your payday and commission split lands here, in your rainy-day fund. Your bank and cash in Portfolio count too: the bigger of the two is used, so nothing is counted twice.</p>' +
+          row('Saved from my splits and added', f(svT)) +
+          sv.map(function (x, i) { return { x: x, i: i } }).slice(-12).reverse().map(function (r) { return '<div class="li" style="align-items:center"><span class="tx">' + src(r.x) + '<br><small class="sub">' + esc(r.x.m || '') + '</small></span><input class="in" type="number" data-sva="' + r.i + '" value="' + (+r.x.amt || 0) + '" style="max-width:110px;margin:0"><button class="x" data-svx="' + r.i + '" aria-label="Remove">✕</button></div>' }).join('') +
+          '<div class="grid2" style="margin-top:6px">' + inp('sv_a', '', 'Add savings (amount)') + '<input class="in" id="sv_m" type="month" value="' + td().slice(0, 7) + '"></div><button class="btn ghost full sm" id="sv_add" style="margin-top:6px">＋ Add to my rainy-day fund</button>' },
+      bind: function (o, api) {
+        [].forEach.call(o.querySelectorAll('[data-g]'), function (b) { b.onclick = function () { M.efGoal = +b.getAttribute('data-g'); M.efAmt = 0; k.save(); api.redraw() } });
+        $(o, '#ef_set').onclick = function () { M.efAmt = Math.max(0, num($(o, '#ef_amt').value)); k.save(); api.redraw() };
+        [].forEach.call(o.querySelectorAll('[data-sva]'), function (e) { e.onchange = function () { var x = M.saved[+e.getAttribute('data-sva')]; if (x) { x.amt = Math.max(0, num(e.value)); k.save(); api.redraw() } } });
+        [].forEach.call(o.querySelectorAll('[data-svx]'), function (b) { b.onclick = function () { M.saved.splice(+b.getAttribute('data-svx'), 1); k.save(); api.redraw() } });
+        $(o, '#sv_add').onclick = function () { var a = num($(o, '#sv_a').value); if (!a) return; M.saved = M.saved || []; M.saved.push({ m: $(o, '#sv_m').value || td().slice(0, 7), amt: a, n: 'Added by me' }); k.save(); api.redraw() };
+      }
     });
   }
 
@@ -844,7 +858,7 @@
       ['grat', '🧾', 'Gratuity', gr ? kf(gr.v) + ' earned' : 'End of service'],
       ['multi', '🌍', 'In ' + homeCur(), 'Home currency view'],
       ['pots', '🫙', 'Savings pots', M.pots.length ? M.pots.length + ' pot' + (M.pots.length > 1 ? 's' : '') : 'Flights, Eid, fees'],
-      ['emerg', '🛟', 'Emergency fund', em ? em.toFixed(1) + ' months' : 'How safe are you?', em && em < 3 ? '#ff9f43' : 0],
+      ['emerg', '🛟', 'Rainy-day fund', em ? em.toFixed(1) + ' months' : 'Set my target', em && em < 3 ? '#ff9f43' : 0],
       ['chal', '🔥', '30-day challenge', M.chal ? Object.keys(M.chal.log).length + '/30 days' : 'Save daily'],
       ['report', '📊', 'Monthly report', newRep ? 'New report ✨' : 'On the 1st', newRep ? '#ffd23f' : 0],
       ['coach', '🤖', 'SamAI coach', 'Ask about your money'],
