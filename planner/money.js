@@ -926,10 +926,11 @@
       var ymN = td().slice(0, 7), pl = {}, ac = {}, ov = 0; (M.exp || []).forEach(function (x) { pl[x.n] = (pl[x.n] || 0) + (+x.v || 0) }); (M.tx || []).forEach(function (t) { if (String(t.d || '').slice(0, 7) === ymN && !t.au) { var c = t.c || 'Other'; ac[c] = (ac[c] || 0) + (+t.v || 0) } }); Object.keys(ac).forEach(function (c) { ov += Math.max(0, ac[c] - (pl[c] || 0)) }); ov = Math.round(ov);
       if ((+S.over || 0) !== ov || S.overM !== ymN) { S.over = ov; S.overM = ymN; ch = true }
       // commission received this month (same as the Money month card): counted in this month's money in on every screen
-      var cm = 0; ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t !== 'deal') return; (x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : [])).forEach(function (q) { if (String(q.d || '').slice(0, 7) === ymN) cm += +q.amt || 0 }) }); cm = Math.round(cm);
+      var cm = 0; ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t !== 'deal') return; (x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : [])).forEach(function (q) { if (String(q.d || '').slice(0, 7) === ymN) cm += +q.amt || 0 }) }); (Array.isArray(M.bonus) ? M.bonus : []).forEach(function (x) { if (String(x.d || '').slice(0, 7) === ymN) cm += +x.v || 0 }); cm = Math.round(cm);   // + bonus and other one-off income this month
       if ((+S.comIn || 0) !== cm || S.comM !== ymN) { S.comIn = cm; S.comM = ymN; ch = true }
       // "what I can add each month" follows your left-over until you type your own number in Portfolio
-      if (inc && (S.monthly == null || S.monthly === '' || +S.monthly === 0 || (S.moAuto != null && +S.monthly === +S.moAuto)) && +S.monthly !== left) { S.monthly = left; S.moAuto = left; ch = true }
+      var pyT = left; if (S.fn && S.fn.sp) { var sp = S.fn.sp, pp = ['prop', 'oth', 'sav', 'me'].reduce(function (t, x) { return t + (sp[x] != null ? +sp[x] || 0 : { prop: 40, oth: 10, sav: 10, me: 10 }[x]) }, 0); pyT = Math.round(inc * pp / 100) }   // pay myself first follows your split % once you have one
+      if (inc && (S.fn && S.fn.sp || S.monthly == null || S.monthly === '' || +S.monthly === 0 || (S.moAuto != null && +S.monthly === +S.moAuto)) && +S.monthly !== pyT) { S.monthly = pyT; S.moAuto = pyT; ch = true }
       // net worth history (also kept by Portfolio)
       var a = sum(P.assets, 'v'), b = sum(P.debts, 'bal'), sn = P.snaps = P.snaps || [], last = sn[sn.length - 1];
       if (!last || last.d !== td()) { sn.push({ d: td(), a: a, b: b }); ch = true } else if (last.a !== a || last.b !== b) { last.a = a; last.b = b; ch = true }

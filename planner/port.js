@@ -60,6 +60,18 @@
   // what one asset pays you each month (one rule for every screen, Sam's number audit 12 Dec 2026): your own rent/income figure,
   // else dividend/interest %, else bank interest, else land/planned income once it has started
   function cinOf(a) { var Y0 = new Date().getFullYear(); if (a.cin != null) return +a.cin; if (+a.dy > 0) return Math.round((+a.v || 0) * a.dy / 1200); if (a.cat === 'bank') return Math.round((+a.v || 0) * (a.r || 0) / 1200); if (a.cat === 'land' || (a.fp && a.cat !== 'prop')) { var pl = fnPlan(a, { ry: 0 }, Y0); return pl.rs <= Y0 ? Math.round((+a.v || 0) * pl.ry / 1200) : 0 } if (a.fp && a.fp.rs <= Y0) return Math.round((+a.v || 0) * (+a.fp.ry || 0) / 1200); return 0 }
+  // pay myself first = the % of every dirham that goes to Property + Shares/crypto/business + Savings + Invest in me, the same split you use when money lands (Sam, 12 Dec 2026)
+  var SPDEF = { prop: 40, oth: 10, sav: 10, me: 10, fam: 10, liv: 20, fun: 0 }, PYF = ['prop', 'oth', 'sav', 'me'], NPYF = ['fam', 'liv', 'fun'];
+  function spOf(S) { var f = (S.fn && S.fn.sp) || {}, o = {}; Object.keys(SPDEF).forEach(function (k) { o[k] = f[k] != null ? +f[k] || 0 : SPDEF[k] }); return o }
+  function pyfPct(S) { var inc = (+S.earned || 0) + (+S.otherin || 0); if (!(S.fn && S.fn.sp) && inc > 0 && +S.monthly > 0) return Math.round(+S.monthly / inc * 100); var o = spOf(S); return PYF.reduce(function (t, k) { return t + o[k] }, 0) }   // no split yet: shows what you already put aside
+  function pyfAmt(S) { if (!(S.fn && S.fn.sp) && +S.monthly > 0) return Math.round(+S.monthly); return Math.round(((+S.earned || 0) + (+S.otherin || 0)) * pyfPct(S) / 100) }
+  function setPyf(S, pct) {
+    pct = Math.max(0, Math.min(100, Math.round(+pct || 0))); var o = spOf(S), cur = pyfPct(S), rest = 100 - pct;
+    var scale = function (keys, tot, fallback) { var c = keys.reduce(function (t, k) { return t + o[k] }, 0); if (c > 0) keys.forEach(function (k) { o[k] = Math.round(o[k] * tot / c) }); else { keys.forEach(function (k) { o[k] = 0 }); o[fallback] = tot } var d = tot - keys.reduce(function (t, k) { return t + o[k] }, 0); if (d) { var big = keys.slice().sort(function (a, b) { return o[b] - o[a] })[0]; o[big] += d } };
+    scale(PYF, pct, 'sav'); scale(NPYF, rest, 'liv');
+    S.fn = S.fn || {}; S.fn.sp = o; S.monthly = pyfAmt(S); S.moAuto = S.monthly;
+  }
+  function pyfLine(S, pp) { var o = spOf(S), has = !!(S.fn && S.fn.sp); return '= <b style="color:#ffd23f">AED ' + fmt(pyfAmt(S)) + ' a month</b> of your AED ' + fmt((+S.earned || 0) + (+S.otherin || 0)) + ' income' + (has ? ' · 🏠 Property ' + o.prop + '% · 📈 Shares, crypto, business ' + o.oth + '% · 🏦 Savings ' + o.sav + '% · 🎓 Invest in me ' + o.me + '%. Same % as your payday and commission split.' : '. Type a % and it becomes your split for every payday and commission too.') + (function () { var left = (+S.earned || 0) + (+S.otherin || 0) - (+S.expenses || 0) - ((pp && pp.debts) || []).reduce(function (t, d) { return t + (+d.pay || 0) }, 0); return pyfAmt(S) > left && left >= 0 ? '<br><b style="color:#ff9f43">⚠️ That is more than the AED ' + fmt(left) + ' left after your living costs and debt repayments. Lower the % or your costs.</b>' : '' })() }
   function debtNow(d) {
     if (!d.at) return d.bal;
     // only regular loans pay down by themselves each month; other debts (payment plans, money owed to people) stay as entered until you change them
@@ -914,13 +926,13 @@
         '<div class="grid2"><div><label class="lbl" for="mte">Earned income (commission, business)</label><input class="in" id="mte" type="number" value="' + (S.earned || '') + '"></div><div><label class="lbl" for="mto">Salary & other income</label><input class="in" id="mto" type="number" value="' + (S.otherin || '') + '" placeholder="Salary, side job"></div></div>' +
         '<p class="sub" style="margin:6px 0 0">Spending, by type (or just the total below):</p>' + EB.map(function (e) { return '<label class="lbl" for="mtx_' + e[0] + '">' + e[1] + '</label><input class="in" id="mtx_' + e[0] + '" type="number" data-mtx="' + e[0] + '" value="' + (xb[e[0]] || '') + '">' }).join('') +
         '<label class="lbl" for="mtt">Or total living expenses</label><input class="in" id="mtt" type="number" value="' + (xs ? '' : (S.expenses || '')) + '"' + (xs ? ' disabled placeholder="= AED ' + fmt(xs) + ' from the types above"' : '') + '>' +
-        '<label class="lbl" for="mts">Pay myself first (saving) a month</label><input class="in" id="mts" type="number" value="' + (S.monthly || '') + '">' +
+        '<label class="lbl" for="mts">Pay myself first: % of every dirham that comes in</label><div class="row" style="gap:6px;align-items:center"><input class="in" id="mts" type="number" min="0" max="100" value="' + pyfPct(S) + '" style="max-width:110px;margin:0"><b>%</b></div><p class="sub" style="font-size:12px;margin:4px 0 0">' + pyfLine(S, p) + '</p>' +
         '<p class="sub" style="font-size:11.5px">Debt payments come from “What I owe”; passive income and what things cost you come from the Rich Dad check below.</p></details>';
       var mc = card(h);
       $('mtd').ontoggle = function () { MTO = this.open };
       var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go(GT) };
       $('mte').onchange = function () { setS('earned', this.value) }; $('mto').onchange = function () { setS('otherin', this.value) };
-      $('mts').onchange = function () { setS('monthly', this.value) }; if (!xs) $('mtt').onchange = function () { setS('expenses', this.value) };
+      $('mts').onchange = function () { setPyf(S, this.value); k.save(); k.go(GT) }; if (!xs) $('mtt').onchange = function () { setS('expenses', this.value) };
       [].forEach.call(mc.querySelectorAll('[data-mtx]'), function (e) { e.onchange = function () { S.exb = S.exb || {}; S.exb[e.getAttribute('data-mtx')] = Math.max(0, +e.value || 0); var t = 0; for (var q in S.exb) t += +S.exb[q] || 0; S.expenses = t; k.save(); k.go(GT) } });
     })();
     // 3b · Rich Dad Poor Dad check (Robert Kiyosaki): assets put money in your pocket, liabilities take it out
@@ -941,7 +953,7 @@
       var qq = S.quad || '';
       var h = '<div class="h2">📘 Rich Dad check</div><p class="sub">From <i>Rich Dad Poor Dad</i> by Robert Kiyosaki: an <b>asset</b> puts money in your pocket, a <b>liability</b> takes money out. You’re out of the <b>rat race</b> when your passive income pays all your expenses.</p>' +
         '<div class="grid2"><div><label class="lbl" for="rde">Earned income a month (AED)</label><input class="in" id="rde" type="number" value="' + (S.earned || '') + '" placeholder="Salary or commission"></div><div><label class="lbl" for="rdx">Living expenses a month (AED)</label><input class="in" id="rdx" type="number" value="' + (S.expenses || '') + '"></div></div>' +
-        '<label class="lbl" for="rdp">I pay myself first, every month (AED)</label><input class="in" id="rdp" type="number" value="' + (S.monthly || '') + '" placeholder="Saved or invested before spending">' +
+        '<label class="lbl" for="rdp">I pay myself first: % of every dirham that comes in</label><div class="row" style="gap:6px;align-items:center"><input class="in" id="rdp" type="number" min="0" max="100" value="' + pyfPct(S) + '" style="max-width:110px;margin:0"><b>%</b></div><p class="sub" style="font-size:12px;margin:4px 0 0">' + pyfLine(S, p) + '</p>' +
         '<div class="lbl" style="margin-top:12px">Where most of my income comes from</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + Object.keys(Q).map(function (k2) { return '<button class="btn ' + (qq === k2 ? '' : 'ghost') + '" data-rq="' + k2 + '" style="padding:8px 6px;font-size:13px;text-align:left"><b>' + k2 + '</b> · ' + Q[k2][0] + '<br><span style="font-weight:600;font-size:11.5px;opacity:.85">' + Q[k2][1] + '</span></button>' }).join('') + '</div>' +
         '<div class="lbl" style="margin-top:14px">My assets: what each one pays me and costs me a month</div>' + (rows || '<p class="sub">Add what you own above, then come back here.</p>') +
         '<div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(243,220,151,.08);border:1px solid rgba(243,220,151,.3)">' +
@@ -955,7 +967,7 @@
         '</div><p class="sub" style="font-size:11.5px;margin-top:8px">Rent, dividends and interest count as passive income. A home you live in or a car usually costs you each month, so the book calls it a liability. Motivation and planning only, not financial advice.</p>';
       var rc = card(h);
       var setS = function (key, v) { S[key] = Math.max(0, +v || 0); k.save(); k.go(GT) };
-      $('rde').onchange = function () { setS('earned', this.value) }; $('rdx').onchange = function () { setS('expenses', this.value) }; $('rdp').onchange = function () { setS('monthly', this.value) };
+      $('rde').onchange = function () { setS('earned', this.value) }; $('rdx').onchange = function () { setS('expenses', this.value) }; $('rdp').onchange = function () { setPyf(S, this.value); k.save(); k.go(GT) };
       [].forEach.call(rc.querySelectorAll('[data-rq]'), function (e) { e.onclick = function () { S.quad = e.getAttribute('data-rq'); k.save(); k.go(GT) } });
       [].forEach.call(rc.querySelectorAll('[data-rci]'), function (e) { e.onchange = function () { var a = p.assets[+e.getAttribute('data-rci')]; if (e.value === '') delete a.cin; else a.cin = Math.max(0, +e.value || 0); k.save(); k.go(GT) } });
       [].forEach.call(rc.querySelectorAll('[data-rco]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-rco')].cout = Math.max(0, +e.value || 0); k.save(); k.go(GT) } });

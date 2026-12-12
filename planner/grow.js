@@ -98,8 +98,10 @@
     css(); var G = D.grow = D.grow || {}, inc = income(D), last = (G.log || []).filter(function (l) { return !l.spend }).slice(-3).reverse();
     var c = k.card('<div class="h2">💸 My payday split</div><p class="sub">On payday, Home asks you to split your income the moment it lands. Commissions ask too, as soon as you mark them received.</p>' +
       '<div class="grid2"><div><label class="lbl" for="gwpd">Payday (day of the month)</label><input class="in" id="gwpd" type="number" min="1" max="31" value="' + (G.payday || '') + '" placeholder="e.g. 28"></div><div><label class="lbl">Monthly income</label><div class="stat" style="padding:10px"><b>AED ' + fmt(inc) + '</b><small>from Money / Portfolio</small></div></div></div>' +
+      '<div class="lbl" style="margin-top:12px">💸 Money just landed? Split it now</div><p class="sub" style="font-size:12px">A bulk commission, a bonus or any lump sum that isn\'t in your deals yet. It counts as income this month and opens the split on Home.</p><div class="grid2"><input class="in" id="gwla" type="number" placeholder="Amount (AED)"><input class="in" id="gwln" placeholder="What is it? e.g. Bulk commission"></div><button class="btn full sm" id="gwlg" style="margin-top:6px">💸 Split it now</button>' +
       (last.length ? '<div class="lbl" style="margin-top:10px">Last splits</div>' + last.map(function (l) { return '<div class="pt-row"><span>' + esc(l.at) + ' · ' + (l.src === 'comm' ? 'Commission' : 'Payday') + '</span><b>AED ' + fmt(l.amt) + '</b></div>' }).join('') : ''));
     c.id = 'gwpay';
+    c.querySelector('#gwlg').onclick = function () { var a = Math.round(+c.querySelector('#gwla').value || 0); if (!(a > 0)) return; D.money = D.money || {}; D.money.bonus = Array.isArray(D.money.bonus) ? D.money.bonus : []; D.money.bonus.push({ id: 'lm' + Date.now().toString(36), d: td(), v: a, n: (c.querySelector('#gwln').value || 'Money landed').trim().slice(0, 60) }); if (window.PLBANK) PLBANK(D, a); k.save(); k.go('home') };
     c.querySelector('#gwpd').onchange = function () { var v = Math.round(+this.value || 0); G.payday = v >= 1 && v <= 31 ? v : 0; k.save() };
     return c;
   }
