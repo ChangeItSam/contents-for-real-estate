@@ -393,11 +393,24 @@
           geo(q, function (L) { if (!L) { box.innerHTML = '<p class="sub">No connection.</p>'; return } if (!L.length) { box.innerHTML = '<p class="sub">Not found. Try the nearest town.</p>'; return }
             box.innerHTML = L.map(function (x, i) { return '<button class="btn ghost sm" data-gp="' + i + '" style="width:100%;margin-top:4px;text-align:left;justify-content:flex-start">📍 ' + esc(x.name) + '</button>' }).join('');
             [].forEach.call(box.querySelectorAll('[data-gp]'), function (bb) { bb.onclick = function () { keep(); var x = L[+bb.getAttribute('data-gp')]; if (w === 'b') A.bplace = x; else A.cplace = x; k.save(); api.redraw() } }) }) } });
+        // details missing → one clear pop-up: type my birth details, or upload my cheena (Sam, 12 Dec 2026)
+        var askFirst = function (why) {
+          var old = document.getElementById('adneed'); if (old) old.remove();
+          var w = document.createElement('div'); w.id = 'adneed'; w.className = 'ob-wel'; w.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(3,8,20,.9);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px';
+          w.innerHTML = '<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center;background-color:#0c1a36"><div style="font-size:38px">🔭</div><div class="h2" style="margin:4px 0 6px">First, your details</div><p class="sub" style="margin:0 0 6px">To read your chart I need either your birth details or a photo of your cheena (janma kundali).</p>' + (why ? '<p class="sub" style="font-size:13px;color:#ffd23f;margin:0 0 10px">' + esc(why) + '</p>' : '') +
+            '<button class="btn full" data-nd="birth">🗓️ Enter my birth details</button><button class="btn full" data-nd="cheena" style="margin-top:8px">📜 Upload my cheena</button><button class="btn ghost full sm" data-nd="x" style="margin-top:8px">Not now</button></div>';
+          document.body.appendChild(w); w.onclick = function (e) { if (e.target === w) w.remove() };
+          [].forEach.call(w.querySelectorAll('[data-nd]'), function (b) { b.onclick = function () { var t = b.getAttribute('data-nd'); w.remove(); if (t === 'x') return;
+            if (A.mode !== t) { A.mode = t; R = null; k.save(); api.redraw() }
+            var sb = o.querySelector('.msb'), f = t === 'cheena' ? ($(o, '#ch_f') || $(o, '#ch_l')) : $(o, '#ad_n');   // start at the name: the whole form is in view, filled top to bottom
+            if (t === 'cheena' && $(o, '#ch_f')) { try { $(o, '#ch_f').click() } catch (e) {} }
+            if (f && sb) { var el = f.closest('label') || f; sb.scrollTop = Math.max(0, el.offsetTop - 170); if (t !== 'cheena' || !$(o, '#ch_f')) try { f.focus() } catch (e) {} }
+          } }) };
         var go = function () { keep(); var m = $(o, '#ad_m');
-          if (A.mode === 'cheena') { var CH = A.chart; if (CH.lagna == null) { m.textContent = 'Pick your Lagna (the number in the top-middle box).'; return } if (CH.signs.Moon == null) { m.textContent = 'Tap which house the Moon (Chandra) is in.'; return }
+          if (A.mode === 'cheena') { var CH = A.chart; if (CH.lagna == null) { m.textContent = 'Pick your Lagna (the number in the top-middle box).'; askFirst(CH.signs.Moon == null && !(function () { try { return localStorage.getItem('pl_cheena') } catch (e) { return '' } })() ? '' : 'Still needed from your cheena: the Lagna (the number in the top-middle box).'); return } if (CH.signs.Moon == null) { m.textContent = 'Tap which house the Moon (Chandra) is in.'; askFirst('Still needed from your cheena: which house the Moon (Chandra) is in.'); return }
             m.textContent = 'Reading your cheena…'; k.save();
             astroLib(function () { try { R = window.ASTROCALC.calc({ chart: CH, dob: A.dob || null, cplace: A.cplace, type: ACTMAP[A.type] || A.type, days: 60 }) } catch (e) { R = { err: 1 } } api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'), c = o.querySelector('.msb .stat'); if (s && c) s.scrollTop = c.offsetTop - 60 }, 60) }); return }
-          if (!A.dob) { m.textContent = 'Add your date of birth.'; return } if (!A.bplace) { m.textContent = 'Search and pick your place of birth (🔎).'; return } if (!A.notime && !A.tob) { m.textContent = 'Add your birth time, or tick "I don\'t know my birth time".'; return }
+          if (!A.dob) { m.textContent = 'Add your date of birth.'; askFirst(''); return } if (!A.bplace) { m.textContent = 'Search and pick your place of birth (🔎).'; askFirst('Still needed: your place of birth (type it, then tap 🔎).'); return } if (!A.notime && !A.tob) { m.textContent = 'Add your birth time, or tick "I don\'t know my birth time".'; askFirst('Still needed: your birth time, or tick "I don\'t know my birth time".'); return }
           m.textContent = 'Reading the stars…'; k.save();
           astroLib(function () { try { R = window.ASTROCALC.calc({ name: A.name, dob: A.dob, tob: A.tob, bplace: A.bplace, cplace: A.cplace, type: ACTMAP[A.type] || A.type, days: 60 }) } catch (e) { R = { err: 1 } } api.redraw(); setTimeout(function () { var s = o.querySelector('.msb'), c = o.querySelector('.msb .stat'); if (s && c) s.scrollTop = c.offsetTop - 60 }, 60) }) };
         $(o, '#ad_go').onclick = go;
