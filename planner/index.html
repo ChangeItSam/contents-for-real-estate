@@ -319,7 +319,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=21"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=32"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=23"></script>
+<script src="/planner/money.js?v=24"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -1148,8 +1148,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function money(){
     var M0=D.money; if(!M0.qz&&!(M0.inc||[]).length&&!(M0.exp||[]).length&&!EMB&&D.port&&D.port.set&&D.port.set.dream)setTimeout(function(){if(tab==='money')moneyQuiz()},300);
     if(window.MONEY)MONEY.sync(D,save);
+    if(window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')});
     var APP=$('app'), first=APP.lastElementChild, LG0=monthLedger(), DASH=moneyDash(LG0), KEEP=[DASH];
-    var MGR=window.MONEY?MONEY.render(D,{card:card,save:save,go:go,LG:LG0}):[]; KEEP=KEEP.concat(MGR);
+    var MGR=window.MONEY?MONEY.render(D,{card:card,save:save,go:go,LG:LG0,S:S}):[]; KEEP=KEEP.concat(MGR);
     var hasComm=!!(window.PLAN&&PLAN.commCard&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'));
     if(hasComm)PLAN.commCard(D,{card:card,save:save,go:go});
     // master income (Sam, 9 Dec 2026): Income opens with what each member mainly lives on: the commission meter for agents, otherwise their main income
@@ -1234,8 +1235,8 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       $('ivadd').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},200)};
       $('ivall').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port')};
       c2.__sec='inv';mine.push(c2);return c2})();
-    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
-    if(TILES[V]&&window.MONEY)mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]));
+    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['auto','spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
+    if(TILES[V]&&window.MONEY){mk.S=S;mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]))}
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
     by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal|main income/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Bonus/.test(h)?3:/Income/.test(h)?2:4};return r(a)-r(b)});
     mine.forEach(function(x){x.style.display='none'});
@@ -1432,7 +1433,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     L.sort(function(a,b){return a.at-b.at});L=L.slice(0,80);var sig=JSON.stringify(L);if(!force&&sig===ld('pl_pq')&&Date.now()-(+ld('pl_pqat')||0)<6*36e5)return;
     fetch('/api/pl/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'plan',t:S.t,items:L})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){sv('pl_pq',sig);sv('pl_pqat',String(Date.now()));window.__pushDev=j.devices}}).catch(function(){})}catch(e){}}
   window.PLPUSHPLAN=pushPlan;
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')pushPlan()});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')pushPlan();else if(D&&S&&S.t&&window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')})});
   setInterval(function(){pushPlan()},15*60000);
   function pushSub(force){try{if(!S||!S.t||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;
     var last=+localStorage.getItem('pl_push_at')||0;if(!force&&Date.now()-last<7*864e5)return;

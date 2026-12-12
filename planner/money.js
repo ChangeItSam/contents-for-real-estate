@@ -691,26 +691,77 @@
     var go = function () { var r = new FileReader(); r.onload = function () { pdfjsLib.getDocument({ data: new Uint8Array(r.result) }).promise.then(function (pdf) { var ps = []; for (var i = 1; i <= Math.min(pdf.numPages, 30); i++) ps.push(pdf.getPage(i).then(function (pg) { return pg.getTextContent().then(function (tc) { var rows = {}; tc.items.forEach(function (it) { var y = Math.round(it.transform[5]); (rows[y] = rows[y] || []).push(it.str) }); return Object.keys(rows).sort(function (a, b) { return b - a }).map(function (y) { return rows[y].join(' ') }).join('\n') }) })); return Promise.all(ps) }).then(function (t) { cb(t.join('\n')) }).catch(function () { cb('') }) }; r.readAsArrayBuffer(file) };
     if (window.pdfjsLib) return go(); var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = function () { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; go() }; s.onerror = function () { cb('') }; document.head.appendChild(s);
   }
+  // 💳 the same spend must never be counted twice: same amount, within a day, same shop (or no shop name) = duplicate (Sam, 12 Dec 2026)
+  function dupOf(x) { var nm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) }, a = nm(x.n), t0 = new Date(x.d + 'T12:00:00').getTime();
+    return (M.tx || []).some(function (y) { if (Math.abs((+y.v || 0) - (+x.v || 0)) > 0.011) return false; if (Math.abs(new Date(y.d + 'T12:00:00').getTime() - t0) > 1.01 * 864e5) return false; var b = nm(y.n); return !a || !b || a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0 }) }
+  // spends that the member's iPhone forwarded from bank SMS / Apple Pay are added here, once
+  function pullSpends(Dd, S, save, quiet) {
+    if (!S || !S.t || pullSpends.busy) return; pullSpends.busy = 1;
+    fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t }) }).then(function (r) { return r.json() }).then(function (j) {
+      pullSpends.busy = 0; pullSpends.on = !!(j && j.on); if (!j || !j.ok || !(j.items || []).length) return; D = Dd; init();
+      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, dup = 0, ids = [];
+      j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
+        var n = (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment')) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
+        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(r.n), v: r.v, n: r.n, im: 2 }); add++ });
+      if (add) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
+      if (add && !quiet) toast('💳 ' + add + ' card payment' + (add > 1 ? 's' : '') + ' added from your phone' + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
+    }).catch(function () { pullSpends.busy = 0 });
+  }
+  // read screenshots of bank SMS / app payments on the phone itself (Tesseract OCR); the images never leave the device and are not kept
+  function ocrImgs(files, cb, prog) {
+    var go = function () { var out = [], i = 0, next = function () { if (i >= files.length) return cb(out.join('\n')); var f = files[i++]; prog && prog('Reading screenshot ' + i + ' of ' + files.length + '…');
+        Tesseract.recognize(f, 'eng').then(function (r) { out.push(String((r && r.data && r.data.text) || '').replace(/\n(?=[a-z0-9])/g, ' ')); next() }).catch(function () { next() }) }; next() };
+    if (window.Tesseract) return go(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js'; sc.onload = go; sc.onerror = function () { cb('', 'Could not load the screenshot reader. Check your internet.') }; document.head.appendChild(sc);
+  }
+  // ⚡ set up automatic card spends from the iPhone (one time): a private link + a Shortcuts automation on bank SMS
+  function spendSetup() {
+    var S = k.S || {}, link = '', on = !!pullSpends.on, msg = '';
+    var get = function (act, cb) { fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: act }) }).then(function (r) { return r.json() }).then(cb).catch(function () { cb(null) }) };
+    sheet('⚡ Automatic card spends', {
+      html: function () {
+        return '<p class="sub">Every time your card is used, your bank sends an SMS. Your iPhone can pass that SMS to the Planner by itself, and the Planner adds the amount, shop and date to Expenses. The SMS text is read and thrown away; only the spend is kept. Same spend twice (or also in a screenshot) is added once.</p>' +
+          (link ? '<div class="lbl">1. Your private link (copy it)</div><div class="row" style="gap:6px"><input class="in" id="sp_l" readonly value="' + esc(link) + '" style="flex:1;margin:0;font-size:12px"><button class="btn sm" id="sp_c" style="flex:none">📋 Copy</button></div><p class="sub" style="font-size:11.5px">Keep it private: anyone with it could add spends to your Expenses. Make a new one any time.</p>' +
+            '<div class="lbl" style="margin-top:10px">2. On your iPhone: Shortcuts › Automation › ＋</div><ol class="sub" style="font-size:13px;line-height:1.55;padding-left:18px;margin:4px 0">' +
+            '<li>Choose <b>Message</b>. Tap <b>Sender</b> and pick your bank (e.g. ENBD, ADCB, FAB, Mashreq). Tap <b>Message Contains</b> and type <b>AED</b>.</li>' +
+            '<li>Choose <b>Run Immediately</b> › <b>Next</b> › <b>New Blank Automation</b>.</li>' +
+            '<li>Add action <b>Get Contents of URL</b>. Paste your link as the URL.</li>' +
+            '<li>Tap the arrow ▸ to show more: <b>Method</b> = POST, <b>Request Body</b> = JSON, <b>Add new field</b> › Text, key <b>sms</b>, value: tap and choose <b>Shortcut Input</b> (or <b>Message</b>).</li>' +
+            '<li>Tap <b>Done</b>. Repeat for each bank that sends you SMS.</li></ol>' +
+            '<p class="sub" style="font-size:12.5px">💡 Apple Pay only (no bank SMS)? Use the <b>Transaction</b> automation instead, with JSON fields <b>amount</b> = Amount and <b>merchant</b> = Merchant. Use one or the other, not both.</p>' +
+            '<p class="sub" style="font-size:12.5px">New spends appear in Money › Expenses next time you open the Planner, marked 💳.</p>' +
+            '<button class="btn ghost full" id="sp_new">🔄 Make a new link (the old one stops working)</button><button class="btn ghost full" id="sp_off" style="margin-top:6px">⛔ Turn off automatic spends</button>'
+          : '<button class="btn full" id="sp_go">' + (on ? '🔗 Show my link again (makes a new one)' : '⚡ Set it up') + '</button>') + (msg ? '<p class="sub" style="margin-top:8px">' + msg + '</p>' : '');
+      },
+      bind: function (o, api) {
+        var mk = function () { get('key', function (j) { if (j && j.ok) { link = location.origin + '/api/pl/spend?k=' + j.k; pullSpends.on = true } else msg = 'Could not make the link. Check your internet and try again.'; api.redraw() }) };
+        var g = $(o, '#sp_go'); if (g) g.onclick = mk; var n2 = $(o, '#sp_new'); if (n2) n2.onclick = mk;
+        var c = $(o, '#sp_c'); if (c) c.onclick = function () { var i = $(o, '#sp_l'); i.select(); try { navigator.clipboard.writeText(link) } catch (e) { document.execCommand('copy') } c.textContent = '✅ Copied' };
+        var f = $(o, '#sp_off'); if (f) f.onclick = function () { if (!confirm('Turn off automatic card spends? Your link stops working. Spends already added stay.')) return; get('del', function () { link = ''; pullSpends.on = false; msg = 'Turned off. Also delete the automation in the Shortcuts app.'; api.redraw() }) };
+      } });
+  }
   function importer() {
     var found = [];
     sheet('📥 Import from SMS or statement', {
       html: function () {
         if (found.length) return '<p class="sub">Found ' + found.length + '. Untick any that are not spending, fix the category, then add.</p>' + found.map(function (x, i) { return '<div class="li" style="align-items:center"><input type="checkbox" data-on="' + i + '"' + (x.on ? ' checked' : '') + '><span class="tx" style="font-size:13px">' + esc(x.n || '—') + '<br><small class="sub">' + nice(x.d) + '</small></span><b style="color:#ff9f43;margin-right:6px">' + kf(x.v) + '</b><select class="sel" data-cat="' + i + '" style="max-width:120px;font-size:12px">' + cats().map(function (c) { return '<option' + (c === x.c ? ' selected' : '') + '>' + esc(c) + '</option>' }).join('') + '</select></div>' }).join('') +
           '<div class="grid2" style="margin-top:10px"><button class="btn ghost" id="im_b">← Back</button><button class="btn" id="im_add">✅ Add ' + found.filter(function (x) { return x.on }).length + '</button></div>';
-        return '<p class="sub">No bank login. Paste your bank SMS alerts, or upload a statement (PDF or CSV). The text itself is not saved: only the spends you choose to add.</p>' +
+        return '<button class="btn full" id="im_auto" style="margin-bottom:10px">⚡ Make it automatic from my iPhone (no screenshots)</button><p class="sub">No bank login. Paste your bank SMS alerts, or upload screenshots or a statement (PDF or CSV). The text itself is not saved: only the spends you choose to add.</p>' +
           '<textarea class="ta" id="im_t" rows="7" placeholder="e.g. Purchase of AED 54.25 with Debit Card ending 1234 at CARREFOUR on 05/12/2026…"></textarea>' +
-          '<div class="grid2" style="margin-top:8px"><button class="btn" id="im_p">🔎 Read the text</button><label class="btn ghost" style="text-align:center">📄 Upload file<input type="file" id="im_f" accept=".pdf,.csv,.txt" style="display:none"></label></div><p class="sub" id="im_m" style="margin-top:8px"></p>' +
+          '<div class="grid2" style="margin-top:8px"><button class="btn" id="im_p">🔎 Read the text</button><label class="btn ghost" style="text-align:center">📄 Upload screenshots or a file<input type="file" id="im_f" accept=".pdf,.csv,.txt,image/*" multiple style="display:none"></label></div><p class="sub" id="im_m" style="margin-top:8px"></p>' +
           '<p class="sub" style="font-size:12px">Tip: on your phone, long-press a bank SMS → Copy, then paste here. Salary and refunds are skipped automatically.</p>';
       },
       bind: function (o, api) {
         var run = function (t) { found = parse(t); if (!found.length) { var m = $(o, '#im_m'); if (m) m.textContent = 'No spending found in that. Try another SMS or a CSV export.'; return } api.redraw() };
         var p = $(o, '#im_p'); if (p) p.onclick = function () { run($(o, '#im_t').value) };
-        var fi = $(o, '#im_f'); if (fi) fi.onchange = function () { var fl = fi.files[0]; if (!fl) return; $(o, '#im_m').textContent = 'Reading ' + fl.name + '…'; if (/\.pdf$/i.test(fl.name)) loadPdf(fl, function (t) { if (!t) { $(o, '#im_m').textContent = 'Could not read this PDF (it may be a scanned image). Try the CSV export.'; return } run(t) }); else { var r = new FileReader(); r.onload = function () { run(r.result) }; r.readAsText(fl) } };
+        var au = $(o, '#im_auto'); if (au) au.onclick = function () { o.remove(); spendSetup() };
+        var fi = $(o, '#im_f'); if (fi) fi.onchange = function () { var fl = fi.files[0]; if (!fl) return;
+          var imgs = [].filter.call(fi.files, function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|heic|webp)$/i.test(f.name) });
+          if (imgs.length) { $(o, '#im_m').textContent = 'Reading ' + imgs.length + ' screenshot' + (imgs.length > 1 ? 's' : '') + ' on your phone… (the pictures are not uploaded or saved)'; ocrImgs(imgs, function (t, err) { if (!t) { $(o, '#im_m').textContent = err || 'Could not read the screenshot. Try a clearer one.'; return } run(t) }, function (msg) { var m = $(o, '#im_m'); if (m) m.textContent = msg }); return } $(o, '#im_m').textContent = 'Reading ' + fl.name + '…'; if (/\.pdf$/i.test(fl.name)) loadPdf(fl, function (t) { if (!t) { $(o, '#im_m').textContent = 'Could not read this PDF (it may be a scanned image). Try the CSV export.'; return } run(t) }); else { var r = new FileReader(); r.onload = function () { run(r.result) }; r.readAsText(fl) } };
         [].forEach.call(o.querySelectorAll('[data-on]'), function (c) { c.onchange = function () { found[+c.getAttribute('data-on')].on = c.checked; api.redraw() } });
         [].forEach.call(o.querySelectorAll('[data-cat]'), function (c) { c.onchange = function () { found[+c.getAttribute('data-cat')].c = c.value } });
         var b = $(o, '#im_b'); if (b) b.onclick = function () { found = []; api.redraw() };
         var a = $(o, '#im_add'); if (a) a.onclick = function () { var seen = {}; M.tx.forEach(function (t) { seen[t.d + '|' + t.v + '|' + t.n] = 1 }); var n = 0;
-          found.forEach(function (x) { if (!x.on || seen[x.d + '|' + x.v + '|' + x.n]) return; M.tx.push({ id: uid(), d: x.d, c: x.c, v: x.v, n: x.n, im: 1 }); n++ }); k.save(); toast('✅ ' + n + ' spend' + (n === 1 ? '' : 's') + ' added'); found = []; api.close() };
+          var dupN = 0; found.forEach(function (x) { if (!x.on || seen[x.d + '|' + x.v + '|' + x.n]) return; if (dupOf(x)) { dupN++; return } M.tx.push({ id: uid(), d: x.d, c: x.c, v: x.v, n: x.n, im: 1 }); n++ }); k.save(); toast('✅ ' + n + ' spend' + (n === 1 ? '' : 's') + ' added' + (dupN ? ' · ' + dupN + ' already in your records, skipped' : '')); found = []; api.close() };
       }
     });
   }
@@ -735,16 +786,17 @@
       ['chal', '🔥', '30-day challenge', M.chal ? Object.keys(M.chal.log).length + '/30 days' : 'Save daily'],
       ['report', '📊', 'Monthly report', newRep ? 'New report ✨' : 'On the 1st', newRep ? '#ffd23f' : 0],
       ['coach', '🤖', 'SamAI coach', 'Ask about your money'],
-      ['import', '📥', 'Import SMS / PDF', 'No bank login'],
+      ['auto', '⚡', 'Automatic card spends', 'From your bank SMS, no screenshots'],
+      ['import', '📥', 'Import SMS / screenshots', 'No bank login'],
       ['spend', '➕', 'Add a spend', 'Two taps'],
       ['budget', '🧮', 'Budgets', 'Limit per category'],
       ['astro', '🪔', 'Shubh Muhurat', 'Good time to buy, sign, move in…'],
       ['buy', '🛒', 'Invest or buy?', M.buy && M.buy.n ? esc(M.buy.n).slice(0, 22) : 'Asset or liability?', '#ffd23f']];
     if (keys) T = keys.map(function (x) { return T.filter(function (t) { return t[0] === x })[0] }).filter(Boolean);
     var c = k.card('<div class="h2">' + (title || '🧰 My money managers') + '</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
-      T.map(function (t) { var TIM = { astro: 'muhurat/tile', buy: 'goals/money_3', report: 'goals/money_4', coach: 'goals/learn_1', multi: 'goals/life_4', 'import': 'muhurat/invest', budget: 'goals/money_1', spend: 'muhurat/other', bills: 'goals/prop_4', subs: 'goals/learn_5', debt: 'goals/money_2', card: 'goals/cat_money', remit: 'goals/give_1', rent: 'goals/prop_0', grat: 'goals/work_3', pots: 'goals/prop_1', emerg: 'goals/money_0', chal: 'goals/money_5' }, im = TIM[t[0]] ? '/planner/img/' + TIM[t[0]] + '.jpg' : '';   // the Shubh Muhurat tile carries a real-looking puja photo (Sam, 10 Dec 2026)
+      T.map(function (t) { var TIM = { astro: 'muhurat/tile', buy: 'goals/money_3', report: 'goals/money_4', coach: 'goals/learn_1', multi: 'goals/life_4', 'import': 'muhurat/invest', auto: 'goals/money_1', budget: 'goals/money_1', spend: 'muhurat/other', bills: 'goals/prop_4', subs: 'goals/learn_5', debt: 'goals/money_2', card: 'goals/cat_money', remit: 'goals/give_1', rent: 'goals/prop_0', grat: 'goals/work_3', pots: 'goals/prop_1', emerg: 'goals/money_0', chal: 'goals/money_5' }, im = TIM[t[0]] ? '/planner/img/' + TIM[t[0]] + '.jpg' : '';   // the Shubh Muhurat tile carries a real-looking puja photo (Sam, 10 Dec 2026)
         return '<button class="stat" data-t="' + t[0] + '" style="text-align:left;cursor:pointer;padding:' + (im ? '0 0 10px' : '10px 12px') + ';color:inherit;font:inherit;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch">' + (im ? '<img src="' + im + '" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:6px;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)"><div style="padding:0 12px">' : '') + '<div style="font-size:22px">' + t[1] + '</div><b style="font-size:14px;display:block">' + esc(t[2]) + '</b><small style="color:' + (t[4] || '#9fb3d1') + ';font-size:11.5px">' + esc(t[3]) + '</small>' + (im ? '</div>' : '') + '</button>' }).join('') + '</div>');
-    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, astro: function () { if (window.PLGO) PLGO('astro'); else astroDeep() }, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
+    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, astro: function () { if (window.PLGO) PLGO('astro'); else astroDeep() }, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, auto: spendSetup, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
     [].forEach.call(c.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { F[b.getAttribute('data-t')]() } });
     return c;
   }
@@ -801,6 +853,7 @@
     // spending logged this month beyond the plan, per category: the dashboard uses the bigger of plan and real
     actual: function (Dd) { D = Dd; init(); var ym = td().slice(0, 7), by = {}; M.tx.forEach(function (t) { if (ymOf(t.d) === ym) by[t.c] = (by[t.c] || 0) + (+t.v || 0) }); return by },
     render: function (Dd, kk) { D = Dd; k = kk; init(); return [budgetCard()] },
+    pullSpends: pullSpends, spendSetup: function (Dd, kk) { D = Dd; k = kk; init(); spendSetup() },
     tiles: function (Dd, kk, keys, title) { D = Dd; k = kk; init(); return toolsCard(keys, title) },
     // Apps › Astrology opens the same full reading (Sam, 12 Dec 2026)
     astro: function (Dd, kk, ty) { D = Dd; k = kk; init(); astroDeep(ty) },

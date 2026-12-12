@@ -388,6 +388,44 @@ async function plApi(request, env, url) {
   // My properties & Landlord: for Sam's buyers only, switched on per member by Sam in Admin (Sam, 11 Dec 2026)
   // 👟 steps sent automatically from the member's iPhone (an Apple Shortcuts automation reads Apple Health and calls this link
   // with the member's private step key); the Planner pulls them into Health › Today (Sam, 11 Dec 2026). Keys and members are stored hashed.
+  // 💳 card spends sent automatically from the member's iPhone: a Shortcuts automation forwards each bank SMS (or Apple Pay
+  // Wallet transaction) to this link with the member's private spend key. Only amount, shop, date and currency are kept;
+  // the SMS text itself is never stored. The Planner pulls them into Money › Expenses and skips duplicates (Sam, 12 Dec 2026).
+  if (route === "spend") {
+    const dub = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+    if (b.k || url.searchParams.get("k")) {
+      const k = cut(url.searchParams.get("k") || b.k, 80); if (!k || k.length < 20) return J({ ok: false, err: "key" }, 403);
+      const row = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("spk:" + await sha(k)).first(); if (!row) return J({ ok: false, err: "key" }, 403);
+      const txt = String(b.sms || url.searchParams.get("sms") || "").slice(0, 1500);
+      let x = null;
+      if (b.amount != null || url.searchParams.get("amount")) {   // Apple Pay (Wallet) automation: amount + merchant
+        const v = +String(b.amount ?? url.searchParams.get("amount")).replace(/[^0-9.]/g, ""); if (v > 0 && v < 1e6) x = { v, n: cut(b.merchant || url.searchParams.get("merchant") || "", 40), cur: /[A-Z]{3}/.test(String(b.amount ?? url.searchParams.get("amount"))) ? String(b.amount ?? url.searchParams.get("amount")).match(/[A-Z]{3}/)[0] : "" };
+      } else x = spendParse(txt);
+      if (!x) return J({ ok: true, skipped: "not a spend" });
+      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", src: b.amount != null ? "pay" : "sms", at: Date.now() };
+      const hk = (await sha(row.v + "|" + d + "|" + rec.v + "|" + rec.n.toLowerCase() + "|" + (txt ? txt.length : 0))).slice(0, 24);   // the same SMS sent twice is stored once
+      await db.prepare("INSERT OR IGNORE INTO conf (k, v) VALUES (?1, ?2)").bind("spq:" + row.v + ":" + hk, JSON.stringify(rec)).run();
+      return J({ ok: true, added: rec });
+    }
+    const t = cut(b.t, 80); if (!(await plValid(t))) return J({ ok: false, err: "auth" }, 403);
+    const uid = (await sha("u:" + t)).slice(0, 32);
+    if (b.act === "key") {
+      const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("spu:" + uid).first(); if (old) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("spk:" + old.v).run();
+      const k = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, "0")).join(""), kh = await sha(k);
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("spu:" + uid, kh).run();
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2)").bind("spk:" + kh, uid).run();
+      return J({ ok: true, k });
+    }
+    if (b.act === "del") {
+      const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("spu:" + uid).first(); if (old) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("spk:" + old.v).run();
+      await db.prepare("DELETE FROM conf WHERE k = ?1 OR k LIKE ?2").bind("spu:" + uid, "spq:" + uid + ":%").run();
+      return J({ ok: true });
+    }
+    if (b.act === "ack") { for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 200)) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("spq:" + uid + ":" + cut(id, 30)).run(); return J({ ok: true }); }
+    const on = !!(await db.prepare("SELECT 1 AS x FROM conf WHERE k = ?1").bind("spu:" + uid).first());
+    const r = await db.prepare("SELECT k, v FROM conf WHERE k LIKE ?1").bind("spq:" + uid + ":%").all();
+    return J({ ok: true, on, items: (r.results || []).map(x => { let o = {}; try { o = JSON.parse(x.v); } catch (e) {} o.id = x.k.split(":").pop(); return o; }) });
+  }
   if (route === "steps") {
     const dub = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
     const okDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : dub();
@@ -687,6 +725,22 @@ async function pushSend(keys, sub, payload) {
   return r.status;
 }
 // cron: send every member's reminders that are due now to all their phones/computers that allowed notifications
+// read one bank SMS: amount, shop, date and currency. Credits, refunds, OTPs and balances are skipped (Sam, 12 Dec 2026)
+function spendParse(t) {
+  t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length < 8) return null;
+  if (/\b(OTP|one[- ]time (pass)?code|verification code)\b/i.test(t)) return null;
+  if (/credited|salary|refund|reversal|received|deposited|cashback/i.test(t) && !/debited|purchase|spent|paid|payment of|withdraw/i.test(t)) return null;
+  if (!/debit|purchase|spent|paid|payment|withdraw|pos|txn|transaction|charged|used/i.test(t)) return null;
+  const m = t.match(/\b(AED|Dhs?\.?|USD|EUR|GBP|INR|NPR|SAR)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/([\d,]+(?:\.\d{1,2})?)\s*(AED|Dhs?|USD|EUR|GBP|INR|NPR|SAR)\b/i);
+  if (!m) return null;
+  const isCurFirst = /[A-Za-z]/.test(m[1]), cur = (isCurFirst ? m[1] : m[2]).toUpperCase().replace(/^DHS?\.?$/, "AED"), v = +String(isCurFirst ? m[2] : m[1]).replace(/,/g, "");
+  if (!(v > 0 && v < 1e6)) return null;
+  let d = ""; const dm = t.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ](\d{2,4})/);
+  if (dm) { const mo = isNaN(+dm[2]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(dm[2].toLowerCase().slice(0, 3)) / 3 + 1 : +dm[2], yy = +dm[3] < 100 ? 2000 + +dm[3] : +dm[3];
+    if (mo >= 1 && mo <= 12 && +dm[1] >= 1 && +dm[1] <= 31 && yy > 2000) d = yy + "-" + String(mo).padStart(2, "0") + "-" + String(+dm[1]).padStart(2, "0"); }
+  const who = ((t.match(/\b(?:at|to|@|merchant:?)\s+([A-Za-z0-9&'.\- ]{3,40}?)(?=\s+(?:on|is|was|has|for|dated|using|with|via|card|ref|avl|available|bal|balance|\d{1,2}[\/\-.])|[.,;]|$)/i) || [])[1] || "").trim();
+  return { v, cur, d, n: who.slice(0, 40) };
+}
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
   const L = await db.prepare("SELECT rowid AS r, t, em, id, title, body, tab FROM pushq WHERE sent = 0 AND at <= ?1 AND at > ?2 ORDER BY at LIMIT 200").bind(now + 150000, now - 1800000).all();
