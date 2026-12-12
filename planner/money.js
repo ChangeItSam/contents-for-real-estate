@@ -82,12 +82,14 @@
           '<button class="btn full" id="qs_s" style="margin-top:12px">✅ Add</button>' +
           (M.tx.length ? (function () { var oth = M.tx.filter(function (t) { return t.c === 'Other' }), L2 = srt ? oth.slice().reverse() : M.tx.slice(-12).reverse(), C = cats();
             return '<div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><div class="lbl" style="margin:0">' + (srt ? '📥 To sort (' + oth.length + ')' : 'Latest') + '</div>' + (oth.length || srt ? '<button class="btn ghost sm" id="qs_srt" style="flex:none">' + (srt ? '← Latest' : '📥 To sort: ' + oth.length) + '</button>' : '') + '</div>' + (srt && !oth.length ? '<p class="sub">All sorted. 🎉</p>' : '') +
-            L2.map(function (t) { return '<div class="li" style="align-items:center"><span class="tx"><select class="sel" data-tc="' + t.id + '" aria-label="Category" style="margin:0 0 3px;padding:4px 8px;font-size:12.5px;width:auto;max-width:100%' + (t.c === 'Other' ? ';border-color:#ffd23f' : '') + '">' + (C.indexOf(t.c) < 0 ? '<option>' + esc(t.c) + '</option>' : '') + C.map(function (c) { return '<option' + (c === t.c ? ' selected' : '') + '>' + esc(c) + '</option>' }).join('') + '</select>' + (t.n ? ' · <small class="sub">' + esc(t.n) + '</small>' : '') + '<br><small class="sub">' + nice(t.d) + '</small></span><b style="color:#ff9f43">' + kf(t.v) + '</b><button class="x" data-del="' + t.id + '">✕</button></div>' }).join('') })() : '')
+            L2.map(function (t) { return '<div class="li" style="align-items:center"><span class="tx"><select class="sel" data-tc="' + t.id + '" aria-label="Category" style="margin:0 0 3px;padding:4px 8px;font-size:12.5px;width:auto;max-width:100%' + (t.c === 'Other' ? ';border-color:#ffd23f' : '') + '">' + (C.indexOf(t.c) < 0 ? '<option>' + esc(t.c) + '</option>' : '') + C.map(function (c) { return '<option' + (c === t.c ? ' selected' : '') + '>' + esc(c) + '</option>' }).join('') + '</select>' + (t.n ? ' · <small class="sub">' + esc(t.n) + '</small>' : '') + '<br><small class="sub">' + nice(t.d) + '</small>' + (t.tr || /transfer/i.test(t.n || '') ? ' <button class="btn ghost sm" data-own="' + t.id + '" style="padding:2px 8px;font-size:11.5px;margin-left:4px">↔️ To my own account</button>' : '') + '</span><b style="color:#ff9f43">' + kf(t.v) + '</b><button class="x" data-del="' + t.id + '">✕</button></div>' }).join('') })() : '')
       },
       bind: function (o, api) {
         var v = $(o, '#qs_v'); setTimeout(function () { if (srt) { var sb = o.querySelector('.msb') || o, ls = $(o, '#qs_srt'); if (ls) sb.scrollTop = Math.max(0, ls.offsetTop - 80); return } try { v.focus() } catch (e) {} }, 60);
         [].forEach.call(o.querySelectorAll('[data-c]'), function (b) { b.onclick = function () { c0 = b.getAttribute('data-c'); var keep = v.value; api.redraw(); $(o, '#qs_v').value = keep } });
         [].forEach.call(o.querySelectorAll('[data-del]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-del'); M.tx = M.tx.filter(function (t) { return t.id !== id }); k.save(); api.redraw() } });
+        [].forEach.call(o.querySelectorAll('[data-own]'), function (b) { b.onclick = function () { var t = M.tx.filter(function (y) { return y.id === b.getAttribute('data-own') })[0]; if (!t) return;
+          if (!confirm('Move AED ' + fmtN(t.v) + ' out of your spending? It was a transfer between your own accounts. Future transfers to the same account are skipped automatically.')) return; markOwn(D, t); M = D.money; k.save(); toast('↔️ Marked as your own account · removed from spending'); api.redraw() } });
         var sb2 = $(o, '#qs_srt'); if (sb2) sb2.onclick = function () { srt = !srt; api.redraw() };
         [].forEach.call(o.querySelectorAll('[data-tc]'), function (sl) { sl.onchange = function () { var t = M.tx.filter(function (y) { return y.id === sl.getAttribute('data-tc') })[0]; if (!t) return; t.c = sl.value; learn(t.n, t.c);
           var key = vkey(t.n), more = 0; if (key && t.c !== 'Other') M.tx.forEach(function (y) { if (y !== t && y.c === 'Other' && vkey(y.n) === key) { y.c = t.c; more++ } });   // sort the same shop everywhere, and remember it for next time
@@ -773,21 +775,31 @@
     var isCard = x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 }));
     if (!(+x.v > 0) || x.k === 'atm' || (isCard && x.k !== 'cpay')) return;
     var A = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' && +a.v > 0 }).sort(function (a, b) { return b.v - a.v })[0]; if (!A) return;
-    A.v = Math.max(0, Math.round(((+A.v || 0) - +x.v) * 100) / 100); A.smsAt = td();
+    A.v = Math.max(0, Math.round(((+A.v || 0) - +x.v) * 100) / 100); A.smsAt = td(); return 1;
   }
+  // transfers between your own accounts are not spending (Sam, 13 Dec 2026): known by the account they went to (last 4 digits), a payee you marked as yourself, or your own name
+  function ownKey(x) { return (x.to4 ? 'a:' + x.to4 : '') || (vkey(String(x.n || '').replace(/^↗️\s*transfer to\s*/i, '')) ? 'n:' + vkey(String(x.n || '').replace(/^↗️\s*transfer to\s*/i, '')) : '') }
+  function isOwn(Dd, x, S) { var o = (Dd.money && Dd.money.own) || [], nm = String(x.n || '').toLowerCase(), me = String((S && S.name) || '').toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2 });
+    if (x.to4 && o.indexOf('a:' + x.to4) >= 0) return 1; if (x.to4 && ((Dd.port && Dd.port.assets) || []).some(function (a) { return a.cat === 'bank' && String(a.l4 || '') === String(x.to4) })) return 1;
+    var k = /account|a\/c|acc\b|x{2,}|\*{2,}|\d{3}/i.test(x.n || '') ? '' : ownKey({ n: x.n }); if (k && o.indexOf(k) >= 0) return 1; return me.length >= 2 && me.every(function (w) { return nm.indexOf(w) >= 0 }) ? 1 : 0 }
+  function markOwn(Dd, t) { Dd.money.own = Dd.money.own || []; [t.to4 ? 'a:' + t.to4 : '', t.to4 || /account|a\/c|acc\b|x{2,}|\*{2,}|\d{3}/i.test(t.n || '') ? '' : ownKey({ n: t.n })].forEach(function (k) { if (k && Dd.money.own.indexOf(k) < 0) Dd.money.own.push(k) });
+    if (t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) { var A = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 }   // put back what the SMS took off your bank
+    Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t }) }
   function fmtN(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US') }
   function pullSpends(Dd, S, save, quiet) {
     if (!S || !S.t || pullSpends.busy) return; pullSpends.busy = 1;
     fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t }) }).then(function (r) { return r.json() }).then(function (j) {
       pullSpends.busy = 0; pullSpends.on = !!(j && j.on); if (!j || !j.ok || !(j.items || []).length) return; D = Dd; init();
-      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, dup = 0, ids = [], cmsg = [];
+      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, own = 0, dup = 0, ids = [], cmsg = [];
       j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
         var SEEN = Dd.money.sps = Dd.money.sps || []; if (x.id && SEEN.indexOf(x.id) >= 0) return; if (x.id) { SEEN.push(x.id); if (SEEN.length > 300) SEEN.splice(0, SEEN.length - 300) }   // never apply the same bank SMS twice
         if (x.cur === 'RS') x.cur = main === 'NPR' ? 'NPR' : 'INR';   // "Rs" = rupees: Nepal or India, whichever is the member's currency
-        var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
+        if (x.k === 'tr' && isOwn(Dd, x, S)) { own += +x.v; return }   // between your own accounts: not spending, net worth unchanged
+        var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); var bo = bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
         var n = (x.k === 'atm' ? '🏧 Cash withdrawal' : x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
-        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined, cc: x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 })) ? 1 : undefined }); add++ });
-      if (add || cmsg.length) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
+        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined, to4: x.to4 || undefined, bo: bo ? 1 : 0, cc: x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 })) ? 1 : undefined }); add++ });
+      if (own && !quiet) setTimeout(function () { toast('↔️ AED ' + fmtN(own) + ' moved between your own accounts · not counted as spending') }, add ? 3200 : 0);
+      if (add || cmsg.length || own) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
       if (cmsg.length && !quiet) setTimeout(function () { toast(cmsg[cmsg.length - 1]) }, add ? 3200 : 0);
       if (add && !quiet) toast('💳 ' + add + ' payment' + (add > 1 ? 's' : '') + ' added from your phone' + (j.items.some(function (x) { return x.k === 'tr' }) ? ' · transfers marked ↗️, check their category' : '') + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
     }).catch(function () { pullSpends.busy = 0 });

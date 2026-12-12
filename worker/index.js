@@ -757,7 +757,8 @@ function spendParse(t) {
   const STOP = String.raw`(?=\s+(?:on|is|was|has|for|dated|using|with|via|card|a\/c|acc|account|iban|ref|avl|available|bal|balance|from|successful|successfully|done|completed|date|time|amount|amt|card|mada)\b|\s+(?:في|بتاريخ|تاريخ|مبلغ|بطاقة|عبر|الرصيد)|\s+\d|\s*\(|[.,;]|$)`, tN = t.replace(/@[a-z0-9.\-]+/gi, " "), grab = re => (tN.match(new RegExp(re + STOP, "i")) || [])[1] || "";   // UPI ids (zomato@icici) → just the name
   const who = (tr ? (grab(String.raw`\b(?:beneficiary|benef\.?)\s*:?\s+(?:name\s*:?\s*)?([A-Za-z][A-Za-z&'.\- ]{2,40}?)`) || grab(String.raw`(?:\bto|إلى|الى|للمستفيد)\s*:?\s*(?:beneficiary\s+)?([A-Za-z][A-Za-z&'.\- ]{2,40}?)`)) : "") || grab(String.raw`(?:لدى|في)\s*:?\s*([A-Za-z0-9][A-Za-z0-9&'.\- ]{2,40}?)`) || grab(String.raw`\b(?:at|to|@|merchant|from merchant)\s*:?\s+([A-Za-z0-9&'.\- ]{3,40}?)`);
   const atm = /\bATM\b|cash withdraw|withdrawal|withdrawn|سحب|صراف/i.test(t);
-  return { v, cur, d, n: atm ? "Cash withdrawal" : who.trim().replace(/^(VPA|UPI|POS)\s+/i, "").slice(0, 40), k: atm ? "atm" : tr ? "tr" : "", c4, ob, al, cc: cc ? 1 : 0 };
+  const to4 = tr ? ((t.match(/\bto\s+(?:your\s+)?(?:a\/c|acc(?:ount)?|card|iban)?\s*(?:no\.?|number)?\s*:?\s*(?:x{2,}|\*{2,}|ending\s*(?:with|in)?\s*)?[\dX*]*?(\d{4})\b/i) || [])[1] || "") : "";   // the account the money went to, so the app can tell transfers between your own accounts
+  return { v, cur, d, n: atm ? "Cash withdrawal" : who.trim().replace(/^(VPA|UPI|POS)\s+/i, "").slice(0, 40), k: atm ? "atm" : tr ? "tr" : "", c4, to4, ob, al, cc: cc ? 1 : 0 };
 }
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
