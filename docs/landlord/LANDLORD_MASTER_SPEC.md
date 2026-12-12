@@ -32,7 +32,7 @@ stateDiagram-v2
 
 ## Premium Hub UI (12 Dec 2026, Sam's design brief)
 - `planner/landlord-app.js` (`LHA.app`) is a full-screen Hub, opened from the Landlord Hub card in Portfolio. It renders inside a shadow root, so Planner theme styles never restyle it.
-- **Palette:** champagne gold #D8BD86, matte black #202421, ivory #F8F7F2, emerald for gains, soft red for overdue items and losses. It has its own light/dark switch (stored in `lh_th`; it follows the Planner theme by default).
+- **Colours:** follow the Planner's current theme (one brand, Sam's call on 12 Dec 2026). Background, cards and lines are read from the live app, with the Planner's yellow/gold accents, cyan for gains and pink-red for overdue items. There is no separate Hub theme switch.
 - **Screens:**
   - Overview: hero value, rings, actual vs expected rent, attention list, next 30 days.
   - Properties: photo cards, detail sheet, actual vs projected value with a growth slider.
