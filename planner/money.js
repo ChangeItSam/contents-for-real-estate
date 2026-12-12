@@ -22,7 +22,8 @@
     if (!M.bud || typeof M.bud !== 'object') M.bud = {};
   }
   // ---- shared numbers ----
-  function cats() { var c = (M.exp || []).map(function (x) { return x.n }); ['Food & groceries', 'Transport & fuel', 'Fun & eating out', 'Other'].forEach(function (x) { if (c.indexOf(x) < 0) c.push(x) }); return c }
+  function cats() { var c = (M.exp || []).map(function (x) { return x.n }), lim = td(-92); ['Food & groceries', 'Transport & fuel', 'Fun & eating out'].forEach(function (x) { if (c.indexOf(x) < 0) c.push(x) });
+    (M.tx || []).forEach(function (t) { if (t.c && t.d >= lim && c.indexOf(t.c) < 0 && t.c !== 'Other') c.push(t.c) }); c = c.filter(function (x) { return x !== 'Other' }); c.push('Other'); return c }   // categories in recent use show too; Other always last
   function budOf(c) { if (M.bud[c] != null) return +M.bud[c] || 0; var e = (M.exp || []).filter(function (x) { return x.n === c })[0]; return e ? +e.v || 0 : 0 }
   function spent(ym, c) { return M.tx.filter(function (t) { return ymOf(t.d) === ym && (!c || t.c === c) }).reduce(function (s, t) { return s + (+t.v || 0) }, 0) }
   function debts() { if (D.port) return (D.port.debts || []).map(function (d) { return { n: d.n, bal: +d.bal || 0, rate: +d.rate || 0, pay: +d.pay || 0, ref: d } }); return (D.money.debts || []).map(function (d) { return { n: d.n, bal: +d.v || 0, rate: +d.rate || 0, pay: +d.pay || 0, ref: d } }) }
@@ -72,18 +73,25 @@
 
   // ======== 1+2 · budgets and quick spend ========
   function quickSpend(cat) {
-    var c0 = cat || M.lastCat || cats()[0];
+    var c0 = cat || M.lastCat || cats()[0], srt = cat === '__sort';
+    if (srt) c0 = M.lastCat || cats()[0];
     var s = sheet('➕ Add a spend', {
       html: function () {
         return lbl('How much') + inp('qs_v', '', CUR()) + lbl('What for') + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + cats().map(function (c) { return '<button class="btn ' + (c === c0 ? '' : 'ghost ') + 'sm" data-c="' + esc(c) + '">' + esc(c) + '</button>' }).join('') + '</div>' +
           lbl('Note (optional)') + inp('qs_n', '', 'e.g. Carrefour', 'text') + lbl('Date') + inp('qs_d', td(), '', 'date') +
           '<button class="btn full" id="qs_s" style="margin-top:12px">✅ Add</button>' +
-          (M.tx.length ? '<div class="lbl" style="margin-top:14px">Latest</div>' + M.tx.slice(-8).reverse().map(function (t) { return '<div class="li"><span class="tx">' + esc(t.c) + (t.n ? ' · <small class="sub">' + esc(t.n) + '</small>' : '') + '<br><small class="sub">' + nice(t.d) + '</small></span><b style="color:#ff9f43">' + kf(t.v) + '</b><button class="x" data-del="' + t.id + '">✕</button></div>' }).join('') : '')
+          (M.tx.length ? (function () { var oth = M.tx.filter(function (t) { return t.c === 'Other' }), L2 = srt ? oth.slice().reverse() : M.tx.slice(-12).reverse(), C = cats();
+            return '<div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><div class="lbl" style="margin:0">' + (srt ? '📥 To sort (' + oth.length + ')' : 'Latest') + '</div>' + (oth.length || srt ? '<button class="btn ghost sm" id="qs_srt" style="flex:none">' + (srt ? '← Latest' : '📥 To sort: ' + oth.length) + '</button>' : '') + '</div>' + (srt && !oth.length ? '<p class="sub">All sorted. 🎉</p>' : '') +
+            L2.map(function (t) { return '<div class="li" style="align-items:center"><span class="tx"><select class="sel" data-tc="' + t.id + '" aria-label="Category" style="margin:0 0 3px;padding:4px 8px;font-size:12.5px;width:auto;max-width:100%' + (t.c === 'Other' ? ';border-color:#ffd23f' : '') + '">' + (C.indexOf(t.c) < 0 ? '<option>' + esc(t.c) + '</option>' : '') + C.map(function (c) { return '<option' + (c === t.c ? ' selected' : '') + '>' + esc(c) + '</option>' }).join('') + '</select>' + (t.n ? ' · <small class="sub">' + esc(t.n) + '</small>' : '') + '<br><small class="sub">' + nice(t.d) + '</small></span><b style="color:#ff9f43">' + kf(t.v) + '</b><button class="x" data-del="' + t.id + '">✕</button></div>' }).join('') })() : '')
       },
       bind: function (o, api) {
-        var v = $(o, '#qs_v'); setTimeout(function () { try { v.focus() } catch (e) {} }, 60);
+        var v = $(o, '#qs_v'); setTimeout(function () { if (srt) { var sb = o.querySelector('.msb') || o, ls = $(o, '#qs_srt'); if (ls) sb.scrollTop = Math.max(0, ls.offsetTop - 80); return } try { v.focus() } catch (e) {} }, 60);
         [].forEach.call(o.querySelectorAll('[data-c]'), function (b) { b.onclick = function () { c0 = b.getAttribute('data-c'); var keep = v.value; api.redraw(); $(o, '#qs_v').value = keep } });
         [].forEach.call(o.querySelectorAll('[data-del]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-del'); M.tx = M.tx.filter(function (t) { return t.id !== id }); k.save(); api.redraw() } });
+        var sb2 = $(o, '#qs_srt'); if (sb2) sb2.onclick = function () { srt = !srt; api.redraw() };
+        [].forEach.call(o.querySelectorAll('[data-tc]'), function (sl) { sl.onchange = function () { var t = M.tx.filter(function (y) { return y.id === sl.getAttribute('data-tc') })[0]; if (!t) return; t.c = sl.value; learn(t.n, t.c);
+          var key = vkey(t.n), more = 0; if (key && t.c !== 'Other') M.tx.forEach(function (y) { if (y !== t && y.c === 'Other' && vkey(y.n) === key) { y.c = t.c; more++ } });   // sort the same shop everywhere, and remember it for next time
+          k.save(); if (more) toast('✅ ' + t.c + ': ' + (more + 1) + ' from ' + t.n.slice(0, 24) + ' sorted. Next time automatic.'); else toast('✅ Saved. ' + (t.n ? t.n.slice(0, 24) + ' goes to ' + t.c + ' from now on.' : '')); api.redraw() } });
         $(o, '#qs_s').onclick = function () {
           var a = num($(o, '#qs_v').value); if (!a) return; M.tx.push({ id: uid(), d: $(o, '#qs_d').value || td(), c: c0, v: a, n: $(o, '#qs_n').value.trim().slice(0, 60) }); M.lastCat = c0; k.save();
           var ym = td().slice(0, 7), b = budOf(c0), sp = spent(ym, c0);
@@ -680,11 +688,29 @@
   }
 
   // ======== 16 · statement / SMS import ========
-  var KW = [[/carrefour|lulu hyper|spinneys|waitrose|union coop|grocer|supermarket|choithrams|viva|nesto|kibsons/i, 'Food & groceries'], [/talabat|deliveroo|noon food|careem food|restaurant|cafe|coffee|starbucks|mcdonald|kfc|burger|pizza|zomato/i, 'Fun & eating out'],
-    [/enoc|adnoc|eppco|emarat|petrol|fuel|salik|rta|nol|uber|careem|taxi|metro|parking|mawaqif|darb/i, 'Transport & fuel'], [/dewa|sewa|addc|aadc|fewa|etisalat|e&|\bdu\b|virgin mobile|internet|empower/i, 'Bills & phone'],
-    [/rent|ejari|landlord|real estate/i, 'Rent / housing'], [/al ansari|lulu exchange|western union|uae exchange|remit|wise|al fardan|exchange house/i, 'Money sent home'], [/school|tuition|gems|taaleem/i, 'School & kids'],
-    [/netflix|spotify|apple\.com|google|amazon prime|osn|shahid|youtube/i, 'Fun & eating out']];
-  function guess(t) { for (var i = 0; i < KW.length; i++) if (KW[i][0].test(t)) return KW[i][1]; return 'Other' }
+  // vendor → category (Sam, 12 Dec 2026): learned choices first, then UAE merchant keywords; unknown vendors go to Other for the member to sort later
+  var KW = [
+    [/carrefour|lulu hyper|lulu center|spinneys|waitrose|union coop|grocer|supermarket|hypermarket|choithrams|viva|nesto|kibsons|west zone|al maya|almaya|grandiose|aswaaq|geant|park n shop|instashop|talabat mart|careem quik|noon minutes|amazon fresh|baqala|bakery|butcher|fruit|vegetable|madina|mini ?mart|daily fresh/i, 'Food & groceries'],
+    [/talabat|deliveroo|noon food|careem food|restaurant|resto|cafe|caf[eé]|coffee|trattoria|bistro|diner|steak|sushi|ramen|noodle|karak|chai|tea house|lounge|brasserie|food court|starbucks|costa|tim hortons|dunkin|mcdonald|kfc|burger|pizza|domino|papa john|shawarma|hardee|subway|nando|zomato|eatery|kitchen|grill|biryani|dhaba|sweets|juice|baskin|cinema|vox|reel cinemas|novo|dubai parks|ifly|global village|wild wadi|aquaventure|bowling/i, 'Fun & eating out'],
+    [/enoc|adnoc|eppco|emarat|petrol|fuel|salik|\brta\b|\bnol\b|uber|careem|hala|taxi|metro|parking|mawaqif|darb|tasjeel|shamil|car wash|autopro|tyre|tire|garage|service cent|ekar|udrive|yango/i, 'Transport & fuel'],
+    [/dewa|sewa|addc|aadc|fewa|etisalat|\be&|\bdu\b|virgin mobile|internet|empower|emicool|lootah|chiller|district cooling|tabreed|gas bill/i, 'Bills & phone'],
+    [/\brent\b|ejari|landlord|real estate|property management|service charge|owners association/i, 'Rent / housing'],
+    [/al ansari|lulu exchange|lulu money|western union|uae exchange|remit|\bwise\b|al fardan|exchange house|joyalukkas exchange|ria money|moneygram/i, 'Money sent home'],
+    [/school|tuition|gems|taaleem|nursery|university|college|kumon|academy|books/i, 'School & kids'],
+    [/netflix|spotify|apple\.com|itunes|icloud|google|youtube|amazon prime|osn|shahid|disney|anghami|starzplay|chatgpt|openai|claude|anthropic|microsoft|adobe|canva|linkedin|subscription/i, 'Subscriptions'],
+    [/pharmacy|aster|life pharmacy|boots|bin sina|supercare|hospital|clinic|medcare|mediclinic|nmc|prime hospital|dental|dentist|optical|lab|salon|barber|spa|gym|fitness|gold'?s gym|fitness first|crossfit|yoga/i, 'Health & personal care'],
+    [/noon|amazon|namshi|shein|ikea|home ?centre|centrepoint|\bmax\b|splash|h&m|zara|sharaf dg|emax|jumbo|virgin megastore|apple store|ace hardware|dragon mart|daiso|decathlon|mall|lulu|dubai duty free|sephora|bath & body|nike|adidas|electronics|furniture|pan emirates|danube home/i, 'Shopping'],
+    [/emirates|flydubai|fly dubai|air arabia|etihad|qatar airways|airline|booking\.com|agoda|airbnb|expedia|hotel|resort|travel|visa fee|tours/i, 'Travel'],
+    [/insurance|takaful|axa|orient|oman insurance|sukoon|gig gulf|daman/i, 'Insurance'],
+    [/amer|tasheel|tawjeeh|gdrfa|\bica\b|dubai police|fine|municipality|dubai now|tamm|smart dubai|typing cent|government/i, 'Government & fees'],
+    [/annual fee|late fee|late payment|bank charge|service fee|finance charge|interest charge|vat on|processing fee/i, 'Bank fees'],
+    [/cash withdrawal|\batm\b/i, 'Cash']];
+  // the member's own category names win when they mean the same thing
+  var SYN = { 'Food & groceries': /grocer|food|supermarket|kitchen/i, 'Fun & eating out': /eat|dining|restaurant|takeaway|fun|entertain|going out/i, 'Transport & fuel': /transport|car|fuel|petrol|taxi|travel to work|commute/i, 'Bills & phone': /bill|utilit|phone|mobile|internet|dewa/i, 'Rent / housing': /rent|housing|home|house/i, 'Money sent home': /home|family|remit|sent/i, 'School & kids': /school|kid|child|education/i, 'Subscriptions': /subscri|stream|apps?\b/i, 'Health & personal care': /health|medic|pharm|gym|personal|care|beauty/i, 'Shopping': /shop|clothes|clothing|online/i, 'Travel': /travel|holiday|trip|flight/i, 'Insurance': /insur/i, 'Government & fees': /gov|visa|fees?\b|fine/i, 'Bank fees': /bank|fee|charge/i, 'Cash': /cash/i };
+  function vkey(n) { return String(n || '').toLowerCase().replace(/^↗️\s*transfer to\s*/, 'to ').replace(/[^a-z& ]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ') }
+  function learn(n, c) { var key = vkey(n); if (!key || key.length < 3 || !c) return; M.vmap = M.vmap || {}; if (c === 'Other') delete M.vmap[key]; else M.vmap[key] = c; var ks = Object.keys(M.vmap); if (ks.length > 400) delete M.vmap[ks[0]] }
+  function ownCat(std) { var C = cats(); if (C.indexOf(std) >= 0) return std; var re = SYN[std]; var m = re ? C.filter(function (c) { return c !== 'Other' && re.test(c) })[0] : null; return m || std }
+  function guess(t) { var key = vkey(t); if (key && M.vmap && M.vmap[key]) return M.vmap[key]; for (var i = 0; i < KW.length; i++) if (KW[i][0].test(t)) return ownCat(KW[i][1]); return 'Other' }
   function parse(text) {
     var out = [], lines = String(text).replace(/\.\s+(?=(Your|Dear|Purchase|AED)\b)/g, '.\n').split(/\r?\n/);
     lines.forEach(function (l) { l = l.trim(); if (!l || l.length < 6) return;
@@ -793,7 +819,7 @@
           var imgs = [].filter.call(fi.files, function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|heic|webp)$/i.test(f.name) });
           if (imgs.length) { $(o, '#im_m').textContent = 'Reading ' + imgs.length + ' screenshot' + (imgs.length > 1 ? 's' : '') + ' on your phone… (the pictures are not uploaded or saved)'; ocrImgs(imgs, function (t, err) { if (!t) { $(o, '#im_m').textContent = err || 'Could not read the screenshot. Try a clearer one.'; return } run(t) }, function (msg) { var m = $(o, '#im_m'); if (m) m.textContent = msg }); return } $(o, '#im_m').textContent = 'Reading ' + fl.name + '…'; if (/\.pdf$/i.test(fl.name)) loadPdf(fl, function (t) { if (!t) { $(o, '#im_m').textContent = 'Could not read this PDF (it may be a scanned image). Try the CSV export.'; return } run(t) }); else { var r = new FileReader(); r.onload = function () { run(r.result) }; r.readAsText(fl) } };
         [].forEach.call(o.querySelectorAll('[data-on]'), function (c) { c.onchange = function () { found[+c.getAttribute('data-on')].on = c.checked; api.redraw() } });
-        [].forEach.call(o.querySelectorAll('[data-cat]'), function (c) { c.onchange = function () { found[+c.getAttribute('data-cat')].c = c.value } });
+        [].forEach.call(o.querySelectorAll('[data-cat]'), function (c) { c.onchange = function () { var x = found[+c.getAttribute('data-cat')]; x.c = c.value; learn(x.n, c.value) } });
         var b = $(o, '#im_b'); if (b) b.onclick = function () { found = []; api.redraw() };
         var a = $(o, '#im_add'); if (a) a.onclick = function () { var seen = {}; M.tx.forEach(function (t) { seen[t.d + '|' + t.v + '|' + t.n] = 1 }); var n = 0;
           var dupN = 0; found.forEach(function (x) { if (!x.on || seen[x.d + '|' + x.v + '|' + x.n]) return; if (dupOf(x)) { dupN++; return } M.tx.push({ id: uid(), d: x.d, c: x.c, v: x.v, n: x.n, im: 1 }); n++ }); k.save(); toast('✅ ' + n + ' spend' + (n === 1 ? '' : 's') + ' added' + (dupN ? ' · ' + dupN + ' already in your records, skipped' : '')); found = []; api.close() };
@@ -824,14 +850,15 @@
       ['auto', '⚡', 'Automatic card spends', 'From your bank SMS, no screenshots'],
       ['import', '📥', 'Import SMS / screenshots', 'No bank login'],
       ['spend', '➕', 'Add a spend', 'Two taps'],
+      ['sort', '📥', 'To sort', (function () { var n = (M.tx || []).filter(function (t) { return t.c === 'Other' }).length; return n ? n + ' in Other: pick a category' : 'Everything sorted' })(), (M.tx || []).some(function (t) { return t.c === 'Other' }) ? '#ffd23f' : 0],
       ['budget', '🧮', 'Budgets', 'Limit per category'],
       ['astro', '🪔', 'Shubh Muhurat', 'Good time to buy, sign, move in…'],
       ['buy', '🛒', 'Invest or buy?', M.buy && M.buy.n ? esc(M.buy.n).slice(0, 22) : 'Asset or liability?', '#ffd23f']];
     if (keys) T = keys.map(function (x) { return T.filter(function (t) { return t[0] === x })[0] }).filter(Boolean);
     var c = k.card('<div class="h2">' + (title || '🧰 My money managers') + '</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
-      T.map(function (t) { var TIM = { astro: 'muhurat/tile', buy: 'goals/money_3', report: 'goals/money_4', coach: 'goals/learn_1', multi: 'goals/life_4', 'import': 'muhurat/invest', auto: 'goals/money_1', budget: 'goals/money_1', spend: 'muhurat/other', bills: 'goals/prop_4', subs: 'goals/learn_5', debt: 'goals/money_2', card: 'goals/cat_money', remit: 'goals/give_1', rent: 'goals/prop_0', grat: 'goals/work_3', pots: 'goals/prop_1', emerg: 'goals/money_0', chal: 'goals/money_5' }, im = TIM[t[0]] ? '/planner/img/' + TIM[t[0]] + '.jpg' : '';   // the Shubh Muhurat tile carries a real-looking puja photo (Sam, 10 Dec 2026)
+      T.map(function (t) { var TIM = { astro: 'muhurat/tile', buy: 'goals/money_3', report: 'goals/money_4', coach: 'goals/learn_1', multi: 'goals/life_4', 'import': 'muhurat/invest', auto: 'goals/money_1', budget: 'goals/money_1', spend: 'muhurat/other', sort: 'goals/money_4', bills: 'goals/prop_4', subs: 'goals/learn_5', debt: 'goals/money_2', card: 'goals/cat_money', remit: 'goals/give_1', rent: 'goals/prop_0', grat: 'goals/work_3', pots: 'goals/prop_1', emerg: 'goals/money_0', chal: 'goals/money_5' }, im = TIM[t[0]] ? '/planner/img/' + TIM[t[0]] + '.jpg' : '';   // the Shubh Muhurat tile carries a real-looking puja photo (Sam, 10 Dec 2026)
         return '<button class="stat" data-t="' + t[0] + '" style="text-align:left;cursor:pointer;padding:' + (im ? '0 0 10px' : '10px 12px') + ';color:inherit;font:inherit;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch">' + (im ? '<img src="' + im + '" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:6px;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)"><div style="padding:0 12px">' : '') + '<div style="font-size:22px">' + t[1] + '</div><b style="font-size:14px;display:block">' + esc(t[2]) + '</b><small style="color:' + (t[4] || '#9fb3d1') + ';font-size:11.5px">' + esc(t[3]) + '</small>' + (im ? '</div>' : '') + '</button>' }).join('') + '</div>');
-    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, astro: function () { if (window.PLGO) PLGO('astro'); else astroDeep() }, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, auto: spendSetup, spend: function () { quickSpend() }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
+    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, astro: function () { if (window.PLGO) PLGO('astro'); else astroDeep() }, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, auto: spendSetup, spend: function () { quickSpend() }, sort: function () { quickSpend('__sort') }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
     [].forEach.call(c.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { F[b.getAttribute('data-t')]() } });
     return c;
   }

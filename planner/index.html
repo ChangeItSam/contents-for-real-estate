@@ -319,7 +319,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=21"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=32"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=28"></script>
+<script src="/planner/money.js?v=29"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -1235,7 +1235,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       $('ivadd').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},200)};
       $('ivall').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port')};
       c2.__sec='inv';mine.push(c2);return c2})();
-    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['auto','spend','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
+    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['auto','spend','sort','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY){mk.S=S;mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]))}
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
     by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /ommission|deal|main income/i.test(h)?0:/online|side income|earn/i.test(h)?1:/Bonus/.test(h)?3:/Income/.test(h)?2:4};return r(a)-r(b)});
