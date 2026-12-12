@@ -726,33 +726,35 @@ async function pushSend(keys, sub, payload) {
 }
 // cron: send every member's reminders that are due now to all their phones/computers that allowed notifications
 // read one bank SMS: amount, shop, date and currency. Credits, refunds, OTPs and balances are skipped (Sam, 12 Dec 2026)
+// symbols and local words → currency codes. "Rs" is used in India and Nepal, so it stays "RS" and the app picks INR or NPR from the member's own currency.
+function curOf(c) { c = String(c || "").toUpperCase().replace(/\.$/, ""); return /^DHS?$/.test(c) ? "AED" : c === "$" || c === "US$" ? "USD" : c === "€" ? "EUR" : c === "£" ? "GBP" : c === "₹" ? "INR" : c === "NRS" ? "NPR" : c }
 function spendParse(t) {
   t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length < 8) return null;
   if (/\b(OTP|one[- ]time (pass)?code|verification code)\b/i.test(t)) return null;
-  const AMT = String.raw`(?:AED|Dhs?\.?)\s*([\d,]+(?:\.\d{1,2})?)`, num = m => m ? +String(m[1]).replace(/,/g, "") : null;
+  const AMT = String.raw`(?:AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)`, num = m => m ? +String(m[1]).replace(/,/g, "") : null;
   const c4 = ((t.match(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?|card\s+no\.?:?)\s*(\d{4})\b/i) || [])[1] || "");   // last 4 digits of the card, when the bank gives them
   const ob = num(t.match(new RegExp(String.raw`(?:outstanding|o\/s|total due|total amount due|current balance|card balance|statement balance)\s*(?:balance|bal\.?|amt|amount)?\s*(?:is|:|of)?\s*` + AMT, "i")));
   const al = num(t.match(new RegExp(String.raw`(?:avl|available|avail)\.?\s*(?:cr\.?|credit)?\s*(?:limit|lmt|bal(?:ance)?)\s*(?:is|:)?\s*` + AMT, "i")));
   const cc = /credit card|\bcr\.? ?card|\bCC\b/i.test(t) && !/debit card/i.test(t);
   if (/(payment|paid|repayment).{0,60}(received|credited|towards|to your).{0,40}(credit card|card)|credit card (re)?payment of|card payment received|payment received for your (credit )?card/i.test(t) && !/purchase|spent at|used at/i.test(t)) {   // paying the card bill: lowers the card debt, not an expense
-    const pm = t.match(/\b(AED|Dhs?\.?)\s*([\d,]+(?:\.\d{1,2})?)/i); const pv = pm ? +pm[2].replace(/,/g, "") : 0; if (!(pv > 0)) return null;
-    return { v: pv, cur: "AED", d: "", n: "Card payment", k: "cpay", c4, ob, al, cc: 1 };
+    const pm = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i); const pv = pm ? +pm[2].replace(/,/g, "") : 0; if (!(pv > 0)) return null;
+    return { v: pv, cur: curOf(pm[1]), d: "", n: "Card payment", k: "cpay", c4, ob, al, cc: 1 };
   }
   if (/credited|salary|refund|reversal|received|deposited|cashback/i.test(t) && !/debited|purchase|spent|paid|payment of|withdraw|transferred to|sent to/i.test(t)) return null;
   if (/own account|between (your|my) accounts|self[- ]transfer|to your (own|savings|deposit)/i.test(t)) return null;   // moving your own money is not spending   // moving your own money is not spending
   const tr = /transfer|transferred|remit|sent to|beneficiary|\bIPP\b|aani|wire|\bFTS\b|\bIBAN\b/i.test(t);
   if (!tr && !/debit|purchase|spent|paid|payment|withdraw|pos|txn|transaction|charged|used/i.test(t)) return null;
-  const m = t.match(/\b(AED|Dhs?\.?|USD|EUR|GBP|INR|NPR|SAR)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/([\d,]+(?:\.\d{1,2})?)\s*(AED|Dhs?|USD|EUR|GBP|INR|NPR|SAR)\b/i);
+  const m = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/([\d,]+(?:\.\d{1,2})?)\s*(AED|Dhs?|USD|EUR|GBP|INR|NPR|SAR)\b/i);
   if (!m) return null;
-  const isCurFirst = /[A-Za-z]/.test(m[1]), cur = (isCurFirst ? m[1] : m[2]).toUpperCase().replace(/^DHS?\.?$/, "AED"), v = +String(isCurFirst ? m[2] : m[1]).replace(/,/g, "");
+  const isCurFirst = !/^[\d,.]+$/.test(m[1]), cur = curOf(isCurFirst ? m[1] : m[2]), v = +String(isCurFirst ? m[2] : m[1]).replace(/,/g, "");
   if (!(v > 0 && v < 1e6)) return null;
-  let d = ""; const dm = t.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ](\d{2,4})/);
+  let d = ""; const iso = t.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/); if (iso) d = iso[1] + "-" + iso[2] + "-" + iso[3]; const dm = iso ? null : t.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ](\d{2,4})/);
   if (dm) { const mo = isNaN(+dm[2]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(dm[2].toLowerCase().slice(0, 3)) / 3 + 1 : +dm[2], yy = +dm[3] < 100 ? 2000 + +dm[3] : +dm[3];
     if (mo >= 1 && mo <= 12 && +dm[1] >= 1 && +dm[1] <= 31 && yy > 2000) d = yy + "-" + String(mo).padStart(2, "0") + "-" + String(+dm[1]).padStart(2, "0"); }
-  const STOP = String.raw`(?=\s+(?:on|is|was|has|for|dated|using|with|via|card|a\/c|acc|account|iban|ref|avl|available|bal|balance|from|successful|successfully|done|completed)\b|\s+\d|[.,;]|$)`, grab = re => (t.match(new RegExp(re + STOP, "i")) || [])[1] || "";
+  const STOP = String.raw`(?=\s+(?:on|is|was|has|for|dated|using|with|via|card|a\/c|acc|account|iban|ref|avl|available|bal|balance|from|successful|successfully|done|completed)\b|\s+\d|\s*\(|[.,;]|$)`, tN = t.replace(/@[a-z0-9.\-]+/gi, " "), grab = re => (tN.match(new RegExp(re + STOP, "i")) || [])[1] || "";   // UPI ids (zomato@icici) → just the name
   const who = (tr ? (grab(String.raw`\b(?:beneficiary|benef\.?)\s*:?\s+(?:name\s*:?\s*)?([A-Za-z][A-Za-z&'.\- ]{2,40}?)`) || grab(String.raw`\bto\s+(?:beneficiary\s+)?([A-Za-z][A-Za-z&'.\- ]{2,40}?)`)) : "") || grab(String.raw`\b(?:at|to|@|merchant:?)\s+([A-Za-z0-9&'.\- ]{3,40}?)`);
   const atm = /\bATM\b|cash withdraw|withdrawal|withdrawn/i.test(t);
-  return { v, cur, d, n: atm ? "Cash withdrawal" : who.trim().slice(0, 40), k: atm ? "atm" : tr ? "tr" : "", c4, ob, al, cc: cc ? 1 : 0 };
+  return { v, cur, d, n: atm ? "Cash withdrawal" : who.trim().replace(/^(VPA|UPI|POS)\s+/i, "").slice(0, 40), k: atm ? "atm" : tr ? "tr" : "", c4, ob, al, cc: cc ? 1 : 0 };
 }
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
