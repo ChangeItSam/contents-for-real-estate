@@ -695,15 +695,37 @@
   function dupOf(x) { var nm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) }, a = nm(x.n), t0 = new Date(x.d + 'T12:00:00').getTime();
     return (M.tx || []).some(function (y) { if (Math.abs((+y.v || 0) - (+x.v || 0)) > 0.011) return false; if (Math.abs(new Date(y.d + 'T12:00:00').getTime() - t0) > 1.01 * 864e5) return false; var b = nm(y.n); return !a || !b || a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0 }) }
   // spends that the member's iPhone forwarded from bank SMS / Apple Pay are added here, once
+  // credit card debt from bank SMS (Sam, 12 Dec 2026): the bank's balance wins; else limit − available; else add the purchase. A card bill payment takes it off.
+  // Only the card debt the member already has in Portfolio › What I owe is touched (matched by its last 4 digits, or the only card). No automatic monthly deduction.
+  function cardSync(Dd, x) {
+    if (!x || !(x.cc || x.k === 'cpay')) return '';
+    var P = Dd.port, L = ((P && P.debts) || []).filter(function (d) { return d.cat === 'card' }); if (!L.length) return '';
+    var d = x.c4 ? L.filter(function (z) { return z.c4 === x.c4 })[0] : null;
+    if (!d) { var free = L.filter(function (z) { return !z.c4 }); if (L.length === 1 && (!x.c4 || !L[0].c4)) d = L[0]; else if (x.c4 && free.length === 1 && L.length === free.length) d = free[0] }
+    if (!d) return '';
+    if (x.c4 && !d.c4) d.c4 = x.c4;
+    var cur = +(d.base != null ? d.base : d.bal) || 0, v = +x.v || 0, b, why;
+    if (x.ob != null && +x.ob >= 0) { b = +x.ob; why = 'bank balance' }
+    else if (x.k === 'cpay') { b = Math.max(0, cur - v); why = 'paid' }
+    else if (x.al != null && +d.lim > 0) { b = Math.max(0, +d.lim - +x.al); why = 'limit − available' }
+    else { b = cur + v; why = x.k === 'atm' ? 'cash withdrawal' : 'purchase' }
+    b = Math.round(b * 100) / 100; var dd = /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td();
+    d.bal = d.base = b; d.at = td(); d.sms = dd; (d.log = d.log || []).push({ d: dd, v: v, k: x.k || 'buy', b: b, w: why }); if (d.log.length > 40) d.log = d.log.slice(-40);
+    return x.k === 'cpay' ? '✅ ' + d.n + ': AED ' + fmtN(v) + ' paid · you now owe AED ' + fmtN(b) : '💳 ' + d.n + ' balance updated: AED ' + fmtN(b);
+  }
+  function fmtN(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US') }
   function pullSpends(Dd, S, save, quiet) {
     if (!S || !S.t || pullSpends.busy) return; pullSpends.busy = 1;
     fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t }) }).then(function (r) { return r.json() }).then(function (j) {
       pullSpends.busy = 0; pullSpends.on = !!(j && j.on); if (!j || !j.ok || !(j.items || []).length) return; D = Dd; init();
-      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, dup = 0, ids = [];
+      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, dup = 0, ids = [], cmsg = [];
       j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
-        var n = (x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
+        var SEEN = Dd.money.sps = Dd.money.sps || []; if (x.id && SEEN.indexOf(x.id) >= 0) return; if (x.id) { SEEN.push(x.id); if (SEEN.length > 300) SEEN.splice(0, SEEN.length - 300) }   // never apply the same bank SMS twice
+        var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
+        var n = (x.k === 'atm' ? '🏧 Cash withdrawal' : x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
         if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined }); add++ });
-      if (add) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
+      if (add || cmsg.length) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
+      if (cmsg.length && !quiet) setTimeout(function () { toast(cmsg[cmsg.length - 1]) }, add ? 3200 : 0);
       if (add && !quiet) toast('💳 ' + add + ' payment' + (add > 1 ? 's' : '') + ' added from your phone' + (j.items.some(function (x) { return x.k === 'tr' }) ? ' · transfers marked ↗️, check their category' : '') + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
     }).catch(function () { pullSpends.busy = 0 });
   }
