@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11",
+ "updated": "2026-12-12",
  "channel": "https://www.youtube.com/@SamtheRealRealtor",
  "full": {
   "url": "https://youtu.be/hD4aAKpP3Cw",
@@ -16,6 +16,5 @@
    "published": "2026-11-01"
   }
  ],
- "series_playlist": "",
- "error": "2026-12-12: HTTP Error 503: Service Unavailable"
+ "series_playlist": ""
 }
