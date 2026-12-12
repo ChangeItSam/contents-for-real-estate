@@ -786,7 +786,7 @@
         if (x.cur === 'RS') x.cur = main === 'NPR' ? 'NPR' : 'INR';   // "Rs" = rupees: Nepal or India, whichever is the member's currency
         var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
         var n = (x.k === 'atm' ? '🏧 Cash withdrawal' : x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
-        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined }); add++ });
+        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined, cc: x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 })) ? 1 : undefined }); add++ });
       if (add || cmsg.length) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
       if (cmsg.length && !quiet) setTimeout(function () { toast(cmsg[cmsg.length - 1]) }, add ? 3200 : 0);
       if (add && !quiet) toast('💳 ' + add + ' payment' + (add > 1 ? 's' : '') + ' added from your phone' + (j.items.some(function (x) { return x.k === 'tr' }) ? ' · transfers marked ↗️, check their category' : '') + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
@@ -851,6 +851,83 @@
     });
   }
 
+
+  // ======== 🗂️ my accounts (topics) and 📑 monthly statement (SOA) · Sam, 12 Dec 2026 ========
+  // Every dirham that came in this month is matched by where it went, so money in = money out: spends by topic, debt repayments,
+  // what your split sent to savings, property, investments and goals, and the balance kept in the bank.
+  var SPN = { prop: '🏠 Property fund', oth: '📈 Shares, crypto, business', sav: '🏦 Savings (rainy-day fund)', me: '🎓 Invest in me', fam: '👨‍👩‍👧 Family', fun: '🎁 Personal / treats' };
+  function ledger(ymS) {
+    var t0 = td(), end = ymS === t0.slice(0, 7) ? t0 : (function () { var y = +ymS.slice(0, 4), mo = +ymS.slice(5, 7); return ymS + '-' + ('0' + new Date(y, mo, 0).getDate()).slice(-2) })();
+    var E = [], In = function (d, a, n, v) { if (+v > 0) E.push({ d: d, a: a, n: n, i: Math.round(+v * 100) / 100, o: 0 }) }, Out = function (d, a, n, v) { if (+v > 0) E.push({ d: d, a: a, n: n, i: 0, o: Math.round(+v * 100) / 100 }) };
+    if (ymS > t0.slice(0, 7)) return { E: E, end: end };
+    var G = D.grow || {}, pd = Math.min(28, +G.payday || 1), pdd = ymS + '-' + ('0' + pd).slice(-2), A = (M.auto || {})[ymS];
+    // money in
+    if (A && A.ed) In(ymS + '-01', '💵 Income', 'Your income for the month (your number)', A.i);
+    else if (pdd <= end) (M.inc || []).forEach(function (x) { In(pdd, '💵 Income: ' + x.n, 'Regular income', x.v) });
+    (Array.isArray(M.bonus) ? M.bonus : []).forEach(function (x) { var d = String(x.d || '').slice(0, 10); if (d.slice(0, 7) === ymS && d <= end) In(d, '🎁 Bonus & other income', x.n || 'Extra income', x.v) });
+    ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t !== 'deal') return; (x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : [])).forEach(function (q) { var d = String(q.d || '').slice(0, 10); if (d.slice(0, 7) === ymS && d <= end) In(d, '💼 Commission', x.proj || x.dev || 'Deal', q.amt) }) });
+    if (window.PORT && PORT.cin && D.port) (D.port.assets || []).forEach(function (a) { var v = PORT.cin(a); if (v > 0) In(end, '📘 Passive income', a.n, v) });
+    // money out
+    (M.tx || []).forEach(function (x) { var d = String(x.d || '').slice(0, 10); if (d.slice(0, 7) === ymS && d <= end) { Out(d, '🧾 ' + (x.c || 'Other'), (x.n || '') + (x.au ? ' (planned, auto)' : ''), x.v); if (x.cc) In(d, '💳 Paid with credit card (borrowed)', x.n || x.c || '', x.v) } });   // a credit card spend is money borrowed now and repaid later
+    ((D.port && D.port.debts) || []).forEach(function (dt) { var paid = (dt.log || []).filter(function (l) { return l.k === 'cpay' && String(l.d || '').slice(0, 7) === ymS }); if (paid.length) paid.forEach(function (l) { Out(l.d, '🏦 Debt repayment', dt.n, l.v) }); else if (+dt.pay > 0 && pdd <= end) Out(pdd, '🏦 Debt repayment', dt.n + ' (monthly payment)', dt.pay) });
+    (G.log || []).forEach(function (l) { var d = String(l.at || '').slice(0, 10); if (d.slice(0, 7) !== ymS || d > end) return; Object.keys(l.parts || {}).forEach(function (pk) { if (SPN[pk]) Out(d, SPN[pk], 'From my split', l.parts[pk]) }); Object.keys(l.goals || {}).forEach(function (gk) { var g = (D.goals || []).filter(function (z) { return z.id === gk })[0] || (gk === 'main' ? D.goal : null); Out(d, '🎯 Goal: ' + String((g && g.text) || gk).slice(0, 40), 'From my split', l.goals[gk]) }) });
+    E.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (b.i - a.i) });
+    var ti = E.reduce(function (t, x) { return t + x.i }, 0), to = E.reduce(function (t, x) { return t + x.o }, 0), df = Math.round((ti - to) * 100) / 100;
+    if (df > 0) E.push({ d: end, a: '🏦 Kept in the bank', n: 'Not spent or moved yet: balance carried forward', i: 0, o: df, bal: 1 });
+    else if (df < 0) E.push({ d: end, a: '⚠️ Drawn from savings or credit', n: 'You spent more than came in this month', i: -df, o: 0, bal: 1 });
+    return { E: E, end: end, ti: ti, to: to };
+  }
+  function soaSum(L) { var S = {}; L.E.forEach(function (x) { var s = S[x.a] = S[x.a] || { i: 0, o: 0 }; s.i += x.i; s.o += x.o }); return Object.keys(S).map(function (a) { return { a: a, i: S[a].i, o: S[a].o } }).sort(function (a, b) { return (b.i - a.i) || (b.o - a.o) }) }
+  function soaTitle(ymS) { return new Date(ymS + '-15T12:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' }) }
+  function soaCSV(ymS) { var L = ledger(ymS), b = 0, q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"' }, nm = (k.S && k.S.name) || '';
+    var r = [[q('Statement of account · ' + soaTitle(ymS) + (nm ? ' · ' + nm : '') + ' · Wealth Path Planner')], [], ['Date', 'Account', 'Description', 'Money in (credit)', 'Money out (debit)', 'Running balance'].map(q)];
+    L.E.forEach(function (x) { b += x.i - x.o; r.push([x.d, q(x.a.replace(/^\S+\s/, '')), q(x.n), x.i ? x.i.toFixed(2) : '', x.o ? x.o.toFixed(2) : '', b.toFixed(2)]) });
+    var TI = L.E.reduce(function (t, x) { return t + x.i }, 0), TO = L.E.reduce(function (t, x) { return t + x.o }, 0);
+    r.push([], ['', q('TOTAL'), '', TI.toFixed(2), TO.toFixed(2), (TI - TO).toFixed(2)], [], [q('Summary by account')], ['', q('Account'), '', q('Money in'), q('Money out')]);
+    soaSum(L).forEach(function (s) { r.push(['', q(s.a.replace(/^\S+\s/, '')), '', s.i ? s.i.toFixed(2) : '', s.o ? s.o.toFixed(2) : '']) });
+    r.push([], [q('Amounts in ' + (window.PLCUR && PLCUR.get ? PLCUR.get() : 'AED') + '. Regular income, passive income and monthly debt payments are counted as planned unless your bank SMS recorded the real one.')]);
+    return '﻿' + r.map(function (x) { return x.join(',') }).join('\r\n') }
+  function soaHTML(ymS) { var L = ledger(ymS), b = 0, cur = (window.PLCUR && PLCUR.get ? PLCUR.get() : 'AED'), F2 = function (n) { return n ? (+n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '' }, TI = L.E.reduce(function (t, x) { return t + x.i }, 0), TO = L.E.reduce(function (t, x) { return t + x.o }, 0), nm = (k.S && k.S.name) || '';
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Statement ' + ymS + '</title><style>body{font:12px Arial,sans-serif;color:#111;margin:24px}h1{font-size:18px;margin:0}p{margin:4px 0 12px;color:#555}table{width:100%;border-collapse:collapse;margin:10px 0 18px}th,td{border:1px solid #ccc;padding:5px 6px;text-align:left}th{background:#0b1f3a;color:#fff}td.n{text-align:right;white-space:nowrap}tr.t td{font-weight:700;background:#f3f0e2}tr.b td{font-style:italic;background:#fafafa}</style></head><body>' +
+      '<h1>Statement of account · ' + esc(soaTitle(ymS)) + '</h1><p>' + esc(nm) + ' · Wealth Path Planner · amounts in ' + cur + ' · to ' + L.end + '</p>' +
+      '<table><tr><th>Date</th><th>Account</th><th>Description</th><th>Money in (credit)</th><th>Money out (debit)</th><th>Balance</th></tr>' + L.E.map(function (x) { b += x.i - x.o; return '<tr' + (x.bal ? ' class="b"' : '') + '><td>' + x.d + '</td><td>' + esc(x.a) + '</td><td>' + esc(x.n) + '</td><td class="n">' + F2(x.i) + '</td><td class="n">' + F2(x.o) + '</td><td class="n">' + F2(b) + '</td></tr>' }).join('') +
+      '<tr class="t"><td></td><td>TOTAL</td><td></td><td class="n">' + F2(TI) + '</td><td class="n">' + F2(TO) + '</td><td class="n">' + (Math.abs(TI - TO) < 0.01 ? '0.00 ✓ balanced' : F2(TI - TO)) + '</td></tr></table>' +
+      '<b>Summary by account</b><table><tr><th>Account</th><th>Money in</th><th>Money out</th></tr>' + soaSum(L).map(function (s) { return '<tr><td>' + esc(s.a) + '</td><td class="n">' + F2(s.i) + '</td><td class="n">' + F2(s.o) + '</td></tr>' }).join('') + '<tr class="t"><td>TOTAL</td><td class="n">' + F2(TI) + '</td><td class="n">' + F2(TO) + '</td></tr></table>' +
+      '<p>Regular income, passive income and monthly debt payments are counted as planned unless your bank SMS recorded the real one. For motivation and planning, not an official bank statement.</p></body></html>' }
+  function dl(name, text, type) { try { var bl = new Blob([text], { type: type }), u = URL.createObjectURL(bl), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove() }, 1500) } catch (e) { toast('Could not download on this device') } }
+  function soa() {
+    var cur0 = td().slice(0, 7), ymS = M.soaM && M.soaM <= cur0 ? M.soaM : cur0;
+    sheet('📑 Monthly statement', {
+      html: function () { var L = ledger(ymS), b = 0, TI = L.E.reduce(function (t, x) { return t + x.i }, 0), TO = L.E.reduce(function (t, x) { return t + x.o }, 0);
+        return '<p class="sub">Every dirham in is matched by where it went: spends by topic, debt repayments, what your split sent to savings, property and goals, and what stayed in the bank. <b>Money in = money out.</b></p>' +
+          '<div class="row" style="gap:8px;align-items:center"><input class="in" type="month" id="soam" value="' + ymS + '" max="' + cur0 + '" style="margin:0;max-width:200px"><span class="sub">' + (ymS === cur0 ? 'so far this month' : 'full month') + '</span></div>' +
+          '<div class="grid2" style="margin-top:10px"><div class="stat"><b style="color:#3ce6d2">' + f(TI) + '</b><small>Money in</small></div><div class="stat"><b style="color:#ff9f43">' + f(TO) + '</b><small>Money out (incl. kept in bank)</small></div></div>' +
+          '<p style="text-align:center;margin:6px 0;color:' + (Math.abs(TI - TO) < 0.01 ? '#3ce6d2' : '#ff5d7a') + ';font-weight:800">' + (Math.abs(TI - TO) < 0.01 ? '✅ Balanced: in = out' : '⚠️ Not balanced') + '</p>' +
+          '<div class="lbl">By account</div>' + soaSum(L).map(function (s) { return '<div class="pt-row"><span>' + esc(s.a) + '</span><b style="color:' + (s.i ? '#3ce6d2' : '#fff') + '">' + (s.i ? '+ ' + f(s.i) : '− ' + f(s.o)) + '</b></div>' }).join('') +
+          '<div class="lbl" style="margin-top:12px">Every line</div>' + (L.E.length ? L.E.map(function (x) { b += x.i - x.o; return '<div class="li" style="font-size:13px"><span class="tx"><b>' + esc(x.a) + '</b><br><small class="sub">' + x.d + (x.n ? ' · ' + esc(x.n) : '') + '</small></span><b style="color:' + (x.i ? '#3ce6d2' : '#ff9f43') + '">' + (x.i ? '+' + kf(x.i) : '−' + kf(x.o)) + '</b></div>' }).join('') : '<p class="sub">Nothing recorded for this month yet.</p>') +
+          '<div class="grid2" style="margin-top:12px"><button class="btn" id="soacsv">⬇️ Excel (CSV)</button><button class="btn ghost" id="soapdf">🖨️ PDF / print</button></div><p class="sub" style="font-size:11.5px;margin-top:8px">Regular income, passive income and monthly debt payments are counted as planned unless your bank SMS recorded the real one. Add your own topics in 🗂️ My accounts.</p>' },
+      bind: function (o, api) {
+        $(o, '#soam').onchange = function () { ymS = this.value && this.value <= cur0 ? this.value : cur0; M.soaM = ymS; api.redraw() };
+        $(o, '#soacsv').onclick = function () { dl('Statement-' + ymS + '.csv', soaCSV(ymS), 'text/csv;charset=utf-8') };
+        $(o, '#soapdf').onclick = function () { var fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr); var dd = fr.contentWindow.document; dd.open(); dd.write(soaHTML(ymS)); dd.close(); setTimeout(function () { try { fr.contentWindow.focus(); fr.contentWindow.print() } catch (e) { dl('Statement-' + ymS + '.html', soaHTML(ymS), 'text/html') } setTimeout(function () { fr.remove() }, 4000) }, 400) };
+      }
+    });
+  }
+  function accts() {
+    sheet('🗂️ My accounts (topics)', {
+      html: function () { var C = cats(), ym0 = td().slice(0, 7);
+        return '<p class="sub">The topics your money goes to. Every spend, bank SMS and statement line lands in one of these. Add your own: e.g. Kids, Car, Charity, Business, Gifts. Savings, property, investments and goals come from your split.</p>' +
+          C.map(function (c) { var e = (M.exp || []).filter(function (x) { return x.n === c })[0], s = spent(ym0, c); return '<div class="li" style="align-items:center"><span class="tx"><b>' + esc(c) + '</b><br><small class="sub">' + (e && +e.v ? 'Plan ' + kf(e.v) + ' a month · ' : '') + 'spent ' + kf(s) + ' this month</small></span>' + (c === 'Other' || (!e && ['Food & groceries', 'Transport & fuel', 'Fun & eating out'].indexOf(c) >= 0) ? '' : '<button class="x" data-acx="' + esc(c) + '" aria-label="Remove">✕</button>') + '</div>' }).join('') +
+          '<div class="lbl" style="margin-top:12px">Add a topic</div><div class="grid2">' + inp('ac_n', '', 'Name, e.g. Kids', 'text') + inp('ac_v', '', 'Monthly plan (optional)') + '</div><button class="btn full" id="ac_add" style="margin-top:6px">＋ Add topic</button>' },
+      bind: function (o, api) {
+        $(o, '#ac_add').onclick = function () { var n = $(o, '#ac_n').value.trim().slice(0, 40), v = num($(o, '#ac_v').value); if (!n) return; if (cats().indexOf(n) >= 0) { toast('Already there'); return } M.exp = M.exp || []; M.exp.push({ n: n, v: v || 0, topic: 1 }); k.save(); api.redraw() };
+        [].forEach.call(o.querySelectorAll('[data-acx]'), function (b) { b.onclick = function () { var n = b.getAttribute('data-acx'), e = (M.exp || []).filter(function (x) { return x.n === n })[0], used = M.tx.some(function (t) { return t.c === n });
+          if (!confirm('Remove “' + n + '”?' + (e && +e.v ? ' Its monthly plan (' + kf(e.v) + ') comes off your expenses too.' : '') + (used ? ' Spends already in it move to Other.' : ''))) return;
+          M.exp = (M.exp || []).filter(function (x) { return x.n !== n }); M.tx.forEach(function (t) { if (t.c === n) t.c = 'Other' }); delete M.bud[n]; k.save(); api.redraw() } });
+      }
+    });
+  }
+
   // ---- tools grid ----
   function toolsCard(keys, title) {
     var ym = td().slice(0, 7), due = M.bills.filter(function (b) { var d = daysTo(nextDue(b)); return d <= 7 }).length, sb = M.subs.reduce(function (s, x) { return s + (+x.v || 0) / (x.y ? 12 : 1) }, 0),
@@ -877,12 +954,14 @@
       ['sort', '📥', 'To sort', (function () { var n = (M.tx || []).filter(function (t) { return t.c === 'Other' }).length; return n ? n + ' in Other: pick a category' : 'Everything sorted' })(), (M.tx || []).some(function (t) { return t.c === 'Other' }) ? '#ffd23f' : 0],
       ['budget', '🧮', 'Budgets', 'Limit per category'],
       ['astro', '🪔', 'Shubh Muhurat', 'Good time to buy, sign, move in…'],
+      ['soa', '📑', 'Monthly statement', 'Money in = money out · Excel / PDF', '#ffd23f'],
+      ['acct', '🗂️', 'My accounts', 'Your own spending topics'],
       ['buy', '🛒', 'Invest or buy?', M.buy && M.buy.n ? esc(M.buy.n).slice(0, 22) : 'Asset or liability?', '#ffd23f']];
     if (keys) T = keys.map(function (x) { return T.filter(function (t) { return t[0] === x })[0] }).filter(Boolean);
     var c = k.card('<div class="h2">' + (title || '🧰 My money managers') + '</div><p class="sub">Each one feeds your dashboard and net worth.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">' +
-      T.map(function (t) { var TIM = { astro: 'muhurat/tile', buy: 'goals/money_3', report: 'goals/money_4', coach: 'goals/learn_1', multi: 'goals/life_4', 'import': 'muhurat/invest', auto: 'goals/money_1', budget: 'goals/money_1', spend: 'muhurat/other', sort: 'goals/money_4', bills: 'goals/prop_4', subs: 'goals/learn_5', debt: 'goals/money_2', card: 'goals/cat_money', remit: 'goals/give_1', rent: 'goals/prop_0', grat: 'goals/work_3', pots: 'goals/prop_1', emerg: 'goals/money_0', chal: 'goals/money_5' }, im = TIM[t[0]] ? '/planner/img/' + TIM[t[0]] + '.jpg' : '';   // the Shubh Muhurat tile carries a real-looking puja photo (Sam, 10 Dec 2026)
+      T.map(function (t) { var TIM = { astro: 'muhurat/tile', buy: 'goals/money_3', report: 'goals/money_4', soa: 'goals/money_4', acct: 'goals/money_1', coach: 'goals/learn_1', multi: 'goals/life_4', 'import': 'muhurat/invest', auto: 'goals/money_1', budget: 'goals/money_1', spend: 'muhurat/other', sort: 'goals/money_4', bills: 'goals/prop_4', subs: 'goals/learn_5', debt: 'goals/money_2', card: 'goals/cat_money', remit: 'goals/give_1', rent: 'goals/prop_0', grat: 'goals/work_3', pots: 'goals/prop_1', emerg: 'goals/money_0', chal: 'goals/money_5' }, im = TIM[t[0]] ? '/planner/img/' + TIM[t[0]] + '.jpg' : '';   // the Shubh Muhurat tile carries a real-looking puja photo (Sam, 10 Dec 2026)
         return '<button class="stat" data-t="' + t[0] + '" style="text-align:left;cursor:pointer;padding:' + (im ? '0 0 10px' : '10px 12px') + ';color:inherit;font:inherit;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch">' + (im ? '<img src="' + im + '" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:6px;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)"><div style="padding:0 12px">' : '') + '<div style="font-size:22px">' + t[1] + '</div><b style="font-size:14px;display:block">' + esc(t[2]) + '</b><small style="color:' + (t[4] || '#9fb3d1') + ';font-size:11.5px">' + esc(t[3]) + '</small>' + (im ? '</div>' : '') + '</button>' }).join('') + '</div>');
-    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, astro: function () { if (window.PLGO) PLGO('astro'); else astroDeep() }, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, coach: coach, 'import': importer, auto: spendSetup, spend: function () { quickSpend() }, sort: function () { quickSpend('__sort') }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
+    var F = { bills: bills, subs: subs, debt: debtPlan, card: cardCheck, remit: remit, rent: rent, buy: buy, astro: function () { if (window.PLGO) PLGO('astro'); else astroDeep() }, grat: gratuity, multi: multi, pots: pots, emerg: emerg, chal: challenge, report: report, soa: soa, acct: accts, coach: coach, 'import': importer, auto: spendSetup, spend: function () { quickSpend() }, sort: function () { quickSpend('__sort') }, budget: function () { var b = document.getElementById('mb_set'); if (b) b.click() } };
     [].forEach.call(c.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { F[b.getAttribute('data-t')]() } });
     return c;
   }
