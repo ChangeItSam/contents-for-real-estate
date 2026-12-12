@@ -22,7 +22,8 @@
     '🛒 Everyday life': ['family_4', 'Imagine dinner by the water, ordering without looking at the prices.'],
     '✨ Big dreams': ['prop_5', 'Imagine buying the thing you always wanted, in cash.'],
     '🧭 My plan': ['money_3', 'Now, how you will get there. Small steps, every month.'],
-    '🏖️ Freedom & retirement': ['prop_5', 'Imagine waking up when you want, every day, for the rest of your life.']
+    '🏖️ Freedom & retirement': ['prop_5', 'Imagine waking up when you want, every day, for the rest of your life.'],
+    '🏁 My Ultimate Goal': ['money_3', 'One number for your whole life: financially free by your retirement age.']
   };
   var OPT = { homeType: { villa: 'life_1', apt: 'prop_3', th: 'prop_5' }, tripc: { 8000: 'life_4', 20000: 'life_3', 40000: 'life_0', 80000: 'life_0' }, car: { 8000: 'life_1', 20000: 'life_1' }, after: { stop: 'life_3', part: 'learn_3', biz: 'work_1' } };
   var WANT = [['trips', '✈️ Holidays every 6 months (or more)', 'life_3'], ['home', '🏠 My own home', 'prop_0'], ['villa', '🏡 A villa', 'life_1'], ['school', '🎓 Good schools for my children', 'family_0'], ['uni', '🎓 A university fund', 'family_0'],
@@ -76,13 +77,23 @@
     ['risk', '🧭 My plan', 'How do you like to invest?', '', 'opt', [['Safe · about 5% a year', 5], ['Balanced · about 7%', 7], ['Growth · about 9%', 9]]],
     ['ratrace', '🏖️ Freedom & retirement', 'By when should passive income pay your bills?', 'Out of the rat race.', 'opt', [['In 3 years', 3], ['In 5 years', 5], ['In 10 years', 10], ['In 15 years', 15]]],
     ['ret', '🏖️ Freedom & retirement', 'At what age should work be optional?', '', 'opt', [['45', 45], ['50', 50], ['55', 55], ['60', 60], ['65', 65]]],
-    ['after', '🏖️ Freedom & retirement', 'After you are free, what will you do?', '', 'opt', [['Stop working completely', 'stop'], ['Part-time, for passion', 'part'], ['Keep my business running', 'biz']]]
+    ['after', '🏖️ Freedom & retirement', 'After you are free, what will you do?', '', 'opt', [['Stop working completely', 'stop'], ['Part-time, for passion', 'part'], ['Keep my business running', 'biz']]],
+    // the Ultimate Goal number: total wealth that keeps you financially free until (and through) retirement; the main number of the Planner (Sam, 12 Dec 2026)
+    ['ugKnow', '🏁 My Ultimate Goal', 'Your Ultimate Goal number is the total wealth that makes you financially free by your retirement age. Do you already know yours?', 'It becomes your main number: every app in the Planner works towards it.', 'opt', [['Work it out for me from my dream life', 'calc'], ['I know my number', 'own']]],
+    ['ugCur', '🏁 My Ultimate Goal', 'In which currency is your number?', 'I convert it at today\'s exchange rate.', 'opt', [['AED', 'AED'], ['NPR (Nepal)', 'NPR'], ['INR (India)', 'INR'], ['USD', 'USD'], ['GBP', 'GBP'], ['EUR', 'EUR'], ['SAR', 'SAR']], function (A) { return A.ugKnow === 'own' }],
+    ['ugNum', '🏁 My Ultimate Goal', 'My Ultimate Goal number (the whole amount)', 'For example 13000000 or 528728248. No commas needed.', 'num', '5000000', function (A) { return A.ugKnow === 'own' }]
   ];
   var live = function (A) { return Q.filter(function (q) { return !q[6] || q[6](A) }) };
   function pic(q, v) { var m = OPT[q[0]], w; if (q[0] === 'want' && Array.isArray(v) && v.length) { w = WANT.filter(function (x) { return x[0] === v[v.length - 1] })[0]; if (w) return IMG + w[2] + '.jpg' } return IMG + ((m && v != null && m[v]) || SEC[q[1]][0]) + '.jpg' }
   function css() { if (document.getElementById('drcss')) return; var st = document.createElement('style'); st.id = 'drcss';
     st.textContent = '@keyframes drkb{0%{transform:scale(1.04) translate(0,0)}100%{transform:scale(1.16) translate(-2%,-2%)}}.dr-pic{position:relative;height:160px;border-radius:16px;overflow:hidden;margin:10px 0 4px;background:#081428}.dr-pic img{width:100%;height:100%;object-fit:cover;animation:drkb 9s ease-in-out infinite alternate;transition:opacity .35s}.dr-pic .dr-im{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(3,8,20,.92));color:#fff;font:700 14px/1.45 Montserrat,system-ui,sans-serif}.dr-pic .dr-im b{color:#ffd23f}.dr-col{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:14px;overflow:hidden;margin:10px 0}.dr-col img{width:100%;height:92px;object-fit:cover;animation:drkb 10s ease-in-out infinite alternate}.dr-ck{display:flex!important;align-items:center;gap:10px}.dr-ck i{width:22px;height:22px;border-radius:6px;border:2px solid #ffd23f;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;color:#08142a}.dr-ck.on i{background:#ffd23f}@media (min-width:700px){.dr-pic{height:220px}.dr-col img{height:130px}}';
     document.head.appendChild(st) }
+  // exchange rates (per USD), same source and cache as the currency layer (i18n.js); fallback used only until the live rate loads
+  var FXF = { AED: 3.6725, NPR: 148.1, INR: 88.9, USD: 1, GBP: 0.75, EUR: 0.86, SAR: 3.75 };
+  function fxR() { try { var t = JSON.parse(localStorage.getItem('pl_rates') || 'null'); if (t && t.R) return t.R } catch (e) {} return null }
+  function fxLoad() { var t = null; try { t = JSON.parse(localStorage.getItem('pl_rates') || 'null') } catch (e) {} if (t && t.d === new Date().toISOString().slice(0, 10)) return;
+    try { fetch('https://open.er-api.com/v6/latest/USD').then(function (r) { return r.json() }).then(function (j) { if (j && j.rates) try { localStorage.setItem('pl_rates', JSON.stringify({ d: new Date().toISOString().slice(0, 10), R: j.rates })) } catch (e) {} }).catch(function () {}) } catch (e) {} }
+  function toMain(n, c) { var m = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED'; c = c || m; if (c === m) return n; var R = fxR() || {}, a = R[c] || FXF[c], b = R[m] || FXF[m]; return a && b ? n * b / a : n }
   function calc(A, cur) {
     var a = function (k) { return A[k] == null ? 0 : A[k] }, W = function (k) { return has(A, 'want', k) };
     var ownHome = W('home') || W('villa') || has(A, 'ownNow', 'myhome'), ht = a('homeType') || (W('villa') ? 'villa' : 'apt');
@@ -93,8 +104,9 @@
     var homeBuy = (W('home') || W('villa')) && a('homeType') !== 'own' ? +a('hval') || 2e6 : 0;
     var oneoff = homeBuy + (W('uni') ? +a('uni') : 0) + (W('second') ? +a('second') : 0) + (W('biz') ? +a('bizCap') : 0) + (W('legacy') ? +a('legacy') : 0);
     var FI = L * 12 * 25 + oneoff, age = +a('age') || cur.age || 35, ret = +a('ret') || (W('early') ? 50 : 60), yrs = Math.max(1, ret - age), r = (+a('risk') || 7) / 100 / 12, n = yrs * 12;
+    var ugOwn = A.ugKnow === 'own' && +A.ugNum > 0, FIc = FI; if (ugOwn) FI = Math.round(toMain(+A.ugNum, A.ugCur));
     var fv0 = (cur.nw || 0) * Math.pow(1 + r, n), need = Math.max(0, FI - fv0), pmt = need > 0 ? need * r / (Math.pow(1 + r, n) - 1) : 0;
-    return { mo: mo, L: L, oneoff: oneoff, homeBuy: homeBuy, FI: FI, age: age, ret: ret, yrs: yrs, pmt: pmt, trip: W('trips') ? +a('tripc') || 20000 : 0, trips: W('trips') ? +a('trips') || 2 : 0 };
+    return { mo: mo, L: L, oneoff: oneoff, homeBuy: homeBuy, FI: FI, FIc: FIc, ugOwn: ugOwn, ugTxt: ugOwn ? (A.ugCur || 'AED') + ' ' + fmt(+A.ugNum) : '', age: age, ret: ret, yrs: yrs, pmt: pmt, trip: W('trips') ? +a('tripc') || 20000 : 0, trips: W('trips') ? +a('trips') || 2 : 0 };
   }
   function bars(A, R, cur) {
     var a = function (k) { return A[k] == null ? 0 : A[k] }, W = function (k) { return has(A, 'want', k) }, B = [];
@@ -107,7 +119,7 @@
     if (R.homeBuy) B.push(['🏡', 'My own home', 'AED ' + K(R.homeBuy) + ' home · 25% deposit AED ' + K(R.homeBuy * 0.25), P(cur.liq, R.homeBuy * 0.25), '#ffd23f']);
     if (W('uni')) B.push(['🎓', 'University fund', 'AED ' + fmt(+a('uni')), 0, '#ff8fb0']);
     if (W('biz')) B.push(['💼', 'Business fund', 'AED ' + fmt(+a('bizCap')), 0, '#3ce6d2']);
-    B.push(['🏁', 'My dream-life number', 'Net worth AED ' + K(cur.nw) + ' of AED ' + K(R.FI), P(cur.nw, R.FI), '#ffd23f']);
+    B.push(['🏁', R.ugOwn ? 'My Ultimate Goal number' : 'My dream-life number', 'Net worth AED ' + K(cur.nw) + ' of AED ' + K(R.FI), P(cur.nw, R.FI), '#ffd23f']);
     B.push(['🏖️', 'Work optional at ' + R.ret + ' (' + (Y0 + R.yrs) + ')', 'Invest AED ' + fmt(R.pmt) + ' a month · you invest AED ' + fmt(cur.mo), R.pmt > 0 ? P(cur.mo, R.pmt) : 1, '#5aa0ff']);
     return B;
   }
@@ -133,7 +145,7 @@
     } else {
       var B = bars(A, R, cur), all = Math.round(B.reduce(function (t, x) { return t + x[3] }, 0) / B.length * 100);
       h += '<div class="dr-col">' + collage(A).map(function (u) { return '<img alt="" loading="lazy" src="' + u + '">' }).join('') + '</div><p style="font:700 14px/1.55 Montserrat,system-ui,sans-serif;color:#fff;margin:4px 0 8px">✨ ' + esc(story(A, R)) + '</p>' +
-        '<p class="sub">Your dream life costs <b style="color:#ffd23f">AED ' + fmt(R.L) + ' a month</b> (AED ' + fmt(R.L * 12) + ' a year). × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' for one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> to make work optional.</p>' +
+        (R.ugOwn ? '<p class="sub">🏁 Your Ultimate Goal number: <b style="color:#ffd23f">' + esc(R.ugTxt) + '</b>' + (R.ugTxt.indexOf('AED ') === 0 ? '' : ' ≈ <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> at today\'s rate') + ', financially free by age ' + R.ret + '. Your dream life alone costs AED ' + fmt(R.L) + ' a month (AED ' + fmt(R.FIc) + ' × 25 rule).</p>' : '<p class="sub">Your dream life costs <b style="color:#ffd23f">AED ' + fmt(R.L) + ' a month</b> (AED ' + fmt(R.L * 12) + ' a year). × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' for one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> to make work optional.</p>') +
         '<div class="ff-h" style="margin:8px 0"><b>🎯 My dream life goals</b><span style="font:900 22px Montserrat,system-ui;color:#3ce6d2">' + all + '%</span></div>' +
         B.map(function (x) { var pc = Math.round(x[3] * 100); return '<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;font:800 13.5px Montserrat,system-ui,sans-serif;color:#fff"><span>' + x[0] + ' ' + esc(x[1]) + '</span><span style="color:' + x[4] + '">' + pc + '%</span></div><div style="height:12px;border-radius:7px;background:rgba(255,255,255,.08);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(pc ? 3 : 0, pc) + '%;background:linear-gradient(90deg,' + x[4] + '66,' + x[4] + ');border-radius:7px"></i></div><small style="color:#9FB2CF;font-size:12px">' + esc(x[2]) + '</small></div>' }).join('') +
         '<details style="margin-top:8px"><summary style="cursor:pointer;color:#ffd23f;font-weight:800">🧾 Where AED ' + fmt(R.L) + ' a month goes</summary>' + Object.keys(R.mo).filter(function (q) { return R.mo[q] > 0 }).map(function (q) { return '<div class="pt-row"><span>' + q + '</span><b>AED ' + fmt(R.mo[q]) + '</b></div>' }).join('') + '</details>' +
@@ -146,7 +158,7 @@
       if (R.trip) add.push(['✈️ Next holiday', R.trip, by(0)]); add.push(['🛟 Rainy-day savings', (+A.cush || 6) * R.L, by(1)]);
       if (R.homeBuy) add.push(['🏡 My own home (deposit 25%)', Math.round(R.homeBuy * 0.25), by(3)]);
       if (has(A, 'want', 'uni')) add.push(['🎓 University fund', +A.uni, by(10)]); if (has(A, 'want', 'second')) add.push(['🏝️ Second home', +A.second, by(8)]); if (has(A, 'want', 'biz')) add.push(['💼 Business fund', +A.bizCap, by(4)]);
-      add.push(['🏁 Dream-life number', R.FI, by(R.yrs)]);
+      add.push([R.ugOwn ? '🏁 My Ultimate Goal number' : '🏁 Dream-life number', R.FI, by(R.yrs)]);
       var n = 0; add.forEach(function (x) { if (have.indexOf(x[0]) < 0 && x[1] > 0) { S.goals.push({ n: x[0], amt: Math.round(x[1]), by: x[2] }); n++ } });
       k.save(); if (window.FX && FX.toast) FX.toast(n ? '🎯 ' + n + ' goals added to Portfolio › Goals' : 'These goals are already in your list'); k.go(k.future ? 'future' : 'port') };
     return c;
@@ -187,6 +199,7 @@
     return { lv: L2.lv, stage: L2.stage, n: W ? W.n : 'Level ' + (L2.lv + 1) };
   }
   function test(D, k, cur) {
+    fxLoad();
     css(); var S = D.port.set, Dr = S.dreamDraft || {}, A = JSON.parse(JSON.stringify(Dr.A || S.dream || {}));
     var L = live(A), i = Math.max(0, L.map(function (q) { return q[0] }).indexOf(Dr.at || ''));
     var o = document.createElement('div'); o.className = 'ob-wel'; o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.9);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
@@ -221,12 +234,12 @@
     var done = function () {
       applyNow(D, A); S.dream = A; delete S.dreamDraft;
       var c2 = window.PORT && PORT.dreamCur ? PORT.dreamCur(D) : cur, R = calc(A, c2), LV = place(D, A, c2);
-      S.ff = S.ff || {}; S.ff.life = R.L; S.ff.cush = +A.cush || 6; S.ff.ret = R.ret; S.target = R.FI;
+      S.ff = S.ff || {}; S.ff.life = R.L; S.ff.cush = +A.cush || 6; S.ff.ret = R.ret; S.target = R.FI; if (R.ugOwn) S.ugoal = { n: +A.ugNum, cur: A.ugCur || 'AED', main: R.FI, at: new Date().toISOString().slice(0, 10) }; else delete S.ugoal;
       try { k.save() } catch (e) {}
       var gap = R.pmt - (+A.inv || 0);
       o.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto;text-align:center"><div class="dr-col">' + collage(A).map(function (u) { return '<img alt="" src="' + u + '">' }).join('') + '</div><div class="h2" style="margin:6px 0">🌴 Your dream life</div><p style="font:700 15px/1.6 Montserrat,system-ui,sans-serif;color:#fff;margin:0 0 10px">' + esc(story(A, R)) + '</p>' +
         '<div style="margin:8px auto;padding:10px 12px;border-radius:14px;border:1px solid #ffd23f;background:rgba(255,210,63,.08);max-width:420px"><div style="font:800 12px Montserrat,system-ui;color:#ffd23f;letter-spacing:.06em">📍 YOU ARE HERE ON YOUR WHEEL</div><div style="font:900 20px Montserrat,system-ui;color:#fff;margin-top:2px">' + esc(LV.n) + '</div><div class="sub" style="margin:0">Level ' + (LV.lv + 1) + ' of 8 · Stage ' + LV.stage + ' of 5, from what you have today</div></div>' + '<div class="lbl" style="margin-top:6px">Today</div><p class="sub" style="margin:0 0 8px">AED ' + fmt(+A.incomeNow) + ' comes in and AED ' + fmt((+A.spendNow || 0) + (+A.debtPay || 0)) + ' goes out each month. You own about AED ' + K(c2.a) + ' and owe AED ' + K(c2.debt) + '.</p>' +
-        '<div class="lbl">Your dream</div><p class="sub" style="margin:0">It costs <b style="color:#ffd23f">AED ' + fmt(R.L) + '</b> a month.<br>AED ' + fmt(R.L) + ' × 12 × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b>.<br>To make work optional at ' + R.ret + ', invest about <b style="color:#3ce6d2">AED ' + fmt(R.pmt) + '</b> a month' + (gap > 100 && +A.inv ? ' (AED ' + fmt(gap) + ' more than today: your income plan closes that gap)' : '') + '.</p>' +
+        '<div class="lbl">Your dream</div><p class="sub" style="margin:0">It costs <b style="color:#ffd23f">AED ' + fmt(R.L) + '</b> a month.<br>' + (R.ugOwn ? '🏁 Ultimate Goal number: <b style="color:#ffd23f">' + esc(R.ugTxt) + '</b>' + (R.ugTxt.indexOf('AED ') === 0 ? '' : ' ≈ <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b>') : 'AED ' + fmt(R.L) + ' × 12 × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b>') + '.<br>To make work optional at ' + R.ret + ', invest about <b style="color:#3ce6d2">AED ' + fmt(R.pmt) + '</b> a month' + (gap > 100 && +A.inv ? ' (AED ' + fmt(gap) + ' more than today: your income plan closes that gap)' : '') + '.</p>' +
         '<p class="sub" style="font-size:12px!important;margin-top:8px">People who write their goals down and review them are much more likely to reach them (Dr Gail Matthews, Dominican University of California). Your Planner keeps them in front of you every day.</p><button class="btn full" id="drok" style="margin-top:10px">See me on my wheel ›</button></div>';
       o.querySelector('#drok').onclick = function () { o.remove(); k.go('home') };
     };
