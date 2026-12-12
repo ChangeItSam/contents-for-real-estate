@@ -30,6 +30,19 @@ stateDiagram-v2
   sale --> sold
 ```
 
+## Premium Hub UI (12 Dec 2026, Sam's design brief)
+- `planner/landlord-app.js` (`LHA.app`) is a full-screen Hub, opened from the Landlord Hub card in Portfolio. It renders inside a shadow root, so Planner theme styles never restyle it.
+- **Palette:** champagne gold #D8BD86, matte black #202421, ivory #F8F7F2, emerald for gains, soft red for overdue items and losses. It has its own light/dark switch (stored in `lh_th`; it follows the Planner theme by default).
+- **Screens:**
+  - Overview: hero value, rings, actual vs expected rent, attention list, next 30 days.
+  - Properties: photo cards, detail sheet, actual vs projected value with a growth slider.
+  - Rent: tenant card, renewal countdown, cheque timeline (tap a cheque to mark it received).
+  - Care: maintenance requests with on-device photos and contractor quotes; handover rings.
+  - Cash flow: month calendar and 12-month in/out/net chart.
+  - Tools: investment calculator, rule-based assistant that answers only from the member's records, document vault (each property's Papers tab), theme switch.
+- **Photos:** each property can have the member's own photo, kept on the device. Until one is added, a licensed CC0 Dubai photo from `/planner/bg` is chosen by area. No AI-generated buildings are used.
+- **Maintenance request fields** (on `a.mx` items): `req, pri, ph[], q[{who,v,at,ok}], who, fixed`. When a quote is chosen, its amount becomes the cost.
+
 ## Data added to a property (asset)
 
 | Field | Content |

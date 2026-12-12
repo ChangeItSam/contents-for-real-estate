@@ -69,7 +69,7 @@
     var op = 0, cap = 0, scPaid = 0; (a.mx || []).forEach(function (m) { if (m.by === 'ten' || String(m.d).slice(0, 4) !== yr) return; if (CAPEX[m.c]) cap += fils(m.v); else { op += fils(m.v); if (m.c === 'sc') scPaid += fils(m.v) } });
     var scEst = !scPaid && opts.sc ? fils(opts.sc) : 0;   // service charge estimate when none was recorded
     var noi = annualRent - op - scEst, price = fils(a.op), allIn = price ? price + Math.round(price * 0.04) + fils(a.fees || 0) : 0, val = fils(a.v);
-    var y = function (num, base) { return base ? Math.round(num / base * 10000) / 100 : null };
+    var y = function (num, base) { return base && annualRent ? Math.round(num / base * 10000) / 100 : null };   // no lease → no yield (not a negative one)
     return { yr: yr, rentAnnual: aed(annualRent), collected: aed(got), dueThisYear: aed(due), collectRate: due ? Math.round(got / due * 100) : null, opex: aed(op + scEst), opexEstimated: !!scEst, capex: aed(cap), noi: aed(noi),
       gross: { purchase: y(annualRent, price), allIn: y(annualRent, allIn), value: y(annualRent, val) }, net: { purchase: y(noi, price), allIn: y(noi, allIn), value: y(noi, val) },
       gain: price && val ? aed(val - price) : null };
