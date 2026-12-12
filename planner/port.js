@@ -420,6 +420,60 @@
     shares: ['Price grows %/yr', 'Dividend / bonus %/yr', 'Paid from'], crypto: ['Price grows %/yr', 'APR % (lending, staking)', 'APR from'], gold: ['Price grows %/yr', 'Lease APR %', 'APR from'],
     inv: ['Value grows %/yr', 'Payout %/yr', 'Paid from'], biz: ['Value grows %/yr', 'Profit share %/yr', 'Paid from'], ret: ['Grows %/yr', 'Payout %/yr', 'Paid from'],
     watch: ['Value grows %/yr', 'Rental / lending %', 'From'], car: ['Value change %/yr', 'Rental income %/yr', 'From'], other: ['Value grows %/yr', 'Income %/yr', 'From'] };
+
+  // 📸 shares from a broker screenshot (Sam, 12 Dec 2026): read on the phone (Tesseract), checked by you, then added or updated.
+  // Dividends from each company's recent payout history (annual AED per share), turned into a yield at today's price.
+  var DIVS = { SALIK: [0.21, 'Salik paid about AED 0.21 a share over the last 12 months (twice a year)'], DTC: [0.12, 'Dubai Taxi paid about AED 0.12 a share for 2025; the 2026 interim was deferred'], DEWA: [0.124, 'DEWA pays AED 0.124 a share a year (6.2 fils twice a year)'], AMLAK: [0, 'Amlak paid a one-off AED 0.49 in 2026, its first since 2008: not counted as regular income'] };
+  function divOf(n) { var k = String(n || '').toUpperCase().replace(/[^A-Z]/g, ''); return DIVS[k] || null }
+  function parseHold(text) {   // a broker app screenshot (holdings list) read on the phone: name, shares, price; columns may come out in any order
+
+  var L = String(text || '').split(/\n+/).map(function (l) { return l.trim() }).filter(Boolean);
+  var fixN = function (t) { return +String(t).replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/[Ss]/g, '5').replace(/[^\d.]/g, '') || 0 };
+  var bad = /^(stocks?|shares?|portfolio|holdings?|total|nav|equity|equities|my stocks|investments?|cash)$/i, used = {}, H = [], M = [];
+  L.forEach(function (l, i) {
+    var q = l.match(/([0-9A-Za-z][\d,OoSsIl]*)\s*(shares?|units?|qty)\b/i);
+    if (q) {
+      var nm = ''; for (var j = i; j >= Math.max(0, i - 2) && !nm; j--) { var t = (j === i ? l.slice(0, q.index) : L[j]).replace(/[^A-Za-z0-9 &.\-]/g, ' ').replace(/\b\d[\d,.]*\b/g, ' ').replace(/\s+/g, ' ').trim(); var w = t.split(' ').filter(function (x) { return /[A-Za-z]{2,}/.test(x) && !bad.test(x) && !/^(of|nav)$/i.test(x) }); if (w.length && !used[j + ':' + w.join(' ')]) { nm = w.join(' '); used[j + ':' + nm] = 1 } }
+      var qs = q[1]; if (/^[A-Za-z]/.test(qs)) qs = qs.slice(/^[A-Z][^\dOoSsIl]/.test(qs) ? 1 : 0);
+      H.push({ n: nm, q: fixN(qs) });
+    }
+    if (/%/.test(l)) return;
+    var re = /(\d{1,3}(?:,\d{3})+|\d+)\.(\d{1,4})/g, m; while ((m = re.exec(l))) M.push(+(m[1].replace(/,/g, '') + '.' + m[2]));
+  });
+  var P = []; for (var k = 0; k + 1 < M.length; k++) { if (M[k + 1] <= M[k]) { P.push([M[k], M[k + 1]]); k++ } }
+  var n = Math.max(H.length, P.length), out = [];
+  for (var i = 0; i < n; i++) { var h = H[i] || { n: '', q: 0 }, p = P[i], q = h.q, pr = 0;
+    if (p) { pr = p[1]; var qc = p[0] / p[1]; if (Math.abs(qc - Math.round(qc)) < 0.06 * Math.max(1, qc / 100)) q = Math.round(qc); else if (!q) q = Math.round(qc) }
+    if (q || pr) out.push({ n: h.n, q: q, p: pr }) }
+  return out;
+}
+
+  function ocrShot(files, cb, prog) {
+    var go = function () { var out = [], i = 0, next = function () { if (i >= files.length) return cb(out.join('\n')); var f = files[i++]; prog && prog('Reading screenshot ' + i + ' of ' + files.length + '…'); Tesseract.recognize(f, 'eng').then(function (r) { out.push(String((r && r.data && r.data.text) || '')); next() }).catch(function () { next() }) }; next() };
+    if (window.Tesseract) return go(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js'; sc.onload = go; sc.onerror = function () { cb('', 1) }; document.head.appendChild(sc);
+  }
+  function shEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+  function shotReview(p, rows, put) {
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(3,8,20,.82);display:flex;align-items:center;justify-content:center;padding:12px';
+    var draw = function () {
+      o.innerHTML = '<div class="card" style="max-width:560px;width:100%;max-height:calc(100dvh - 24px);overflow:auto;margin:0"><div class="h2">📸 Check your shares</div><p class="sub">I read ' + rows.length + ' holding' + (rows.length === 1 ? '' : 's') + ' from your screenshot. Fix any name or number, untick what you don\'t want, then add. Dividends are filled in from each company\'s recent payout history where I know it; type your own if you know better.</p>' +
+        rows.map(function (r, i) { var d = divOf(r.n); return '<div style="border:1px solid rgba(243,220,151,.25);border-radius:12px;padding:8px 10px;margin:8px 0"><label class="row" style="gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" data-sk="' + i + '"' + (r.off ? '' : ' checked') + '><input class="in" data-sf="n" data-si="' + i + '" value="' + shEsc(r.n || '') + '" placeholder="Company name" style="margin:0"></label>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><label class="lbl" style="margin:0">Shares<input class="in" type="number" data-sf="q" data-si="' + i + '" value="' + (r.q || '') + '" style="margin:2px 0 0"></label><label class="lbl" style="margin:0">Price (AED)<input class="in" type="number" step="0.01" data-sf="p" data-si="' + i + '" value="' + (r.p || '') + '" style="margin:2px 0 0"></label><label class="lbl" style="margin:0">Dividend a share / yr<input class="in" type="number" step="0.001" data-sf="d" data-si="' + i + '" value="' + (r.d != null ? r.d : d ? d[0] : '') + '" placeholder="0" style="margin:2px 0 0"></label></div>' +
+          '<small class="sub" style="display:block;margin-top:4px">Worth AED ' + fmt(Math.round((+r.q || 0) * (+r.p || 0))) + ((r.d != null ? +r.d : d ? d[0] : 0) > 0 && +r.p ? ' · pays about AED ' + fmt(Math.round((+r.q || 0) * (r.d != null ? +r.d : d[0]))) + ' a year (' + ((r.d != null ? +r.d : d[0]) / r.p * 100).toFixed(1) + '%)' : '') + (d && r.d == null ? '<br>ℹ️ ' + shEsc(d[1]) : '') + '</small></div>' }).join('') +
+        '<button class="btn full" id="shok" style="margin-top:8px">✅ Add to my assets</button><button class="btn ghost full sm" id="shno" style="margin-top:6px">Cancel</button><p class="sub" style="font-size:11.5px;margin-top:8px">The screenshot was read on your phone and is not saved or uploaded. Dividends are a guide from past payouts, not a promise.</p></div>';
+      [].forEach.call(o.querySelectorAll('[data-sf]'), function (e) { e.onchange = function () { var r = rows[+e.getAttribute('data-si')], f = e.getAttribute('data-sf'); r[f] = f === 'n' ? e.value.trim() : e.value === '' ? (f === 'd' ? undefined : 0) : +e.value; setTimeout(draw, 0) } });
+      [].forEach.call(o.querySelectorAll('[data-sk]'), function (e) { e.onchange = function () { rows[+e.getAttribute('data-sk')].off = !e.checked } });
+      o.querySelector('#shno').onclick = function () { o.remove() };
+      o.querySelector('#shok').onclick = function () { var at = new Date().toLocaleDateString('en-CA'), n = 0;
+        rows.forEach(function (r) { if (r.off || !r.n || !(+r.q > 0) || !(+r.p > 0)) return; var d = r.d != null ? +r.d : (divOf(r.n) || [0])[0], v = Math.round(r.q * r.p), dy = d > 0 ? Math.round(d / r.p * 1000) / 10 : 0;
+          var ex = p.assets.filter(function (a) { return a.cat === 'shares' && String(a.n).toLowerCase() === r.n.toLowerCase() })[0];
+          if (ex) { ex.v = v; ex.sh = { q: +r.q, p: +r.p, cur: 'AED', paid: (ex.sh && ex.sh.paid) || 0, at: at }; if (dy) ex.dy = dy; else if (r.d != null) delete ex.dy }
+          else { var a = { n: r.n, cat: 'shares', v: v, op: 0, r: DEF.shares, sh: { q: +r.q, p: +r.p, cur: 'AED', paid: 0, at: at } }; if (dy) a.dy = dy; p.assets.push(a) }
+          n++ });
+        o.remove(); if (n) put() };
+    };
+    draw(); document.body.appendChild(o);
+  }
   function fnPlan(a, F, y0) {
     var fp = a.fp || {}, g = a.land ? +a.land.g || +a.r || 0 : +a.r || 0;
     var dr = +a.dy > 0 ? +a.dy : a.cat === 'prop' ? (+F.ry || 0) : a.cat === 'land' ? 3 : 0, ds = a.cat === 'prop' || +a.dy > 0 ? y0 : y0 + 1, dy = FREC[a.cat] ? y0 + FREC[a.cat] : 0;
@@ -609,6 +663,7 @@
       '<div id="pgold" style="display:none"><div class="grid2"><div><label class="lbl" for="pgg">Total grams you own</label><input class="in" id="pgg" type="number" step="0.01" placeholder="e.g. 100"></div><div><label class="lbl" for="pgk">Purity</label><select class="sel" id="pgk"><option value="24">24K (bars, coins)</option><option value="22">22K (jewellery)</option><option value="21">21K</option><option value="18">18K</option></select></div></div></div>' +
       '<div class="grid2" id="pvrow"><div id="paocol"><label class="lbl" for="pao">Bought for / OP (AED)</label><input class="in" id="pao" type="number" placeholder="Optional"></div><div><label class="lbl" for="pav">Current value (AED)</label><input class="in" id="pav" type="number" placeholder="Today"></div></div><p class="sub" id="pest" style="margin:6px 0 0"></p>' +
       '<label class="lbl" for="par">Expected yearly growth %</label><input class="in" id="par" type="number" step="0.5"><div id="pdyw"><label class="lbl" for="pdy">💵 Pays me income every year (dividends, interest, profit share) %</label><input class="in" id="pdy" type="number" step="0.5" placeholder="e.g. 23 · leave empty if it only grows in value"></div><button class="btn full" id="paa">+ Add asset</button>';
+    ah += '<button class="btn ghost full" id="pshot" style="margin:6px 0 0">📸 Add my shares from a screenshot</button><input type="file" id="pshf" accept="image/*" multiple style="display:none"><small class="sub" id="pshm" style="display:block;text-align:center"></small>';
     ah += '<button class="btn full" id="ptog" style="margin:6px 0 10px">' + (PFOPEN ? '✕ Close' : '+ Add an asset') + '</button><div id="pform" style="' + (PFOPEN ? '' : 'display:none;') + 'border:1px solid rgba(60,230,210,.25);border-radius:14px;padding:4px 12px 12px;margin-bottom:12px">' + fh + '</div>' + lh;
     if (!k.future) { var pc = card('<div class="h2">🏠 My properties</div><p class="sub">Loading…</p>'); var goP = function () { OWN.section(D, k, pc, p) }; if (window.OWN && OWN.section) goP(); else { var so = document.createElement('script'); so.src = '/planner/own.js?v=23'; so.onload = goP; document.head.appendChild(so) } }   // 🏠 My properties (Sam, 10 Dec 2026)
     var ac = card(ah);
@@ -736,6 +791,7 @@
     var CHK = function (what, n, v) { return confirm(what + ' “' + n + '”' + (v ? ' (AED ' + fmt(v) + ')' : '') + '?\n\nThis will change your net worth, the goals that count your assets, debts or properties, your Future plan, and any reminders linked to it.' + (what === 'Remove' ? ' It can\'t be undone.' : '')) };   // confirm before changing what I own / owe (Sam, 10 Dec 2026)
     $('paa').onclick = function () { if ($('pac').value === 'land') return addLand(); var n = $('pan').value.trim(), v = +$('pav').value || +$('pao').value; if (!n || !v) return; if (!CHK('Add', n, v)) return; PFOPEN = false; var c = $('pac').value; p.assets.push({ n: n, cat: c, v: v, op: +$('pao').value || 0, est: est && est.v === v ? { psf: est.psf, sz: est.sz, src: est.src, conf: est.conf, at: new Date().toISOString().slice(0, 10), q: { br: +$('pbr').value, sz: +$('psz').value, fl: $('pfl').value, vw: $('pvw').value, cd: $('pcd').value, st: $('pst').value } } : null, r: $('par').value === '' ? DEF[c] : +$('par').value, dy: DYC[c] && +$('pdy').value > 0 ? +$('pdy').value : undefined, gold: c === 'gold' && +$('pgg').value ? { g: +$('pgg').value, k: $('pgk').value } : undefined, sh: c === 'shares' && +$('shq').value ? { q: +$('shq').value, p: +$('shp').value || 0, cur: $('shc').value, paid: +$('shb').value || 0, at: new Date().toLocaleDateString('en-CA') } : undefined, crypto: c === 'crypto' && cc && +$('pcq').value ? { id: cc.id, sym: cc.sym, q: +$('pcq').value } : undefined, watch: c === 'watch' && wv === v ? { at: new Date().toISOString().slice(0, 10), b: $('pwb').value, c: $('pwc').value } : undefined }); put() };
     [].forEach.call(ac.querySelectorAll('[data-av]'), function (e) { e.onchange = function () { p.assets[+e.getAttribute('data-av')].v = +e.value || 0; put() } });
+    var psb = document.getElementById('pshot'), psf = document.getElementById('pshf'); if (psb && psf) { psb.onclick = function () { psf.click() }; psf.onchange = function () { var fs = [].slice.call(psf.files || []); if (!fs.length) return; var m = document.getElementById('pshm'); ocrShot(fs, function (t, err) { if (m) m.textContent = ''; psf.value = ''; if (err) { if (m) m.textContent = 'Could not load the screenshot reader. Check your internet.'; return } var rows = parseHold(t); if (!rows.length) { if (m) m.textContent = 'I could not find shares in that picture. Try a clearer screenshot of your holdings list.'; return } shotReview(p, rows, put) }, function (s) { if (m) m.textContent = s }) } }
     [].forEach.call(ac.querySelectorAll('[data-dy]'), function (e) { e.onclick = function (ev) { ev.preventDefault(); var a = p.assets[+e.getAttribute('data-dy')]; ASK('💵 Income it pays you', [{ l: 'Dividends, interest or profit share it pays a year (%). 0 = it only grows in value.', t: 'number', v: a.dy || '' }], function (v) { var x = Math.max(0, parseFloat(String(v[0]).replace(/,/g, '')) || 0); if (x > 0) a.dy = x; else delete a.dy; put() }) } });
     [].forEach.call(ac.querySelectorAll('[data-rv]'), function (e) { e.onclick = function () { var a = p.assets[+e.getAttribute('data-rv')], q = a.est.q; e.textContent = '…'; estimate(a.n, q.br, q.sz, function (r) { if (!r) { e.textContent = '↻'; return } a.v = r.v; a.est = { psf: r.psf, sz: r.sz, src: r.src, conf: r.conf, at: new Date().toISOString().slice(0, 10), q: q }; put() }, q) } });
     [].forEach.call(ac.querySelectorAll('[data-cq]'), function (e) { e.onclick = function (ev) {
