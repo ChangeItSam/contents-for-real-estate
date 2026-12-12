@@ -26,6 +26,8 @@ export default {
       const r = await fetch("https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uFWhXynmWX99ffPtOLHN6qG9yRkqJ-NZNSq9sX7feOTvH/exec?a=pl_ics&k=" + k, { redirect: "follow" });
       return new Response(icsTidy(await r.text()), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "max-age=900" } });
     }
+    // Android app (Google Play, package com.samsuryarealty.planner): proves the app and this site belong together, so it opens full screen.
+    if (p === "/.well-known/assetlinks.json") return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: "com.samsuryarealty.planner", sha256_cert_fingerprints: ["06:B5:FB:E8:0D:85:D4:A4:8F:86:E6:54:55:93:93:44:35:F0:53:0F:B5:12:7A:CF:64:F5:A0:80:97:67:3B:2A", "3B:B4:BF:E0:3F:10:C1:B1:53:B5:EB:10:1C:CA:F9:AF:EA:03:0D:E4:D7:51:29:1A:DC:52:AF:D6:26:C6:43:EF"] } }]), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=3600", "Access-Control-Allow-Origin": "*" } });
     // Wealth Path Planner lives at planner.samsuryarealty.com (and samsuryarealty.com/planner/): the subdomain's root serves /planner/.
     if (/^planner\./.test(url.hostname) && (p === "/" || p === "/index.html")) {
       url.pathname = "/planner/";
