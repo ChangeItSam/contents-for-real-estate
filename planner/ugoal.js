@@ -41,16 +41,55 @@
   function detail(x) { return '<div style="margin-top:6px"><b style="font-size:15px">' + x.ic + ' ' + esc(x.n) + ' · ' + x.p + '%</b><div class="sub" style="font-size:13px;margin:2px 0 4px">Powered by: ' + esc(x.app) + '</div><p style="margin:4px 0;font-size:14px">' + esc(x.why) + '</p>' + (x.fact ? '<p style="margin:6px 0;font-size:13.5px">🔬 ' + esc(x.fact) + '</p>' : '') +
     (x.src.length ? '<div style="font-size:11.5px;line-height:1.45;color:#9FB2CF">Source: ' + x.src.map(function (s) { return '<a href="' + s[1] + '" target="_blank" rel="noopener" style="color:inherit">' + esc(s[0]) + '</a>' }).join(' · ') + '</div>' : '') + '</div>' }
   var NOTE = '<div style="font-size:11.5px;line-height:1.45;color:#9FB2CF;margin:10px 0 0">Guide weights, rounded, based on the research shown. They are not a measured formula, and your own mix may differ. Not financial or medical advice.</div>';
+  // ---------- side panels (Sam, 12 Dec 2026): "Today in your apps" (left) and "This week's focus" (right); wide screens only, a tap-to-open line on phones ----------
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n }, ldd = function (d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) };
+  var dAgo = function (i) { var d = new Date(); d.setDate(d.getDate() - i); return ldd(d) }, fm = function (n) { return Math.round(+n || 0).toLocaleString('en-US') };
+  function live(D) {
+    D = D || {}; var out = {}, td = dAgo(0), ym = td.slice(0, 7), last7 = [0, 1, 2, 3, 4, 5, 6].map(dAgo);
+    var S = (D.port && D.port.set) || {}, plan = +S.monthly || 0, sv = ((D.money && D.money.saved) || []).filter(function (x) { return String(x.m || '').slice(0, 7) === ym }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
+    out.money = plan ? { t: 'AED ' + fm(sv) + ' saved · ' + Math.min(999, Math.round(sv / plan * 100)) + '% of plan', s: Math.min(1, sv / plan), w: 'AED ' + fm(sv) + ' of AED ' + fm(plan) + ' saved this month' } : { t: 'Set your monthly saving to track it', s: 0, w: 'No monthly saving set yet' };
+    var hl = (D.health && D.health.log) || {}, act = last7.filter(function (d) { var l = hl[d] || {}; return (+l.steps || 0) >= 5000 || (l.sets && Object.keys(l.sets).length) }).length, stp = +((hl[td] || {}).steps) || 0;
+    out.health = D.health && D.health.done ? { t: (stp ? fm(stp) + ' steps today · ' : '') + act + ' of 7 active days', s: act / 7, w: act + ' of 7 active days this week' } : { t: 'Set up Health & Fitness', s: 0, w: 'Health isn\'t set up yet' };
+    var up = []; try { if (window.FAM && FAM.upcoming) up = FAM.upcoming(D, 1) || [] } catch (e) {}
+    out.family = up[0] ? { t: esc(up[0].title) + ' · ' + (up[0].in === 0 ? 'today' : up[0].in === 1 ? 'tomorrow' : 'in ' + up[0].in + ' days'), s: 1 } : { t: 'Add your family\'s dates', s: 0.3, w: 'No family dates added yet' };
+    var jd = {}; (D.journal || []).forEach(function (j) { jd[j.date] = 1 }); var st = 0; for (var i = 0; i < 400; i++) { if (jd[dAgo(i)]) st++; else if (i > 0) break }
+    var rl = (D.routine && D.routine.log) || {}, rd = last7.filter(function (d) { return (rl[d] || []).length }).length, j7 = last7.filter(function (d) { return jd[d] }).length;
+    out.mind = { t: 'Journal 🔥 ' + st + ' day' + (st === 1 ? '' : 's') + ' · routine ' + rd + ' of 7 days', s: (j7 + rd) / 14, w: 'Journal ' + j7 + ' and routine ' + rd + ' of the last 7 days' };
+    out.studio = { t: 'Share one tip this week', s: null }; out.astro = { t: 'See today\'s good time window', s: null };
+    return out;
+  }
+  var FOCUS = { money: ['Move your saving today', 'money'], health: ['Take a 20-minute walk today', 'health'], family: ['Add one family date', 'fam'], mind: ['Write 2 lines in your journal', 'jr'] };
+  var SHORT = { money: 'Money', health: 'Health', family: 'Family', mind: 'Calm mind', studio: 'Studio', astro: 'Timing' };
+  function sides(D, sel) {
+    var L = live(D), weak = ['money', 'health', 'family', 'mind'].sort(function (a, b) { return L[a].s - L[b].s || BY[b].p - BY[a].p })[0], W = BY[weak], sc = null;
+    try { if (window.PTH && PTH.score) sc = PTH.score(D).t } catch (e) {}
+    var left = '<div class="ugsd"><div class="ugsh">📊 TODAY IN YOUR APPS</div>' + P.map(function (x) { return '<button class="ugln' + (sel === x.k ? ' on' : '') + '" data-ugo="' + x.tab + '" style="--c:' + x.c + '"><i></i><span><b>' + x.ic + ' ' + SHORT[x.k] + '</b><small>' + L[x.k].t + '</small></span><em>›</em></button>' }).join('') + '</div>';
+    var f = FOCUS[weak], day = Math.floor(Date.now() / 864e5), tip = W.fact || W.why, src = W.src && W.src.length ? W.src[day % W.src.length] : null;
+    var right = '<div class="ugsd"><div class="ugsh">🎯 THIS WEEK\'S FOCUS</div><div class="ugfc" style="--c:' + W.c + '"><b>' + W.ic + ' ' + SHORT[weak] + ' needs you most</b><small>' + (L[weak].w || L[weak].t) + '</small><button class="btn sm" data-ugo="' + f[1] + '" style="margin-top:8px;width:100%">' + f[0] + ' ›</button></div>' +
+      '<div class="ugfc"><b style="font-size:13px">💡 Why it matters</b><small>' + esc(tip) + '</small>' + (src ? '<small style="font-size:10.5px;margin-top:4px">Source: <a href="' + src[1] + '" target="_blank" rel="noopener" style="color:inherit">' + esc(src[0]) + '</a></small>' : '') + '</div>' +
+      (sc != null ? '<button class="ugfc ugws" data-ugo="path"><svg viewBox="0 0 40 40" width="46" height="46" data-nolt><circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="' + (sc >= 70 ? '#3ce6d2' : sc >= 40 ? '#ffd23f' : '#ff5d7a') + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (sc / 100 * 100.5).toFixed(1) + ' 100.5" transform="rotate(-90 20 20)"/><text x="20" y="24.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" font-family="Montserrat">' + sc + '</text></svg><span><b>Wealth Score</b><small>out of 100 · open Path ›</small></span></button>' : '') + '</div>';
+    return [left, right];
+  }
+  function sideCss() { if (document.getElementById('ugsdcss')) return; var st = document.createElement('style'); st.id = 'ugsdcss';
+    st.textContent = '.ugwrap{display:flex;flex-direction:column}.ugwrap>.ugl1{order:2}.ugwrap>.ugr1{order:3}.ugwrap>.ugl1,.ugwrap>.ugr1{display:none}.ugmore{display:inline-flex;margin:8px auto 0}.ugwrap.open>.ugl1,.ugwrap.open>.ugr1{display:block;margin-top:10px}' +
+      '@media(min-width:900px){.ugwrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:center}.ugwrap>.ugl1,.ugwrap>.ugr1{display:block!important;margin:0}.ugmore{display:none!important}.ugwrap>.ugl1,.ugwrap>.ugr1{order:0}}' +
+      '.ugsh{font:900 11.5px Montserrat,system-ui;letter-spacing:.12em;color:#ffd23f;margin:0 0 6px}.ugln{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(243,220,151,.16);border-radius:12px;padding:7px 10px;margin:0 0 6px;color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,background .2s}' +
+      '.ugln i{flex:none;width:9px;height:9px;border-radius:3px;background:var(--c)}.ugln span{flex:1;min-width:0}.ugln b{display:block;font-size:13px}.ugln small{display:block;font-size:11.5px;color:#9FB2CF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ugln em{font-style:normal;color:#9FB2CF}.ugln.on,.ugln:hover{border-color:var(--c);background:rgba(255,255,255,.08)}' +
+      '.ugfc{display:block;width:100%;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(243,220,151,.16);border-radius:12px;padding:9px 11px;margin:0 0 8px;color:inherit;font:inherit}.ugfc b{display:block;font-size:14px}.ugfc small{display:block;font-size:12px;line-height:1.45;color:#9FB2CF;margin-top:3px}.ugws{display:flex;align-items:center;gap:10px;cursor:pointer}';
+    document.head.appendChild(st) }
+
   // the wheel at the top of the Apps page: spinning pie, tap a slice to pull it out and read why
-  function mount(box, go) {
-    var sel = null;
+  function mount(box, go, D) {
+    var sel = null, open = false; sideCss();
     var draw = function () {
       var x = sel ? BY[sel] : null;
-      box.innerHTML = '<div style="text-align:center"><div style="font:900 13px Montserrat;letter-spacing:.12em;color:#ffd23f">🎯 MY ULTIMATE GOAL</div><div style="font-weight:800;font-size:16px;margin:2px 0 2px">Financial freedom & retirement · 100%</div><div class="sub" style="font-size:12.5px;margin:0 0 4px">' + (x ? x.ic + ' ' + esc(x.n) + ' = <b>' + x.p + '%</b> of the goal' : 'Every app adds its slice. Tap a slice.') + '</div>' + svg(sel, 240, true) + '</div>' +
+      var sd = D ? sides(D, sel) : ['', ''];
+      box.innerHTML = '<div class="ugwrap' + (open ? ' open' : '') + '"><div class="ugl1">' + sd[0] + '</div><div style="text-align:center"><div style="font:900 13px Montserrat;letter-spacing:.12em;color:#ffd23f">🎯 MY ULTIMATE GOAL</div><div style="font-weight:800;font-size:16px;margin:2px 0 2px">Financial freedom & retirement · 100%</div><div class="sub" style="font-size:12.5px;margin:0 0 4px">' + (x ? x.ic + ' ' + esc(x.n) + ' = <b>' + x.p + '%</b> of the goal' : 'Every app adds its slice. Tap a slice.') + '</div>' + svg(sel, 240, true) + (D ? '<br><button class="btn ghost sm ugmore" data-ugm>' + (open ? '▲ Hide' : '📊 Today in your apps · This week\'s focus ▸') + '</button>' : '') + '</div><div class="ugr1">' + sd[1] + '</div></div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0">' + P.map(function (y) { return '<button data-ug="' + y.k + '" class="btn ' + (sel === y.k ? '' : 'ghost ') + 'sm" style="flex:none;padding:6px 10px"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + y.c + ';margin-right:5px" data-nolt></i>' + y.ic + ' ' + y.p + '%</button>' }).join('') + '</div>' +
         (x ? '<div class="stat" style="text-align:left;margin-top:8px">' + detail(x) + '<button class="btn sm" data-ugo="' + x.tab + '" style="margin-top:8px">Open ' + esc(x.app.split(',')[0].split(' and ')[0]) + ' ›</button></div>' : '') + NOTE;
       [].forEach.call(box.querySelectorAll('[data-ug]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-ug'); sel = sel === k ? null : k; draw() } });
-      var o = box.querySelector('[data-ugo]'); if (o) o.onclick = function () { go(o.getAttribute('data-ugo')) } };
+      [].forEach.call(box.querySelectorAll('[data-ugo]'), function (o) { o.onclick = function () { if (window.FX && FX.open) FX.open(); go(o.getAttribute('data-ugo')) } });
+      var mo = box.querySelector('[data-ugm]'); if (mo) mo.onclick = function () { open = !open; draw() } };
     draw();
   }
   function card(card, go) { var c = card('<div id="ugw"></div>'); c.classList.add('full'); mount(c.querySelector('#ugw'), go); return c }
