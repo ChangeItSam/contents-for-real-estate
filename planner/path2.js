@@ -111,6 +111,41 @@
   var CSS = '.p2 .rd{width:100%;height:auto;display:block}.p2 .chk{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}.p2 .chk:first-child{border-top:0}.p2 .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:5px}.p2 .bar i{display:block;height:100%;background:#ffd23f}.p2 .ls{border:1px solid rgba(243,220,151,.25);border-radius:12px;padding:10px 12px;margin:8px 0}.p2 .ls.on{border-color:rgba(60,230,210,.55)}.p2 input[type=range]{width:100%}';
   function css() { if (document.getElementById('p2css')) return; var s = document.createElement('style'); s.id = 'p2css'; s.textContent = CSS; document.head.appendChild(s) }
 
+
+  // money missions need proof: a screenshot of the payment or transfer, read on this phone (never uploaded)
+  function proof(m, n, P, done) {
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
+    var what = m.kind === 'card' ? 'the payment to your ' + esc(n.card.n) : 'the transfer into your savings';
+    o.innerHTML = '<div class="card" style="max-width:460px;width:100%;margin:0"><div class="h2">📸 Show me the proof</div><p class="sub">Upload a screenshot of ' + what + ' from your banking app. It must show the amount and today\'s date. The picture is read on your phone and never leaves it.</p>' +
+      '<label class="lbl">Amount you ' + (m.kind === 'card' ? 'paid' : 'moved') + ' (AED)</label><input class="in" type="number" id="pfa" value="' + m.amt + '">' +
+      '<input type="file" accept="image/*" id="pff" style="display:none"><button class="btn full" id="pfu" style="margin-top:10px">📎 Upload screenshot</button><p class="sub" id="pfm" style="min-height:20px;margin:8px 0"></p><button class="btn ghost full sm" id="pfx">Cancel</button></div>';
+    document.body.appendChild(o);
+    var q = function (s) { return o.querySelector(s) }, msg = function (t, c) { q('#pfm').innerHTML = t; q('#pfm').style.color = c || '' };
+    q('#pfx').onclick = function () { o.remove() };
+    q('#pfu').onclick = function () { q('#pff').click() };
+    q('#pff').onchange = function () {
+      var f = this.files && this.files[0], amt = Math.round(+q('#pfa').value || 0); if (!f) return;
+      if (amt <= 0) return msg('Type the amount first.', '#ff5d7a');
+      P.proofs = P.proofs || []; var key = f.size + '|' + f.name, run = function () {
+      if (P.proofs.indexOf(key) >= 0) return msg('This screenshot was already used for a mission. Please upload the new one.', '#ff5d7a');
+      if (f.lastModified && Date.now() - f.lastModified > 2 * 864e5) return msg('This screenshot is older than 2 days. Please take a new one of today\'s payment.', '#ff5d7a');
+      if (!window.PORT || !PORT.ocr) return msg('Can\'t read screenshots right now. Please try again.', '#ff5d7a');
+      msg('Reading your screenshot…');
+      PORT.ocr([f], function (t, err) {
+        if (err || !t) return msg('I couldn\'t read that picture. Try a clearer screenshot.', '#ff5d7a');
+        var T = String(t).replace(/(\d),(?=\d{3})/g, '$1'), re = new RegExp('(^|[^\\d])' + amt + '(\\.0{1,2})?(?![\\d])');
+        if (!re.test(T)) return msg('I can\'t see AED ' + fmt(amt) + ' in this screenshot. Check the amount and try again.', '#ff5d7a');
+        var d = new Date(), dd = d.getDate(), mm = d.getMonth() + 1, mon = d.toLocaleString('en-US', { month: 'short' }), yy = String(d.getFullYear());
+        var dateOk = new RegExp('(^|[^\\d])0?' + dd + '[\\s/.\\-]*(0?' + mm + '|' + mon + ')', 'i').test(T) || new RegExp(mon + '[a-z]*\\.?\\s*0?' + dd + '(?![\\d])', 'i').test(T) || /\btoday\b|just now|minutes? ago/i.test(T) || T.indexOf(yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + dd).slice(-2)) >= 0;
+        if (!dateOk) return msg('I can see the amount but not today\'s date. Use a screenshot that shows the date.', '#ff5d7a');
+        if (m.kind === 'card' && n.card.c4 && T.indexOf(String(n.card.c4)) < 0 && !new RegExp(String(n.card.n).split(/\s+/)[0], 'i').test(T)) return msg('I can\'t see your card (••' + esc(n.card.c4) + ') or bank name in this screenshot.', '#ff5d7a');
+        P.proofs.push(key); if (P.proofs.length > 60) P.proofs = P.proofs.slice(-60);
+        msg('✅ Proof checked: AED ' + fmt(amt) + ' today.', '#3ce6d2'); setTimeout(function () { o.remove(); done(amt) }, 700);
+      }, function (t) { msg(t) }) };
+      try { f.arrayBuffer().then(function (buf) { return crypto.subtle.digest('SHA-256', buf) }).then(function (h) { key = Array.prototype.map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2) }).join('').slice(0, 24); run() }, run) } catch (e) { run() }
+    };
+  }
+
   function render(D, k) {
     css(); var P = D.pth = D.pth || {}; P.xp = +P.xp || 0; P.days = P.days || {}; P.les = P.les || {};
     var n = N(D), lv = Math.max(0, Math.min(7, +(D.goal && D.goal.lv) || 0)), C = CH(D, n), done = C.filter(function (c) { return c[1] }).length, frac = done / C.length;
@@ -134,15 +169,20 @@
 
     // 2 · today's mission
     var Ms = missions(D, n), dn = P.days[td()] || [], pick = Ms.filter(function (m) { return dn.indexOf(m.id) < 0 }), ix = (+P.mix || 0) % Math.max(1, pick.length), m = pick[ix];
-    var c2 = k.card('<div class="p2"><div class="h2">🎯 Today\'s mission</div>' + (m ? '<p style="font:800 16px/1.4 Montserrat,system-ui,sans-serif;color:#fff;margin:4px 0">' + m.t + '</p><p class="sub" style="margin:0 0 10px">' + m.w + ' · <b style="color:#ffd23f">+20 XP</b></p><div class="grid2"><button class="btn" id="p2ok">✅ Done</button><button class="btn ghost" id="p2nx">🔄 Another one</button></div>' : '<p class="sub">🏆 Every mission for today is done. See you tomorrow.</p>') +
+    var c2 = k.card('<div class="p2"><div class="h2">🎯 Today\'s mission</div>' + (m ? '<p style="font:800 16px/1.4 Montserrat,system-ui,sans-serif;color:#fff;margin:4px 0">' + m.t + '</p><p class="sub" style="margin:0 0 10px">' + m.w + ' · <b style="color:#ffd23f">+20 XP</b></p><div class="grid2"><button class="btn" id="p2ok">' + (m.kind ? '📸 Done · show proof' : '✅ Done') + '</button><button class="btn ghost" id="p2nx">🔄 Another one</button></div>' : '<p class="sub">🏆 Every mission for today is done. See you tomorrow.</p>') +
       (dn.length ? '<p class="sub" style="font-size:12px;margin:8px 0 0">Done today: ' + dn.length + ' · keeps your 🔥 streak</p>' : '') + '</div>');
     if (m) {
       c2.querySelector('#p2nx').onclick = function () { P.mix = (+P.mix || 0) + 1; k.save(); k.go('path') };
-      c2.querySelector('#p2ok').onclick = function () {
-        if (m.kind === 'card') { if (!confirm('Record a ' + A(m.amt) + ' extra payment on ' + n.card.n + '? It comes off the card debt and off your bank account.')) return; n.card.bal = n.card.base = Math.max(0, Math.round(n.card.bal - m.amt)); n.card.at = td(); var bk = (D.port.assets || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (bk) bk.v = Math.max(0, Math.round(bk.v - m.amt)) }
-        else if (m.kind === 'save') { if (!confirm('Record ' + A(m.amt) + ' moved into your rainy-day fund?')) return; D.money.saved = D.money.saved || []; D.money.saved.push({ m: td().slice(0, 7), amt: m.amt, n: 'Mission' }) }
+      var finish = function (amt) {
+        if (m.kind === 'card') { n.card.bal = n.card.base = Math.max(0, Math.round(n.card.bal - amt)); n.card.at = td(); var bk = (D.port.assets || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (bk) bk.v = Math.max(0, Math.round(bk.v - amt)) }
+        else if (m.kind === 'save') { D.money.saved = D.money.saved || []; D.money.saved.push({ m: td().slice(0, 7), amt: amt, n: 'Mission (proof checked)' }) }
         P.days[td()] = dn.concat([m.id]); P.xp += 20; k.save(); if (window.FX && FX.win) FX.win('Mission done! +20 XP', m.t.replace(/<[^>]*>/g, ''));
         if (m.go) k.go(m.go); else if (m.les) { k.go('path'); setTimeout(function () { var e = document.getElementById('p2les'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 300) } else k.go('path') };
+      c2.querySelector('#p2ok').onclick = function () {
+        if (m.kind === 'card' || m.kind === 'save') return proof(m, n, P, finish);
+        if (m.id === 'over' && (D.money.tx || []).some(function (x) { return String(x.d).slice(0, 10) === td() && !x.au })) { alert('You logged a spend today, so this one can\'t be ticked. Try again tomorrow, or pick another mission.'); return }
+        if (m.id === 'over' && new Date().getHours() < 20) { alert('A zero-spend day can only be ticked after 8 pm, once the day is nearly over.'); return }
+        finish(0) };
     }
 
     // 3 · level challenges
