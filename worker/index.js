@@ -2,7 +2,10 @@
 // agents.samsuryarealty.com  -> the Agent Pro portal lives at its root (the rest of the site works as usual).
 // samsuryarealty.com/agent/  -> moves to the agent domain once AGENT_HOST is set in wrangler.jsonc.
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(acSync(env)); },   // copies Planner data back to the Google Sheet every 10 minutes
+  async scheduled(event, env, ctx) {   // every 5 minutes: each member's own reminders go out as phone notifications; every 10 minutes Planner data is copied back to the Google Sheet
+    ctx.waitUntil(pushDue(env).catch(() => {}));
+    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(acSync(env));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // Always serve over HTTPS (the browser shows "Not Secure" on http://). Cloudflare's "Always Use HTTPS" setting covers every path;
@@ -644,7 +647,9 @@ async function hkdf(salt, ikm, info, len) { const prk = await hmac(salt, ikm); r
 let pushKeys = null;
 async function pushInit(db) {
   await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS pushsub (ep TEXT PRIMARY KEY, p256dh TEXT, auth TEXT, t TEXT, em TEXT, at INTEGER, fail INTEGER DEFAULT 0)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS pushlog (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, url TEXT, at TEXT, sent INTEGER DEFAULT 0, gone INTEGER DEFAULT 0)")]);
+    db.prepare("CREATE TABLE IF NOT EXISTS pushlog (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, url TEXT, at TEXT, sent INTEGER DEFAULT 0, gone INTEGER DEFAULT 0)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS pushq (t TEXT, em TEXT, id TEXT, at INTEGER, title TEXT, body TEXT, tab TEXT, sent INTEGER DEFAULT 0, PRIMARY KEY (t, id, at))"),
+    db.prepare("CREATE INDEX IF NOT EXISTS pushq_due ON pushq (sent, at)")]);
   if (pushKeys) return pushKeys;
   let r = await db.prepare("SELECT v FROM conf WHERE k = 'vapid'").first();
   if (!r) {
@@ -681,6 +686,18 @@ async function pushSend(keys, sub, payload) {
     Authorization: "vapid t=" + (await vapidJwt(keys, sub.ep)) + ", k=" + keys.pub } });
   return r.status;
 }
+// cron: send every member's reminders that are due now to all their phones/computers that allowed notifications
+async function pushDue(env) {
+  if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
+  const L = await db.prepare("SELECT rowid AS r, t, em, id, title, body, tab FROM pushq WHERE sent = 0 AND at <= ?1 AND at > ?2 ORDER BY at LIMIT 200").bind(now + 150000, now - 1800000).all();
+  for (const q of (L.results || [])) {
+    await db.prepare("UPDATE pushq SET sent = 1 WHERE rowid = ?1").bind(q.r).run();
+    const S = await db.prepare("SELECT ep, p256dh, auth FROM pushsub WHERE t = ?1 OR (em != '' AND em = ?2)").bind(q.t, q.em || "").all();
+    const payload = JSON.stringify({ title: q.title, body: q.body, tab: q.tab, tag: "r-" + q.id });
+    for (const s of (S.results || [])) { try { const st = await pushSend(keys, s, payload); if (st === 404 || st === 410) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(s.ep).run(); } catch (e) {} }
+  }
+  await db.prepare("UPDATE pushq SET sent = 1 WHERE sent = 0 AND at <= ?1").bind(now - 1800000).run();   // too late to be useful: skip
+}
 async function pushApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db); await acInit(db); globalThis.__acdb = db; const keys = await pushInit(db);
@@ -694,6 +711,17 @@ async function pushApi(request, env, url) {
     return J({ ok: true });
   }
   if (b.act === "unsub") { await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(cut(b.ep, 600)).run(); return J({ ok: true }); }
+  if (b.act === "plan") {   // a member's own reminders for the next 2 days (water, calendar, family…), sent later as notifications even when the app is closed (Sam, 12 Dec 2026)
+    if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
+    const tk = String(b.t), a = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(tk).first(), em = a ? a.em : "", now = Date.now();
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 80).filter(x => x && +x.at > now - 60000 && +x.at < now + 3 * 864e5 && x.id && x.title);
+    await db.prepare("DELETE FROM pushq WHERE t = ?1 AND sent = 0").bind(tk).run();
+    for (const x of items) await db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)")
+      .bind(tk, em, cut(x.id, 80), Math.round(+x.at), cut(x.title, 80), cut(x.body || "", 200), /^[a-z]{2,8}$/.test(x.tab || "") ? x.tab : "notif").run();
+    await db.prepare("DELETE FROM pushq WHERE sent = 1 AND at < ?1").bind(now - 3 * 864e5).run();
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM pushsub WHERE t = ?1 OR (em != '' AND em = ?2)").bind(tk, em).first();
+    return J({ ok: true, queued: items.length, devices: n ? n.n : 0 });
+  }
   if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
   if (b.act === "count") { const r = await db.prepare("SELECT COUNT(*) AS n FROM pushsub").first(); const L = await db.prepare("SELECT title, at, sent, gone FROM pushlog ORDER BY id DESC LIMIT 5").all(); return J({ ok: true, n: r.n || 0, log: L.results || [] }); }
   if (b.act === "send") {   // the admin page calls this in batches (offset) until done

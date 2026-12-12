@@ -349,6 +349,14 @@
       remTimes(h, P).forEach(function (x) { if (x[0] <= hm && !s[x[1]] && hm < addMin(x[0], 45) && !E().quiet(hm, h.rem.q)) { s[x[1]] = 1; var pv = h.rem.priv; PLNOTE(pv ? '💚 Health reminder' : x[2], pv ? 'Open the Planner to see it.' : x[3], { remind: 1, tab: 'health', act: function () { go('health') } }) } });
     } catch (e) {} }, 60000);
   }
+  // health reminders for today and tomorrow, sent by the server as notifications even when the app is closed (Sam, 12 Dec 2026)
+  function pushList(D) {
+    try { if (!D || !D.health || !D.health.done) return []; var h = D.health, P = all(h), out = [];
+      [0, 1].forEach(function (d) { var dt = new Date(); dt.setDate(dt.getDate() + d); var ds = ld(dt), mon = dt.getDay() === 1;
+        remTimes(h, P).forEach(function (x) { if (x[1] === 'wt' && !mon) return; if (E().quiet(x[0], h.rem.q)) return; var pv = h.rem.priv;
+          out.push({ id: 'h_' + x[1] + '_' + ds, at: new Date(ds + 'T' + x[0] + ':00').getTime(), title: pv ? '💚 Health reminder' : x[2], body: pv ? 'Open the Planner to see it.' : x[3], tab: 'health' }) }) });
+      return out } catch (e) { return [] }
+  }
   function addMin(t, n) { var m = Math.min(1439, +t.split(':')[0] * 60 + +t.split(':')[1] + n); return pad(Math.floor(m / 60)) + ':' + pad(m % 60) }
   function calSync(D, h, P) {
     var a = h.a; D.cal = (D.cal || []).filter(function (e) { return String(e.id || '').indexOf('hl_') !== 0 }); var until = addD(ld(), 365), t0 = ld();
@@ -641,5 +649,5 @@
       o.querySelector('#hlyes').onclick = function () { var S3 = k.S || window.__plS; try { fetch(STEPAPI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S3 && S3.t, act: 'del' }) }) } catch (e) {} delete D.health; D.goals = (D.goals || []).filter(function (g) { return !g.health }); D.cal = (D.cal || []).filter(function (e) { return String(e.id || '').indexOf('hl_') !== 0 }); window.__hlAuto = 1; save(); o.remove(); if (window.FX && FX.toast) FX.toast('Health data deleted'); k.go('health') } };
   }
 
-  window.HEALTH = { sync: stepSync, dock: dock, render: render, test: test, all: all, week: week, menu: menu, grocery: grocery, X: X, Q: Q, done: function (D) { return !!(D.health && D.health.done && D.health.v2) } };
+  window.HEALTH = { pushList: pushList, sync: stepSync, dock: dock, render: render, test: test, all: all, week: week, menu: menu, grocery: grocery, X: X, Q: Q, done: function (D) { return !!(D.health && D.health.done && D.health.v2) } };
 })();
