@@ -15,7 +15,7 @@
   // live value, construction %, rents and the landlord tools are for the advisor's buyers: unlocked with a code from Sam (Sam, 11 Dec 2026)
   function PP() { return !!window.PLPP }
   // Landlord Hub (Sam, 12 Dec 2026): loaded only when a property screen needs it
-  var LHQ = null; function lh(cb) { if (window.LH && window.LHE && window.LHA) return cb(); if (LHQ) return LHQ.push(cb); LHQ = [cb]; var n = 0, ld = function (src) { var s = document.createElement('script'); s.src = src; s.onload = function () { if (++n === 3) { var q = LHQ; LHQ = null; q.forEach(function (f) { try { f() } catch (e) { console.error(e) } }) } }; document.head.appendChild(s) }; ld('/planner/landlord-engine.js?v=3'); ld('/planner/landlord.js?v=7'); ld('/planner/landlord-app.js?v=9') }
+  var LHQ = null; function lh(cb) { if (window.LH && window.LHE && window.LHA) return cb(); if (LHQ) return LHQ.push(cb); LHQ = [cb]; var n = 0, ld = function (src) { var s = document.createElement('script'); s.src = src; s.onload = function () { if (++n === 3) { var q = LHQ; LHQ = null; q.forEach(function (f) { try { f() } catch (e) { console.error(e) } }) } }; document.head.appendChild(s) }; ld('/planner/landlord-engine.js?v=3'); ld('/planner/landlord.js?v=8'); ld('/planner/landlord-app.js?v=10') }
   function lockHTML(what) {
     var wa = (window.PLCO && PLCO.wa) || window.PLWA || '971528728248';
     return '<div class="stat" style="text-align:left;padding:16px;margin-top:10px;border:1px solid #ffd23f"><b style="font-size:16px;display:block">🔒 ' + esc(what || 'For ' + ADV() + "'s buyers") + '</b>' +
