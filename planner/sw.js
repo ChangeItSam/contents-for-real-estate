@@ -30,7 +30,7 @@ function OFF() {
 // news, new versions and features that Sam sends to everyone (Admin › 📣 Send a notification)
 self.addEventListener('push', function (e) {
   var m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) { m = { title: 'Wealth Path Planner', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(m.title || 'Wealth Path Planner', { body: m.body || '', icon: '/planner/icon-192.png', badge: '/planner/icon-192.png', tag: m.tag || 'news', data: m.tab ? { tab: m.tab } : { url: m.url || '/planner/' } }));   // a member's own reminder opens its tab in the open app (no reload)
+  e.waitUntil(self.registration.showNotification(m.title || 'Wealth Path Planner', { body: m.body || '', icon: '/planner/icon-192.png', badge: '/planner/icon-192.png', tag: m.tag || 'news', renotify: true, silent: false, requireInteraction: !!m.tab, vibrate: [200, 100, 200], data: m.tab ? { tab: m.tab } : { url: m.url || '/planner/' } }));   // a member's own reminder opens its tab in the open app (no reload)
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
