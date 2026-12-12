@@ -722,11 +722,11 @@
         return '<p class="sub">Every time your card is used, your bank sends an SMS. Your iPhone can pass that SMS to the Planner by itself, and the Planner adds the amount, shop and date to Expenses. The SMS text is read and thrown away; only the spend is kept. Same spend twice (or also in a screenshot) is added once.</p>' +
           (link ? '<div class="lbl">1. Your private link (copy it)</div><div class="row" style="gap:6px"><input class="in" id="sp_l" readonly value="' + esc(link) + '" style="flex:1;margin:0;font-size:12px"><button class="btn sm" id="sp_c" style="flex:none">📋 Copy</button></div><p class="sub" style="font-size:11.5px">Keep it private: anyone with it could add spends to your Expenses. Make a new one any time.</p>' +
             '<div class="lbl" style="margin-top:10px">2. On your iPhone: Shortcuts › Automation › ＋</div><ol class="sub" style="font-size:13px;line-height:1.55;padding-left:18px;margin:4px 0">' +
-            '<li>Choose <b>Message</b>. Tap <b>Sender</b> and pick your bank (e.g. ENBD, ADCB, FAB, Mashreq). Tap <b>Message Contains</b> and type <b>AED</b>.</li>' +
+            '<li>Choose <b>Message</b>. Tap ⌄ next to <b>where</b>, untick <b>Sender</b> (one automation then covers every bank). Tap <b>Message Contains</b> and type <b>AED</b>.</li>' +
             '<li>Choose <b>Run Immediately</b> › <b>Next</b> › <b>New Blank Automation</b>.</li>' +
             '<li>Add action <b>Get Contents of URL</b>. Paste your link as the URL.</li>' +
             '<li>Tap the arrow ▸ to show more: <b>Method</b> = POST, <b>Request Body</b> = JSON, <b>Add new field</b> › Text, key <b>sms</b>, value: tap and choose <b>Shortcut Input</b> (or <b>Message</b>).</li>' +
-            '<li>Tap <b>Done</b>. Repeat for each bank that sends you SMS.</li></ol>' +
+            '<li>Tap <b>Done</b>. Make sure <b>Automation</b> is on and <b>Confirm Before Run</b> is off.</li></ol>' +
             '<p class="sub" style="font-size:12.5px">💡 Apple Pay only (no bank SMS)? Use the <b>Transaction</b> automation instead, with JSON fields <b>amount</b> = Amount and <b>merchant</b> = Merchant. Use one or the other, not both.</p>' +
             '<p class="sub" style="font-size:12.5px">New spends appear in Money › Expenses next time you open the Planner, marked 💳.</p>' +
             '<button class="btn ghost full" id="sp_new">🔄 Make a new link (the old one stops working)</button><button class="btn ghost full" id="sp_off" style="margin-top:6px">⛔ Turn off automatic spends</button>'
