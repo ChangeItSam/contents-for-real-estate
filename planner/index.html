@@ -315,7 +315,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/plan.js?v=22"></script>
 <script src="/planner/onb.js?v=80"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=28"></script>
+<script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=1"></script>
 <script src="/planner/gplan.js?v=22"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=32"></script>
 <script src="/planner/cele.js?v=6"></script>
@@ -995,7 +995,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   // ---------- path ----------
   function path(){
     var lv=L[lvl()], p=P();
-    if(window.GROW&&GROW.school){GROW.school(D,{card:card,save:save,go:go,name:S.name});GROW.reportCard(D,{card:card,save:save,go:go})}
+    if(window.PTH){try{PTH.render(D,{card:card,save:save,go:go})}catch(e){console.error(e)}}
+    var tyo=D.pth&&D.pth.tyo;var ty=card('<button class="btn ghost full" id="p2ty">'+(tyo?'▲ Hide':'📝 Test yourself (optional) · reading, quiz and report card')+'</button>');ty.classList.add('full');$('p2ty').onclick=function(){D.pth=D.pth||{};D.pth.tyo=!tyo;save();go('path')};
+    if(tyo&&window.GROW&&GROW.school){GROW.school(D,{card:card,save:save,go:go,name:S.name});GROW.reportCard(D,{card:card,save:save,go:go})}
+    card('<div class="h2">🪜 My step-by-step plan</div><p class="sub" style="margin:0">The 5 stages of this level, with 10 practical steps each.</p>').classList.add('full');
     var h='<div class="h2">'+lv.ic+' '+esc(lv.n)+'</div><p class="sub">'+esc(lv.goal)+'</p><div class="ladder" style="margin-top:10px">'+SN.map(function(n,i){var c=p.complete||i+1<p.stage?'d':i+1===p.stage?'c':'';return '<span class="'+c+'">'+(c==='d'?'✅ ':'')+(i+1)+' · '+n+'</span>'}).join('')+'</div>';
     card(h).classList.add('full');
     if(p.complete){var nx=L[lvl()+1];var cc=card('<div class="cele"><div class="em">🏆</div><h2 style="color:#fff">You completed '+esc(lv.n)+'!</h2>'+(nx?'<button class="btn full" id="nl">Start Level '+(lvl()+2)+' · '+esc(nx.n)+' →</button>':'')+'</div>');var nl=$('nl');if(nl)nl.onclick=function(){D.goal.lv=lvl()+1;save();go('path')};return}
