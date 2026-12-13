@@ -404,7 +404,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=24"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=34"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=42"></script>
+<script src="/planner/money.js?v=43"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -469,10 +469,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var M=D.money, A=M.auto=M.auto&&typeof M.auto==='object'?M.auto:{}, PS=(D.port&&D.port.set)||{};
     var sum=function(a,k){return (a||[]).reduce(function(t,x){return t+(+x[k]||0)},0)};
     var bon=(Array.isArray(M.bonus)?M.bonus:[]).filter(function(x){return String(x.d).slice(0,7)===today().slice(0,7)}).reduce(function(t,x){return t+(+x.v||0)},0);
-    var plan0=sum(M.exp,'v')||(+PS.expenses||0), ymN=today().slice(0,7), pl={}, ac={};
+    var ymN=today().slice(0,7), pl={}, ac={}, plan0=(M.exp||[]).reduce(function(t,x){return t+PLDUE.amt(x,ymN)},0)||(+PS.expenses||0);
     // this month's expenses = for each category the higher of what you planned and what you really spent (Sam's number audit, 12 Dec 2026):
     // a spend inside your plan is already counted; going over the plan counts the extra straight away, everywhere
-    (M.exp||[]).forEach(function(x){pl[x.n]=(pl[x.n]||0)+(+x.v||0)});(M.tx||[]).forEach(function(t){if(String(t.d||'').slice(0,7)===ymN&&!t.au){var c=t.c||'Other';ac[c]=(ac[c]||0)+(+t.v||0)}});
+    (M.exp||[]).forEach(function(x){pl[x.n]=(pl[x.n]||0)+PLDUE.amt(x,ymN)});(M.tx||[]).forEach(function(t){if(String(t.d||'').slice(0,7)===ymN&&!t.au){var c=t.c||'Other';ac[c]=(ac[c]||0)+(+t.v||0)}});
     var over=0;Object.keys(ac).forEach(function(c){over+=Math.max(0,ac[c]-(pl[c]||0))});
     var pas0=0;try{if(window.PORT&&PORT.money&&D.port)pas0=Math.round(+PORT.money(D).pas||0)}catch(e){}
     var com0=0;((D.plan&&D.plan.deals)||[]).forEach(function(x){if(x.t!=='deal')return;(x.parts||(x.rcv?[{d:x.rcv,amt:+x.rcvAmt||+x.comm||0}]:[])).forEach(function(q){if(String(q.d||'').slice(0,7)===ymN)com0+=+q.amt||0})});   // commission received this month joins this month's money in
@@ -487,6 +487,16 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var cur=A[ym];
     return {ym:ym,cur:cur,plan:auto.plan,act:auto.act,over:auto.over,past:keys.filter(function(k){return k!==ym}).reverse().map(function(k){return {m:k,v:A[k]}})};
   }
+  /* 📆 expenses that come every 2, 3, 6 or 12 months (rent by cheque, school fees, insurance) (Sam, 13 Dec 2026): x.pay per payment, x.every months,
+     x.next first due date, x.acct the bank it is paid from; x.v stays the monthly average so long-term plans stay right.
+     The full payment counts in Expenses in the month it falls due; the bank balance goes down only when the bank SMS confirms it (or you tap ✅ Paid). */
+  window.PLDUE={
+    mdiff:function(a,b){return (+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7))},
+    due:function(x,ym){if(!(+x.every>1)||!x.next)return true;var d=PLDUE.mdiff(x.next.slice(0,7),ym);return d>=0&&d%(+x.every)===0},
+    amt:function(x,ym){return +x.every>1&&x.next?(PLDUE.due(x,ym)?(+x.pay||0):0):(+x.v||0)},
+    dateIn:function(x,ym){var d=new Date(x.next+'T12:00:00');d.setMonth(d.getMonth()+PLDUE.mdiff(x.next.slice(0,7),ym));return d.toISOString().slice(0,10)},
+    nextDate:function(x){if(!(+x.every>1)||!x.next)return '';var ym=today().slice(0,7);for(var k=0;k<240;k++){var d=new Date(x.next+'T12:00:00');d.setMonth(d.getMonth()+k*(+x.every));var s=d.toISOString().slice(0,10);if(s.slice(0,7)>=ym&&!((x.paid||{})[s]))return s}return ''}
+  };
   function savedTotal(){var ym=today().slice(0,7);return D.money.saved.filter(function(b){return String(b.m||'')<=ym}).reduce(function(a,b){return a+(+b.amt||0)},0)}   // a future month never counts (Sam, 13 Dec 2026)
   /* 💰 I saved (Sam, 13 Dec 2026): never a future date. This month = a real transfer from one account to your savings account, checked with a screenshot,
      and both balances move. A past month = reconciling what you already saved: no proof, balances stay as they are (they already include it). */
@@ -1321,6 +1331,29 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     o.onclick=function(e){if(e.target===o)later()};
     first();
   }
+  // ✏️ edit an expense: name, amount, how often, next payment date, the bank it is paid from; ✅ Paid when it went out without a bank SMS (Sam, 13 Dec 2026)
+  function expEdit(x){
+    var B=((D.port&&D.port.assets)||[]).filter(function(a){return a.cat==='bank'}), o=document.createElement('div');
+    o.style.cssText='position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';document.body.appendChild(o);
+    var ev=+x.every||1, nd=PLDUE.nextDate(x)||x.next||'';
+    o.innerHTML='<div class="card" style="max-width:460px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto"><div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">✏️ Edit expense</div><button class="btn ghost sm" id="ee_x" style="flex:none">✕</button></div>'+
+      '<label class="lbl" for="ee_n">Name</label><input class="in" id="ee_n" value="'+esc(x.n)+'">'+
+      '<label class="lbl" for="ee_e">How often is it paid?</label><select class="sel" id="ee_e">'+[[1,'Every month'],[2,'Every 2 months'],[3,'Every 3 months (quarterly)'],[4,'Every 4 months'],[6,'Every 6 months'],[12,'Once a year']].map(function(f){return '<option value="'+f[0]+'"'+(f[0]===ev?' selected':'')+'>'+f[1]+'</option>'}).join('')+'</select>'+
+      '<label class="lbl" for="ee_v" id="ee_vl">'+(ev>1?'Amount each payment (AED)':'Amount each month (AED)')+'</label><input class="in" id="ee_v" type="number" inputmode="decimal" value="'+(ev>1?(+x.pay||''):(+x.v||''))+'">'+
+      '<div id="ee_p"'+(ev>1?'':' style="display:none"')+'><label class="lbl" for="ee_d">Next payment date</label><input class="in" id="ee_d" type="date" value="'+esc(nd)+'"></div>'+
+      '<label class="lbl" for="ee_a">Paid from (bank account)</label><select class="sel" id="ee_a"><option value="">Not set</option>'+B.map(function(a){return '<option'+(a.n===x.acct?' selected':'')+'>'+esc(a.n)+'</option>'}).join('')+'</select>'+
+      '<p class="sub" style="font-size:12.5px;margin-top:8px" id="ee_h"></p>'+
+      '<button class="btn full" id="ee_ok" style="margin-top:8px">✅ Save</button>'+(ev>1&&nd?'<button class="btn ghost full sm" id="ee_pd" style="margin-top:6px">💸 It was paid on '+esc(nd)+' (no bank SMS)</button>':'')+'</div>';
+    var q=function(s2){return o.querySelector(s2)}, hint=function(){var e=+q('#ee_e').value,v=+q('#ee_v').value||0;q('#ee_p').style.display=e>1?'':'none';q('#ee_vl').textContent=e>1?'Amount each payment (AED)':'Amount each month (AED)';
+      q('#ee_h').textContent=e>1?'The full amount counts in Expenses in the month it is due ('+(v?fmt(v)+', about '+fmt(Math.round(v/e))+' a month on average':'')+'). Your bank balance goes down when the bank SMS confirms the payment, or when you tap "It was paid".':'Counts every month.'};
+    q('#ee_e').onchange=hint;q('#ee_v').oninput=hint;hint();q('#ee_x').onclick=function(){o.remove()};
+    q('#ee_ok').onclick=function(){var n=q('#ee_n').value.trim(),e=+q('#ee_e').value,v=Math.max(0,+q('#ee_v').value||0),d=q('#ee_d').value;if(!n||!v){alert('Type a name and an amount.');return}if(e>1&&!d){alert('Pick the next payment date.');return}
+      x.n=n.slice(0,50);x.acct=q('#ee_a').value||undefined;if(e>1){x.every=e;x.pay=v;x.next=d;x.v=Math.round(v/e);x.auto=true}else{delete x.every;delete x.pay;delete x.next;x.v=v}
+      o.remove();save();if(window.FX&&FX.toast)FX.toast('✅ '+x.n+' saved');go('money')};
+    var pd=q('#ee_pd');if(pd)pd.onclick=function(){if(!confirm('Mark '+x.n+' ('+fmt(x.pay)+') due '+nd+' as paid?\n\nYour '+(x.acct||'main bank')+' balance goes down by this amount.'))return;
+      x.paid=x.paid||{};x.paid[nd]=today();var A=B.filter(function(a){return a.n===x.acct})[0]||B.slice().sort(function(a,b){return (+b.v||0)-(+a.v||0)})[0];if(A)A.v=Math.round(((+A.v||0)-(+x.pay||0))*100)/100;
+      D.money.tx=D.money.tx||[];D.money.tx.push({id:'m'+Date.now().toString(36),d:today(),c:x.n,v:+x.pay,n:x.n+' (marked paid)',im:1});o.remove();save();go('money')};
+  }
   // ➕ Add income (Sam, 13 Dec 2026): one place to add salary (regular), commission or other variable pay, a bonus (amount or % of basic) or other income
   function addIncome(){
     var M=D.money; M.inc=M.inc||[]; M.bonus=Array.isArray(M.bonus)?M.bonus:[];
@@ -1388,12 +1421,13 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       // expenses: each one is 🔁 Auto (taken off by itself on the last day of the month) or ✋ Manual (you log what you spend); income: 🔁 every month
       var arr=M[key], ex=key==='exp', isAuto=function(x){return x.auto!=null?!!x.auto:/rent|housing|subscri|travel|school|fees|loan|insurance|bills?\b|phone|internet|dewa/i.test(x.n)};
       var s=card('<div class="h2">'+title+'</div>'+(ex?'<p class="sub" style="font-size:12.5px">🔁 <b>Auto</b> is taken off by itself on the last day of the month, so the 1st shows a clear picture. ✋ <b>Manual</b>: log what you really spend with ＋ Spend.</p>':'<p class="sub" style="font-size:12.5px">🔁 These come in every month by themselves (salary and other regular income). A bonus or one-off goes in “Bonus &amp; other income”.</p>')+
-        arr.map(function(x,i){return '<div class="li" style="align-items:center"><span class="tx">'+esc(x.n)+(x.sub?' <small class="sub">(from Subscriptions)</small>':'')+'</span><b style="color:#fff">'+fmt(x.v)+'</b>'+
+        arr.map(function(x,i){var per=ex&&+x.every>1&&x.next,nd=per?PLDUE.nextDate(x):'',dueNow=per&&nd&&nd.slice(0,7)===today().slice(0,7);return '<div class="li" style="align-items:center"><span class="tx">'+esc(x.n)+(x.sub?' <small class="sub">(from Subscriptions)</small>':'')+(per?'<br><small class="sub">every '+x.every+' months · next '+esc(nd||'–')+(x.acct?' · '+esc(x.acct):'')+(dueNow?' · <span style="color:#ff9f43;font-weight:800">due this month</span>':'')+'</small>':'')+'</span><b style="color:#fff">'+fmt(per?x.pay:x.v)+'</b>'+
           (ex?'<button class="btn '+(isAuto(x)?'':'ghost ')+'sm" data-am="'+i+'" style="padding:4px 9px;min-height:0;font-size:11.5px;margin-left:6px">'+(isAuto(x)?'🔁 Auto':'✋ Manual')+'</button>':'<small class="sub" style="margin-left:6px">🔁 monthly</small>')+
-          '<button class="x" data-r="'+i+'">✕</button></div>'}).join('')+
+          (ex?'<button class="x" data-ed="'+i+'" title="Edit" aria-label="Edit '+esc(x.n)+'" style="color:#ffd23f">✏️</button>':'')+'<button class="x" data-r="'+i+'">✕</button></div>'}).join('')+
         '<div class="grid2" style="margin-top:6px"><input class="in" placeholder="'+ph+'" id="n_'+key+'"><input class="in" type="number" placeholder="AED" id="v_'+key+'"></div><button class="btn ghost sm" style="margin-top:8px" id="b_'+key+'">+ Add</button>'+(hint?'<p class="sub" style="margin-top:6px;font-size:12px">'+hint+'</p>':''));
       $('b_'+key).onclick=function(){var n=$('n_'+key).value.trim(),v=+$('v_'+key).value;if(!n||!v)return;arr.push({n:n,v:v});save();go('money')};
       [].forEach.call(s.querySelectorAll('[data-r]'),function(b){b.onclick=function(){arr.splice(+b.getAttribute('data-r'),1);save();go('money')}});
+      [].forEach.call(s.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){expEdit(arr[+b.getAttribute('data-ed')])}});
       [].forEach.call(s.querySelectorAll('[data-am]'),function(b){b.onclick=function(){var x=arr[+b.getAttribute('data-am')];x.auto=!isAuto(x);save();go('money')}});
       return s;
     }

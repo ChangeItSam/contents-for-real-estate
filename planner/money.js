@@ -24,7 +24,7 @@
   // ---- shared numbers ----
   function cats() { var c = (M.exp || []).map(function (x) { return x.n }), lim = td(-92); ['Food & groceries', 'Transport & fuel', 'Fun & eating out'].forEach(function (x) { if (c.indexOf(x) < 0) c.push(x) });
     (M.tx || []).forEach(function (t) { if (t.c && t.d >= lim && c.indexOf(t.c) < 0 && t.c !== 'Other') c.push(t.c) }); c = c.filter(function (x) { return x !== 'Other' }); c.push('Other'); return c }   // categories in recent use show too; Other always last
-  function budOf(c) { if (M.bud[c] != null) return +M.bud[c] || 0; var e = (M.exp || []).filter(function (x) { return x.n === c })[0]; return e ? +e.v || 0 : 0 }
+  function budOf(c) { if (M.bud[c] != null) return +M.bud[c] || 0; var e = (M.exp || []).filter(function (x) { return x.n === c })[0]; return e ? (window.PLDUE ? PLDUE.amt(e, td().slice(0, 7)) : +e.v || 0) : 0 }   // an every-3-months payment is its full amount in the month it is due
   function spent(ym, c) { return M.tx.filter(function (t) { return ymOf(t.d) === ym && (!c || t.c === c) }).reduce(function (s, t) { return s + (+t.v || 0) }, 0) }
   function debts() { if (D.port) return (D.port.debts || []).map(function (d) { return { n: d.n, bal: +d.bal || 0, rate: +d.rate || 0, pay: +d.pay || 0, ref: d } }); return (D.money.debts || []).map(function (d) { return { n: d.n, bal: +d.v || 0, rate: +d.rate || 0, pay: +d.pay || 0, ref: d } }) }
   function assets() { return D.port ? (D.port.assets || []) : (M.assets || []) }
@@ -774,7 +774,7 @@
   function bankOut(Dd, x) {
     var isCard = x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 }));
     if (!(+x.v > 0) || x.k === 'atm' || (isCard && x.k !== 'cpay')) return;
-    var A = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' && +a.v > 0 }).sort(function (a, b) { return b.v - a.v })[0]; if (!A) return;
+    var BB = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }), A = BB.filter(function (a) { return x.c4 && String(a.l4 || '') === String(x.c4) })[0] || BB.filter(function (a) { return +a.v > 0 }).sort(function (a, b) { return b.v - a.v })[0]; if (!A) return;
     A.v = Math.max(0, Math.round(((+A.v || 0) - +x.v) * 100) / 100); A.smsAt = td(); return 1 + banks(Dd).indexOf(A);
   }
   // transfers between your own accounts are not spending (Sam, 13 Dec 2026): known by the account they went to (last 4 digits), a payee you marked as yourself, or your own name
@@ -878,6 +878,10 @@
         if (x.k === 'ad') { M.held = M.held || []; M.held.push({ id: uid(), d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v || 0, t: String(x.n || '').slice(0, 220) }); if (M.held.length > 50) M.held = M.held.slice(-50); held++; return }   // a bank advert: nothing is counted, it waits for you to check
         if (x.k === 'in') { if (/^\d{4}-\d{2}-\d{2}$/.test(x.d || '') === false) x.d = td(); if (x.cur && x.cur !== 'AED' && x.cur !== main) return; inmsg.push(moneyIn(Dd, x, main)); return }
         if (x.k === 'tr' && isOwn(Dd, x, S)) { own += +x.v; var Bk = banks(Dd), fI = Bk.findIndex(function (a) { return x.c4 && String(a.l4) === String(x.c4) }), tI = Bk.findIndex(function (a) { return x.to4 && String(a.l4) === String(x.to4) }); if (fI >= 0 && tI >= 0 && fI !== tI) xferMove(Dd, +x.v, fI, tI, x.d, 'from bank SMS'); return }   // between your own accounts: not spending, net worth unchanged
+        var dueM = null; if (!x.cc && window.PLDUE) (M.exp || []).forEach(function (e) { if (!(+e.every > 1) || !e.next) return; var dt = /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(); [-1, 0, 1].forEach(function (o) { var ym = new Date(dt + 'T12:00:00'); ym.setMonth(ym.getMonth() + o); ym = ym.toISOString().slice(0, 7); if (!PLDUE.due(e, ym)) return; var dd2 = PLDUE.dateIn(e, ym), off = dd(dt, dd2); if ((e.paid || {})[dd2] || off < -15 || off > 25 || Math.abs(+x.v - +e.pay) > Math.max(1, e.pay * 0.005)) return; if (!dueM || Math.abs(off) < Math.abs(dueM.off)) dueM = { e: e, d: dd2, off: off } }) });
+        if (dueM) { var e2 = dueM.e, BA = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }), Ab = BA.filter(function (a) { return x.c4 && String(a.l4 || '') === String(x.c4) })[0] || BA.filter(function (a) { return a.n === e2.acct })[0];
+          e2.paid = e2.paid || {}; e2.paid[dueM.d] = x.d || td(); if (Ab) { Ab.v = Math.round(((+Ab.v || 0) - +x.v) * 100) / 100; Ab.smsAt = td() } else bankOut(Dd, x);
+          M.tx.push({ id: uid(), d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), c: e2.n, v: +x.v, n: e2.n + ' (bank confirmed)', im: 2 }); inmsg.push('✅ ' + e2.n + ' AED ' + fmtN(x.v) + ' paid · ' + (Ab ? Ab.n : 'bank') + ' balance updated'); return }
         var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); var bo = bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
         var n = (x.k === 'atm' ? '🏧 Cash withdrawal' : x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
         var rc = null; if (M.rent && M.rent.a && M.rent.n && M.rent.f) rentList(M.rent).forEach(function (c) { if ((M.rent.pd || {})[c.i]) return; var off = dd(r.d, c.d); if (Math.abs(r.v - c.v) <= Math.max(1, c.v * 0.005) && off >= -20 && off <= 30) rc = c });
