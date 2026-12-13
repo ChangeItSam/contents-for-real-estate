@@ -150,7 +150,8 @@
     document.body.appendChild(m); draw();
   }
   function dock(D, k) {
-    if (document.body.classList.contains('tfam') || document.body.classList.contains('tapps')) { var e1 = document.getElementById('gdial'); if (e1) e1.remove(); return }   // Family shows no work goals (Sam, 12 Dec 2026)
+    if (['tfam', 'tapps', 'tastro', 'tstudio', 'treview', 'tideas'].some(function (c) { return document.body.classList.contains(c) })) {   // no goal dial inside the extra apps (Sam, 13 Dec 2026)
+     var e1 = document.getElementById('gdial'); if (e1) e1.remove(); return }   // Family shows no work goals (Sam, 12 Dec 2026)
     if (document.body.classList.contains('thealth')) { var e0 = document.getElementById('gdial'); if (e0) e0.remove(); if (window.HEALTH && HEALTH.dock) HEALTH.dock(D, k); return }   // the Health section shows its own health meter (Sam, 11 Dec 2026)
     var hm = document.getElementById('hlmeter'); if (hm) hm.remove();
     css(); var R = calc(D), el = document.getElementById('gdial');
