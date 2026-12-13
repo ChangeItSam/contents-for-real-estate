@@ -488,12 +488,13 @@
         if (kd === 'off' && !a.oq) lines.push('<a href="#" data-oa="' + i + '" data-ot2="build" style="color:#ffd23f">📑 Oqood: is your registration done? Tap to check</a>');
         if (r && PP()) lines.push('<a href="#" data-oa="' + i + '" data-ot2="mkt" style="color:#3ce6d2">📊 My building: sales, value and rents</a>');
         if (!PP()) lines.push('<a href="#" data-unl="1" style="color:#ffd23f;font-weight:800">🔒 Live value, construction % and rents: for ' + ADV() + '\'s buyers · unlock ›</a>');
-        return '<div class="stat" style="text-align:left;margin-top:10px;padding:14px">' +
+        return '<div class="stat" data-pai="' + p.assets.indexOf(a) + '" style="text-align:left;margin-top:10px;padding:14px">' +
           '<div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:16px;display:block">' + (KIND[kd] || ['🏠'])[0] + ' ' + esc(a.n) + '</b><small style="color:#9FB2CF">' + esc([a.unit ? 'Unit ' + a.unit : '', a.ptype || '', a.est && a.est.q && a.est.q.br != null ? BEDS[Math.min(5, a.est.q.br)] : '', r ? (r[3] || r[13]) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
           '<div style="text-align:right;flex:none"><b style="font-size:17px;display:block">AED ' + fmt(a.v) + '</b>' + (gp != null ? '<small style="color:' + (gain >= 0 ? '#3ce6d2' : '#ff9f43') + ';font-weight:800">' + (gain >= 0 ? '▲ +' : '▼ ') + fmt(Math.abs(gain)) + ' (' + gp.toFixed(1) + '%)</small>' : '') + '</div></div>' +
           '<div style="font-size:13px;line-height:1.75;margin-top:8px">' + lines.join('<br>') + '</div>' +
           (a.v >= 2000000 ? '<div style="margin-top:6px"><span style="font:800 11.5px Montserrat;background:rgba(60,230,210,.15);color:#3ce6d2;border-radius:999px;padding:3px 9px">🛂 Golden Visa value (AED 2M+)</span></div>' : '') +
           '<div class="grid2" style="margin-top:10px"><button class="btn sm" data-oa="' + i + '">🏗️ Journey & payments</button><button class="btn ghost sm" data-os="' + i + '">🤝 ' + ADV() + ' can help</button></div>' +
+          '<div class="grid2" style="margin-top:8px"><button class="btn ghost sm" data-oed="' + i + '">✏️ Edit</button><button class="btn ghost sm" data-orm="' + i + '" style="color:#ff8fb0">🗑️ Remove</button></div>' +
           (a.auto && PP() ? '<p class="sub" style="font-size:11px;margin:6px 0 0">Value follows DLD sales in the building' + (DATA && DATA.thru ? ' (through ' + esc(DATA.thru) + ')' : '') + '. A guide, not a valuation.</p>' : '') + '</div>';
       }).join('');
       h += '<button class="btn full" id="opadd" style="margin-top:12px">➕ ' + (L.length ? 'Add another property' : 'Add my property') + '</button>';
@@ -510,6 +511,22 @@
       [].forEach.call(el.querySelectorAll('[data-os]'), function (b) { b.onclick = function () { menu(L[+b.getAttribute('data-os')]) } });
       [].forEach.call(el.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-sv'); if (id === 'buy') return go('buy'); pick(function (a) { go(id, a) }) } });
       el.querySelector('#opadd').onclick = function () { wizard(D, k, p) };
+      // ✏️ edit / 🗑️ remove a property right here (Sam, 13 Dec 2026)
+      [].forEach.call(el.querySelectorAll('[data-oed]'), function (b) { b.onclick = function () { var a = L[+b.getAttribute('data-oed')];
+        var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">✏️ Edit property</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' +
+          '<label class="lbl" for="oe_n">Name (project or building)</label><input class="in" id="oe_n" value="' + esc(a.n || '') + '">' +
+          '<label class="lbl" for="oe_u">Unit number (optional)</label><input class="in" id="oe_u" value="' + esc(a.unit || '') + '">' +
+          '<div class="grid2"><div><label class="lbl" for="oe_op">What I paid (AED)</label><input class="in" id="oe_op" type="number" inputmode="numeric" value="' + (Math.round(+a.op || 0) || '') + '"></div><div><label class="lbl" for="oe_v">Worth today (AED)</label><input class="in" id="oe_v" type="number" inputmode="numeric" value="' + Math.round(+a.v || 0) + '"></div></div>' +
+          '<label class="lbl" for="oe_k">Status</label><select class="sel" id="oe_k">' + [['off', 'Off-plan (under construction)'], ['live', 'Ready, I live in it'], ['rent', 'Ready, rented out'], ['empty', 'Ready, empty']].map(function (x) { return '<option value="' + x[0] + '"' + ((a.kind || 'empty') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>' }).join('') + '</select>' +
+          '<button class="btn full" id="oe_ok" style="margin-top:12px">Save</button>');
+        m.querySelector('[data-x]').onclick = function () { m.remove() };
+        m.querySelector('#oe_ok').onclick = function () { var n = m.querySelector('#oe_n').value.trim(), v = Math.max(0, Math.round(+m.querySelector('#oe_v').value || 0)), op = Math.max(0, Math.round(+m.querySelector('#oe_op').value || 0));
+          if (!n) { alert('Please give the property a name.'); return } if (!v) { alert('Please enter what it is worth today.'); return }
+          a.n = n; a.unit = m.querySelector('#oe_u').value.trim() || undefined; if (v !== +a.v) { a.v = v; a.auto = false } if (op) a.op = op; a.kind = m.querySelector('#oe_k').value; delete a.dream;
+          if (k.save) k.save(); m.remove(); if (window.FX && FX.toast) FX.toast('✅ Saved'); if (k.go) k.go('port') } } });
+      [].forEach.call(el.querySelectorAll('[data-orm]'), function (b) { b.onclick = function () { var a = L[+b.getAttribute('data-orm')]; if (!confirm('Remove “' + a.n + '” (AED ' + fmt(a.v) + ') from your properties?')) return;
+        var ix = p.assets.indexOf(a); if (ix < 0) return; (D.dupBak = D.dupBak || []).push({ w: 'own', i: ix, x: a, at: td() }); p.assets.splice(ix, 1);
+        D.cal = (D.cal || []).filter(function (e) { return (e.id || '').indexOf(aid(a)) < 0 }); if (k.save) k.save(); if (window.FX && FX.toast) FX.toast('🗑️ Removed'); if (k.go) k.go('port') } });
       [].forEach.call(el.querySelectorAll('[data-unl]'), function (b) { b.onclick = function (ev) { ev.preventDefault(); var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🔓 Unlock for buyers</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' + lockHTML()); m.querySelector('[data-x]').onclick = function () { m.remove() }; lockBind(m, function () { m.remove(); if (k.go) k.go('port') }) } });
     });
   }
