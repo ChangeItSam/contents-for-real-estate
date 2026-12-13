@@ -279,7 +279,7 @@
         if (L.length) { var nx = L.filter(function (x) { return x.d >= td() })[0], mo = R.a / 12, saved = +R.s || 0, needBy = nx ? Math.max(0, nx.v - saved) : 0, mLeft = nx ? Math.max(1, Math.ceil(daysTo(nx.d) / 30)) : 1, left = L.filter(function (x) { return x.d >= td() });
           h += '<div class="stat" style="text-align:center"><small>Next cheque</small><b style="display:block;font-size:22px;color:#ffd23f">' + (nx ? f(nx.v) + ' · ' + nice(nx.d) : 'All cheques for this contract are past') + '</b>' + (nx ? '<small>in ' + daysTo(nx.d) + ' days</small>' : '') + '</div>' +
             '<div class="lbl" style="margin-top:12px">📋 Cheque dates · money going out</div>' +
-            L.map(function (x) { var past = x.d < td(), nxt = nx && x.d === nx.d; return '<div class="pt-row"' + (nxt ? ' style="background:rgba(255,210,63,.1);border-radius:10px;padding-left:8px;padding-right:8px"' : '') + '><span>' + (past ? '✓ ' : nxt ? '👉 ' : '') + 'Cheque ' + (x.i + 1) + ' · ' + nice(x.d) + (past ? '' : ' <small style="color:#9fb3d1">(' + daysTo(x.d) + ' days)</small>') + '</span><b style="color:' + (past ? '#9fb3d1' : '#fff') + '">' + f(x.v) + '</b></div>' }).join('') +
+            L.map(function (x) { var past = x.d < td(), nxt = nx && x.d === nx.d; var pd = (R.pd || {})[x.i]; return '<div class="pt-row"' + (nxt ? ' style="background:rgba(255,210,63,.1);border-radius:10px;padding-left:8px;padding-right:8px"' : '') + '><span>' + (pd ? '✅ ' : past ? '✓ ' : nxt ? '👉 ' : '') + 'Cheque ' + (x.i + 1) + ' · ' + nice(x.d) + (pd ? ' <small style="color:#3ce6d2">(paid ' + nice(pd) + ')</small>' : '') + (past ? '' : ' <small style="color:#9fb3d1">(' + daysTo(x.d) + ' days)</small>') + '</span><b style="color:' + (past ? '#9fb3d1' : '#fff') + '">' + f(x.v) + '</b></div>' }).join('') +
             row('Still to pay on this contract', f(left.length * (R.a / R.n)), '#ff9f43') +
             '<label class="row" style="gap:8px;margin-top:10px;font-size:13.5px;align-items:flex-start"><input type="checkbox" id="rc_em"' + (R.em === 0 ? '' : ' checked') + ' style="margin-top:2px"> 📧 Email me 2 weeks before each cheque</label>' +
             '<button class="btn full" id="rc_c" style="margin-top:8px">' + (R.cal ? '📅 Update the cheque dates in my Calendar' : '📅 Put all cheque dates in my Calendar') + '</button>' +
@@ -804,20 +804,69 @@
     if (t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) { var A = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 }   // put back what the SMS took off your bank
     Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t }) }
   function fmtN(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US') }
+  // 💰 money coming in from bank SMS (Sam, 13 Dec 2026): into the right bank account; a tenant's rent is matched to its cheque in My properties;
+  // a refund to a credit card lowers the card debt; salary is already in your income; anything else waits for you to say what it was
+  function rentDatesM(R) { if (!R || !R.end || !(+R.a > 0)) return []; var aM = function (d, m) { var x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + m); return x.toISOString().slice(0, 10) };
+    var n = Math.max(1, +R.ch || 1), st = R.st || aM(R.end, -12), mo = Math.max(1, (+R.end.slice(0, 4) - +st.slice(0, 4)) * 12 + (+R.end.slice(5, 7) - +st.slice(5, 7)) || 12), got = R.got || {}, L = [];
+    for (var i = 0; i < n; i++) L.push({ d: aM(st, Math.round(mo / n * i)), v: Math.round(R.a / n), i: i, got: got[i] || '' }); return L }
+  function dd(a, b) { return Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5) }
+  function rentMatch(Dd, x) {
+    var best = null, nm = String(x.n || '').toLowerCase();
+    ((Dd.port && Dd.port.assets) || []).forEach(function (a) { if (!a.rent || a.kind !== 'rent') return; rentDatesM(a.rent).forEach(function (c) { if (c.got) return;
+      var off = dd(x.d, c.d), close = Math.abs(+x.v - c.v) <= Math.max(1, c.v * 0.005); if (!close || off < -20 || off > 90) return;
+      var sc = Math.abs(off) + (a.rent.tn && nm && String(a.rent.tn).toLowerCase().split(/\s+/).some(function (w) { return w.length > 2 && nm.indexOf(w) >= 0 }) ? -100 : 0) + (x.ik === 'chq' ? -5 : 0);
+      if (!best || sc < best.sc) best = { a: a, c: c, sc: sc } }) });
+    if (!best) return null; var R = best.a.rent; R.got = R.got || {}; R.got[best.c.i] = x.d; var id = best.a.uid || '';
+    if (id) Dd.cal = (Dd.cal || []).filter(function (e) { var q = e.id || ''; return !(/^(rts|rc|rcb|rln)/.test(q) && q.indexOf(id + '_' + best.c.i) >= 0 && !e.done) });
+    return best;
+  }
+  function bankIn(Dd, x) {
+    var B = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }), A = B.filter(function (a) { return x.c4 && String(a.l4 || '') === String(x.c4) })[0] || B.slice().sort(function (a, b) { return (+b.v || 0) - (+a.v || 0) })[0];
+    if (A) { A.v = Math.round(((+A.v || 0) + +x.v) * 100) / 100; A.smsAt = td(); return A.n } if (window.PLBANK) { PLBANK(Dd, +x.v); return 'your bank' } return '';
+  }
+  function moneyIn(Dd, x, main) {
+    var M2 = Dd.money; M2.inlog = M2.inlog || []; var log = function (what) { M2.inlog.push({ d: x.d, v: +x.v, n: x.n || '', w: what }); if (M2.inlog.length > 200) M2.inlog = M2.inlog.slice(-200) };
+    var card = ((Dd.port && Dd.port.debts) || []).filter(function (z) { return z.cat === 'card' && x.c4 && String(z.c4) === String(x.c4) })[0];
+    if (card) { card.bal = card.base = Math.max(0, Math.round(((+(card.base != null ? card.base : card.bal) || 0) - +x.v) * 100) / 100); card.at = td(); (card.log = card.log || []).push({ d: x.d, v: +x.v, k: 'ref', b: card.bal, w: 'refund' }); log('refund to ' + card.n); return '↩️ AED ' + fmtN(x.v) + ' back on ' + card.n + ' · you now owe AED ' + fmtN(card.bal) }
+    var into = bankIn(Dd, x), rm = rentMatch(Dd, x);
+    if (rm) { log('rent · ' + rm.a.n); return '🏠 Rent received: AED ' + fmtN(x.v) + ' from ' + (rm.a.rent.tn || 'your tenant') + ' · ' + rm.a.n + ' cheque ' + (rm.c.i + 1) + ' marked ✅' }
+    if (x.ik === 'sal') { log('salary'); return '💵 Salary AED ' + fmtN(x.v) + ' landed' + (into ? ' in ' + into : '') }
+    if (x.ik === 'ref') { log('refund'); return '↩️ Refund AED ' + fmtN(x.v) + (into ? ' back in ' + into : '') }
+    M2.inq = M2.inq || []; M2.inq.push({ id: uid(), d: x.d, v: +x.v, n: x.n || '', into: into }); log('to check');
+    return '💰 AED ' + fmtN(x.v) + ' came in' + (x.n ? ' from ' + x.n : '') + '. Open Money to tell me what it was.';
+  }
+  // what was this money? extra income counts in this month's income; from my own account or a loan back does not
+  function inqSheet(Dd, save, done) {
+    var Q = (Dd.money.inq || [])[0]; if (!Q) return;
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
+    o.innerHTML = '<div class="card" style="max-width:440px;width:100%;margin:0"><div class="h2">💰 AED ' + fmtN(Q.v) + ' came in</div><p class="sub">' + nice(Q.d) + (Q.n ? ' · from ' + esc(Q.n) : '') + (Q.into ? ' · added to ' + esc(Q.into) : '') + '. What was it?</p>' +
+      [['inc', '💼 Extra income (commission, bonus, side work)'], ['rent', '🏠 Rent from my tenant'], ['own', '↔️ From my own account'], ['back', '🔁 Money paid back to me / loan'], ['oth', '📦 Something else (not income)']].map(function (x) { return '<button class="btn ghost full" data-iq="' + x[0] + '" style="margin-top:6px;text-align:left;justify-content:flex-start">' + x[1] + '</button>' }).join('') +
+      '<button class="btn ghost full sm" id="iqx" style="margin-top:10px">Later</button></div>';
+    document.body.appendChild(o); o.querySelector('#iqx').onclick = function () { o.remove() };
+    [].forEach.call(o.querySelectorAll('[data-iq]'), function (b) { b.onclick = function () { var w = b.getAttribute('data-iq'), msg = '';
+      if (w === 'inc') { Dd.money.bonus = Array.isArray(Dd.money.bonus) ? Dd.money.bonus : []; Dd.money.bonus.push({ d: Q.d, v: Q.v, n: Q.n || 'Money in (bank SMS)', banked: 1 }); msg = '💼 Added to this month\'s income' }
+      if (w === 'rent') { var rm = rentMatch(Dd, { d: Q.d, v: Q.v, n: Q.n }); msg = rm ? '🏠 Cheque ' + (rm.c.i + 1) + ' of ' + rm.a.n + ' marked ✅ received' : '🏠 No unpaid cheque of AED ' + fmtN(Q.v) + ' found. Mark it in My properties › Landlord.' }
+      if (w === 'own') { var B = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' && a.n !== Q.into }).sort(function (a, b) { return (+b.v || 0) - (+a.v || 0) })[0]; if (B) { B.v = Math.max(0, Math.round(((+B.v || 0) - Q.v) * 100) / 100); msg = '↔️ Moved from ' + B.n + ': your total stays the same' } else msg = '↔️ Noted: not income' }
+      Dd.money.inq.shift(); save(); o.remove(); if (msg) toast(msg); if (Dd.money.inq.length) setTimeout(function () { inqSheet(Dd, save, done) }, 500); else done && done() } });
+  }
   function pullSpends(Dd, S, save, quiet) {
     if (!S || !S.t || pullSpends.busy) return; pullSpends.busy = 1;
     fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t }) }).then(function (r) { return r.json() }).then(function (j) {
       pullSpends.busy = 0; pullSpends.on = !!(j && j.on); if (!j || !j.ok || !(j.items || []).length) return; D = Dd; init();
-      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, own = 0, dup = 0, ids = [], cmsg = [];
+      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, own = 0, dup = 0, ids = [], cmsg = [], inmsg = [];
       j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
         var SEEN = Dd.money.sps = Dd.money.sps || []; if (x.id && SEEN.indexOf(x.id) >= 0) return; if (x.id) { SEEN.push(x.id); if (SEEN.length > 300) SEEN.splice(0, SEEN.length - 300) }   // never apply the same bank SMS twice
         if (x.cur === 'RS') x.cur = main === 'NPR' ? 'NPR' : 'INR';   // "Rs" = rupees: Nepal or India, whichever is the member's currency
+        if (x.k === 'in') { if (/^\d{4}-\d{2}-\d{2}$/.test(x.d || '') === false) x.d = td(); if (x.cur && x.cur !== 'AED' && x.cur !== main) return; inmsg.push(moneyIn(Dd, x, main)); return }
         if (x.k === 'tr' && isOwn(Dd, x, S)) { own += +x.v; var Bk = banks(Dd), fI = Bk.findIndex(function (a) { return x.c4 && String(a.l4) === String(x.c4) }), tI = Bk.findIndex(function (a) { return x.to4 && String(a.l4) === String(x.to4) }); if (fI >= 0 && tI >= 0 && fI !== tI) xferMove(Dd, +x.v, fI, tI, x.d, 'from bank SMS'); return }   // between your own accounts: not spending, net worth unchanged
         var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); var bo = bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
         var n = (x.k === 'atm' ? '🏧 Cash withdrawal' : x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
-        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined, to4: x.to4 || undefined, bo: bo ? 1 : 0, bi: bo ? bo - 1 : undefined, c4: x.c4 || undefined, cc: x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 })) ? 1 : undefined }); add++ });
+        var rc = null; if (M.rent && M.rent.a && M.rent.n && M.rent.f) rentList(M.rent).forEach(function (c) { if ((M.rent.pd || {})[c.i]) return; var off = dd(r.d, c.d); if (Math.abs(r.v - c.v) <= Math.max(1, c.v * 0.005) && off >= -20 && off <= 30) rc = c });
+        if (rc) { M.rent.pd = M.rent.pd || {}; M.rent.pd[rc.i] = r.d; inmsg.push('🏠 Rent cheque ' + (rc.i + 1) + ' of AED ' + fmtN(rc.v) + ' paid · marked in your rent cheques') }
+        if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: rc ? 'Rent / housing' : guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined, to4: x.to4 || undefined, bo: bo ? 1 : 0, bi: bo ? bo - 1 : undefined, c4: x.c4 || undefined, cc: x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 })) ? 1 : undefined }); add++ });
       if (own && !quiet) setTimeout(function () { toast('↔️ AED ' + fmtN(own) + ' moved between your own accounts · not counted as spending') }, add ? 3200 : 0);
-      if (add || cmsg.length || own) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
+      if (inmsg.length && !quiet) setTimeout(function () { toast(inmsg[inmsg.length - 1]) }, add || cmsg.length ? 6400 : 0);
+      if (add || cmsg.length || own || inmsg.length) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
       if (cmsg.length && !quiet) setTimeout(function () { toast(cmsg[cmsg.length - 1]) }, add ? 3200 : 0);
       if (add && !quiet) toast('💳 ' + add + ' payment' + (add > 1 ? 's' : '') + ' added from your phone' + (j.items.some(function (x) { return x.k === 'tr' }) ? ' · transfers marked ↗️, check their category' : '') + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
     }).catch(function () { pullSpends.busy = 0 });
@@ -830,25 +879,34 @@
   }
   // ⚡ set up automatic card spends from the iPhone (one time): a private link + a Shortcuts automation on bank SMS
   function spendSetup() {
-    var S = k.S || {}, link = '', on = !!pullSpends.on, msg = '';
+    var S = k.S || {}, link = '', on = !!pullSpends.on, msg = '', dev = /android/i.test(navigator.userAgent) ? 'and' : 'ios';
     var get = function (act, cb) { fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: act }) }).then(function (r) { return r.json() }).then(cb).catch(function () { cb(null) }) };
-    sheet('⚡ Automatic card spends', {
+    sheet('⚡ Automatic bank SMS', {
       html: function () {
-        return '<p class="sub">Every time your card is used, your bank sends an SMS. Your iPhone can pass that SMS to the Planner by itself, and the Planner adds the amount, shop and date to Expenses. The SMS text is read and thrown away; only the spend is kept. Same spend twice (or also in a screenshot) is added once.</p>' +
+        return '<div class="grid2" style="margin-bottom:8px"><button class="btn ' + (dev === 'ios' ? '' : 'ghost ') + 'sm" data-dev="ios">🍎 iPhone</button><button class="btn ' + (dev === 'and' ? '' : 'ghost ') + 'sm" data-dev="and">🤖 Android</button></div>' +
+          '<p class="sub">Every time money goes out or comes in, your bank sends an SMS. Your phone can pass that SMS to the Planner by itself: spends go to Expenses, money in goes to your bank balance, a tenant\'s rent is matched to its cheque, and salary and refunds are recognised. The SMS text is read and thrown away; only the spend is kept. Same spend twice (or also in a screenshot) is added once.</p>' +
           (link ? '<div class="lbl">1. Your private link (copy it)</div><div class="row" style="gap:6px"><input class="in" id="sp_l" readonly value="' + esc(link) + '" style="flex:1;margin:0;font-size:12px"><button class="btn sm" id="sp_c" style="flex:none">📋 Copy</button></div><p class="sub" style="font-size:11.5px">Keep it private: anyone with it could add spends to your Expenses. Make a new one any time.</p>' +
-            '<div class="lbl" style="margin-top:10px">2. On your iPhone: Shortcuts › Automation › ＋</div><ol class="sub" style="font-size:13px;line-height:1.55;padding-left:18px;margin:4px 0">' +
+            (dev === 'and' ? '<div class="lbl" style="margin-top:10px">2. On your Android phone: the free MacroDroid app</div><ol class="sub" style="font-size:13px;line-height:1.55;padding-left:18px;margin:4px 0">' +
+              '<li>Install <b>MacroDroid</b> from Google Play (free) and open it. Tap <b>Add Macro</b>.</li>' +
+              '<li><b>Triggers ＋</b> › <b>Call/SMS</b> › <b>SMS Received</b> › <b>Any Number</b>. For the message content choose <b>Contains</b> and type <b>' + esc(((window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED') === 'AED' ? 'AED' : ((window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED')) + '</b>. Allow the SMS permission when asked.</li>' +
+              '<li><b>Actions ＋</b> › <b>Connectivity</b> › <b>HTTP Request</b>. Method <b>POST</b>, URL: paste your link.</li>' +
+              '<li>Open <b>Content body</b>, choose <b>text/plain</b>, tap <b>…</b> (magic text) and pick <b>SMS message</b>. Tap ✓ to save.</li>' +
+              '<li>Name the macro "Planner SMS" and save. In your phone settings, set <b>Battery</b> › MacroDroid to <b>Unrestricted</b>, so it works in the background.</li></ol>' +
+              '<p class="sub" style="font-size:12.5px">💡 Test it: ask a friend to send you an SMS like "AED 10.00 spent on your card at TEST SHOP", then open Money. Delete the test spend afterwards.</p>' : '') +
+            (dev === 'ios' ? '<div class="lbl" style="margin-top:10px">2. On your iPhone: Shortcuts › Automation › ＋</div><ol class="sub" style="font-size:13px;line-height:1.55;padding-left:18px;margin:4px 0">' +
             '<li>Choose <b>Message</b>. Tap ⌄ next to <b>where</b>, untick <b>Sender</b> (one automation then covers every bank). Tap <b>Message Contains</b> and type <b>' + (function () { var c = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', K = { AED: 'AED', INR: 'Rs', NPR: 'NPR', USD: '$', GBP: '£', EUR: '€', SAR: 'SAR' }, X = { INR: 'INR', NPR: 'Rs', SAR: 'ريال' }; return esc(K[c] || c) + '</b>' + (X[c] ? ' (some banks write <b>' + X[c] + '</b>: make a second automation the same way with that word)' : '') })() + '.</li>' +
             '<li>Choose <b>Run Immediately</b> › <b>Next</b> › <b>New Blank Automation</b>.</li>' +
             '<li>Add action <b>Get Contents of URL</b>. Paste your link as the URL.</li>' +
             '<li>Tap the arrow ▸ to show more: <b>Method</b> = POST, <b>Request Body</b> = JSON, <b>Add new field</b> › Text, key <b>sms</b>, value: tap and choose <b>Shortcut Input</b> (or <b>Message</b>).</li>' +
             '<li>Tap <b>Done</b>. Make sure <b>Automation</b> is on and <b>Confirm Before Run</b> is off.</li></ol>' +
             '<p class="sub" style="font-size:12.5px">💡 Apple Pay only (no bank SMS)? Use the <b>Transaction</b> automation instead, with JSON fields <b>amount</b> = Amount and <b>merchant</b> = Merchant. Use one or the other, not both.</p>' +
-            '<p class="sub" style="font-size:12.5px">New spends appear in Money › Expenses next time you open the Planner, marked 💳.</p>' +
+            '' : '') + '<p class="sub" style="font-size:12.5px">New spends appear in Money › Expenses next time you open the Planner, marked 💳. Money in goes to your bank balance; anything the app can\'t place, it asks you about.</p>' +
             '<button class="btn ghost full" id="sp_new">🔄 Make a new link (the old one stops working)</button><button class="btn ghost full" id="sp_off" style="margin-top:6px">⛔ Turn off automatic spends</button>'
           : '<button class="btn full" id="sp_go">' + (on ? '🔗 Show my link again (makes a new one)' : '⚡ Set it up') + '</button>') + (msg ? '<p class="sub" style="margin-top:8px">' + msg + '</p>' : '');
       },
       bind: function (o, api) {
         var mk = function () { get('key', function (j) { if (j && j.ok) { link = location.origin + '/api/pl/spend?k=' + j.k; pullSpends.on = true } else msg = 'Could not make the link. Check your internet and try again.'; api.redraw() }) };
+        [].forEach.call(o.querySelectorAll('[data-dev]'), function (b) { b.onclick = function () { dev = b.getAttribute('data-dev'); api.redraw() } });
         var g = $(o, '#sp_go'); if (g) g.onclick = mk; var n2 = $(o, '#sp_new'); if (n2) n2.onclick = mk;
         var c = $(o, '#sp_c'); if (c) c.onclick = function () { var i = $(o, '#sp_l'); i.select(); try { navigator.clipboard.writeText(link) } catch (e) { document.execCommand('copy') } c.textContent = '✅ Copied' };
         var f = $(o, '#sp_off'); if (f) f.onclick = function () { if (!confirm('Turn off automatic card spends? Your link stops working. Spends already added stay.')) return; get('del', function () { link = ''; pullSpends.on = false; msg = 'Turned off. Also delete the automation in the Shortcuts app.'; api.redraw() }) };
@@ -1061,6 +1119,7 @@
     tiles: function (Dd, kk, keys, title) { D = Dd; k = kk; init(); return toolsCard(keys, title) },
     // Apps › Astrology opens the same full reading (Sam, 12 Dec 2026)
     astro: function (Dd, kk, ty) { D = Dd; k = kk; init(); astroDeep(ty) },
+    inq: function (Dd, save, done) { D = Dd; init(); inqSheet(Dd, save, done) },
     homeLine: function (Dd, kk, el, vals) { D = Dd; k = kk; init(); if (!M.showHome) return; var hc = homeCur(), b = CUR(); if (hc === b) return;
       rate(b, hc, function (r) { if (!r || !el.isConnected) return; var p = document.createElement('p'); p.className = 'sub'; p.setAttribute('data-aed', '1'); p.style.cssText = 'font-size:12.5px;margin:6px 0 0;text-align:center';
         p.textContent = '≈ ' + hc + ' ' + Math.round(vals.left * r).toLocaleString('en-US') + ' left over · net worth ' + hc + ' ' + Math.round(vals.nw * r).toLocaleString('en-US'); var g = el.querySelector('.grid2'); if (g) g.parentNode.insertBefore(p, g.nextSibling) }) },

@@ -208,7 +208,10 @@ async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db); globalThis.__acdb = db;
   const route = url.pathname.slice(8), now = new Date().toISOString(), today = now.slice(0, 10);
-  let b = {}; if (request.method === "POST") { try { b = await request.json(); } catch (e) { return J({ ok: false, err: "bad" }, 400); } }
+  let b = {}; if (request.method === "POST") { const raw = await request.text(); try { b = JSON.parse(raw || "{}"); } catch (e) {
+    // Android automation apps (MacroDroid, Tasker…) may post the bank SMS as plain text or a form, and an SMS with quotes breaks hand-made JSON (Sam, 13 Dec 2026)
+    if (route === "spend" && url.searchParams.get("k")) { let t = raw; try { const f = new URLSearchParams(raw); if (f.get("sms")) t = f.get("sms"); } catch (e2) {} const mm = t.match(/"sms"\s*:\s*"([\s\S]*)"\s*}?\s*$/); b = { sms: mm ? mm[1] : t }; }
+    else return J({ ok: false, err: "bad" }, 400); } }
   // monthly challenge: join / tick a day, and the live count
   if (route === "ch") {
     const ym = cut(url.searchParams.get("ym") || b.ym || today.slice(0, 7), 7);
@@ -420,7 +423,7 @@ async function plApi(request, env, url) {
         const v = +String(b.amount ?? url.searchParams.get("amount")).replace(/[^0-9.]/g, ""); if (v > 0 && v < 1e6) x = { v, n: cut(b.merchant || url.searchParams.get("merchant") || "", 40), cur: /[A-Z]{3}/.test(String(b.amount ?? url.searchParams.get("amount"))) ? String(b.amount ?? url.searchParams.get("amount")).match(/[A-Z]{3}/)[0] : "" };
       } else x = spendParse(txt);
       if (!x) return J({ ok: true, skipped: "not a spend" });
-      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", k: x.k || "", c4: x.c4 || "", ob: x.ob ?? null, al: x.al ?? null, cc: x.cc || 0, src: b.amount != null ? "pay" : "sms", at: Date.now() };
+      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", k: x.k || "", ik: x.ik || "", c4: x.c4 || "", ob: x.ob ?? null, al: x.al ?? null, cc: x.cc || 0, src: b.amount != null ? "pay" : "sms", at: Date.now() };
       const hk = (await sha(row.v + "|" + d + "|" + rec.v + "|" + rec.n.toLowerCase() + "|" + (txt ? txt.length : 0))).slice(0, 24);   // the same SMS sent twice is stored once
       await db.prepare("INSERT OR IGNORE INTO conf (k, v) VALUES (?1, ?2)").bind("spq:" + row.v + ":" + hk, JSON.stringify(rec)).run();
       return J({ ok: true, added: rec });
@@ -759,7 +762,17 @@ function spendParse(t) {
     const pm = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i); const pv = pm ? +pm[2].replace(/,/g, "") : 0; if (!(pv > 0)) return null;
     return { v: pv, cur: curOf(pm[1]), d: "", n: "Card payment", k: "cpay", c4, ob, al, cc: 1 };
   }
-  if (/credited|salary|refund|reversal|received|deposited|cashback|إيداع|ايداع|راتب|استرداد|مسترد|حوالة واردة/i.test(t) && !/debited|purchase|spent|paid|payment of|withdraw|transferred to|sent to|شراء|سحب|خصم/i.test(t)) return null;
+  // money coming in (Sam, 13 Dec 2026): salary, a tenant's cheque or transfer, a refund. Returned as k "in" so the Planner can add it to the bank and match rent
+  const inc = /credited|salary|refund|reversal|received|deposited|cashback|cheque.{0,30}(cleared|realized|realised)|إيداع|ايداع|راتب|استرداد|مسترد|حوالة واردة/i.test(t) && !/debited|purchase|spent|paid|payment of|withdraw|transferred to|sent to|شراء|سحب|خصم/i.test(t);
+  if (inc) {
+    const m0 = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|SR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/([\d,]+(?:\.\d{1,2})?)\s*(AED|Dhs?|USD|EUR|GBP|INR|NPR|SAR|SR)\b/i);
+    if (!m0) return null; const cf = !/^[\d,.]+$/.test(m0[1]), v0 = +String(cf ? m0[2] : m0[1]).replace(/,/g, ""); if (!(v0 > 0 && v0 < 1e7)) return null;
+    let d0 = ""; const iso0 = t.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/); if (iso0) d0 = iso0[1] + "-" + iso0[2] + "-" + iso0[3];
+    const fr = (t.match(/\b(?:from|by|remitter|sender)\s*:?\s+([A-Za-z][A-Za-z&'.\- ]{2,40}?)(?=\s+(?:on|to|in|into|a\/c|acc|account|ref|via|is|has|was|dated|avl|available|bal)\b|[.,;]|$)/i) || [])[1] || "";
+    const kind = /salary|payroll|wps|راتب/i.test(t) ? "sal" : /refund|reversal|cashback|استرداد|مسترد/i.test(t) ? "ref" : /cheque|chq|clearing/i.test(t) ? "chq" : "";
+    const c40 = (t.match(/(?:a\/c|acc(?:ount)?|card)\s*(?:no\.?|number)?\s*:?\s*(?:x{2,}|\*{2,}|ending\s*(?:with|in)?\s*)?[\dX*]*?(\d{4})\b/i) || [])[1] || "";
+    return { v: v0, cur: curOf(cf ? m0[1] : m0[2]), d: d0, n: fr.trim().slice(0, 40), k: "in", ik: kind, c4: c40 };
+  }
   if (/own account|between (your|my) accounts|self[- ]transfer|to your (own|savings|deposit)/i.test(t)) return null;   // moving your own money is not spending   // moving your own money is not spending
   const tr = /transfer|transferred|remit|sent to|beneficiary|\bIPP\b|aani|wire|\bFTS\b|\bIBAN\b|sarie|حوالة|تحويل/i.test(t);
   if (!tr && !/debit|purchase|spent|paid|payment|withdraw|pos|txn|transaction|charged|used|mada|شراء|سحب|خصم|دفع|مدى|عملية/i.test(t)) return null;
