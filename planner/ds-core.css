@@ -9,7 +9,7 @@ body{font-family:var(--ds-sans)!important}
 .btn{border-radius:999px!important}
 .mtabs .btn,.secbar .btn{border-radius:14px!important}
 html:not(.lt):not([data-th=privatebank]) .btn:not(.ghost):not(.wa):not(.sai){background:var(--ds-gold)!important;color:#FFFFFF!important;border:1px solid #A98232!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
-html.lt:not([data-th=daylight]):not([data-th=bold]) .btn:not(.ghost):not(.wa):not(.sai){background:var(--ds-gold)!important;color:#FFFFFF!important;border:1px solid #A98232!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
+html.lt:not([data-th=daylight]):not([data-th=bold]):not([data-th=blush]) .btn:not(.ghost):not(.wa):not(.sai){background:var(--ds-gold)!important;color:#FFFFFF!important;border:1px solid #A98232!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
 /* menus: 3D gold icons, selected tab as a gold pill */
 .tabs button[data-t]>span,#bme>span{font-size:0!important;display:block!important;width:30px!important;height:30px!important;margin:0 auto 2px!important;background:center/contain no-repeat;line-height:0!important;flex:none!important;min-height:30px!important}
 .tabs button[data-t=home]>span{background-image:url(/planner/img/ic/home.webp)}.tabs button[data-t=plan]>span{background-image:url(/planner/img/ic/plan.webp)}.tabs button[data-t=cal]>span{background-image:url(/planner/img/ic/cal.webp)}.tabs button[data-t=path]>span{background-image:url(/planner/img/ic/path.webp)}
@@ -17,7 +17,7 @@ html.lt:not([data-th=daylight]):not([data-th=bold]) .btn:not(.ghost):not(.wa):no
 .tabs button[data-t=day]>span{background-image:url(/planner/img/ic/day.webp)}.tabs button[data-t=jr]>span{background-image:url(/planner/img/ic/jr.webp)}.tabs button[data-t=health]>span{background-image:url(/planner/img/ic/health.webp)}.tabs button[data-t=money]>span{background-image:url(/planner/img/ic/money.webp)}
 .tabs button[data-t=port]>span{background-image:url(/planner/img/ic/port.webp)}.tabs button[data-t=future]>span{background-image:url(/planner/img/ic/future.webp)}.tabs button[data-t=learn]>span{background-image:url(/planner/img/ic/learn.webp)}#bme>span{background-image:url(/planner/img/ic/settings.webp)}
 .tabs button.on>span,#bme.on>span{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
-html:not([data-th=daylight]):not([data-th=bold]) .tabs button.on,html:not([data-th=daylight]):not([data-th=bold]) #tabs2 .tbme.on{color:#FFFFFF!important;background:var(--ds-gold)!important;border-radius:16px!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
+html:not([data-th=daylight]):not([data-th=bold]):not([data-th=blush]) .tabs button.on,html:not([data-th=daylight]):not([data-th=bold]):not([data-th=blush]) #tabs2 .tbme.on{color:#FFFFFF!important;background:var(--ds-gold)!important;border-radius:16px!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
 .tabs button.on::before{display:none!important}
 
 /* page header with title, subtitle and picture (added by ds.js) */
