@@ -28,6 +28,26 @@
   // [en, ar, hi, ur, ne]
   var ROWS = [
     ['Home', 'الرئيسية', 'होम', 'ہوم', 'गृहपृष्ठ'],
+    // real-estate words (Sam, 13 Dec 2026): machine translation picked the wrong meaning ("Properties" as qualities, "Plot" as a story)
+    ['Properties', 'العقارات', 'प्रॉपर्टीज़', 'جائیدادیں', 'घरजग्गा'],
+    ['My Properties', 'عقاراتي', 'मेरी प्रॉपर्टीज़', 'میری جائیدادیں', 'मेरो घरजग्गा'],
+    ['My properties', 'عقاراتي', 'मेरी प्रॉपर्टीज़', 'میری جائیدادیں', 'मेरो घरजग्गा'],
+    ['Property', 'العقار', 'प्रॉपर्टी', 'جائیداد', 'घरजग्गा'],
+    ['Plot', 'قطعة أرض', 'प्लॉट', 'پلاٹ', 'जग्गा'],
+    ['My Plot', 'قطعة أرضي', 'मेरा प्लॉट', 'میرا پلاٹ', 'मेरो जग्गा'],
+    ['Land', 'أرض', 'ज़मीन', 'زمین', 'जग्गा'],
+    ['Real Estate', 'العقارات', 'रियल एस्टेट', 'رئیل اسٹیٹ', 'घरजग्गा'],
+    ['Off-plan', 'على الخارطة', 'ऑफ-प्लान', 'آف پلان', 'निर्माणाधीन (अफ-प्लान)'],
+    ['Handover', 'التسليم', 'हैंडओवर', 'ہینڈ اوور', 'हस्तान्तरण'],
+    ['Landlord', 'المالك', 'मकान मालिक', 'مالک مکان', 'घरधनी'],
+    ['Tenant', 'المستأجر', 'किरायेदार', 'کرایہ دار', 'भाडावाल'],
+    ['Rent', 'الإيجار', 'किराया', 'کرایہ', 'भाडा'],
+    ['Rented', 'مؤجَّر', 'किराये पर', 'کرائے پر', 'भाडामा'],
+    ['Assets', 'الأصول', 'संपत्तियाँ', 'اثاثے', 'सम्पत्ति'],
+    ['Other Assets', 'أصول أخرى', 'अन्य संपत्तियाँ', 'دیگر اثاثے', 'अन्य सम्पत्ति'],
+    ['Asset Allocation', 'توزيع الأصول', 'संपत्ति आवंटन', 'اثاثوں کی تقسیم', 'सम्पत्ति बाँडफाँड'],
+    ['Apps', 'التطبيقات', 'ऐप्स', 'ایپس', 'एपहरू'],
+    ['Settings', 'الإعدادات', 'सेटिंग्स', 'ترتیبات', 'सेटिङ'],
     ['Goals', 'الأهداف', 'लक्ष्य', 'اہداف', 'लक्ष्यहरू'],
     ['Studio', 'الاستوديو', 'स्टूडियो', 'اسٹوڈیو', 'स्टुडियो'],
     ['Path', 'المسار', 'रास्ता', 'راستہ', 'बाटो'],
@@ -178,7 +198,8 @@
 
   // Live translation for everything the dictionary doesn't cover (descriptions, tasks, tips, your own text).
   // Results are kept on this phone, so each sentence is fetched once.
-  var CK = 'pl_tr_' + L, CACHE = {};
+  var CK = 'pl_tr2_' + L, CACHE = {};   // v2: translations made before the real-estate wording fix are fetched again
+  try { localStorage.removeItem('pl_tr_' + L) } catch (e) {}
   try { CACHE = JSON.parse(localStorage.getItem(CK) || '{}') } catch (e) {}
   var DONE = new WeakSet(), WANT = {}, wantN = 0, timer = 0, saveT = 0;
   function persist() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(CK, JSON.stringify(CACHE)) } catch (e) { CACHE = {}; } }, 800) }
@@ -210,7 +231,10 @@
   function schedule() { clearTimeout(timer); timer = setTimeout(flush, 180) }
   function get(url) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.json() }) }
   function fetchBatch(list) {
-    var q = list.map(function (x) { return x.replace(/\n/g, ' ') }).join('\n');
+    // give the translator the real-estate meaning: "Properties" → real estate, "Plot" → land plot (Sam, 13 Dec 2026)
+    var ctx = function (x) { return x.replace(/\bMy Properties\b/g, 'My real estate properties').replace(/\bProperties\b/g, 'Real estate properties').replace(/\bproperties\b/g, 'real estate properties').replace(/\bProperty\b/g, 'Real estate property').replace(/\bproperty\b/g, 'real estate property')
+      .replace(/\bPlots\b/g, 'Land plots').replace(/\bPlot\b/g, 'Land plot').replace(/\bplots?\b/g, function (m) { return 'land ' + m }).replace(/\b[Oo]ff-plan\b/g, function (m) { return m + ' (under construction)' }).replace(/\b[Hh]andover\b/g, function (m) { return 'property ' + m.toLowerCase() }) };
+    var q = list.map(function (x) { return ctx(x.replace(/\n/g, ' ')) }).join('\n');
     var u1 = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + L + '&dt=t&q=' + encodeURIComponent(q);
     return get(u1).then(function (d) { return (d[0] || []).map(function (x) { return x[0] || '' }).join('').split('\n') })
       .catch(function () {
