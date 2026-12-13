@@ -11,8 +11,8 @@
   function due(g) { var b = String(g.by || g.year || ''); if (/^\d{4}-\d{2}$/.test(b)) return new Date(+b.slice(0, 4), +b.slice(5, 7), 0); if (/^\d{4}$/.test(b)) return new Date(+b, 11, 31); var d = new Date(); d.setFullYear(d.getFullYear() + 1); return d }
   function wkKey(d) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ld(x) }
   function goals(D) {   // open goals with a number, earliest deadline first
-    var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done) L.push({ id: 'main', g: D.goal });
-    (D.goals || []).forEach(function (g) { if (!g.done && !g.auto && !g.health && !g.fam) L.push({ id: g.id, g: g }) });   // ladder rungs copied into My goals (auto) stay off the dial unless planned
+    var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done && !D.goal.reached) L.push({ id: 'main', g: D.goal });
+    (D.goals || []).forEach(function (g) { if (!g.done && !g.reached && !g.auto && !g.health && !g.fam) L.push({ id: g.id, g: g }) });   // ladder rungs copied into My goals (auto) stay off the dial unless planned
     L.forEach(function (x) { var a = +x.g.amt; if (a >= 1000) { var m = Math.pow(10, Math.floor(Math.log(a) / Math.LN10) - 2), r = Math.round(a / m) * m; if (r !== a && Math.abs(r - a) / a < 3e-4) x.g.amt = r } });   // 700,015 → 700,000: leftovers of old currency round trips (Sam, 9 Dec 2026)
     L.forEach(function (x) { if (!(+x.g.amt > 0) && window.GPLAN && GPLAN.parseTarget) { var t = GPLAN.parseTarget(x.g.text); if (t.amt) { x.g.amt = t.amt; x.g.unit = x.g.unit || t.unit } } });
     return L.filter(function (x) { return +x.g.amt > 0 }).sort(function (a, b) { return due(a.g) - due(b.g) });
@@ -185,9 +185,13 @@
     el.querySelector('[data-gdset2]').onclick = function () { setup(D, k) };
     return el;
   }
+  // a reached goal celebrates once: the fanfare plays one time, poppers stay in the background for the day, and the goal leaves the dial
+  // (before 13 Dec 2026 the dial picked the reached goal again and replayed the win sound on every tap)
   function won(D, k, R) {
-    if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
-    D.dial.won = R.gid; var nx = goals(D).filter(function (x) { return x.id !== R.gid })[0];
+    var W = D.dial.wonIds = D.dial.wonIds || []; if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
+    if (R.g) R.g.reached = R.g.reached || td(); D.dial.won = R.gid; if (W.indexOf(R.gid) >= 0) { if (k && k.save) k.save(); return } W.push(R.gid); if (W.length > 50) W.splice(0, W.length - 50);
+    if (window.CELE && CELE.add) { CELE.add(D, { t: 'goal', msg: 'Goal reached: ' + GT(R.g), sub: '' }); try { CELE.run(D, k) } catch (e) {} }
+    var nx = goals(D).filter(function (x) { return x.id !== R.gid })[0];
     if (window.FX && FX.win) FX.win('First goal reached! 🏆', nx ? 'Next up on your dial: ' + nx.g.text : 'Set your next goal in Goals');
     if (nx) { D.dial.gid = nx.id; D.dial.pin = 0; delete D.dial.start } if (k && k.save) k.save();
   }
