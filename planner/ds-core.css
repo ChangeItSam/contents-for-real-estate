@@ -77,3 +77,6 @@ html.lt .ds-prop{background:#FFFFFF;border-color:rgba(0,0,0,.08)}
 html.lt .ds-chip{background:#FBF0CC;color:#7A5A16;border-color:#EFD98F}
 .ds-chip-g{background:rgba(46,163,111,.18)!important;color:#5FD39A!important;border-color:rgba(46,163,111,.45)!important}
 html.lt .ds-chip-g{background:#E4F3EA!important;color:#17734B!important;border-color:#BFE2CC!important}
+/* wide screens: the top menu is a fixed height, so the 3D icons are a little smaller and sit inside it (Sam, 13 Dec 2026) */
+@media (min-width:1000px){#tabs button[data-t]>span,#tabs #bme>span{width:24px!important;height:24px!important;min-height:24px!important;margin:0 auto 1px!important}
+#tabs button,#tabs button.tbme{padding:4px 6px!important;line-height:1.15!important;overflow:hidden}}
