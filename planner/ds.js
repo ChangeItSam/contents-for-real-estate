@@ -32,8 +32,8 @@
     try { if (window.PORT && PORT.money) nw = PORT.money(D).nw } catch (e) {}
     var pc = T ? Math.max(0, Math.min(100, Math.round(nw / T * 100))) : 0;
     return '<div class="h2" style="margin:0;font-size:16px">My Ultimate Goal</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px"><div class="ds-big">AED ' + fmt(T ? T : nw) + '</div>' +
-      (T ? '<div style="text-align:right;min-width:92px"><small style="display:block;color:#E9CF85!important;font-weight:700;font-size:12px">Progress</small><b style="font:800 26px Inter,sans-serif">' + pc + '%</b></div>' : '') + '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px;min-width:0"><div class="ds-big" style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis">AED ' + fmt(T ? T : nw) + '</div>' +
+      (T ? '<div style="text-align:right;flex:none"><small style="display:block;color:#E9CF85!important;font-weight:700;font-size:12px">Progress</small><b style="font:800 26px Inter,sans-serif">' + pc + '%</b></div>' : '') + '</div>' +
       (T ? '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.14)!important;margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:linear-gradient(90deg,#3CC88A,#1E8A5A)"></i></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Net worth today AED ' + fmt(nw) + '</p>' : '<p class="sub" style="margin:8px 0 0">Net worth today. Set your Ultimate Goal number in Future.</p>') +
       '';
   }
