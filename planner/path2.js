@@ -116,7 +116,7 @@
   function proof(m, n, P, done) {
     var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
     var what = m.kind === 'card' ? 'the payment to your ' + esc(n.card.n) : 'the transfer into your savings';
-    o.innerHTML = '<div class="card" style="max-width:460px;width:100%;margin:0"><div class="h2">📸 Show me the proof</div><p class="sub">Upload a screenshot of ' + what + ' from your banking app. It must show the amount and today\'s date. The picture is read on your phone and never leaves it.</p>' +
+    o.innerHTML = '<div class="card" style="max-width:460px;width:100%;margin:0"><div class="h2">📸 Show me the proof</div><p class="sub">Upload a screenshot of ' + what + ' from your banking app. It must show the amount and ' + (m.date && m.date !== td() ? 'the date ' + m.date : 'today\'s date') + '. The picture is read on your phone and never leaves it.</p>' +
       '<label class="lbl">Amount you ' + (m.kind === 'card' ? 'paid' : 'moved') + ' (AED)</label><input class="in" type="number" id="pfa" value="' + m.amt + '">' +
       '<input type="file" accept="image/*" id="pff" style="display:none"><button class="btn full" id="pfu" style="margin-top:10px">📎 Upload screenshot</button><p class="sub" id="pfm" style="min-height:20px;margin:8px 0"></p><button class="btn ghost full sm" id="pfx">Cancel</button></div>';
     document.body.appendChild(o);
@@ -128,16 +128,16 @@
       if (amt <= 0) return msg('Type the amount first.', '#ff5d7a');
       P.proofs = P.proofs || []; var key = f.size + '|' + f.name, run = function () {
       if (P.proofs.indexOf(key) >= 0) return msg('This screenshot was already used for a mission. Please upload the new one.', '#ff5d7a');
-      if (f.lastModified && Date.now() - f.lastModified > 2 * 864e5) return msg('This screenshot is older than 2 days. Please take a new one of today\'s payment.', '#ff5d7a');
+      if (f.lastModified && (m.date ? f.lastModified < new Date(m.date + 'T00:00:00').getTime() - 864e5 : Date.now() - f.lastModified > 2 * 864e5)) return msg(m.date ? 'This screenshot was taken before ' + m.date + '. Please use the one of this transfer.' : 'This screenshot is older than 2 days. Please take a new one of today\'s payment.', '#ff5d7a');
       if (!window.PORT || !PORT.ocr) return msg('Can\'t read screenshots right now. Please try again.', '#ff5d7a');
       msg('Reading your screenshot…');
       PORT.ocr([f], function (t, err) {
         if (err || !t) return msg('I couldn\'t read that picture. Try a clearer screenshot.', '#ff5d7a');
         var T = String(t).replace(/(\d),(?=\d{3})/g, '$1'), re = new RegExp('(^|[^\\d])' + amt + '(\\.0{1,2})?(?![\\d])');
         if (!re.test(T)) return msg('I can\'t see AED ' + fmt(amt) + ' in this screenshot. Check the amount and try again.', '#ff5d7a');
-        var d = new Date(), dd = d.getDate(), mm = d.getMonth() + 1, mon = d.toLocaleString('en-US', { month: 'short' }), yy = String(d.getFullYear());
+        var d = m.date ? new Date(m.date + 'T12:00:00') : new Date(), dd = d.getDate(), mm = d.getMonth() + 1, mon = d.toLocaleString('en-US', { month: 'short' }), yy = String(d.getFullYear());
         var dateOk = new RegExp('(^|[^\\d])0?' + dd + '[\\s/.\\-]*(0?' + mm + '|' + mon + ')', 'i').test(T) || new RegExp(mon + '[a-z]*\\.?\\s*0?' + dd + '(?![\\d])', 'i').test(T) || /\btoday\b|just now|minutes? ago/i.test(T) || T.indexOf(yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + dd).slice(-2)) >= 0;
-        if (!dateOk) return msg('I can see the amount but not today\'s date. Use a screenshot that shows the date.', '#ff5d7a');
+        if (!dateOk) return msg('I can see the amount but not the date ' + (m.date ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'of today') + '. Use a screenshot that shows the date.', '#ff5d7a');
         if (m.kind === 'card' && n.card.c4 && T.indexOf(String(n.card.c4)) < 0 && !new RegExp(String(n.card.n).split(/\s+/)[0], 'i').test(T)) return msg('I can\'t see your card (••' + esc(n.card.c4) + ') or bank name in this screenshot.', '#ff5d7a');
         P.proofs.push(key); if (P.proofs.length > 60) P.proofs = P.proofs.slice(-60);
         msg('✅ Proof checked: AED ' + fmt(amt) + ' today.', '#3ce6d2'); setTimeout(function () { o.remove(); done(amt) }, 700);
@@ -219,5 +219,5 @@
     [].forEach.call(c5.querySelectorAll('[data-say]'), function (b) { b.onclick = function () { try { var l = LS[+b.getAttribute('data-say')], u = new SpeechSynthesisUtterance(l[0] + '. ' + l[1] + ' Do this: ' + l[2]); var L2 = window.PLLANG && PLLANG.speech ? PLLANG.speech() : 'en-US'; if (L2) u.lang = L2; speechSynthesis.cancel(); speechSynthesis.speak(u) } catch (e) {} } });
     k.save();
   }
-  window.PTH = { saveProof: function (D, amt, done) { proof({ kind: 'save', amt: amt }, null, D.pth = D.pth || {}, done) }, render: render, lessons: LES, score: function (D) { return score(N(D)) } };
+  window.PTH = { saveProof: function (D, amt, done, date) { proof({ kind: 'save', amt: amt, date: date }, null, D.pth = D.pth || {}, done) }, render: render, lessons: LES, score: function (D) { return score(N(D)) } };
 })();

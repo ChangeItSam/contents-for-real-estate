@@ -400,11 +400,11 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/plan.js?v=23"></script>
 <script src="/planner/onb.js?v=81"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=5"></script>
-<script src="/planner/gplan.js?v=23"></script><script src="/planner/flowp.js?v=15"></script>
+<script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=7"></script>
+<script src="/planner/gplan.js?v=24"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=34"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=41"></script>
+<script src="/planner/money.js?v=42"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -487,7 +487,42 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var cur=A[ym];
     return {ym:ym,cur:cur,plan:auto.plan,act:auto.act,over:auto.over,past:keys.filter(function(k){return k!==ym}).reverse().map(function(k){return {m:k,v:A[k]}})};
   }
-  function savedTotal(){return D.money.saved.reduce(function(a,b){return a+(+b.amt||0)},0)}
+  function savedTotal(){var ym=today().slice(0,7);return D.money.saved.filter(function(b){return String(b.m||'')<=ym}).reduce(function(a,b){return a+(+b.amt||0)},0)}   // a future month never counts (Sam, 13 Dec 2026)
+  /* 💰 I saved (Sam, 13 Dec 2026): never a future date. This month = a real transfer from one account to your savings account, checked with a screenshot,
+     and both balances move. A past month = reconciling what you already saved: no proof, balances stay as they are (they already include it). */
+  window.PLSAVE=function(Dd,save,done){
+    var M=Dd.money; M.saved=M.saved||[]; Dd.port=Dd.port||{assets:[],debts:[],snaps:[],set:{}}; var A=Dd.port.assets=Dd.port.assets||[];
+    var B=function(){return A.filter(function(a){return a.cat==='bank'})}, ym=today().slice(0,7);
+    var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:10150;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';document.body.appendChild(o);
+    var draw=function(){var L=B(),big=L.slice().sort(function(a,b){return (+b.v||0)-(+a.v||0)})[0],sv=L.filter(function(a){return /sav/i.test(a.n)})[0];
+      var opt=function(sel){return L.map(function(a,i){return '<option value="'+i+'"'+(a===sel?' selected':'')+'>'+esc(a.n)+' · '+fmt(a.v)+'</option>'}).join('')};
+      o.innerHTML='<div class="card" style="max-width:460px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto"><div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">💰 I saved</div><button class="btn ghost sm" id="ps_x" style="flex:none">✕</button></div>'+
+        '<p class="sub">Only money you have <b>already</b> moved. A plan to save later goes in Goals, not here, so your accounts never count money that isn\'t there.</p>'+
+        '<div class="grid2"><div><label class="lbl" for="ps_d">Date</label><input class="in" id="ps_d" type="date" max="'+today()+'" value="'+today()+'"></div><div><label class="lbl" for="ps_a">Amount (AED)</label><input class="in" id="ps_a" type="number" inputmode="decimal" placeholder="e.g. 2000"></div></div>'+
+        '<div id="ps_now"><label class="lbl" for="ps_f">From account</label><select class="sel" id="ps_f">'+(L.length?opt(big===sv&&L.length>1?L.filter(function(a){return a!==sv})[0]:big):'<option value="">Add your bank account in Portfolio first</option>')+'</select>'+
+        '<label class="lbl" for="ps_t">To my savings account</label><select class="sel" id="ps_t">'+opt(sv||null)+'<option value="new"'+(sv?'':' selected')+'>➕ A new savings account…</option></select><input class="in" id="ps_tn" placeholder="Name, e.g. ENBD Savings" style="margin-top:6px;'+(sv?'display:none':'')+'">'+
+        '<p class="sub" style="font-size:12.5px;margin-top:8px">📸 Next you upload a screenshot of the transfer. It must show the amount and the date; it is read on your phone and never leaves it. Then the money moves from one account to the other in your Portfolio.</p></div>'+
+        '<p class="sub" id="ps_past" style="display:none;font-size:12.5px;margin-top:8px">📒 A past month: this records what you saved then, so your history is complete. No proof needed, and your account balances stay as they are, because they should already include it.</p>'+
+        '<button class="btn full" id="ps_ok" style="margin-top:10px">Next ›</button><p class="sub" id="ps_m" style="text-align:center;min-height:18px"></p></div>';
+      var q=function(s){return o.querySelector(s)}, past=function(){return (q('#ps_d').value||today()).slice(0,7)<ym};
+      var upd=function(){var p=past();q('#ps_now').style.display=p?'none':'';q('#ps_past').style.display=p?'':'none';q('#ps_ok').textContent=p?'✅ Record it':'📸 Next: upload the proof ›';q('#ps_tn').style.display=q('#ps_t').value==='new'&&!p?'':'none'};
+      q('#ps_d').onchange=upd;q('#ps_t').onchange=upd;upd();q('#ps_x').onclick=function(){o.remove()};
+      q('#ps_ok').onclick=function(){var d=q('#ps_d').value||today(),a=Math.round((+q('#ps_a').value||0)*100)/100,say=function(t){q('#ps_m').textContent=t;q('#ps_m').style.color='#ff5d7a'};
+        if(d>today())return say('The date can\'t be in the future. Save first, then add it here.');if(!(a>0))return say('Type the amount you saved.');
+        if(past()){M.saved.push({m:d.slice(0,7),d:d,amt:a,n:'Past month (reconciled)',past:1});save();o.remove();if(window.FX&&FX.toast)FX.toast('📒 AED '+fmt(a).replace(/^AED /,'')+' recorded for '+d.slice(0,7));done&&done();return}
+        var L=B(),fi=+q('#ps_f').value,tv=q('#ps_t').value,F=L[fi];if(!F)return say('Add your bank account in Portfolio › What I own first.');
+        var tn=(q('#ps_tn').value||'').trim();if(tv==='new'&&!tn)return say('Name the savings account.');if(tv!=='new'&&L[+tv]===F)return say('Pick two different accounts.');
+        if(!window.PTH||!PTH.saveProof)return say('The proof checker is still loading. Try again in a moment.');
+        o.style.display='none';
+        PTH.saveProof(Dd,a,function(amt){var T=tv==='new'?null:L[+tv];if(!T){T={n:tn.slice(0,40),cat:'bank',v:0,r:2};A.push(T)}
+          F.v=Math.round(((+F.v||0)-amt)*100)/100;T.v=Math.round(((+T.v||0)+amt)*100)/100;
+          M.xfer=M.xfer||[];M.xfer.push({d:d,v:amt,f:F.n,t:T.n,n:'Saving (proof checked)'});
+          M.saved.push({m:d.slice(0,7),d:d,amt:amt,n:'Moved to '+T.n,f:F.n,t:T.n,pf:1});save();o.remove();
+          if(window.FX&&FX.win)FX.win('AED '+fmt(amt).replace(/^AED /,'')+' saved 💰','From '+F.n+' to '+T.n);done&&done()},d);
+        var chk=setInterval(function(){if(!document.querySelector('#pfu')){clearInterval(chk);if(o.isConnected)o.style.display='flex'}},400)};
+    };
+    draw();
+  };
   function summary(){var p=P(),a=p.ans['s'+p.stage]||[],c=a.filter(okA).length;return L[lvl()].n.replace('The ','')+' · Stage '+p.stage+' '+SN[p.stage-1]+' · '+c+'/10 steps · saved '+fmt(savedTotal())}
   function jsv(t){var x=document.getElementById('jsv');if(x)x.textContent=t}
   window.PLTAB=function(){return tab};
@@ -1344,10 +1379,10 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var c=card('<div class="h2">💰 My savings goal</div><div class="grid2"><div class="stat"><b>'+fmt(tot)+'</b><small>Saved so far</small></div><div class="stat"><b>'+(M.target?Math.min(100,Math.round(tot/M.target*100))+'%':'–')+'</b><small>of '+(M.target?fmt(M.target):'your target')+'</small></div></div>'+
       (M.target?'<div class="pbar"><i style="width:'+Math.min(100,tot/M.target*100)+'%"></i></div>':'')+
       '<label class="lbl">Savings target (AED), e.g. your deposit</label><input class="in" id="mt" type="number" value="'+(M.target||'')+'">'+
-      '<label class="lbl">Add what I saved this month</label><div class="grid2"><input class="in" id="mm" type="month" value="'+today().slice(0,7)+'"><input class="in" id="ma" type="number" placeholder="AED"></div><button class="btn full" id="mb">+ Add saving</button>'+
-      M.saved.slice().reverse().slice(0,12).map(function(s,i){return '<div class="li"><span class="tx">'+esc(s.m)+'</span><b style="color:#ffd23f">'+fmt(s.amt)+'</b><button class="x" data-sx="'+(M.saved.length-1-i)+'">✕</button></div>'}).join(''));
+      '<button class="btn full" id="mb" style="margin-top:8px">💰 I saved: add it</button><p class="sub" style="font-size:12px;margin-top:6px">This month: a transfer to your savings account, with a screenshot as proof. Past months: record them to complete your history. Never a future date.</p>'+
+      M.saved.slice().reverse().slice(0,12).map(function(s,i){var fu=String(s.m||'')>today().slice(0,7);return '<div class="li"><span class="tx">'+esc(s.d||s.m)+(s.pf?' <small style="color:#3ce6d2">✓ proof</small>':s.past?' <small class="sub">past month</small>':'')+(s.t?'<br><small class="sub">'+esc(s.f||'')+' → '+esc(s.t)+'</small>':'')+(fu?'<br><small style="color:#ff5d7a">⚠️ Future date: not counted. Remove it, and add it when you really save.</small>':'')+'</span><b style="color:'+(fu?'#9FB2CF':'#ffd23f')+'">'+fmt(s.amt)+'</b><button class="x" data-sx="'+(M.saved.length-1-i)+'">✕</button></div>'}).join(''));
     $('mt').onchange=function(){M.target=+this.value||0;save();go('money')};
-    $('mb').onclick=function(){var a=+$('ma').value;if(!a)return;var b0=savedTotal();M.saved.push({m:$('mm').value,amt:a});if(window.FX&&M.target&&b0<M.target&&savedTotal()>=M.target)FX.win('Savings goal reached! 💰',fmt(savedTotal())+' saved');save();go('money')};
+    $('mb').onclick=function(){var b0=savedTotal();PLSAVE(D,save,function(){if(window.FX&&M.target&&b0<M.target&&savedTotal()>=M.target)FX.win('Savings goal reached! 💰',fmt(savedTotal())+' saved');go('money')})};
     [].forEach.call(c.querySelectorAll('[data-sx]'),function(b){b.onclick=function(){M.saved.splice(+b.getAttribute('data-sx'),1);save();go('money')}});
     function list(title,key,ph,hint){
       // expenses: each one is 🔁 Auto (taken off by itself on the last day of the month) or ✋ Manual (you log what you spend); income: 🔁 every month

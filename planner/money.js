@@ -608,13 +608,13 @@
           '<div class="lbl" style="margin-top:16px">🏦 Where my saved money is</div><p class="sub" style="font-size:12px">The Savings % of your payday and commission split lands here, in your rainy-day fund. Your bank and cash in Portfolio count too: the bigger of the two is used, so nothing is counted twice.</p>' +
           row('Saved from my splits and added', f(svT)) +
           sv.map(function (x, i) { return { x: x, i: i } }).slice(-12).reverse().map(function (r) { return '<div class="li" style="align-items:center"><span class="tx">' + src(r.x) + '<br><small class="sub">' + esc(r.x.m || '') + '</small></span><input class="in" type="number" data-sva="' + r.i + '" value="' + (+r.x.amt || 0) + '" style="max-width:110px;margin:0"><button class="x" data-svx="' + r.i + '" aria-label="Remove">✕</button></div>' }).join('') +
-          '<div class="grid2" style="margin-top:6px">' + inp('sv_a', '', 'Add savings (amount)') + '<input class="in" id="sv_m" type="month" value="' + td().slice(0, 7) + '"></div><button class="btn ghost full sm" id="sv_add" style="margin-top:6px">＋ Add to my rainy-day fund</button>' },
+          '<button class="btn ghost full sm" id="sv_add" style="margin-top:6px">💰 I saved: add it (with proof)</button>' },
       bind: function (o, api) {
         [].forEach.call(o.querySelectorAll('[data-g]'), function (b) { b.onclick = function () { M.efGoal = +b.getAttribute('data-g'); M.efAmt = 0; k.save(); api.redraw() } });
         $(o, '#ef_set').onclick = function () { M.efAmt = Math.max(0, num($(o, '#ef_amt').value)); k.save(); api.redraw() };
         [].forEach.call(o.querySelectorAll('[data-sva]'), function (e) { e.onchange = function () { var x = M.saved[+e.getAttribute('data-sva')]; if (x) { x.amt = Math.max(0, num(e.value)); k.save(); api.redraw() } } });
         [].forEach.call(o.querySelectorAll('[data-svx]'), function (b) { b.onclick = function () { M.saved.splice(+b.getAttribute('data-svx'), 1); k.save(); api.redraw() } });
-        $(o, '#sv_add').onclick = function () { var a = num($(o, '#sv_a').value); if (!a) return; M.saved = M.saved || []; M.saved.push({ m: $(o, '#sv_m').value || td().slice(0, 7), amt: a, n: 'Added by me' }); k.save(); api.redraw() };
+        $(o, '#sv_add').onclick = function () { if (window.PLSAVE) PLSAVE(D, k.save, function () { api.redraw() }) };
       }
     });
   }

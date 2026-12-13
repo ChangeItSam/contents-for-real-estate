@@ -87,7 +87,7 @@
     else if (s === 'debt') got = g.loanTaken ? (+g.loan || +g.amt || 0) : 0;
     else if (s === 'propN') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).length;
     else if (s === 'propV') got = A.filter(function (a) { return a.cat === 'prop' || a.cat === 'offplan' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
-    else if (s === 'save') got = ((D.money && D.money.saved) || []).filter(function (x) { return String(x.m || '') + '-01' >= st }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
+    else if (s === 'save') got = ((D.money && D.money.saved) || []).filter(function (x) { return String(x.m || '') + '-01' >= st && String(x.m || '') <= new Date().toISOString().slice(0, 7) }).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
     else if (s === 'nw' || s === 'pas') { try { if (window.PORT && PORT.money) { var M = PORT.money(D); got = s === 'nw' ? M.nw : M.pas } } catch (e) {} if (got == null && s === 'nw') got = A.reduce(function (t, a) { return t + (+a.v || 0) }, 0) - ((D.port && D.port.debts) || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0) }
     else if (s === 'alloc') got = (g.alloc || []).reduce(function (t, x) { return t + (+x.amt || 0) }, 0);
     else if (s === 'nwg') {   // only what you add from the day the goal is set counts, so money you already had never 'achieves' it (Sam, 10 Dec 2026)
