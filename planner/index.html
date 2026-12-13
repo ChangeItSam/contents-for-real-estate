@@ -390,7 +390,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/assets/wealth-skin.js?v=9"></script>
 <script src="/assets/fx.js?v=1"></script>
 <script src="/planner/reels.js?v=34"></script>
-<script src="/planner/dream.js?v=9"></script>
+<script src="/planner/dream.js?v=10"></script>
 <script src="/planner/health-engine.js?v=1"></script>
 <script src="/planner/health.js?v=12"></script>
 <script src="/planner/family-engine.js?v=2"></script>
@@ -1286,6 +1286,37 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     o.onclick=function(e){if(e.target===o)later()};
     first();
   }
+  // ➕ Add income (Sam, 13 Dec 2026): one place to add salary (regular), commission or other variable pay, a bonus (amount or % of basic) or other income
+  function addIncome(){
+    var M=D.money; M.inc=M.inc||[]; M.bonus=Array.isArray(M.bonus)?M.bonus:[];
+    var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';document.body.appendChild(o);
+    var close=function(){o.remove()}, basic0=+(M.inc.filter(function(x){return x.basic})[0]||{}).basic||+(M.inc.filter(function(x){return /salary/i.test(x.n)})[0]||{}).v||0;
+    var step=function(kind){
+      var T={sal:'💼 Salary (same every month)',var:'🤝 Commission or variable pay',bon:'🎁 Bonus',reg:'🏠 Other regular income',one:'💡 One-off money'};
+      var h='<div class="card" style="max-width:460px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto"><div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">'+(kind?T[kind]:'➕ Add income')+'</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>';
+      if(!kind) h+='<p class="sub">What kind of income is it?</p>'+[['sal','Comes every month, same amount'],['var','Changes month to month (commission, tips, freelance)'],['bon','Yearly or one-time bonus'],['reg','Rent, allowance, pension, dividends…'],['one','A gift, refund, sale, one-time payment']].map(function(x){return '<button class="btn ghost full" data-k="'+x[0]+'" style="margin-top:6px;text-align:left;display:block;width:100%"><span style="display:block;font-weight:800">'+T[x[0]]+'</span><span style="display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:2px">'+x[1]+'</span></button>'}).join('');
+      else if(kind==='sal') h+='<label class="lbl">Salary that reaches your bank each month, after tax (AED)</label><input class="in" id="ai_v" type="number" inputmode="decimal" placeholder="e.g. 7000"><label class="lbl">Basic salary on your contract (optional, used for bonus %)</label><input class="in" id="ai_b" type="number" inputmode="decimal" placeholder="e.g. 5000"><p class="sub" style="font-size:12px">It repeats every month by itself (🔁). A raise? Edit it any time.</p>';
+      else if(kind==='var') h+='<label class="lbl">Fixed part you always get each month (basic), if any (AED)</label><input class="in" id="ai_b" type="number" inputmode="decimal" placeholder="e.g. 3000 or leave empty"><label class="lbl">Variable amount you got this time (AED, optional)</label><input class="in" id="ai_v" type="number" inputmode="decimal" placeholder="e.g. 12000"><label class="lbl">Date received</label><input class="in" id="ai_d" type="date" value="'+today()+'"><p class="sub" style="font-size:12px">The fixed part repeats every month. Add each commission or variable payment when it comes in.</p>';
+      else if(kind==='bon') h+='<div class="grid2"><button class="btn sm" data-bm="amt">AED amount</button><button class="btn ghost sm" data-bm="pct">% of basic salary</button></div><label class="lbl" id="ai_l">Bonus amount (AED)</label><input class="in" id="ai_v" type="number" inputmode="decimal" placeholder="e.g. 15000"><label class="lbl">Basic monthly salary (AED)</label><input class="in" id="ai_b" type="number" value="'+(basic0||'')+'" placeholder="e.g. 5000"><label class="lbl">When it comes (or came)</label><input class="in" id="ai_d" type="date" value="'+today()+'"><p class="sub" id="ai_p" style="font-size:12.5px"></p>';
+      else h+='<label class="lbl">What is it?</label><input class="in" id="ai_n" placeholder="'+(kind==='reg'?'e.g. Rent from my flat, Housing allowance':'e.g. Gift, Refund, Sold my car')+'"><label class="lbl">Amount (AED)'+(kind==='reg'?' each month':'')+'</label><input class="in" id="ai_v" type="number" inputmode="decimal">'+(kind==='one'?'<label class="lbl">Date</label><input class="in" id="ai_d" type="date" value="'+today()+'">':'');
+      if(kind) h+='<button class="btn full" id="ai_ok" style="margin-top:12px">✅ Save</button><button class="btn ghost full sm" data-back style="margin-top:6px">‹ Back</button>';
+      o.innerHTML=h+'</div>';
+      var q=function(sel){return o.querySelector(sel)}, num=function(sel){var e=q(sel);return e?Math.max(0,+e.value||0):0};
+      q('[data-x]').onclick=close; var bk=q('[data-back]'); if(bk) bk.onclick=function(){step('')};
+      [].forEach.call(o.querySelectorAll('[data-k]'),function(b){b.onclick=function(){step(b.getAttribute('data-k'))}});
+      var mode='amt', prev=function(){var p=q('#ai_p');if(!p)return;var v=num('#ai_v'),b=num('#ai_b');p.textContent=mode==='pct'?(v&&b?'= '+fmt(Math.round(b*v/100))+' ('+v+'% of '+fmt(b)+')':'Example: 100% = one month of basic salary'):''};
+      [].forEach.call(o.querySelectorAll('[data-bm]'),function(b){b.onclick=function(){mode=b.getAttribute('data-bm');[].forEach.call(o.querySelectorAll('[data-bm]'),function(x){x.classList.toggle('ghost',x!==b)});q('#ai_l').textContent=mode==='pct'?'Bonus as % of basic monthly salary':'Bonus amount (AED)';q('#ai_v').placeholder=mode==='pct'?'e.g. 100':'e.g. 15000';prev()}});
+      if(q('#ai_v'))q('#ai_v').oninput=prev; if(q('#ai_b'))q('#ai_b').oninput=prev;
+      var addB=function(n,v,d){M.bonus.push({id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),n:n.slice(0,50),v:v,d:d});if(d<=today())window.PLBANK(D,v);var k2=d.slice(0,7),A=M.auto||{};if(k2<today().slice(0,7)&&A[k2]&&A[k2].i!=null)A[k2].i=(+A[k2].i||0)+v};
+      var ok=q('#ai_ok'); if(ok) ok.onclick=function(){var v=num('#ai_v'),b=num('#ai_b'),dE=q('#ai_d'),d=dE&&dE.value||today(),msg='';
+        if(kind==='sal'){if(!v){alert('Type your monthly salary.');return}var s0=M.inc.filter(function(x){return /salary/i.test(x.n)})[0];if(s0){s0.v=v;delete s0.dream}else M.inc.push({n:'Salary',v:v});if(b)(s0||M.inc[M.inc.length-1]).basic=b;msg='💼 Salary AED '+fmt(v)+' a month saved · repeats every month'}
+        else if(kind==='var'){if(!v&&!b){alert('Type the fixed part, the variable amount, or both.');return}if(b){var f0=M.inc.filter(function(x){return x.n==='Basic salary'})[0];if(f0)f0.v=b;else M.inc.push({n:'Basic salary',v:b,basic:b})}if(v)addB('Commission / variable pay',v,d);msg='🤝 Saved'+(b?' · basic AED '+fmt(b)+' every month':'')+(v?' · AED '+fmt(v)+' received':'')}
+        else if(kind==='bon'){var amt=mode==='pct'?Math.round(b*v/100):v;if(!amt){alert(mode==='pct'?'Type the % and your basic salary.':'Type the bonus amount.');return}if(b){var s1=M.inc.filter(function(x){return /salary/i.test(x.n)})[0];if(s1&&!s1.basic)s1.basic=b}addB('Bonus'+(mode==='pct'?' ('+v+'% of basic)':''),amt,d);msg='🎁 Bonus AED '+fmt(amt)+(d>today()?' expected '+d:' added')}
+        else{var n=(q('#ai_n').value||'').trim();if(!n||!v){alert('Type what it is and the amount.');return}if(kind==='reg'){M.inc.push({n:n.slice(0,50),v:v});msg='🔁 '+n+' AED '+fmt(v)+' a month saved'}else{addB(n,v,d);msg='💡 '+n+' AED '+fmt(v)+' added'}}
+        close();save();if(window.FX&&FX.toast)FX.toast(msg);go('money')};
+    };
+    step('');
+  }
   function money(){
     if(!window.PORT&&D.port&&!money.lp){money.lp=1;var sc0=document.createElement('script');sc0.src='/planner/port.js?v=177';sc0.onload=function(){if(tab==='money')go('money')};document.head.appendChild(sc0)}
     var M0=D.money; if(!M0.qz&&!(M0.inc||[]).length&&!(M0.exp||[]).length&&!EMB&&D.port&&D.port.set&&D.port.set.dream)setTimeout(function(){if(tab==='money')moneyQuiz()},300);
@@ -1304,7 +1335,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
         (tot?'<div class="grid2" style="margin-top:8px"><div class="stat"><b style="color:#3ce6d2">'+fmt(tot+bm)+'</b><small>this month'+(bm?' (incl. '+fmt(bm)+' extra)':'')+'</small></div><div class="stat"><b>'+fmt(ytd)+'</b><small>so far in '+y+'</small></div></div>'+
           L.map(function(x){return '<div class="pt-row"><span>'+esc(x.n)+'</span><b>'+fmt(x.v)+' <small class="sub">'+Math.round(x.v/tot*100)+'%</small></b></div>'}).join('')+
           (L.length===1?'<p class="sub" style="font-size:12.5px;margin-top:6px">💡 All your income comes from one place. A second stream (online income, rent, a side job) makes you safer.</p>':'')
-        :'<p class="sub">Add your salary or main income below and it fills itself in every month.</p>'));
+        :'<div class="grid2" style="margin-top:8px"><div class="stat"><b style="color:#9FB2CF">'+fmt(0)+'</b><small>this month</small></div><div class="stat"><b style="color:#9FB2CF">'+fmt(ytd)+'</b><small>so far in '+y+'</small></div></div><p class="sub" style="font-size:12.5px;margin-top:8px">No income added yet. Add your salary (what reaches your bank after tax) and it fills itself in every month. Commission, bonus and other money can be added any time.</p>')+
+        '<button class="btn full" id="mi_add" style="margin-top:10px">➕ Add income</button>');
+      mc.querySelector('#mi_add').onclick=addIncome;
       mc.__sec='inc';})();
     var M=D.money, tot=savedTotal(), inc=M.inc.reduce(function(a,b){return a+(+b.v||0)},0), exp=M.exp.reduce(function(a,b){return a+(+b.v||0)},0);
     var as=M.assets.reduce(function(a,b){return a+(+b.v||0)},0), db=M.debts.reduce(function(a,b){return a+(+b.v||0)},0);
