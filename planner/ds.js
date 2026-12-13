@@ -33,13 +33,13 @@
     var pc = T ? Math.max(0, Math.min(100, Math.round(nw / T * 100))) : 0;
     return '<div class="h2" style="margin:0;font-size:16px">My Ultimate Goal</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px;min-width:0"><div class="ds-big" style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis">AED ' + fmt(T ? T : nw) + '</div>' +
-      (T ? '<div style="text-align:right;flex:none"><small style="display:block;color:#E9CF85!important;font-weight:700;font-size:12px">Progress</small><b style="font:800 26px Inter,sans-serif">' + pc + '%</b></div>' : '') + '</div>' +
-      (T ? '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.14)!important;margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:linear-gradient(90deg,#3CC88A,#1E8A5A)"></i></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Net worth today AED ' + fmt(nw) + '</p>' : '<p class="sub" style="margin:8px 0 0">Net worth today. Set your Ultimate Goal number in Future.</p>') +
+      (T ? '<div style="text-align:right;flex:none"><small class="ug-lbl" style="display:block;font-weight:700;font-size:12px">Progress</small><b style="font:800 26px Inter,sans-serif">' + pc + '%</b></div>' : '') + '</div>' +
+      (T ? '<div class="ug-bar" style="height:8px;border-radius:99px;margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%"></i></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Net worth today AED ' + fmt(nw) + '</p>' : '<p class="sub" style="margin:8px 0 0">Net worth today. Set your Ultimate Goal number in Future.</p>') +
       '';
   }
   function tilesHTML() { var t = [].slice.call(document.querySelectorAll('#gdial .gd-mb')).slice(0, 4).map(function (b) {
       var l = (b.querySelector('small') || {}).textContent || '', v = (b.querySelector('strong') || {}).textContent || '';
-      return '<div><small>' + esc(l.trim()) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
+      return '<div><small>' + esc(l.trim().replace(/\bGoal\b(?! dial)/, 'Goal dial')) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
   var busy = 0;
   function apply() {
     if (busy) return; busy = 1;
@@ -68,7 +68,7 @@
       if (t === 'home' && !app.querySelector('.ds-goal')) {
         var D = window.PLD; if (D) {
           var w = document.createElement('div'); w.className = 'ds-goalwrap'; w.style.gridColumn = '1/-1';
-          w.innerHTML = '<section class="card ds-navy ds-goal">' + goalCard(D) + '</section>' + tilesHTML() + (document.getElementById('bsai') ? '<button class="btn full ds-ai" type="button" style="margin-top:12px;min-height:50px;font-size:16px">✨ Let AI plan my next steps →</button>' : '');
+          w.innerHTML = '<section class="card ds-navy ds-goal nw-gold" data-nolt>' + goalCard(D) + '</section>' + tilesHTML() + (document.getElementById('bsai') ? '<button class="btn full ds-ai" type="button" style="margin-top:12px;min-height:50px;font-size:16px">✨ Let AI plan my next steps →</button>' : '');
           var first = app.querySelector(':scope>.card,:scope>section') ; app.insertBefore(w, first || null);
           var ai = w.querySelector('.ds-ai'); if (ai) ai.onclick = function () { var b = document.getElementById('bsai'); if (b) b.click() };
         }
