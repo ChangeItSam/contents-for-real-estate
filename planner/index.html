@@ -946,7 +946,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     [].forEach.call(c2.querySelectorAll('[data-fb]'),function(b){b.onclick=function(){var f=four[+b.getAttribute('data-fb')];if(f[5]==='own')openAdd('');else if(f[5]==='owe'){D.ui.v_port='owe';save();go('port')}else{D.ui.mtab=f[5];save();go('money')}}});
   }
   var PDEF=[['sum','📈','Summary',['🔎','📈 My Net Worth','🔮 My Future']],['prop','🏠','Properties',['🏠 My properties']],['own','✅','I own',['✅ What I own']],['owe','⚠️','I owe',['⚠️ What I owe']],['goals','🎯','Goals',['🎯 My money goals']],['truth','⚖️','In vs out',['⚖️ Moment of Truth']],['rich','📘','Rich Dad',['📘 Rich Dad check']]];
-  var FDEF=[['proj','🏆','My freedom',['🏆 My financial freedom','🌴 My dream life','🔮 Projections']],['fun','🌪️','Wealth funnel',['🌪️']],['fam','👨‍👩‍👧','Family freedom',['👨‍👩‍👧']]];
+  var FDEF=[['proj','🏆','My freedom',['🏆 My financial freedom','🌴 My dream life','🔮 Projections']],['fun','🌪️','Wealth funnel',['🌪️']],['fam','👨‍👩‍👧','Family freedom',['👨‍👩‍👧']],['sci','🧠','Why it works',['🧠 Why seeing your future works']]];
   // open a tab and land on one part of it (used by the Home overview)
   window.PLGOPORT=function(v){D.ui=D.ui||{};D.ui.v_port=v;save();go('port');try{window.scrollTo(0,0)}catch(e){}};
   function goTo(t,sec){
@@ -959,9 +959,26 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
   (function(){var mine=(document.documentElement.innerHTML.match(/port\.js\?v=(\d+)/)||[])[1];
     function chk(){fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var v=(t.match(/port\.js\?v=(\d+)/)||[])[1];if(v&&mine&&v!==mine){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;location.reload()}}).catch(function(){})}
     document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setTimeout(chk,4000);})();
+  // 🧠 Why seeing your future works: Sam's research brief in short, as a picture (Sam, 13 Dec 2026)
+  function sciCard(){
+    var pill=function(t,g){return '<a href="#" data-sgo="'+g+'" style="flex:1 0 auto;text-align:center;font:800 11.5px Montserrat,system-ui;letter-spacing:.06em;padding:8px 10px;border-radius:999px;border:1.5px solid #C49C47;color:inherit;text-decoration:none;white-space:nowrap">'+t+'</a>'};
+    var st=function(big,t,d,src){return '<div class="stat" style="text-align:left;padding:14px"><b style="font:800 26px Montserrat,system-ui;color:#B8862E;display:block;line-height:1.1">'+big+'</b><b style="display:block;margin-top:6px;font-size:14.5px">'+t+'</b><small style="display:block;margin-top:4px;font-size:12.5px;line-height:1.5">'+d+'</small><small style="display:block;margin-top:6px;font-size:11px;opacity:.7">'+src+'</small></div>'};
+    var S7=[['🔭','See the life you want','future','My dream life · Future'],['❤️','Make it personal','future','Your why'],['🔥','Commit to it','plan','Your Ultimate Goal'],['🗺️','Plan the milestones','plan','Goals'],['⚡','Act every day','path','Path · Routine · Calendar'],['📊','Track the progress','money','Money · Portfolio · Home'],['🏆','Achieve it','home','Your Ultimate Goal']];
+    var steps=S7.map(function(x,i){return '<a href="#" data-sgo="'+x[2]+'" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:8px 0;position:relative"><span style="flex:none;width:38px;height:38px;border-radius:50%;background:#0B1F3A;color:#F3DC97;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #C49C47">'+x[0]+'</span><span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px">'+(i+1)+'. '+x[1]+'</b><small style="font-size:12px;opacity:.75">'+x[3]+' ›</small></span></a>'}).join('<div style="width:2px;height:10px;background:#C49C47;margin-left:18px"></div>');
+    var woop=[['W','Wish','What do I want?','Your Ultimate Goal','plan'],['O','Outcome','What will life look like?','My dream life','future'],['O','Obstacle','What stops me?','Journal','jr'],['P','Plan','What will I do about it?','Goals · Calendar','cal']].map(function(x){return '<a href="#" data-sgo="'+x[4]+'" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:8px 0;border-top:1px solid rgba(128,128,128,.18)"><b style="flex:none;width:34px;height:34px;border-radius:10px;background:#C49C47;color:#0B1F3A;display:flex;align-items:center;justify-content:center;font:900 17px Montserrat">'+x[0]+'</b><span style="flex:1;min-width:0"><b style="font-size:14px">'+x[1]+'</b> <small style="opacity:.8">'+x[2]+'</small><br><small style="font-size:12px;opacity:.7">In your Planner: '+x[3]+' ›</small></span></a>'}).join('');
+    return '<div class="h2">🧠 Why seeing your future works</div><p class="sub" style="margin:4px 0 12px">What research says about picturing your future and reaching your goals, in one minute.</p>'+
+      '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none">'+pill('SEE IT','future')+pill('BELIEVE IT','future')+pill('PLAN IT','plan')+pill('DO IT','path')+pill('TRACK IT','money')+pill('ACHIEVE IT','home')+'</div>'+
+      '<div class="grid2" style="margin-top:12px">'+st('2×','Meet your future self','In an experiment, people who saw an aged photo of themselves put about twice as much towards retirement.','Hershfield et al., 2011')+
+      st('Steps &gt; dreams','Picture the journey','Students who pictured studying did better than those who only pictured the top grade.','Pham &amp; Taylor, 1999')+'</div>'+
+      '<div style="margin-top:10px">'+st('21 studies','Wish, obstacle, plan','Across 15,907 people, naming the obstacle and planning around it gave a small to moderate boost to reaching goals.','Wang, Wang &amp; Gai, 2021 (meta-analysis)')+'</div>'+
+      '<div class="lbl" style="margin-top:14px">The path from vision to result</div>'+steps+
+      '<div class="lbl" style="margin-top:14px">WOOP: use it for every goal</div>'+woop+
+      '<p style="margin:14px 0 0;font-weight:800;text-align:center">A vivid future gives direction. Planning and daily action make it real.</p>'+
+      '<p class="sub" style="font-size:11px;margin:8px 0 0;text-align:center">A short summary of selected studies. Results were measured in experiments and are not guaranteed for everyone.</p>';
+  }
   function future(){
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
-    if(window.PORT){PORT.render(D,k);viewTabs('future',FDEF,'🔮 Projections');return}
+    if(window.PORT){PORT.render(D,k);var scc=card(sciCard());viewTabs('future',FDEF,'🔮 Projections');[].forEach.call(scc.querySelectorAll('[data-sgo]'),function(a){a.onclick=function(e){e.preventDefault();var g=a.getAttribute('data-sgo');D.ui=D.ui||{};if(g==='future')D.ui.v_future='';if(g==='money')D.ui.mtab='sum';window.__navTop=1;go(g)}});return}
     card('<p class="sub">Loading your future…</p>');
     var sc=document.createElement('script');sc.src='/planner/port.js?v=181';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
@@ -990,7 +1007,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
-  function whyLoad(cb){if(window.PLWHY)return cb();var s=document.createElement('script');s.src='/planner/why.js?v=1';s.onload=cb;document.head.appendChild(s)}
+  function whyLoad(cb){if(window.PLWHY)return cb();var s=document.createElement('script');s.src='/planner/why.js?v=2';s.onload=cb;document.head.appendChild(s)}
   function home(){
     if(!(D.port&&D.port.set&&D.port.set.dream)&&!EMB){var dc=card('<div class="h2">📍 Let\'s get real</div><p class="sub">Your real numbers today, the life you want, and the plan to get there. Easy questions, saved as you go. Your answers place you on your wheel and set your goals.</p><button class="btn full" id="hdrg">'+(D.port&&D.port.set&&D.port.set.dreamDraft?'▶️ Continue where I left off':'📍 Start now')+'</button>'+'<div class="row notranslate" translate="no" style="gap:8px;align-items:center;margin:8px 0 4px"><button type="button" class="btn ghost sm" data-plang style="flex:none">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+' ▾</button><small style="color:#9FB2CF">Choose your language first</small></div>');dc.classList.add('full');dc.style.border='1px solid #ffd23f';dc.querySelector('#hdrg').onclick=function(){var r=function(){DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)r();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=181';sc.onload=r;document.head.appendChild(sc)}}}
     var lv=L[lvl()], p=P(), a=p.ans['s'+p.stage]||[], c=a.filter(okA).length, td=today(), items=D.cal.filter(function(e){return e.date===td});

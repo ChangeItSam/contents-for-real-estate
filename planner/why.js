@@ -60,6 +60,7 @@
   }
   function bind(el, k) {
     [].forEach.call(el.querySelectorAll('[data-wy]'), function (b) { var f = function () { open(+b.getAttribute('data-wy'), k) }; b.onclick = f; b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f() } } });
+    var sc = el.querySelector('[data-wsci]'); if (sc) sc.onclick = function () { var D = window.PLD; if (D) { D.ui = D.ui || {}; D.ui.v_future = 'sci' } window.__navTop = 1; k.go('future') };
     var t = el.querySelector('[data-wyt]'); if (t) t.onclick = function (e) { e.preventDefault(); window.__navTop = 1; k.go('learn') };
   }
   // Home: the wheel and a short legend, with a link to the full explanation in Tutorial
@@ -80,7 +81,7 @@
       W.map(function (x, i) { return '<div class="wy-c"><div class="row" style="gap:10px;align-items:center"><span class="wy-dot" data-nolt style="background:' + x.c + ';width:14px;height:14px"></span><b style="flex:1;min-width:0;font-size:16px">' + x.ic + ' ' + esc(x.n) + '</b><span class="wy-p" style="font-size:18px">' + x.p + '%</span></div>' +
         '<div class="wy-bar" data-nolt><i style="width:' + Math.round(x.p / 22 * 100) + '%;background:' + x.c + '"></i></div>' +
         '<p style="margin:10px 0 0;font-weight:700">' + esc(x.w) + '</p><p class="sub" style="margin:6px 0 0">' + esc(x.d) + '</p>' +
-        '<button class="btn ghost sm" data-wy="' + i + '" type="button" style="margin-top:10px">Open ' + esc(x.n) + ' ›</button></div>' }).join('') +
+        '<button class="btn ghost sm" data-wy="' + i + '" type="button" style="margin-top:10px">Open ' + esc(x.n) + ' ›</button>' + (x.t === 'future' ? ' <button class="btn ghost sm" data-wsci type="button" style="margin-top:10px">🧠 The research ›</button>' : '') + '</div>' }).join('') +
       '<p class="sub" style="font-size:11.5px;margin:12px 0 0">These are guide weights based on how financial freedom is built, not measured results. As more members use the Planner, they will be updated with real numbers from members\' progress.</p>';
     bind(el, k);
   }
