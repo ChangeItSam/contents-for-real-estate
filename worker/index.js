@@ -766,6 +766,17 @@ function spendParse(t) {
     const pm = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i); const pv = pm ? +pm[2].replace(/,/g, "") : 0; if (!(pv > 0)) return null;
     return { v: pv, cur: curOf(pm[1]), d: "", n: "Card payment", k: "cpay", c4, ob, al, cc: 1 };
   }
+  // a payment that didn't go through moves no money (Sam, 13 Dec 2026)
+  if (/\b(declined|unsuccessful|was not processed|could not be processed|insufficient (funds|balance))\b/i.test(t) && !/\brevers/i.test(t)) return null;
+  // a charge that was reversed / cancelled / voided: money back for that same shop, so the Planner can cancel the expense (Sam, 13 Dec 2026)
+  if (/\brevers(ed|al)\b|has been (cancelled|canceled|voided)|\bvoided\b|عكس|إلغاء العملية/i.test(t)) {
+    const mr = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|SR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i) || t.match(/([\d,]+(?:\.\d{1,2})?)\s*(AED|Dhs?|USD|EUR|GBP|INR|NPR|SAR|SR)\b/i);
+    if (mr) { const cr = !/^[\d,.]+$/.test(mr[1]), vr = +String(cr ? mr[2] : mr[1]).replace(/,/g, "");
+      if (vr > 0 && vr < 1e7) { let dr = ""; const isr = t.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/); if (isr) dr = isr[1] + "-" + isr[2] + "-" + isr[3];
+        const nr = (t.match(/\b(?:at|from|by|merchant)\s*:?\s+([A-Za-z0-9][A-Za-z0-9&'.\- ]{2,40}?)(?=\s+(?:on|has|have|was|is|for|dated|of|to|in|with|ref|card|a\/c|acc)\b|[.,;]|$)/i) || [])[1] || "";
+        const c4r = (t.match(/(?:a\/c|acc(?:ount)?|card)\s*(?:no\.?|number)?\s*:?\s*(?:x{2,}|\*{2,}|ending\s*(?:with|in)?\s*)?[\dX*]*?(\d{4})\b/i) || [])[1] || "";
+        return { v: vr, cur: curOf(cr ? mr[1] : mr[2]), d: dr, n: nr.trim().slice(0, 40), k: "in", ik: "rev", c4: c4r } } }
+  }
   // money coming in (Sam, 13 Dec 2026): salary, a tenant's cheque or transfer, a refund. Returned as k "in" so the Planner can add it to the bank and match rent
   const inc = /credited|salary|refund|reversal|received|deposited|cashback|cheque.{0,30}(cleared|realized|realised)|إيداع|ايداع|راتب|استرداد|مسترد|حوالة واردة/i.test(t) && !/debited|purchase|spent|paid|payment of|withdraw|transferred to|sent to|شراء|سحب|خصم/i.test(t);
   if (inc) {

@@ -826,6 +826,12 @@
   }
   function moneyIn(Dd, x, main) {
     var M2 = Dd.money; M2.inlog = M2.inlog || []; var log = function (what) { M2.inlog.push({ d: x.d, v: +x.v, n: x.n || '', w: what }); if (M2.inlog.length > 200) M2.inlog = M2.inlog.slice(-200) };
+    // a reversed or refunded charge cancels the matching expense: same amount, same shop or card, within 60 days (Sam, 13 Dec 2026)
+    if (x.ik === 'rev' || x.ik === 'ref') { var ri = revMatch(Dd, x); if (ri >= 0) { var t0 = M2.tx.splice(ri, 1)[0], back = '';
+        if (t0.bo && t0.bi != null && banks(Dd)[t0.bi]) { var B0 = banks(Dd)[t0.bi]; B0.v = Math.round(((+B0.v || 0) + +x.v) * 100) / 100; back = B0.n }
+        else { var cd0 = ((Dd.port && Dd.port.debts) || []).filter(function (z) { return z.cat === 'card' && ((t0.c4 && String(z.c4) === String(t0.c4)) || (x.c4 && String(z.c4) === String(x.c4))) })[0]; if (cd0) { cd0.bal = cd0.base = Math.max(0, Math.round(((+(cd0.base != null ? cd0.base : cd0.bal) || 0) - +x.v) * 100) / 100); cd0.at = td(); back = cd0.n } }
+        (M2.rev = M2.rev || []).push({ d: x.d || td(), v: +x.v, n: t0.n || x.n || '', on: t0.d }); if (M2.rev.length > 100) M2.rev = M2.rev.slice(-100);
+        log('reversed · ' + (t0.n || '')); return '↩️ AED ' + fmtN(x.v) + (t0.n ? ' at ' + t0.n : '') + ' was reversed, so it\'s off your expenses' + (back ? ' and back in ' + back : '') } }
     var card = ((Dd.port && Dd.port.debts) || []).filter(function (z) { return z.cat === 'card' && x.c4 && String(z.c4) === String(x.c4) })[0];
     if (card) { card.bal = card.base = Math.max(0, Math.round(((+(card.base != null ? card.base : card.bal) || 0) - +x.v) * 100) / 100); card.at = td(); (card.log = card.log || []).push({ d: x.d, v: +x.v, k: 'ref', b: card.bal, w: 'refund' }); log('refund to ' + card.n); return '↩️ AED ' + fmtN(x.v) + ' back on ' + card.n + ' · you now owe AED ' + fmtN(card.bal) }
     var into = bankIn(Dd, x), rm = rentMatch(Dd, x);
@@ -834,6 +840,16 @@
     if (x.ik === 'ref') { log('refund'); return '↩️ Refund AED ' + fmtN(x.v) + (into ? ' back in ' + into : '') }
     M2.inq = M2.inq || []; M2.inq.push({ id: uid(), d: x.d, v: +x.v, n: x.n || '', into: into }); log('to check');
     return '💰 AED ' + fmtN(x.v) + ' came in' + (x.n ? ' from ' + x.n : '') + '. Open Money to tell me what it was.';
+  }
+  // once in a while: a refund or reversal already logged whose charge is still in expenses gets matched and the expense removed (its money was already put back)
+  function revSweep(Dd) { var L = (Dd.money && Dd.money.inlog) || [], ch = 0; L.forEach(function (e) { if (e.m || !/^refund/.test(e.w || '')) return; var i = revMatch(Dd, { v: e.v, d: e.d, n: e.n, ik: 'ref' }); if (i >= 0) { var t0 = Dd.money.tx.splice(i, 1)[0]; e.m = 1; (Dd.money.rev = Dd.money.rev || []).push({ d: e.d, v: +e.v, n: t0.n || e.n || '', on: t0.d }); ch = 1 } else e.m = 2 }); return ch }
+  function revMatch(Dd, x) {
+    var T = Dd.money.tx || [], v = +x.v, xd = new Date((x.d || td()) + 'T12:00:00'), nm = String(x.n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (var i = T.length - 1; i >= 0; i--) { var t = T[i]; if (!t || t.au || Math.abs((+t.v || 0) - v) > 0.01) continue;
+      var dd = (xd - new Date((t.d || td()) + 'T12:00:00')) / 864e5; if (dd < -3 || dd > 60) continue;
+      var tn = String(t.n || '').toLowerCase().replace(/[^a-z0-9]/g, ''), nameOk = nm.length >= 4 && tn.length >= 4 && (tn.indexOf(nm.slice(0, 6)) >= 0 || nm.indexOf(tn.slice(0, 6)) >= 0), cardOk = x.c4 && t.c4 && String(x.c4) === String(t.c4);
+      if (nameOk || cardOk || (x.ik === 'rev' && !nm && !x.c4 && t.im === 2)) return i }
+    return -1;
   }
   // what was this money? extra income counts in this month's income; from my own account or a loan back does not
   function inqSheet(Dd, save, done) {
@@ -1130,7 +1146,7 @@
     return ch;
   }
   window.MONEY = {
-    sync: function (Dd, save) { D = Dd; init(); if (sync() && save) save() },
+    sync: function (Dd, save) { D = Dd; init(); var rv = revSweep(Dd); if ((sync() || rv) && save) save() },
     // every money amount, for a currency change
     amounts: function (Dd, m) { D = Dd; init(); M.tx.forEach(function (x) { m(x, ['v']) }); M.bills.forEach(function (x) { m(x, ['v']) }); M.subs.forEach(function (x) { m(x, ['v']) });
       M.rem.forEach(function (x) { m(x, ['v']) }); M.pots.forEach(function (x) { m(x, ['t', 's']) }); Object.keys(M.bud).forEach(function (c) { if (+M.bud[c]) M.bud[c] = Math.round(M.bud[c] * m.r * 1e6) / 1e6 });
