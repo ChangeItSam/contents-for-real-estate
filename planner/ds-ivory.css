@@ -62,7 +62,7 @@ html[data-th=ivory] .ds-ph p{margin:6px 0 0;font:500 14px/1.35 var(--ds-sans);co
 
 /* ---- money tiles (Money summary) ---- */
 html[data-th=ivory] .ds-tile{border-radius:18px!important;padding:14px 10px!important;text-align:center;box-shadow:0 1px 2px rgba(80,60,20,.05)!important}
-html[data-th=ivory] .ds-tile .ds-ic{display:block;font-size:26px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
+html[data-th=ivory] .ds-tile .ds-ic{display:block!important;font-size:26px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
 .ds-ic{display:none}
 html[data-th=ivory] .ds-tile b{font:800 22px var(--ds-sans)!important}
 html[data-th=ivory] .ds-tile small{color:var(--ds-ink2)!important;font-weight:700!important;letter-spacing:.06em}
@@ -107,3 +107,28 @@ html[data-th=ivory] body.in .wrap>.ds-ph~#app,html[data-th=ivory] body.in .wrap>
 html[data-th=ivory] body.in.hasbn .wrap>.ds-ph{grid-row:4}
 html[data-th=ivory] body.in.hasbn .wrap>.ds-ph~.hero{grid-row:5/span 40!important}
 html[data-th=ivory] body.in.hasbn .wrap>.ds-ph~#app,html[data-th=ivory] body.in.hasbn .wrap>.ds-ph~#auth{grid-row-start:5!important}}
+html[data-th=ivory] .cfchart .cf-in{fill:#2E9A68!important}html[data-th=ivory] .cfchart .cf-out{fill:#C8323C!important}
+
+/* 3D gold icons in the menus (generated for the Planner, 13 Dec 2026) */
+html[data-th=ivory] .tabs button[data-t]>span,html[data-th=ivory] #bme>span{font-size:0!important;display:block!important;width:30px!important;height:30px!important;margin:0 auto 2px!important;background:center/contain no-repeat;line-height:0!important;flex:none!important;min-height:30px!important}
+html[data-th=ivory] .tabs button[data-t=home]>span{background-image:url(/planner/img/ic/home.webp)}
+html[data-th=ivory] .tabs button[data-t=plan]>span{background-image:url(/planner/img/ic/plan.webp)}
+html[data-th=ivory] .tabs button[data-t=cal]>span{background-image:url(/planner/img/ic/cal.webp)}
+html[data-th=ivory] .tabs button[data-t=path]>span{background-image:url(/planner/img/ic/path.webp)}
+html[data-th=ivory] .tabs button[data-t=apps]>span{background-image:url(/planner/img/ic/apps.webp)}
+html[data-th=ivory] .tabs button[data-t=fam]>span{background-image:url(/planner/img/ic/fam.webp)}
+html[data-th=ivory] .tabs button[data-t=astro]>span{background-image:url(/planner/img/ic/astro.webp)}
+html[data-th=ivory] .tabs button[data-t=studio]>span{background-image:url(/planner/img/ic/studio.webp)}
+html[data-th=ivory] .tabs button[data-t=day]>span{background-image:url(/planner/img/ic/day.webp)}
+html[data-th=ivory] .tabs button[data-t=jr]>span{background-image:url(/planner/img/ic/jr.webp)}
+html[data-th=ivory] .tabs button[data-t=health]>span{background-image:url(/planner/img/ic/health.webp)}
+html[data-th=ivory] .tabs button[data-t=money]>span{background-image:url(/planner/img/ic/money.webp)}
+html[data-th=ivory] .tabs button[data-t=port]>span{background-image:url(/planner/img/ic/port.webp)}
+html[data-th=ivory] .tabs button[data-t=future]>span{background-image:url(/planner/img/ic/future.webp)}
+html[data-th=ivory] .tabs button[data-t=learn]>span{background-image:url(/planner/img/ic/learn.webp)}
+html[data-th=ivory] #bme>span{background-image:url(/planner/img/ic/settings.webp)}
+html[data-th=ivory] .tabs button.on>span,html[data-th=ivory] #bme.on>span{filter:drop-shadow(0 1px 2px rgba(60,40,0,.35))}
+html[data-th=ivory] .ds-prop{display:flex;gap:12px;align-items:center;padding:10px;margin:8px 0;border:1px solid var(--ds-line);border-radius:16px;background:#FFFFFF;box-shadow:0 1px 3px rgba(80,60,20,.06)}
+html[data-th=ivory] .ds-pimg{flex:none;width:64px;height:56px;border-radius:12px;background:#F5EEDD url(/planner/img/ic/home.webp) center/42px no-repeat}
+html[data-th=ivory] .ds-chip{font:700 11px var(--ds-sans);padding:2px 8px;border-radius:99px;background:#FBF0CC;color:#7A5A16;border:1px solid #EFD98F}
+html[data-th=ivory] .ds-chip-g{background:#E4F3EA;color:#17734B;border-color:#BFE2CC}

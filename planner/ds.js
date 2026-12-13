@@ -7,7 +7,18 @@
   var H = {
     money: ['', 'Money', 'Track · Control · Grow', '/planner/img/goals/cat_money.jpg'],
     port: ['', 'My Portfolio', 'All my assets in one place', '/planner/img/goals/cat_prop.jpg'],
-    future: ['', 'My Financial Freedom', 'A clear timeline to freedom', '/planner/bg/palm.jpg']
+    future: ['', 'My Financial Freedom', 'A clear timeline to freedom', '/planner/bg/palm.jpg'],
+    plan: ['', 'My Goals', 'Every goal, broken into steps', '/planner/img/goals/cat_money.jpg'],
+    cal: ['', 'My Calendar', 'Plans, payments and family dates', '/planner/bg/marina.jpg'],
+    path: ['', 'My Wealth Path', 'Level up, one mission at a time', '/planner/bg/burjarab.jpg'],
+    apps: ['', 'Apps', 'Everything that feeds your Ultimate Goal', '/planner/bg/skyline.jpg'],
+    fam: ['', 'Life & Family', 'The reason behind every goal', '/planner/img/goals/cat_family.jpg'],
+    astro: ['', 'Astrology', 'Good dates for big moves', '/planner/img/muhurat/griha.jpg'],
+    studio: ['', 'Studio', 'Your voice, your second income', '/planner/img/goals/cat_work.jpg'],
+    day: ['', 'My Routine', 'Small habits, big results', '/planner/img/goals/cat_life.jpg'],
+    jr: ['', 'My Journal', 'A clear head makes better decisions', '/planner/img/goals/cat_learn.jpg'],
+    health: ['', 'Health & Fitness', 'The energy to reach your goal', '/planner/img/goals/cat_health.jpg'],
+    learn: ['', 'Tutorial', 'Learn every feature, step by step', '/planner/img/goals/cat_learn.jpg']
   };
   function hello() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
   function head(t) {
