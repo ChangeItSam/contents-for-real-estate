@@ -116,8 +116,29 @@
     [].forEach.call(c.querySelectorAll('[data-qs]'), function (b) { b.onclick = function () { quickSpend(b.getAttribute('data-qs')) } });
     $(c, '#mb_set').onclick = function () {
       sheet('✏️ My budgets', {
-        html: function () { return '<p class="sub">A monthly limit for each. Empty = use the amount from your expenses list.</p>' + cats().map(function (x, i) { return '<div class="pt-row" style="align-items:center"><span>' + esc(x) + '</span><input class="in" style="max-width:130px;margin:0" type="number" data-b="' + i + '" value="' + (M.bud[x] != null ? M.bud[x] : '') + '" placeholder="' + budOf(x) + '"></div>' }).join('') + '<button class="btn full" id="bs_s" style="margin-top:12px">Save budgets</button>' },
-        bind: function (o, api) { $(o, '#bs_s').onclick = function () { var C2 = cats(); [].forEach.call(o.querySelectorAll('[data-b]'), function (x) { var n = C2[+x.getAttribute('data-b')]; if (x.value === '') delete M.bud[n]; else M.bud[n] = num(x.value) }); k.save(); api.close() } }
+        // one list with Expenses (Sam, 13 Dec 2026): every expense has its budget here, edit or remove it with the same form; a spending category given a budget joins your expenses list
+        html: function () {
+          var E = M.exp || [], names = E.map(function (x) { return x.n }), O = cats().filter(function (x) { return names.indexOf(x) < 0 }), ym = td().slice(0, 7);
+          var per = function (x) { return +x.every > 1 ? f(+x.pay || 0) + ' every ' + x.every + ' months' + (x.next ? ' · next ' + nice(x.next) : '') : f(+x.v || 0) + ' a month' };
+          return '<p class="sub">Your monthly limit for each expense. Empty = the amount in your expenses list. ✏️ edits the expense itself.</p>' +
+            '<div class="lbl" style="margin-top:6px">📋 My expenses</div>' +
+            (E.length ? E.map(function (x, i) { var due = window.PLDUE ? PLDUE.amt(x, ym) : +x.v || 0; return '<div class="li" style="align-items:center;flex-wrap:wrap;gap:6px;min-width:0"><span class="tx" style="flex:1 1 140px;min-width:0;overflow-wrap:anywhere"><b>' + esc(x.n) + '</b><br><small class="sub">' + per(x) + '</small></span>' +
+              '<input class="in" style="flex:0 1 120px;min-width:90px;margin:0" type="number" inputmode="numeric" data-be="' + i + '" value="' + (M.bud[x.n] != null ? M.bud[x.n] : '') + '" placeholder="' + (due ? Math.round(due) : (+x.every > 1 ? '0 now' : '0')) + '" aria-label="Budget for ' + esc(x.n) + '">' +
+              '<button class="x" data-ee="' + i + '" title="Edit" style="color:#ffd23f">✏️</button><button class="x" data-er="' + i + '" title="Remove">✕</button></div>' }).join('') : '<p class="sub">No expenses yet. Add your first one below.</p>') +
+            '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input class="in" id="bs_nn" placeholder="New expense" style="flex:1 1 150px;min-width:0;margin:0"><input class="in" id="bs_nv" type="number" inputmode="numeric" placeholder="Amount" style="flex:0 1 120px;min-width:90px;margin:0"><button class="btn sm" id="bs_na" style="flex:none">+ Add</button></div>' +
+            (O.length ? '<div class="lbl" style="margin-top:14px">🛒 Also in your spending</div><p class="sub" style="font-size:12px;margin:0 0 4px">Give one a budget and it joins your expenses list.</p>' + O.map(function (x, i) { return '<div class="li" style="align-items:center;min-width:0"><span class="tx" style="flex:1;min-width:0;overflow-wrap:anywhere">' + esc(x) + '</span><input class="in" style="flex:0 1 120px;min-width:90px;margin:0" type="number" inputmode="numeric" data-bo="' + i + '" value="' + (M.bud[x] != null ? M.bud[x] : '') + '" placeholder="None" aria-label="Budget for ' + esc(x) + '"></div>' }).join('') : '') +
+            '<button class="btn full" id="bs_s" style="margin-top:12px">Save budgets</button>';
+        },
+        bind: function (o, api) {
+          var E = M.exp || [], names = E.map(function (x) { return x.n }), O = cats().filter(function (x) { return names.indexOf(x) < 0 });
+          var keep = function () { [].forEach.call(o.querySelectorAll('[data-be]'), function (x) { var n = (E[+x.getAttribute('data-be')] || {}).n; if (!n) return; if (x.value === '') delete M.bud[n]; else M.bud[n] = num(x.value) }) };
+          $(o, '#bs_na').onclick = function () { var n = $(o, '#bs_nn').value.trim(), v = num($(o, '#bs_nv').value); if (!n || !v) { alert('Type a name and the amount a month.'); return } keep(); M.exp = M.exp || []; M.exp.push({ n: n.slice(0, 50), v: v }); k.save(); api.redraw() };
+          [].forEach.call(o.querySelectorAll('[data-ee]'), function (b) { b.onclick = function () { keep(); k.save(); var x = E[+b.getAttribute('data-ee')]; api.close(); if (window.PLEXPEDIT) PLEXPEDIT(x) } });
+          [].forEach.call(o.querySelectorAll('[data-er]'), function (b) { b.onclick = function () { var x = E[+b.getAttribute('data-er')]; if (!x || !confirm('Remove “' + x.n + '” from your expenses and budgets?')) return; keep(); M.exp.splice(M.exp.indexOf(x), 1); delete M.bud[x.n]; k.save(); api.redraw() } });
+          $(o, '#bs_s').onclick = function () { keep();
+            [].forEach.call(o.querySelectorAll('[data-bo]'), function (x) { var n = O[+x.getAttribute('data-bo')]; if (!n) return; var v = x.value === '' ? 0 : num(x.value); if (v > 0) { M.exp = M.exp || []; M.exp.push({ n: n, v: v }); delete M.bud[n] } else delete M.bud[n] });
+            k.save(); api.close(); if (k.go) k.go('money') }
+        }
       });
     };
     return c;

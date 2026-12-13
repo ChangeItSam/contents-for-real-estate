@@ -400,7 +400,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/gplan.js?v=24"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=34"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=45"></script>
+<script src="/planner/money.js?v=46"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -1350,6 +1350,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     first();
   }
   // ✏️ edit an expense: name, amount, how often, next payment date, the bank it is paid from; ✅ Paid when it went out without a bank SMS (Sam, 13 Dec 2026)
+  window.PLEXPEDIT=function(x){expEdit(x)};   // the same expense form from Money › My budgets (Sam, 13 Dec 2026)
   function expEdit(x){
     var B=((D.port&&D.port.assets)||[]).filter(function(a){return a.cat==='bank'}), o=document.createElement('div');
     o.style.cssText='position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';document.body.appendChild(o);
