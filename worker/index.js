@@ -766,6 +766,13 @@ function spendParse(t) {
     const pm = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i); const pv = pm ? +pm[2].replace(/,/g, "") : 0; if (!(pv > 0)) return null;
     return { v: pv, cur: curOf(pm[1]), d: "", n: "Card payment", k: "cpay", c4, ob, al, cc: 1 };
   }
+  // paying the card bill from the bank (Sam, 14 Dec 2026): "AED 2,000 debited from a/c XXX1234 towards your credit card XXX9876" is not spending either.
+  // bk: 1 = the bank's side; c4 = the bank account, cd4 = the card (the second last-4 in the message), so the app takes it off that bank and the card debt
+  if (/(credit ?card|\bcc\b|card)\s*(bill\s*)?(re)?payment|towards (your |the )?(credit )?card|to (your |the )?credit ?card|for (your |the )?credit ?card (bill|dues|payment)|card (bill|dues) (paid|payment)/i.test(t) && /debited|paid|transferred|deducted|has been (sent|made)|payment of/i.test(t) && !/purchase|spent at|used at|declined|unsuccessful/i.test(t)) {
+    const pm = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i); const pv = pm ? +pm[2].replace(/,/g, "") : 0;
+    if (pv > 0) { const L4 = [...t.matchAll(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?|a\/c(?:\s*no\.?)?:?|account(?:\s*no\.?)?:?|card(?:\s*no\.?)?:?)\s*[x*]*(\d{4})\b/gi)].map(m => m[1]);
+      return { v: pv, cur: curOf(pm[1]), d: "", n: "Card payment", k: "cpay", bk: 1, c4: L4[0] || "", cd4: L4[1] || "", ob, al, cc: 1 } }
+  }
   // a payment that didn't go through moves no money (Sam, 13 Dec 2026)
   if (/\b(declined|unsuccessful|was not processed|could not be processed|insufficient (funds|balance))\b/i.test(t) && !/\brevers/i.test(t)) return null;
   // a charge that was reversed / cancelled / voided: money back for that same shop, so the Planner can cancel the expense (Sam, 13 Dec 2026)

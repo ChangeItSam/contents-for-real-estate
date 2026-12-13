@@ -778,7 +778,7 @@
   // credit card debt from bank SMS (Sam, 12 Dec 2026): the bank's balance wins; else limit − available; else add the purchase. A card bill payment takes it off.
   // Only the card debt the member already has in Portfolio › What I owe is touched (matched by its last 4 digits, or the only card). No automatic monthly deduction.
   function cardSync(Dd, x) {
-    if (!x) return ''; var P = Dd.port, L = ((P && P.debts) || []).filter(function (d) { return d.cat === 'card' }); if (!L.length) return '';
+    if (!x) return ''; var P = Dd.port, L = ((P && P.debts) || []).filter(function (d) { return d.cat === 'card' || (x.k === 'cpay' && /card/i.test(d.n || '')) }); if (!L.length) return '';
     if (!(x.cc || x.k === 'cpay' || (x.c4 && L.some(function (z) { return z.c4 === x.c4 })))) return '';   // a spend on a card you listed (by its last 4 digits) is a credit card spend even when the SMS doesn't say 'credit card'
     var d = x.c4 ? L.filter(function (z) { return z.c4 === x.c4 })[0] : null;
     if (!d) { var free = L.filter(function (z) { return !z.c4 }); if (L.length === 1 && (!x.c4 || !L[0].c4)) d = L[0]; else if (x.c4 && free.length === 1 && L.length === free.length) d = free[0] }
@@ -847,8 +847,26 @@
       var b = Math.max(0, Math.round((owe(d) - v) * 100) / 100); d.bal = d.base = b; d.at = td(); (d.log = d.log || []).push({ d: dt, v: v, k: 'cpay', b: b, w: 'paid' }); if (d.log.length > 40) d.log = d.log.slice(-40);
       var bi = q('#cpb') ? +q('#cpb').value : -1, A = bi >= 0 ? B[bi] : null; if (A) A.v = Math.round(((+A.v || 0) - v) * 100) / 100;
       Dd.money.xfer = Dd.money.xfer || []; Dd.money.xfer.push({ d: dt, v: v, f: took ? 'Bank (SMS)' : A ? A.n : 'Cash', t: d.n, n: 'Credit card payment', cp: 1 }); if (Dd.money.xfer.length > 200) Dd.money.xfer = Dd.money.xfer.slice(-200);
+      var CP = Dd.money.cpl = Dd.money.cpl || []; CP.push({ v: v, d: dt, bi: A ? bi : -1, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60);   // a bank SMS for this payment later won't count it again
       if (t) Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t });
       o.remove(); toast('✅ ' + d.n + ': AED ' + fmtN(v) + ' paid · you now owe AED ' + fmtN(b) + '. Not counted as spending.'); done && done(1) };
+  }
+  // 💳 a card bill payment from bank SMS (Sam, 14 Dec 2026): the card debt goes down AND the bank it came from goes down, once.
+  // The bank's SMS and the card's SMS for the same payment (or one you already recorded yourself) count as one payment.
+  function cardPayIn(Dd, x) {
+    var v = +x.v || 0, dt = /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), CP = Dd.money.cpl = Dd.money.cpl || [], B = banks(Dd);
+    var acct = x.bk ? x.c4 : '', card4 = x.bk ? x.cd4 : x.c4, exact = acct ? B.findIndex(function (a) { return String(a.l4 || '') === String(acct) }) : -1;
+    var seen = CP.filter(function (p) { return Math.abs(p.v - v) < 0.011 && Math.abs(dd(p.d, dt)) <= 3 })[0];
+    if (seen) {   // the other half of a payment already counted: only put it on the right bank if we now know it
+      if (exact >= 0 && !seen.ex && seen.bi !== exact) { var Fb = B[seen.bi], Tb = B[exact]; if (Fb) Fb.v = Math.round(((+Fb.v || 0) + v) * 100) / 100; if (Tb) Tb.v = Math.round(((+Tb.v || 0) - v) * 100) / 100; seen.bi = exact; seen.ex = 1 }
+      return '' }
+    var cm = cardSync(Dd, { k: 'cpay', v: v, d: dt, c4: card4 || '', ob: x.ob, cc: 1 });
+    var bo = bankOut(Dd, { k: 'cpay', v: v, c4: exact >= 0 ? acct : '', cc: 1 }), bi = bo ? bo - 1 : -1;
+    CP.push({ v: v, d: dt, bi: bi, ex: exact >= 0 ? 1 : 0 }); if (CP.length > 60) CP.splice(0, CP.length - 60);
+    if (!cm) {   // no credit card listed in What I owe yet: keep it to sort, with the bank already taken care of
+      Dd.money.tx.push({ id: uid(), d: dt, c: 'Other', v: v, n: 'Credit card payment (add your card in What I owe)', im: 2, bo: bo ? 1 : 0, bi: bo ? bi : undefined, c4: card4 || undefined });
+      return '💳 Card payment of AED ' + fmtN(v) + ' seen' + (B[bi] ? ' · taken from ' + B[bi].n : '') + '. Add your credit card in Portfolio › What I owe, then mark it 💳 Credit card payment.' }
+    return cm + (B[bi] ? ' · taken from ' + B[bi].n : '');
   }
   function markOwn(Dd, t) { Dd.money.own = Dd.money.own || []; [t.to4 ? 'a:' + t.to4 : '', t.to4 || /account|a\/c|acc\b|x{2,}|\*{2,}|\d{3}/i.test(t.n || '') ? '' : ownKey({ n: t.n })].forEach(function (k) { if (k && Dd.money.own.indexOf(k) < 0) Dd.money.own.push(k) });
     if (t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) { var A = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 }   // put back what the SMS took off your bank
@@ -948,7 +966,7 @@
         if (dueM) { var e2 = dueM.e, BA = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }), Ab = BA.filter(function (a) { return x.c4 && String(a.l4 || '') === String(x.c4) })[0] || BA.filter(function (a) { return a.n === e2.acct })[0];
           e2.paid = e2.paid || {}; e2.paid[dueM.d] = x.d || td(); if (Ab) { Ab.v = Math.round(((+Ab.v || 0) - +x.v) * 100) / 100; Ab.smsAt = td() } else bankOut(Dd, x);
           M.tx.push({ id: uid(), d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), c: e2.n, v: +x.v, n: e2.n + ' (bank confirmed)', im: 2 }); inmsg.push('✅ ' + e2.n + ' AED ' + fmtN(x.v) + ' paid · ' + (Ab ? Ab.n : 'bank') + ' balance updated'); return }
-        var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); var bo = bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
+        if (x.k === 'cpay') { var cpm = cardPayIn(Dd, x); if (cpm) cmsg.push(cpm); return } var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); var bo = bankOut(Dd, x);   // a card bill payment lowers the card debt; it is not a new expense
         var n = (x.k === 'atm' ? '🏧 Cash withdrawal' : x.k === 'tr' ? '↗️ Transfer' + (x.n ? ' to ' + x.n : '') : (x.n || (x.src === 'pay' ? 'Apple Pay' : 'Card payment'))) + (x.cur && x.cur !== main ? ' (' + x.cur + ' ' + x.v + ')' : ''), r = { d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v, n: n.slice(0, 60) };
         var rc = null; if (M.rent && M.rent.a && M.rent.n && M.rent.f) rentList(M.rent).forEach(function (c) { if ((M.rent.pd || {})[c.i]) return; var off = dd(r.d, c.d); if (Math.abs(r.v - c.v) <= Math.max(1, c.v * 0.005) && off >= -20 && off <= 30) rc = c });
         if (rc) { M.rent.pd = M.rent.pd || {}; M.rent.pd[rc.i] = r.d; inmsg.push('🏠 Rent cheque ' + (rc.i + 1) + ' of AED ' + fmtN(rc.v) + ' paid · marked in your rent cheques') }
