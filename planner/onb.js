@@ -157,7 +157,14 @@
       '<button class="btn full" id="obsv" style="margin-top:12px">Save my profile →</button><div class="sw" style="text-align:center;margin-top:6px"><a href="#" id="obsk" style="color:#9FB2CF">Skip for now</a></div></div>';
     else if (st === 2) h += btHTML(true) + '<div class="ob-tip">💡 <b>How to write a goal that works:</b> what you want + a number + a date. “Own a 1-bedroom in JVC by 2029” beats “be rich”.</div><label class="lbl">My first goal is</label><div class="ob-ch" style="display:flex;gap:6px;margin:6px 0">' + [['per', '🏠 Personal'], ['pro', '💼 Professional']].map(function (x) { return '<button type="button" data-gt="' + x[0] + '" class="' + (ltype(D) === x[0] ? 'on' : '') + '" style="flex:1">' + x[1] + '</button>' }).join('') + '</div><label class="lbl" for="obg">My first goal</label><input class="in" id="obg" value="' + esc((D.goal && D.goal.text) || '') + '" placeholder="e.g. Own my first property in Dubai">' +
       '<label class="lbl" for="oby">By (year)</label><input class="in" id="oby" type="number" value="' + esc((D.goal && D.goal.year) || new Date().getFullYear() + 3) + '"><button class="btn full" id="obgs" style="margin-top:12px">Save my goal →</button>';
-    if (EP) h = h.replace(/^[\s\S]*?(<div style="margin-top:12px"><label class="ob-cv">)/, '<div class="h2">✏️ Edit my profile</div><p class="sub">Change anything and save. Your tips and examples follow your profile.</p>$1');
+    if (EP) { var SS = k.S || (window.PLSES && PLSES()) || {}, me = D.me || {};
+      var meH = '<div style="margin-top:10px;padding:12px;border:1px solid rgba(243,220,151,.3);border-radius:16px"><div class="lbl" style="font-weight:800;margin-top:0">👤 My details</div>' +
+        '<label class="lbl" for="obnm">Full name</label><input class="in" id="obnm" autocomplete="name" value="' + esc(me.name || SS.name || '') + '" placeholder="e.g. Sam Surya Tamang">' +
+        '<label class="lbl" for="obph">Phone / WhatsApp</label><input class="in" id="obph" type="tel" autocomplete="tel" value="' + esc(me.ph || SS.ph || '') + '" placeholder="e.g. +971 50 123 4567">' +
+        '<label class="lbl">Login email (your username, can\'t be changed)</label><input class="in" value="' + esc(SS.em || '') + '" disabled style="opacity:.7">' +
+        '<label class="lbl" for="obem2">Email for communication (optional)</label><input class="in" id="obem2" type="email" autocomplete="email" value="' + esc(me.em2 || '') + '" placeholder="e.g. your work email">' +
+        '<div class="sub" style="font-size:12px;margin-top:4px">For sharing and contact with others. Emails from the app still go to your login email.</div></div>';
+      h = h.replace(/^[\s\S]*?(<div style="margin-top:12px"><label class="ob-cv">)/, '<div class="h2">✏️ Edit my profile</div><p class="sub">Change anything and save. Your tips and examples follow your profile.</p>' + meH + '$1') }
     var c = k.card(h); c.id = 'honb'; c.className += ' full';
     if (EP) { var sk0 = c.querySelector('#obsk'); if (sk0) sk0.textContent = '✕ Cancel'; var sv0 = c.querySelector('#obsv'); if (sv0) sv0.textContent = 'Save my profile ✓' }
     if (st === 0) {
@@ -205,6 +212,14 @@
         var v = function (id) { return c.querySelector('#' + id).value.trim() };
         var role = v('obj') === 'Other' ? v('obr') : v('obj'); if (!role || (role === 'Other' && !v('obr'))) { var tq = v('objs'), tm = jobFind(tq); role = tq ? (tm.length && tm[0].toLowerCase() === tq.toLowerCase() ? tm[0] : tq) : '' }
         if (!role) { msg.textContent = 'Type or pick your profession (or tap Skip for now).'; return }
+        var nmE = c.querySelector('#obnm');
+        if (nmE) { var SS2 = k.S || (window.PLSES && PLSES()) || {}, nm = nmE.value.trim().replace(/\s+/g, ' '), ph = c.querySelector('#obph').value.trim(), e2 = c.querySelector('#obem2').value.trim().toLowerCase();
+          if (!nm) { msg.textContent = 'Please write your name.'; nmE.focus(); return }
+          if (ph && !/^\+?[\d\s\-()]{6,20}$/.test(ph)) { msg.textContent = 'Please check the phone number (digits, spaces and + only).'; c.querySelector('#obph').focus(); return }
+          if (e2 && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e2)) { msg.textContent = 'Please check the communication email.'; c.querySelector('#obem2').focus(); return }
+          if (e2 && e2 === String(SS2.em || '').toLowerCase()) e2 = '';
+          D.me = { name: nm.slice(0, 80), ph: ph.slice(0, 24), em2: e2.slice(0, 120), at: new Date().toISOString().slice(0, 10) };
+          SS2.name = D.me.name; SS2.ph = D.me.ph; SS2.em2 = D.me.em2; try { localStorage.setItem('pl_s', JSON.stringify(SS2)) } catch (e) {} }
         p.work = v('obw') || (/Student|Housewife|Freelancer|Business owner|Retired|Looking for work|Farmer/.test(role) ? role : ''); p.role = role; p.ind = v('obi'); p.exp = ex === '' ? null : +ex; p.city = v('obc'); p.home = v('obh'); p.pay = v('obp'); p.at = new Date().toISOString().slice(0, 10);
         if (D.plan && !D.plan.proSet) delete D.plan.pro;   // Goals re-decides: agents get the agent setup, everyone else their own numbers
         var ep0 = EP; EP = false; k.save(); if (window.FX && FX.tick) FX.tick(); if (ep0 && window.FX && FX.win) FX.win('Profile saved ✅', role); k.go('home');

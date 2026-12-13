@@ -398,7 +398,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/family2.js?v=1"></script>
 <script src="/planner/learn.js?v=6"></script>
 <script src="/planner/plan.js?v=22"></script>
-<script src="/planner/onb.js?v=80"></script>
+<script src="/planner/onb.js?v=81"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=4"></script>
 <script src="/planner/gplan.js?v=22"></script><script src="/planner/flowp.js?v=15"></script>
@@ -713,7 +713,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   function start(s){
     S={t:s.t,name:s.name,em:s.em,ph:s.ph,admin:s.admin,note:s.note,ck:s.ck,st:s.st}; sv('pl_s',S); window.PLADMIN=!!s.admin;
     var server=s.d&&s.d.v&&!s.d.deleted?s.d:null, local=s.d&&s.d.deleted?null:ld('pl_d');
-    D=server||local||blank(); try{__lastJ=JSON.stringify(D);__lastSg=usig(D)}catch(e){} window.__base=+(D&&D._at)||0; window.__baseD=server?JSON.stringify(server):window.__baseD; if(!server) save(); sv('pl_d',D); if(D.photo&&window.WW&&WW.photo) WW.photo(D.photo);
+    D=server||local||blank(); try{__lastJ=JSON.stringify(D);__lastSg=usig(D)}catch(e){} window.__base=+(D&&D._at)||0; window.__baseD=server?JSON.stringify(server):window.__baseD; if(!server) save(); sv('pl_d',D); if(D.photo&&window.WW&&WW.photo) WW.photo(D.photo);if(D.me){if(D.me.name)S.name=D.me.name;if(D.me.ph)S.ph=D.me.ph;S.em2=D.me.em2||'';sv('pl_s',S)}   /* name, phone and communication email the member edited in their profile (Sam, 13 Dec 2026) */
     history.replaceState(null,'',location.pathname);
     $('auth').hidden=true; $('app').hidden=false; $('tabs').hidden=false;$('tabs2').hidden=innerWidth>=1000; document.body.classList.add('in'); nav(); go(tab); daily(); ppLoad();
   }
