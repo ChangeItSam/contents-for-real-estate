@@ -1494,6 +1494,9 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     if(TILES[V]&&window.MONEY){mk.S=S;mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]))}
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
     by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /main income/i.test(h)?0:/Bonus|Commission &/i.test(h)?1:/ommission|deal/i.test(h)?2:/Income/.test(h)&&!/online/i.test(h)?3:/online|side income|earn/i.test(h)?4:5};return r(a)-r(b)});
+    // every tab opens with the box named like the tab (Expenses → 🧾 Expenses first, then the budget…) (Sam, 13 Dec 2026)
+    (function(){var LB={exp:'Expenses',man:'Manage',sav:'Saving',inv:'Invest'};Object.keys(LB).forEach(function(k3){var A2=by[k3];if(!A2||A2.length<2)return;var lb=LB[k3],t=function(x){return hd(x).replace(/[^\p{L}\p{N}&' ]/gu,'').trim()},
+      i0=A2.findIndex(function(x){return t(x).toLowerCase()===lb.toLowerCase()});if(i0<0)i0=A2.findIndex(function(x){return t(x).toLowerCase().indexOf(lb.toLowerCase())>=0});if(i0>0)A2.unshift(A2.splice(i0,1)[0])})})();
     mine.forEach(function(x){x.style.display='none'});
     var TABS=[['sum','📊','Summary'],['inc','💵','Income'],['exp','🧾','Expenses'],['man','🧮','Manage'],['sav','🏦','Savings'],['inv','📈','Invest']];
     var nav2=document.createElement('div');nav2.className='mtabs';nav2.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;grid-column:1/-1';
