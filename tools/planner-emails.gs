@@ -10,9 +10,7 @@
  *   nudge    - once, if they used it and then stopped for 4+ days (again only after 3 weeks)
  *   weekly   - Sundays, to people active in the last 7 days: their minutes and days that week
  *   remind   - every day: reminders a member switched on (rent cheques 2 weeks before the date), one email per person
- *   tenant   - every day: rent reminders a landlord switched on for their tenant (2 weeks, 1 week, 2 days before, on the day,
- *              3, 7 and 15 days late), sent in the landlord's name with the landlord as reply-to. Legal notices are never sent here:
- *              the landlord checks and sends those himself.
+ *   tenant   - OFF: tenant rent reminders go from the landlord's own email/WhatsApp, never from this account (the server sends none).
  *   support  - OFF until you set SUPPORT_ON = true: a "support the app" email to regulars (10+ days, 2+ hours)
  * Gmail limit: about 100 emails a day on a normal Gmail account, 1,500 on Google Workspace. The script stops at the limit
  * and carries on the next day.

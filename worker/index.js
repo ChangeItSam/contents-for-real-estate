@@ -313,7 +313,7 @@ async function plApi(request, env, url) {
       // reminders the member asked for (rent cheques…), due today or overdue and not sent yet; one email per person lists them all
       remind: await pick("SELECT u.em, u.name, r.id, r.day, r.title, r.note FROM rems r JOIN users u ON u.em = r.em WHERE u.mail = 1 AND r.sent IS NULL AND r.day <= ?1 ORDER BY r.em, r.day LIMIT 150", today),
       // rent reminders to tenants, on the owner's behalf (owner is reply-to); only today's, an older one that was missed is skipped (Sam, 13 Dec 2026)
-      tenant: await pick("SELECT t.em, t.id, t.day, t.tto, t.tname, t.owner, t.subj, t.body FROM trems t WHERE t.sent IS NULL AND t.day = ?1 ORDER BY t.em LIMIT 80", today)
+      tenant: []   // OFF (Sam, 13 Dec 2026): tenant emails must go from the landlord's own email, never Sam's; switched on again once landlords can connect Gmail/Outlook
     };
     for (const kind of Object.keys(q)) if (kind !== "tenant") for (const r of q[kind]) r.unsub = "https://planner.samsuryarealty.com/api/pl/unsub?e=" + encodeURIComponent(r.em) + "&h=" + (await unsubTok(db, r.em));
     return J({ ok: true, q });
