@@ -122,6 +122,7 @@ async function plInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS mails (em TEXT, kind TEXT, at TEXT, PRIMARY KEY (em, kind))"),
     db.prepare("CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS rems (em TEXT, id TEXT, day TEXT, title TEXT, note TEXT, sent TEXT, PRIMARY KEY (em, id))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS trems (em TEXT, id TEXT, day TEXT, tto TEXT, tname TEXT, owner TEXT, subj TEXT, body TEXT, sent TEXT, PRIMARY KEY (em, id))"),
     // account deletions: the Planner data is wiped at once; Sam removes the login row from the members sheet and ticks it done
     db.prepare("CREATE TABLE IF NOT EXISTS dels (em TEXT PRIMARY KEY, name TEXT, at TEXT, done TEXT)"),
     // reports from members: a buddy listing, a wins-wall post or an AI-written script they find offensive or wrong (store policy)
@@ -294,6 +295,7 @@ async function plApi(request, env, url) {
     if (request.method === "POST") {
       const em = cut(b.em, 120).toLowerCase(), kind = cut(b.kind, 20); if (!em || !kind) return J({ ok: false, err: "bad" }, 400);
       await db.prepare("INSERT INTO mails (em, kind, at) VALUES (?1, ?2, ?3) ON CONFLICT(em, kind) DO UPDATE SET at = excluded.at").bind(em, kind, now).run();
+      if (kind === "tenant" && Array.isArray(b.ids)) { await db.batch(b.ids.slice(0, 100).map(id => db.prepare("UPDATE trems SET sent = ?3 WHERE em = ?1 AND id = ?2").bind(em, cut(id, 80), now))); return J({ ok: true }) }
       if (kind === "remind" && Array.isArray(b.ids)) await db.batch(b.ids.slice(0, 60).map(id => db.prepare("UPDATE rems SET sent = ?3 WHERE em = ?1 AND id = ?2").bind(em, cut(id, 80), now)));
       return J({ ok: true });
     }
@@ -309,9 +311,11 @@ async function plApi(request, env, url) {
       // regular users (10+ days, 2+ hours in total): candidates for the later "support the app" email
       regulars: await pick(base + "u.days >= 10 AND u.secs >= 7200 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'support') LIMIT 80"),
       // reminders the member asked for (rent cheques…), due today or overdue and not sent yet; one email per person lists them all
-      remind: await pick("SELECT u.em, u.name, r.id, r.day, r.title, r.note FROM rems r JOIN users u ON u.em = r.em WHERE u.mail = 1 AND r.sent IS NULL AND r.day <= ?1 ORDER BY r.em, r.day LIMIT 150", today)
+      remind: await pick("SELECT u.em, u.name, r.id, r.day, r.title, r.note FROM rems r JOIN users u ON u.em = r.em WHERE u.mail = 1 AND r.sent IS NULL AND r.day <= ?1 ORDER BY r.em, r.day LIMIT 150", today),
+      // rent reminders to tenants, on the owner's behalf (owner is reply-to); only today's, an older one that was missed is skipped (Sam, 13 Dec 2026)
+      tenant: await pick("SELECT t.em, t.id, t.day, t.tto, t.tname, t.owner, t.subj, t.body FROM trems t WHERE t.sent IS NULL AND t.day = ?1 ORDER BY t.em LIMIT 80", today)
     };
-    for (const kind of Object.keys(q)) for (const r of q[kind]) r.unsub = "https://planner.samsuryarealty.com/api/pl/unsub?e=" + encodeURIComponent(r.em) + "&h=" + (await unsubTok(db, r.em));
+    for (const kind of Object.keys(q)) if (kind !== "tenant") for (const r of q[kind]) r.unsub = "https://planner.samsuryarealty.com/api/pl/unsub?e=" + encodeURIComponent(r.em) + "&h=" + (await unsubTok(db, r.em));
     return J({ ok: true, q });
   }
   // email reminders a member asks for (Sam, 9 Dec 2026: rent cheques 2 weeks ahead): the app sends its list, the email script sends the due ones
@@ -322,6 +326,18 @@ async function plApi(request, env, url) {
     const st = [db.prepare("DELETE FROM rems WHERE em = ?1 AND id LIKE ?2 AND sent IS NULL").bind(em, kind + ":%")];
     for (const x of L) st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO UPDATE SET day = excluded.day, title = excluded.title, note = excluded.note WHERE rems.sent IS NULL")
       .bind(em, kind + ":" + cut(x.id, 60), x.day, cut(x.title, 140), cut(x.note, 400)));
+    await db.batch(st);
+    return J({ ok: true, n: L.length });
+  }
+  // rent reminders a landlord switched on for their tenant (Sam, 13 Dec 2026): the app sends the schedule, the email script sends each one on its day
+  if (route === "trems" && request.method === "POST") {
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    const kind = cut(b.kind, 20).replace(/[^a-z0-9_]/g, ""); if (!kind) return J({ ok: false, err: "bad" }, 400);
+    const ok = x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.day || "") && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.to || "") && String(x.to).toLowerCase() !== em;
+    const L = (Array.isArray(b.list) ? b.list : []).slice(0, 60).filter(ok);
+    const st = [db.prepare("DELETE FROM trems WHERE em = ?1 AND id LIKE ?2 AND sent IS NULL").bind(em, kind + ":%")];
+    for (const x of L) st.push(db.prepare("INSERT INTO trems (em, id, day, tto, tname, owner, subj, body, sent) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL) ON CONFLICT(em, id) DO UPDATE SET day = excluded.day, tto = excluded.tto, tname = excluded.tname, owner = excluded.owner, subj = excluded.subj, body = excluded.body WHERE trems.sent IS NULL")
+      .bind(em, kind + ":" + cut(x.id, 60), x.day, cut(x.to, 120).toLowerCase(), cut(x.tname, 60), cut(b.owner, 60), cut(x.subj, 160), String(x.body == null ? "" : x.body).replace(/[<>\u0000-\u0009\u000b-\u001f]/g, " ").slice(0, 1500)));
     await db.batch(st);
     return J({ ok: true, n: L.length });
   }

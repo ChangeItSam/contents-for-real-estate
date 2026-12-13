@@ -216,6 +216,8 @@
         var x = R || {};
         h += '<div class="lbl">' + (x.edit === 2 || !x.a ? '👤 New tenant' : '✏️ Edit the tenancy') + '</div>' +
           '<div class="grid2"><div><label class="lbl">Tenant name</label><input class="in" id="tn_n" value="' + esc(x.edit === 2 ? '' : x.tn || '') + '"></div><div><label class="lbl">Tenant WhatsApp</label><input class="in" id="tn_p" inputmode="tel" value="' + esc(x.edit === 2 ? '' : x.tph || '') + '" placeholder="+971…"></div></div>' +
+          '<div class="grid2"><div><label class="lbl">Tenant email (for automatic reminders)</label><input class="in" id="tn_em" type="email" inputmode="email" value="' + esc(x.edit === 2 ? '' : x.tem || '') + '" placeholder="tenant@email.com"></div><div><label class="lbl">Where is the property?</label><select class="in" id="tn_lw">' + LAWS.map(function (l) { return '<option value="' + l[0] + '"' + ((x.law || 'dxb') === l[0] ? ' selected' : '') + '>' + l[1] + '</option>' }).join('') + '</select></div></div>' +
+          '<label class="row" style="gap:8px;font-size:13px;margin-top:6px"><input type="checkbox" id="tn_au"' + (x.auto === 0 ? '' : ' checked') + '> 📧 Email the tenant rent reminders automatically (2 weeks, 1 week and 2 days before, on the day, then 3, 7 and 15 days late)</label>' +
           '<div class="grid2"><div><label class="lbl">Lease starts</label><input class="in" id="tn_s" type="date" value="' + esc(x.edit === 2 ? td() : x.st || td()) + '"></div><div><label class="lbl">Lease ends</label><input class="in" id="tn_e" type="date" value="' + esc(x.edit === 2 ? addM(td(), 12) : x.end || addM(td(), 12)) + '"></div></div>' +
           '<div class="grid2"><div><label class="lbl">Yearly rent (AED)</label><input class="in" id="tn_a" type="number" value="' + esc(x.a || '') + '"></div><div><label class="lbl">Number of cheques</label><input class="in" id="tn_c" type="number" value="' + esc(x.ch || 4) + '"></div></div>' +
           '<div class="grid2"><div><label class="lbl">Security deposit (AED)</label><input class="in" id="tn_d" type="number" value="' + esc(x.edit === 2 ? '' : x.dep || '') + '"></div><div><label class="lbl">Ejari number (optional)</label><input class="in" id="tn_j" value="' + esc(x.edit === 2 ? '' : x.ej || '') + '"></div></div>' +
@@ -229,6 +231,14 @@
           '<div style="font-size:13px;line-height:1.7;margin-top:4px">' + nice(R.st || addM(R.end, -12)) + ' → ' + nice(R.end) + (dl >= 0 ? ' · <span style="color:' + (dl <= 60 ? '#ff9f43' : '#9FB2CF') + '">' + dl + ' days left</span>' : ' · <span style="color:#ff6b6b">lease ended</span>') + '<br>AED ' + fmt(R.a) + '/yr · ' + L.length + ' cheque' + (L.length === 1 ? '' : 's') + (R.dep ? ' · deposit AED ' + fmt(R.dep) : '') + (R.ej ? ' · Ejari ' + esc(R.ej) : '') + '</div>' +
           '<div class="row" style="margin:10px 0 4px"><small style="flex:1">Received AED ' + fmt(got) + ' of ' + fmt(R.a) + '</small><small>' + Math.round(got / R.a * 100) + '%</small></div><div class="bar"><i style="width:' + Math.min(100, got / R.a * 100) + '%"></i></div></div>';
         if (late.length) h += '<div class="stat" style="text-align:left;border:2px solid #ff6b6b;margin-top:8px"><span style="color:#ff6b6b;font-weight:800">⚠️ Rent not received: AED ' + fmt(late.reduce(function (t, x) { return t + x.v }, 0)) + '</span><div class="sub" style="font-size:12.5px">Send your tenant a reminder below. The app reminds you every week until you mark it received.</div></div>';
+        var nx = L.filter(function (x) { return !x.got })[0];
+        h += '<div class="stat" style="text-align:left;margin-top:8px"><b style="display:block">📬 Tenant reminders</b><div class="sub" style="font-size:12.5px;margin:4px 0 0">' +
+          (R.tem && R.auto !== 0 ? '📧 Sent automatically to ' + esc(R.tem) + ' at about 10:00 Dubai: 2 weeks, 1 week and 2 days before, on the day, then 3, 7 and 15 days late. They stop as soon as you tap ✅ Received.' : R.tem ? 'Automatic emails are off. Tap ✏️ Edit tenancy to switch them on.' : 'Add the tenant\'s email (✏️ Edit tenancy) and the app emails every reminder for you.') + '</div>' +
+          (nx ? '<div style="font-size:13px;line-height:1.8;margin-top:6px">' + STG.map(function (g) { var dd = dPlus(nx.d, g[0]), past = dd < td(); return '<span style="display:inline-block;margin-right:10px;color:' + (past ? '#9FB2CF' : g[0] > 0 ? '#ff9f43' : 'inherit') + '">' + (past ? '✓ ' : '') + g[2] + ' · ' + nice(dd).replace(/ \d{4}$/, '') + '</span>' }).join('') + '<br><span style="color:#ff6b6b">⚖️ Legal notice · from ' + nice(dPlus(nx.d, 16)).replace(/ \d{4}$/, '') + ' (you check and send it yourself)</span></div>' : '') + '</div>';
+        late.filter(function (x) { return days(x.d) <= -15 }).forEach(function (x) { var nt = (R.nt || {})[x.i];
+          h += '<div class="stat" style="text-align:left;border:2px solid #ff6b6b;margin-top:8px"><b style="display:block;color:#ff6b6b">⚖️ Cheque ' + (x.i + 1) + ' is ' + Math.abs(days(x.d)) + ' days late</b>' +
+            (nt ? '<div class="sub" style="font-size:12.5px">Notice served ' + nice(nt.d) + ' (' + esc(nt.how) + '). ' + (dPlus(nt.d, 30) <= td() ? '<b style="color:#ff9f43">30 days have passed: you can now file the case.</b>' : 'The tenant has until ' + nice(dPlus(nt.d, 30)) + ' to pay.') + '</div>' : '<div class="sub" style="font-size:12.5px">The friendly reminders are done. The next step is a formal notice to pay.</div>') +
+            '<button class="btn sm" data-lnt="' + x.i + '" style="margin-top:8px">' + (nt ? '⚖️ Open the notice and next steps' : '⚖️ Prepare the legal notice') + '</button></div>' });
         h += '<div class="lbl" style="margin-top:12px">🧾 Rent cheques</div>' + L.map(function (x) { var st = x.got ? '<span style="color:#3ce6d2">✅ Received ' + nice(x.got) + '</span>' : x.d < td() ? '<span style="color:#ff6b6b">Late · ' + Math.abs(days(x.d)) + ' days</span>' : '<span style="color:' + (days(x.d) <= 7 ? '#ff9f43' : '#9FB2CF') + '">Due in ' + days(x.d) + ' days</span>';
           var msg = 'Hi ' + (R.tn || '') + ', a friendly reminder that the rent of AED ' + fmt(x.v) + ' for ' + a.n + ' is ' + (x.d < td() ? 'overdue since ' : 'due on ') + nice(x.d) + '. Thank you!';
           return '<div class="pp' + (x.got ? ' paid' : '') + '"><span style="font-size:20px">' + (x.got ? '✅' : '💵') + '</span><span><span style="font-weight:800">Cheque ' + (x.i + 1) + ' · AED ' + fmt(x.v) + '</span><br><small>' + nice(x.d) + ' · ' + st + '</small></span><span style="display:flex;flex-direction:column;gap:4px">' +
@@ -258,9 +268,11 @@
         if (!ra) { body.querySelector('#tn_m').textContent = 'Add the yearly rent.'; return } if (!st || !en || en <= st) { body.querySelector('#tn_m').textContent = 'Check the lease dates.'; return }
         var old = a.rent || {}, keepGot = old.edit === 1 && old.st === st && +old.ch === (+v('#tn_c') || 1);
         if (!confirm('Save this tenancy?\n\nThis sets the rent income in your Portfolio and adds reminders before each cheque.')) return;
-        a.rent = { tn: v('#tn_n').trim(), tph: v('#tn_p').trim(), st: st, end: en, a: ra, ch: Math.max(1, Math.min(12, +v('#tn_c') || 1)), dep: +v('#tn_d') || 0, ej: v('#tn_j').trim(), got: keepGot ? (old.got || {}) : {}, hist: old.hist || [] };
+        var tem = v('#tn_em').trim(); if (tem && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(tem)) { body.querySelector('#tn_m').textContent = 'Check the tenant email.'; return }
+        a.rent = { tem: tem, law: v('#tn_lw'), auto: body.querySelector('#tn_au').checked ? 1 : 0, nt: old.nt || {}, tn: v('#tn_n').trim(), tph: v('#tn_p').trim(), st: st, end: en, a: ra, ch: Math.max(1, Math.min(12, +v('#tn_c') || 1)), dep: +v('#tn_d') || 0, ej: v('#tn_j').trim(), got: keepGot ? (old.got || {}) : {}, hist: old.hist || [] };
         a.kind = 'rent'; done() };
       var cx = body.querySelector('#tn_cx'); if (cx) cx.onclick = function () { delete a.rent.edit; if (!a.rent.a) delete a.rent; draw() };
+      [].forEach.call(body.querySelectorAll('[data-lnt]'), function (b) { b.onclick = function () { notice(D, a, +b.getAttribute('data-lnt'), function () { rentRemind(D, a); save(); draw() }) } });
       [].forEach.call(body.querySelectorAll('[data-rg]'), function (b) { b.onclick = function () { var i = +b.getAttribute('data-rg'); R.got = R.got || {}; if (+b.getAttribute('data-v')) { R.got[i] = td(); if (window.FX && FX.toast) FX.toast('✅ Rent received') } else delete R.got[i]; done() } });
       var ed = body.querySelector('#tn_ed'); if (ed) ed.onclick = function () { R.edit = 1; draw() };
       var rn = body.querySelector('#tn_rn'); if (rn) rn.onclick = function () { var cap = null; try { cap = rentCap(a) } catch (e) {}
@@ -418,6 +430,67 @@
     for (var i = 0; i < n; i++) L.push({ d: addM(st, Math.round(mo / n * i)), v: Math.round(R.a / n), i: i, got: got[i] || '' }); return L }
   function rentLate(R) { return rentDates(R).filter(function (x) { return !x.got && x.d < td() }) }
   var MXC = [['fix', '🔧 Repair / maintenance'], ['sc', '🧾 Service charge'], ['ins', '🛡️ Insurance'], ['fee', '📝 Agency / Ejari / DEWA fees'], ['oth', '📦 Other']];
+  // ---- 📬 tenant rent reminders and ⚖️ legal notice (Sam, 13 Dec 2026) ----
+  var STG = [[-14, 'w2', '2 weeks before'], [-7, 'w1', '1 week before'], [-2, 'd2', '2 days before'], [0, 'd0', 'On the day'], [3, 'l3', '3 days late'], [7, 'l7', '7 days late'], [15, 'l15', '15 days late']];
+  var LAWS = [['dxb', 'Dubai'], ['auh', 'Abu Dhabi'], ['oth', 'Other emirate or country']];
+  function dPlus(d, n) { var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
+  function ownerName(D) { var me = window.PLAPI ? PLAPI.me() : {}; return (D.me && D.me.name) || (me && me.name) || 'Your landlord' }
+  function tMsg(D, a, R, x, g) {
+    var nm = (R.tn || '').split(' ')[0] || 'there', amt = 'AED ' + fmt(x.v), pr = a.n + (a.unit ? ', unit ' + a.unit : ''), due = nice(x.d), o = ownerName(D), late = g[0] > 0;
+    var lines = {
+      w2: ['Rent reminder: ' + amt + ' due on ' + due, 'This is a friendly reminder that your rent of ' + amt + ' for ' + pr + ' (payment ' + (x.i + 1) + ') is due on ' + due + ', in 2 weeks. Please make sure the cheque will clear or plan your transfer.'],
+      w1: ['Rent due in 1 week: ' + amt, 'Your rent of ' + amt + ' for ' + pr + ' is due in one week, on ' + due + '. Thank you for keeping the funds ready.'],
+      d2: ['Rent due in 2 days: ' + amt, 'Just a reminder that your rent of ' + amt + ' for ' + pr + ' is due in 2 days, on ' + due + '.'],
+      d0: ['Rent due today: ' + amt, 'Your rent of ' + amt + ' for ' + pr + ' is due today, ' + due + '. If you have already paid, thank you, and please ignore this message.'],
+      l3: ['Rent overdue (3 days): ' + amt, 'We have not yet received your rent of ' + amt + ' for ' + pr + ', which was due on ' + due + '. Please pay today, or reply to let me know when it will be paid. If you have already paid, please reply with the receipt.'],
+      l7: ['Rent overdue (7 days): ' + amt, 'Your rent of ' + amt + ' for ' + pr + ' is now 7 days overdue (due ' + due + '). Please settle it within the next 3 days, or contact me today to agree a date.'],
+      l15: ['Final reminder: rent 15 days overdue', 'Your rent of ' + amt + ' for ' + pr + ' is now 15 days overdue (due ' + due + '). This is a final friendly reminder. If it is not paid soon, I will have to serve a formal notice to pay under the tenancy law' + (R.law === 'dxb' ? ' of Dubai' : R.law === 'auh' ? ' of Abu Dhabi' : '') + ', which can lead to a rental dispute case. Please pay or contact me as soon as possible.']}[g[1]];
+    return { subj: lines[0] + ' · ' + a.n, body: 'Dear ' + nm + ',\n\n' + lines[1] + '\n\nKind regards,\n' + o + (late ? '' : '') };
+  }
+  function tSync(D, a) {   // the email script sends each due message to the tenant, with the owner as reply-to
+    try { var me = window.PLAPI ? PLAPI.me() : {}, R = a.rent, id = aid(a); if (!me || !me.t) return;
+      var L = []; if (R && R.tem && R.auto !== 0 && a.kind === 'rent') rentDates(R).forEach(function (x) { if (x.got) return; STG.forEach(function (g) { var day = dPlus(x.d, g[0]); if (day < td()) return; var m = tMsg(D, a, R, x, g); L.push({ id: x.i + '_' + g[1] + '_' + x.d, day: day, to: R.tem, tname: R.tn || '', subj: m.subj, body: m.body }) }) });
+      var sig = JSON.stringify(L); if (sig === R.__ts) return; if (R) R.__ts = sig;
+      fetch('/api/pl/trems', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: me.t, em: me.em || '', kind: 'tn' + id, owner: ownerName(D), list: L.slice(0, 60) }) }).catch(function () {}) } catch (e) {}
+  }
+  function noticeText(D, a, R, x, law) {
+    var o = ownerName(D), pr = a.n + (a.unit ? ', unit ' + a.unit : ''), d = nice(td());
+    var basis = law === 'dxb' ? 'In accordance with Article 25(1)(a) of Law No. (26) of 2007 regulating the relationship between landlords and tenants in the Emirate of Dubai, as amended by Law No. (33) of 2008, you are hereby notified to pay the outstanding amount within thirty (30) days from the date you receive this notice.'
+      : law === 'auh' ? 'In accordance with the Abu Dhabi tenancy law (Law No. (20) of 2006, as amended), you are hereby notified to pay the outstanding amount within thirty (30) days from the date you receive this notice.'
+      : 'In accordance with the tenancy contract and the tenancy law that applies to this property, you are hereby notified to pay the outstanding amount within thirty (30) days from the date you receive this notice.';
+    var then = law === 'dxb' ? 'the Rental Disputes Center (RDC) in Dubai' : law === 'auh' ? 'the competent rental disputes committee in Abu Dhabi' : 'the competent court or rental authority';
+    return 'NOTICE TO PAY RENT\n\nDate: ' + d + '\n\nTo: ' + (R.tn || '[tenant name]') + ', tenant of ' + pr + '\nFrom: ' + o + ', landlord' + (R.ej ? '\nEjari / tenancy registration no.: ' + R.ej : '') + '\n\n' +
+      'Under the tenancy contract for the period ' + nice(R.st || addM(R.end, -12)) + ' to ' + nice(R.end) + ', the rent payment no. ' + (x.i + 1) + ' of AED ' + fmt(x.v) + ' was due on ' + nice(x.d) + ' and has not been paid as of today.\n\n' +
+      basis + '\n\nAmount due: AED ' + fmt(x.v) + '\nPay to: [bank account or payment method]\n\n' +
+      'If the full amount is not paid within this period, the landlord may file a case before ' + then + ' to claim the rent due, the costs of the case and the eviction of the tenant from the property, without further notice.\n\n' +
+      'Signed: ________________________\n' + o + ', landlord';
+  }
+  function notice(D, a, i, after) {
+    var R = a.rent, x = rentDates(R).filter(function (y) { return y.i === i })[0]; if (!x) return; R.nt = R.nt || {}; var nt = R.nt[i], law = R.law || 'dxb';
+    var how = law === 'dxb' ? ['<b>Serve it through a Notary Public or by registered mail.</b> The Dubai law requires one of these two; an email or WhatsApp alone does not count. A notary can be done online through Dubai Courts or at a private notary; registered mail goes through Emirates Post. Keep the proof.', 'If the tenant has not paid 30 days after receiving it, you can file at the <b>Rental Disputes Center</b> (rdc.gov.ae) with the tenancy contract, Ejari, this notice and the proof it was served. A bounced cheque can also be part of the case.']
+      : law === 'auh' ? ['<b>Serve it through a Notary Public or by registered mail</b> and keep the proof. An email or WhatsApp alone may not be enough.', 'If the tenant has not paid 30 days after receiving it, you can file a rental dispute in Abu Dhabi. Check the current steps with the Abu Dhabi Judicial Department (ADJD).']
+      : ['<b>Check how a formal notice must be served where the property is</b> (often a notary, registered mail or a court bailiff), and the notice period the local law requires. Edit the text below to match.', 'If the tenant still does not pay, a local lawyer or the rental authority can tell you the next step.'];
+    var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">⚖️ Legal notice · ' + esc(a.n) + '</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' +
+      '<p class="sub">Payment ' + (x.i + 1) + ' of AED ' + fmt(x.v) + ' was due on ' + nice(x.d) + ' (' + Math.abs(days(x.d)) + ' days ago). Nothing is sent until you choose to. Check every line before you send it.</p>' +
+      '<label class="lbl" for="ln_l">Law that applies</label><select class="in" id="ln_l">' + LAWS.map(function (l) { return '<option value="' + l[0] + '"' + (law === l[0] ? ' selected' : '') + '>' + l[1] + '</option>' }).join('') + '</select>' +
+      '<label class="lbl" for="ln_t">The notice (you can edit it)</label><textarea class="in" id="ln_t" rows="16" style="font-size:13px;line-height:1.5">' + esc((nt && nt.txt) || noticeText(D, a, R, x, law)) + '</textarea>' +
+      '<div class="lbl" style="margin-top:10px">How to send it</div><ol style="font-size:13.5px;line-height:1.6;margin:4px 0 0;padding-left:18px"><li>Check the names, amounts, dates and payment details.</li><li>' + how[0] + '</li><li>You can also email a copy to the tenant (button below) so they see it straight away.</li><li>' + how[1] + '</li></ol>' +
+      '<div class="grid2" style="margin-top:10px"><button class="btn ghost sm" id="ln_cp">📋 Copy the text</button><button class="btn ghost sm" id="ln_pr">🖨️ Print / save as PDF</button></div>' +
+      (R.tem ? '<a class="btn ghost full sm" id="ln_em" style="margin-top:6px;text-align:center" href="#">📧 Email a copy to ' + esc(R.tem) + ' from my email</a>' : '') +
+      '<div class="lbl" style="margin-top:12px">When you have served it</div><div class="grid2"><input class="in" id="ln_d" type="date" value="' + esc((nt && nt.d) || td()) + '"><select class="in" id="ln_h"><option>Notary Public</option><option>Registered mail</option><option>Email only</option><option>By hand, signed copy</option></select></div>' +
+      '<button class="btn full" id="ln_ok" style="margin-top:8px">✅ I served the notice</button>' + (nt ? '<button class="btn ghost full sm" id="ln_un" style="margin-top:6px">Undo: not served yet</button>' : '') +
+      '<p class="sub" style="font-size:11.5px;margin-top:10px">A guide to help you, not legal advice. For a large amount or a difficult case, speak to a lawyer.</p>');
+    var q = function (s2) { return m.querySelector(s2) }, txt = function () { return q('#ln_t').value };
+    if (nt && nt.how) q('#ln_h').value = nt.how;
+    q('[data-x]').onclick = function () { m.remove() };
+    q('#ln_l').onchange = function () { law = R.law = this.value; q('#ln_t').value = noticeText(D, a, R, x, law); save() };
+    q('#ln_cp').onclick = function () { try { navigator.clipboard.writeText(txt()); this.textContent = '✅ Copied' } catch (e) { q('#ln_t').select() } };
+    q('#ln_pr').onclick = function () { var w = window.open('', '_blank'); if (!w) return; w.document.write('<!doctype html><title>Notice to pay rent</title><body style="font:15px/1.6 Georgia,serif;max-width:700px;margin:40px auto;white-space:pre-wrap;color:#111">' + esc(txt()) + '</body>'); w.document.close(); setTimeout(function () { w.print() }, 300) };
+    var em = q('#ln_em'); if (em) em.onclick = function (e) { e.preventDefault(); if (!confirm('Open your email app with this notice addressed to ' + R.tem + '?\n\nYou press Send yourself.')) return; location.href = 'mailto:' + encodeURIComponent(R.tem) + '?subject=' + encodeURIComponent('Notice to pay rent · ' + a.n) + '&body=' + encodeURIComponent(txt()) };
+    q('#ln_ok').onclick = function () { var d = q('#ln_d').value || td(), hw = q('#ln_h').value; if (hw === 'Email only' && law !== 'oth' && !confirm('For ' + (law === 'dxb' ? 'Dubai' : 'Abu Dhabi') + ', the law asks for a Notary Public or registered mail. An email alone may not count if you go to the rental dispute centre.\n\nSave it as served by email anyway?')) return;
+      R.nt[i] = { d: d, how: hw, txt: txt() }; m.remove(); if (window.FX && FX.toast) FX.toast('⚖️ Notice saved. I\'ll remind you when the 30 days are up.'); after() };
+    var un = q('#ln_un'); if (un) un.onclick = function () { delete R.nt[i]; m.remove(); after() };
+  }
   function rentRemind(D, a) {
     var id = aid(a), R = a.rent; D.cal = (D.cal || []).filter(function (e) { return !(/^(rc|rnw)/.test(e.id || '') && (e.id || '').indexOf(id) > 0 && !e.done && e.date >= td()) });
     if (!R) return 0; var n = 0;
@@ -431,6 +504,11 @@
     if (late.length) { if (!R.lateAt0) R.lateAt0 = td(); var lt = late.reduce(function (t, x) { return t + x.v }, 0);   // one weekly nudge for all late rent, until marked received
       for (var j = 0, k = 0; k < 4 && j < 200; j++) { var od = new Date(R.lateAt0 + 'T12:00:00'); od.setDate(od.getDate() + 7 * j); od = od.toISOString().slice(0, 10); if (od < td()) continue; k++; n += calAdd(D, 'rco' + id + '_' + j, od, '⚠️ Rent not received' + tn + ' · ' + a.n + ' · AED ' + fmt(lt) + ' (' + late.length + ' cheque' + (late.length === 1 ? '' : 's') + ', since ' + nice(late[0].d) + ')') } }
     else delete R.lateAt0;
+    D.cal = D.cal.filter(function (e) { return !(/^rln/.test(e.id || '') && (e.id || '').indexOf(id) > 0 && !e.done && e.date >= td()) });
+    rentDates(R).forEach(function (x) { if (x.got) return; var nt = (R.nt || {})[x.i];
+      if (!nt) { var ld = dPlus(x.d, 16); if (ld < td()) ld = td(); if (days(x.d) <= 0 || ld === dPlus(x.d, 16)) n += calAdd(D, 'rln' + id + '_' + x.i, ld, '⚖️ Rent 15+ days late' + tn + ' · ' + a.n + ': your legal notice is ready. Check it and send it yourself (My properties)') }
+      else { var fd = dPlus(nt.d, 31); if (fd >= td()) n += calAdd(D, 'rlf' + id + '_' + x.i, fd, '⚖️ 30 days since the notice' + tn + ' · ' + a.n + ': if still unpaid, you can file the rental dispute case') } });
+    tSync(D, a);
     var rn = addM(R.end, -2); if (rn >= td()) n += calAdd(D, 'rnw' + id, rn, '📝 Lease ends in 2 months · ' + a.n + ': renew, raise the rent within the RERA cap (see My properties) or re-let');
     return n;
   }

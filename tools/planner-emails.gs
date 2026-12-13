@@ -10,6 +10,9 @@
  *   nudge    - once, if they used it and then stopped for 4+ days (again only after 3 weeks)
  *   weekly   - Sundays, to people active in the last 7 days: their minutes and days that week
  *   remind   - every day: reminders a member switched on (rent cheques 2 weeks before the date), one email per person
+ *   tenant   - every day: rent reminders a landlord switched on for their tenant (2 weeks, 1 week, 2 days before, on the day,
+ *              3, 7 and 15 days late), sent in the landlord's name with the landlord as reply-to. Legal notices are never sent here:
+ *              the landlord checks and sends those himself.
  *   support  - OFF until you set SUPPORT_ON = true: a "support the app" email to regulars (10+ days, 2+ hours)
  * Gmail limit: about 100 emails a day on a normal Gmail account, 1,500 on Google Workspace. The script stops at the limit
  * and carries on the next day.
@@ -38,6 +41,17 @@ function run() {
   var r = JSON.parse(UrlFetchApp.fetch(API + '?k=' + encodeURIComponent(key), { muteHttpExceptions: true }).getContentText());
   if (!r.ok) throw new Error('Planner said: ' + r.err);
   var q = r.q, sent = {}, sunday = Utilities.formatDate(new Date(), 'Asia/Dubai', 'u') === '7';
+  // rent reminders to tenants, in the landlord's name; replies go to the landlord (Sam, 13 Dec 2026)
+  var tDone = {};
+  (q.tenant || []).forEach(function (x) {
+    if (MailApp.getRemainingDailyQuota() < 10) return;
+    var o = String(x.owner || 'Your landlord');
+    var h = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#111;max-width:560px">' + esc(x.body).replace(/\n/g, '<br>') +
+      '<p style="font-size:11px;color:#888;margin-top:22px">Sent on behalf of ' + esc(o) + ' by the Wealth Path Planner. To reach your landlord, just reply to this email.</p></div>';
+    MailApp.sendEmail({ to: x.tto, replyTo: x.em, name: o + ' (rent reminder)', subject: x.subj, htmlBody: h });
+    (tDone[x.em] = tDone[x.em] || []).push(x.id);
+  });
+  Object.keys(tDone).forEach(function (em) { UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: em, kind: 'tenant', ids: tDone[em] }), muteHttpExceptions: true }); });
   // reminders members asked for (rent cheques 2 weeks ahead…): one email per person with everything due
   var byEm = {};
   (q.remind || []).forEach(function (x) { (byEm[x.em] = byEm[x.em] || { u: x, L: [] }).L.push(x); });
@@ -101,3 +115,5 @@ function bugs() {
   });
   doc.saveAndClose();
 }
+
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
