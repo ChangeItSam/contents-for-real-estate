@@ -59,7 +59,7 @@
       if (cur && gt && (document.body.scrollTop || 0) === 0 && (sc.scrollTop || 0) === 0) { var need = gt.getBoundingClientRect().bottom + 8 - cur.getBoundingClientRect().top + (parseFloat(cur.style.marginTop) || 0); cur.style.marginTop = need > 0 && t !== 'home' ? need + 'px' : '' }
       // Portfolio: only the headline numbers sit on the emerald card; the rest moves to a white card under it
       var em = document.querySelector('.ds-emerald:not([data-ds-split])');
-      if (em) { em.setAttribute('data-ds-split', '1'); var kids = [].slice.call(em.children), keep = 0, rest = document.createElement('section'); rest.className = em.className.replace('ds-emerald', '').trim();
+      if (em) { em.setAttribute('data-ds-split', '1'); var kids = [].slice.call(em.children), keep = 0, rest = document.createElement('section'); rest.className = em.className.replace('ds-emerald', '').replace('nw-gold', '').trim(); rest.style.display = em.style.display;   // hidden with its card when another Portfolio view is open (Sam, 13 Dec 2026)
         var tile = em.querySelector('.pt-tile');
         kids.forEach(function (c, i) { if (c.classList.contains('h2') || c.classList.contains('pt-big') || (c.classList.contains('pt-chg') && !keep++)) return; if (c !== tile) rest.appendChild(c) });
         if (tile) em.appendChild(tile);
