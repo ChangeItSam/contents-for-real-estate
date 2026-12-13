@@ -132,3 +132,4 @@ html[data-th=ivory] .ds-prop{display:flex;gap:12px;align-items:center;padding:10
 html[data-th=ivory] .ds-pimg{flex:none;width:64px;height:56px;border-radius:12px;background:#F5EEDD url(/planner/img/ic/home.webp) center/42px no-repeat}
 html[data-th=ivory] .ds-chip{font:700 11px var(--ds-sans);padding:2px 8px;border-radius:99px;background:#FBF0CC;color:#7A5A16;border:1px solid #EFD98F}
 html[data-th=ivory] .ds-chip-g{background:#E4F3EA;color:#17734B;border-color:#BFE2CC}
+html[data-th=ivory] .apbox{background:#FFFDF8!important;border:1px solid var(--ds-line2)!important;box-shadow:0 2px 10px rgba(80,60,20,.08)}
