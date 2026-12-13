@@ -1,0 +1,71 @@
+/* Wealth Path Planner design system, "Ivory Gold" (Sam, 13 Dec 2026): adds the page headers and the Home goal card
+   that the approved references show. Styling lives in ds-ivory.css; this file only adds markup, always from real data. */
+(function () {
+  if (document.documentElement.getAttribute('data-th') !== 'ivory') return;
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) };
+  var fmt = function (n) { return Math.round(+n || 0).toLocaleString('en-US') };
+  var H = {
+    money: ['', 'Money', 'Track · Control · Grow', '/planner/img/goals/cat_money.jpg'],
+    port: ['', 'My Portfolio', 'All my assets in one place', '/planner/img/goals/cat_prop.jpg'],
+    future: ['', 'My Financial Freedom', 'A clear timeline to freedom', '/planner/bg/palm.jpg']
+  };
+  function hello() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
+  function head(t) {
+    var D = window.PLD || {}, S = {}; try { S = JSON.parse(localStorage.getItem('pl_s') || '{}') } catch (e) {}
+    if (t === 'home') { var g = D.goal || {}, first = String(S.name || '').split(' ')[0];
+      return ['Wealth Path Planner', hello() + (first ? ', ' + first : ''), g.text ? 'Next goal: ' + g.text + (g.year ? ' · ' + g.year : '') : 'Your goals, money and life in one plan', '/planner/bg/burj.jpg'] }
+    return H[t];
+  }
+  function phHTML(h) { return (h[3] ? '<img src="' + h[3] + '" alt="" aria-hidden="true" loading="lazy">' : '') + '<div>' + (h[0] ? '<small>' + esc(h[0]) + '</small>' : '') + '<h1>' + esc(h[1]) + '</h1>' + (h[2] ? '<p>' + esc(h[2]) + '</p>' : '') + '</div>' }
+  function goalCard(D) {
+    var S = (D.port && D.port.set) || {}, T = +S.target || 0, nw = 0;
+    try { if (window.PORT && PORT.money) nw = PORT.money(D).nw } catch (e) {}
+    var pc = T ? Math.max(0, Math.min(100, Math.round(nw / T * 100))) : 0;
+    return '<div class="h2" style="margin:0;font-size:16px">My Ultimate Goal</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px"><div class="ds-big">AED ' + fmt(T ? T : nw) + '</div>' +
+      (T ? '<div style="text-align:right;min-width:92px"><small style="display:block;color:#E9CF85!important;font-weight:700;font-size:12px">Progress</small><b style="font:800 26px Inter,sans-serif">' + pc + '%</b></div>' : '') + '</div>' +
+      (T ? '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.14)!important;margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:linear-gradient(90deg,#3CC88A,#1E8A5A)"></i></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Net worth today AED ' + fmt(nw) + '</p>' : '<p class="sub" style="margin:8px 0 0">Net worth today. Set your Ultimate Goal number in Future.</p>') +
+      '';
+  }
+  function tilesHTML() { var t = [].slice.call(document.querySelectorAll('#gdial .gd-mb')).slice(0, 4).map(function (b) {
+      var l = (b.querySelector('small') || {}).textContent || '', v = (b.querySelector('strong') || {}).textContent || '';
+      return '<div><small>' + esc(l.trim()) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
+  var busy = 0;
+  function apply() {
+    if (busy) return; busy = 1;
+    try {
+      var t = window.PLTAB, app = document.getElementById('app'); if (!app || !t) return;
+      // page header
+      var h = head(t), old = document.querySelector('.ds-ph');
+      if (old && (old.getAttribute('data-t') !== t || (innerWidth >= 1000 && t !== 'home') !== (old.parentNode === app))) { old.remove(); old = null }
+      if (h && !old) {
+        var ph = document.createElement('header'); ph.className = 'ds-ph'; ph.setAttribute('data-t', t); ph.innerHTML = phHTML(h);
+        var hero = document.querySelector('.wrap>.hero');
+        var wrap = app.parentNode, at = (hero && getComputedStyle(hero).display !== 'none') ? hero : app;
+        if (innerWidth >= 1000 && t !== 'home') { ph.style.gridColumn = '1/-1'; app.insertBefore(ph, app.firstChild) } else wrap.insertBefore(ph, at);
+      }
+      // keep the header clear of the bars fixed at the top (Money on a wide screen tucks its page under them)
+      var cur = document.querySelector('.ds-ph'), gt = document.getElementById('gtick'), sc = document.scrollingElement || document.body;
+      if (cur && gt && (document.body.scrollTop || 0) === 0 && (sc.scrollTop || 0) === 0) { var need = gt.getBoundingClientRect().bottom + 8 - cur.getBoundingClientRect().top + (parseFloat(cur.style.marginTop) || 0); cur.style.marginTop = need > 0 && t !== 'home' ? need + 'px' : '' }
+      // Portfolio: only the headline numbers sit on the emerald card; the rest moves to a white card under it
+      var em = document.querySelector('.ds-emerald:not([data-ds-split])');
+      if (em) { em.setAttribute('data-ds-split', '1'); var kids = [].slice.call(em.children), keep = 0, rest = document.createElement('section'); rest.className = em.className.replace('ds-emerald', '').trim();
+        var tile = em.querySelector('.pt-tile');
+        kids.forEach(function (c, i) { if (c.classList.contains('h2') || c.classList.contains('pt-big') || (c.classList.contains('pt-chg') && !keep++)) return; if (c !== tile) rest.appendChild(c) });
+        if (tile) em.appendChild(tile);
+        if (rest.children.length) em.parentNode.insertBefore(rest, em.nextSibling) }
+      // Home: the dark goal card, the four counters and the AI button
+      if (t === 'home' && !app.querySelector('.ds-goal')) {
+        var D = window.PLD; if (D) {
+          var w = document.createElement('div'); w.className = 'ds-goalwrap'; w.style.gridColumn = '1/-1';
+          w.innerHTML = '<section class="card ds-navy ds-goal">' + goalCard(D) + '</section>' + tilesHTML() + (document.getElementById('bsai') ? '<button class="btn full ds-ai" type="button" style="margin-top:12px;min-height:50px;font-size:16px">✨ Let AI plan my next steps →</button>' : '');
+          var first = app.querySelector(':scope>.card,:scope>section') ; app.insertBefore(w, first || null);
+          var ai = w.querySelector('.ds-ai'); if (ai) ai.onclick = function () { var b = document.getElementById('bsai'); if (b) b.click() };
+        }
+      }
+    } catch (e) { console.error(e) } finally { setTimeout(function () { busy = 0 }, 0) }
+  }
+  var q = 0; function sched() { clearTimeout(q); q = setTimeout(apply, 80) }
+  function start() { var app = document.getElementById('app'); if (!app) return setTimeout(start, 300); new MutationObserver(sched).observe(app, { childList: true }); sched(); setInterval(apply, 1500) }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
