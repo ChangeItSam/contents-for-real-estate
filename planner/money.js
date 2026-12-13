@@ -849,14 +849,33 @@
       if (w === 'own') { var B = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' && a.n !== Q.into }).sort(function (a, b) { return (+b.v || 0) - (+a.v || 0) })[0]; if (B) { B.v = Math.max(0, Math.round(((+B.v || 0) - Q.v) * 100) / 100); msg = '↔️ Moved from ' + B.n + ': your total stays the same' } else msg = '↔️ Noted: not income' }
       Dd.money.inq.shift(); save(); o.remove(); if (msg) toast(msg); if (Dd.money.inq.length) setTimeout(function () { inqSheet(Dd, save, done) }, 500); else done && done() } });
   }
+  // 📨 bank messages that look like adverts or offers: kept aside with no effect on any number, until you add or ignore them (Sam, 13 Dec 2026)
+  function heldSheet(Dd, save, done) {
+    var H = Dd.money.held || [], o = document.createElement('div'); if (!H.length) return;
+    o.style.cssText = 'position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
+    var draw = function () { H = Dd.money.held || []; if (!H.length) { o.remove(); done && done(); return }
+      o.innerHTML = '<div class="card" style="max-width:520px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto"><div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">📨 Messages to check (' + H.length + ')</div><button class="btn ghost sm" id="hdx" style="flex:none">✕</button></div><p class="sub">These looked like bank offers or adverts, so nothing was added to your money. If one is a real payment, add it; otherwise ignore it.</p>' +
+        H.map(function (h, i) { return '<div class="stat" style="text-align:left;margin-top:8px"><small class="sub">' + nice(h.d) + '</small><div style="font-size:13px;line-height:1.5;margin:4px 0 8px">' + esc(h.t) + '</div><div class="grid2"><input class="in" type="number" data-hv="' + i + '" value="' + (h.v || '') + '" placeholder="Amount (AED)" style="margin:0"><select class="sel" data-hk="' + i + '" style="margin:0"><option value="out">Money out (spend)</option><option value="in">Money in</option></select></div><div class="grid2" style="margin-top:6px"><button class="btn sm" data-ha="' + i + '">➕ Add it</button><button class="btn ghost sm" data-hi="' + i + '">🗑️ Ignore</button></div></div>' }).join('') +
+        (H.length > 1 ? '<button class="btn ghost full sm" id="hdall" style="margin-top:10px">🗑️ Ignore all ' + H.length + '</button>' : '') + '</div>';
+      o.querySelector('#hdx').onclick = function () { o.remove(); done && done() };
+      var al = o.querySelector('#hdall'); if (al) al.onclick = function () { Dd.money.held = []; save(); draw() };
+      [].forEach.call(o.querySelectorAll('[data-hi]'), function (b) { b.onclick = function () { Dd.money.held.splice(+b.getAttribute('data-hi'), 1); save(); draw() } });
+      [].forEach.call(o.querySelectorAll('[data-ha]'), function (b) { b.onclick = function () { var i = +b.getAttribute('data-ha'), h = Dd.money.held[i], v = +o.querySelector('[data-hv="' + i + '"]').value || 0, kd = o.querySelector('[data-hk="' + i + '"]').value; if (!(v > 0)) { alert('Type the amount first.'); return }
+        D = Dd; init(); var x = { d: h.d, v: v, n: '' };
+        if (kd === 'in') toast(moneyIn(Dd, x, 'AED')); else { var bo = bankOut(Dd, x); M.tx.push({ id: uid(), d: h.d, c: guess(h.t), v: v, n: 'From bank message', im: 2, bo: bo ? 1 : 0, bi: bo ? bo - 1 : undefined }); toast('💳 AED ' + fmtN(v) + ' added to Expenses') }
+        Dd.money.held.splice(i, 1); save(); draw() } });
+    };
+    document.body.appendChild(o); draw();
+  }
   function pullSpends(Dd, S, save, quiet) {
     if (!S || !S.t || pullSpends.busy) return; pullSpends.busy = 1;
     fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t }) }).then(function (r) { return r.json() }).then(function (j) {
       pullSpends.busy = 0; pullSpends.on = !!(j && j.on); if (!j || !j.ok || !(j.items || []).length) return; D = Dd; init();
-      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, own = 0, dup = 0, ids = [], cmsg = [], inmsg = [];
+      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, own = 0, dup = 0, ids = [], cmsg = [], inmsg = [], held = 0;
       j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
         var SEEN = Dd.money.sps = Dd.money.sps || []; if (x.id && SEEN.indexOf(x.id) >= 0) return; if (x.id) { SEEN.push(x.id); if (SEEN.length > 300) SEEN.splice(0, SEEN.length - 300) }   // never apply the same bank SMS twice
         if (x.cur === 'RS') x.cur = main === 'NPR' ? 'NPR' : 'INR';   // "Rs" = rupees: Nepal or India, whichever is the member's currency
+        if (x.k === 'ad') { M.held = M.held || []; M.held.push({ id: uid(), d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v || 0, t: String(x.n || '').slice(0, 220) }); if (M.held.length > 50) M.held = M.held.slice(-50); held++; return }   // a bank advert: nothing is counted, it waits for you to check
         if (x.k === 'in') { if (/^\d{4}-\d{2}-\d{2}$/.test(x.d || '') === false) x.d = td(); if (x.cur && x.cur !== 'AED' && x.cur !== main) return; inmsg.push(moneyIn(Dd, x, main)); return }
         if (x.k === 'tr' && isOwn(Dd, x, S)) { own += +x.v; var Bk = banks(Dd), fI = Bk.findIndex(function (a) { return x.c4 && String(a.l4) === String(x.c4) }), tI = Bk.findIndex(function (a) { return x.to4 && String(a.l4) === String(x.to4) }); if (fI >= 0 && tI >= 0 && fI !== tI) xferMove(Dd, +x.v, fI, tI, x.d, 'from bank SMS'); return }   // between your own accounts: not spending, net worth unchanged
         var cm = cardSync(Dd, x); if (cm) cmsg.push(cm); var bo = bankOut(Dd, x); if (x.k === 'cpay') return;   // a card bill payment lowers the card debt; it is not a new expense
@@ -866,7 +885,8 @@
         if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: rc ? 'Rent / housing' : guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined, to4: x.to4 || undefined, bo: bo ? 1 : 0, bi: bo ? bo - 1 : undefined, c4: x.c4 || undefined, cc: x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 })) ? 1 : undefined }); add++ });
       if (own && !quiet) setTimeout(function () { toast('↔️ AED ' + fmtN(own) + ' moved between your own accounts · not counted as spending') }, add ? 3200 : 0);
       if (inmsg.length && !quiet) setTimeout(function () { toast(inmsg[inmsg.length - 1]) }, add || cmsg.length ? 6400 : 0);
-      if (add || cmsg.length || own || inmsg.length) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
+      if (held && !quiet) setTimeout(function () { toast('📨 ' + held + ' bank message' + (held > 1 ? 's look' : ' looks') + ' like an offer or advert: not counted. Check it in Money.') }, 800);
+      if (add || cmsg.length || own || inmsg.length || held) save(); fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, act: 'ack', ids: ids }) }).catch(function () {});
       if (cmsg.length && !quiet) setTimeout(function () { toast(cmsg[cmsg.length - 1]) }, add ? 3200 : 0);
       if (add && !quiet) toast('💳 ' + add + ' payment' + (add > 1 ? 's' : '') + ' added from your phone' + (j.items.some(function (x) { return x.k === 'tr' }) ? ' · transfers marked ↗️, check their category' : '') + (dup ? ' · ' + dup + ' duplicate' + (dup > 1 ? 's' : '') + ' skipped' : ''));
     }).catch(function () { pullSpends.busy = 0 });
@@ -1120,6 +1140,7 @@
     // Apps › Astrology opens the same full reading (Sam, 12 Dec 2026)
     astro: function (Dd, kk, ty) { D = Dd; k = kk; init(); astroDeep(ty) },
     inq: function (Dd, save, done) { D = Dd; init(); inqSheet(Dd, save, done) },
+    held: function (Dd, save, done) { D = Dd; init(); heldSheet(Dd, save, done) },
     homeLine: function (Dd, kk, el, vals) { D = Dd; k = kk; init(); if (!M.showHome) return; var hc = homeCur(), b = CUR(); if (hc === b) return;
       rate(b, hc, function (r) { if (!r || !el.isConnected) return; var p = document.createElement('p'); p.className = 'sub'; p.setAttribute('data-aed', '1'); p.style.cssText = 'font-size:12.5px;margin:6px 0 0;text-align:center';
         p.textContent = '≈ ' + hc + ' ' + Math.round(vals.left * r).toLocaleString('en-US') + ' left over · net worth ' + hc + ' ' + Math.round(vals.nw * r).toLocaleString('en-US'); var g = el.querySelector('.grid2'); if (g) g.parentNode.insertBefore(p, g.nextSibling) }) },

@@ -404,7 +404,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/gplan.js?v=23"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=33"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=40"></script>
+<script src="/planner/money.js?v=41"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -1250,6 +1250,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="grid2" style="margin-top:10px"><button class="btn ghost sm" id="mdp">📈 Portfolio</button><button class="btn ghost sm" id="mdq">✏️ Redo quick setup</button></div><button class="btn full" id="mdr" style="margin-top:8px">📊 My 6-month review & 20-year forecast ›</button>'+
       (rate<10&&inc?'<p class="sub" style="font-size:12.5px;margin-top:8px">💡 Aim to keep at least 10–20% of your income. Look at your biggest bar under “Where it goes”.</p>':''));
     if(window.MONEY)MONEY.homeLine(D,{save:save},c,{left:net,nw:nw});
+    if(D.money.held&&D.money.held.length&&window.MONEY&&MONEY.held){var hb=document.createElement('button');hb.className='btn ghost full';hb.style.marginBottom='10px';hb.textContent='📨 '+D.money.held.length+' bank message'+(D.money.held.length>1?'s':'')+' to check (not counted) ›';hb.onclick=function(){MONEY.held(D,save,function(){go('money')})};c.insertBefore(hb,c.firstChild)}
     if(D.money.inq&&D.money.inq.length&&window.MONEY&&MONEY.inq){var iq=document.createElement('button');iq.className='btn full';iq.style.marginBottom='10px';iq.textContent='💰 '+D.money.inq.length+' payment'+(D.money.inq.length>1?'s':'')+' came in: tell me what '+(D.money.inq.length>1?'they were':'it was')+' ›';iq.onclick=function(){MONEY.inq(D,save,function(){go('money')})};c.insertBefore(iq,c.firstChild)}
     [].forEach.call(c.querySelectorAll('[data-mt]'),function(t){t.onclick=function(){mNudge(t.getAttribute('data-mt'),{inc:inc,out:out,net:net})}});
     $('mdp').onclick=function(){go('port')};$('mdc').onclick=function(e){e.preventDefault();curPick()}; $('mdq').onclick=function(){moneyQuiz(1)};$('mdr').onclick=function(){go('review')};
