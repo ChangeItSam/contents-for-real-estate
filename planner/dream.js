@@ -140,6 +140,7 @@
   function collage(A) { var p = []; (A.want || []).forEach(function (k) { var w = WANT.filter(function (x) { return x[0] === k })[0]; if (w && p.indexOf(IMG + w[2] + '.jpg') < 0) p.push(IMG + w[2] + '.jpg') }); ['life_3', 'prop_5', 'money_3'].forEach(function (x) { if (p.length < 3 && p.indexOf(IMG + x + '.jpg') < 0) p.push(IMG + x + '.jpg') }); return p.slice(0, 3) }
   function card(D, k, cur, card0) {
     var S = D.port.set, A = S.dream || null, R = A ? calc(A, cur, S.target) : null, Dr = S.dreamDraft;
+    if (Dr && Dr.A && !Dr.applied) { try { applyNow(D, Dr.A); if (+Dr.A.incomeNow && +Dr.A.spendNow && !S.dream) place(D, Dr.A, cur); Dr.applied = 1; k.save() } catch (e) {} }
     var h = '<div class="h2">🌴 My dream life plan</div>'; css();
     if (!A) {
       h += '<div class="dr-pic"><img alt="" loading="lazy" src="' + IMG + 'life_3.jpg"><div class="dr-im">✨ Imagine a beach every six months, your family looked after, and <b>work optional</b>.</div></div>' +
@@ -175,6 +176,13 @@
       var put = function (n, cat, v, ex) { v = +v || 0; var a = A0.filter(function (x) { return x.dream === n })[0]; if (!v) { if (a) A0.splice(A0.indexOf(a), 1); return } if (!a) { a = { n: n, cat: cat, dream: n }; A0.push(a) } a.v = v; a.r = cat === 'bank' ? 2 : 5; for (var q in ex) a[q] = ex[q] };
       put('Cash and savings', 'bank', has(A, 'ownNow', 'cash') ? A.cashNow : 0); put('My properties', 'prop', A.propNow, +A.rentNow ? { cin: +A.rentNow } : {}); put('Shares, gold and business', 'inv', A.otherNow);
     }
+    // Money: income and living costs from these answers, only while the member hasn't entered their own (Sam, 13 Dec 2026)
+    var M = D.money = D.money || {}; M.inc = M.inc || []; M.exp = M.exp || [];
+    var mput = function (L, n, v) { v = Math.round(+v || 0); var x = L.filter(function (y) { return y.dream })[0]; if (L.filter(function (y) { return !y.dream }).length) return; if (!v) { if (x) L.splice(L.indexOf(x), 1); return } if (!x) { x = { n: n, dream: 1 }; L.push(x) } x.v = v };
+    if (+A.incomeNow) mput(M.inc, 'Monthly income', Math.max(0, +A.incomeNow - (+A.rentNow || 0)));
+    if (+A.spendNow) mput(M.exp, 'Living costs', +A.spendNow);
+    // Ultimate Goal number as soon as it is answered
+    if (+A.ugNum) { var mn = toMain(+A.ugNum, A.ugCur || 'AED'); if (mn > 0) { S.target = Math.round(mn); S.ugoal = { n: +A.ugNum, cur: A.ugCur || 'AED', main: Math.round(mn), at: td } } }
     if (!Db.filter(function (d) { return !d.dream }).length) { var d = Db.filter(function (x) { return x.dream })[0];
       if (owes(A) && +A.debtAmt) { if (!d) { d = { n: 'What I owe', dream: 1 }; Db.push(d) } d.bal = d.base = +A.debtAmt; d.pay = +A.debtPay || 0; d.at = td } else if (d) Db.splice(Db.indexOf(d), 1) }
   }
@@ -207,7 +215,7 @@
     var L = live(A), i = Math.max(0, L.map(function (q) { return q[0] }).indexOf(Dr.at || ''));
     var o = document.createElement('div'); o.className = 'ob-wel'; o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.9);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
     document.body.appendChild(o);
-    var keep = function (at) { S.dreamDraft = { A: A, at: at, t: Date.now() }; try { k.save() } catch (e) {} };
+    var keep = function (at) { S.dreamDraft = { A: A, at: at, t: Date.now(), applied: 1 }; try { applyNow(D, A); if (+A.incomeNow && +A.spendNow && !S.dream) place(D, A, window.PORT && PORT.dreamCur ? PORT.dreamCur(D) : cur) } catch (e) {} try { k.save() } catch (e) {} };   // answers count straight away, not only at the end (Sam, 13 Dec 2026)
     var draw = function () {
       L = live(A); if (i >= L.length) return done(); var q = L[i], v = A[q[0]], pct = Math.round(i / L.length * 100);
       if (v == null && q[7]) { var pf = q[7](cur); if (pf !== '' && pf != null) v = Math.round(pf) }
@@ -248,5 +256,7 @@
     };
     draw();
   }
-  window.DREAM = { card: card, test: test, Q: Q, live: live };
+  // answers from an unfinished Let's get real count as soon as the app opens (Sam, 13 Dec 2026)
+  function applyDraft(D) { try { var S = D.port && D.port.set, Dr = S && S.dreamDraft; if (!Dr || !Dr.A || Dr.applied) return false; applyNow(D, Dr.A); if (+Dr.A.incomeNow && +Dr.A.spendNow && !S.dream) place(D, Dr.A, window.PORT && PORT.dreamCur ? PORT.dreamCur(D) : {}); Dr.applied = 1; return true } catch (e) { return false } }
+  window.DREAM = { card: card, test: test, Q: Q, live: live, applyDraft: applyDraft };
 })();
