@@ -720,7 +720,7 @@
       var hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
       if (tg && window.GPLAN) { if (tg.plan) { tg.plan.style = sty; tg.plan.hr = hrv } nrem = GPLAN.autoPlan(D, tg, null, sty, hrv) }
       k.save(); m.remove(); if (window.FX && FX.win) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps on your calendar, no pop-up alerts'); k.go('plan');
-      if (ng && window.FLOWP) setTimeout(function () { FLOWP.edit(D, ng, k, function () { k.go('plan') }) }, 600);
+      if (ng && (window.GOALQ || window.FLOWP)) setTimeout(function () { var bk = function () { k.go('plan') }; if (ng.type === 'pro' && window.GOALQ) GOALQ.start(D, ng, k, bk); else FLOWP.edit(D, ng, k, bk) }, 600);   // professional goals: the work interview (Sam, 14 Dec 2026)
       setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
     };
   }

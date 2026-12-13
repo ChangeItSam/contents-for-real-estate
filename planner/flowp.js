@@ -75,10 +75,10 @@
 
   function calc(D, g) {
     var c = chainOf(D, g), now = new Date(), end = due(g), s0 = end.getFullYear() === now.getFullYear() + 1 && (end - now) > 300 * 864e5 ? new Date(end.getFullYear(), 0, 1) : now, days = Math.max(1, Math.round((end - s0) / 864e5)), M = Math.max(Math.round(days / 30.44 * 10) / 10, 1 / 30), Q = M / 3, W = days / 7, WD = Math.max(1, W * (+c.wd || 6));
-    var isM = money(g), got = 0;
+    var isM = money(g) && !c.nm, got = 0;   // c.nm: a salaried career flow counts milestones even for a money goal
     if (isM && window.GPLAN && GPLAN.track) { try { got = +GPLAN.track(D, g).got || 0 } catch (e) {} }
     else if (!isM) got = +g.got || 0;
-    var target = isM ? +g.amt || 0 : (+g.amt || (c.L[0] && +c.L[0].v) || 0), left = Math.max(0, target - got);
+    var target = isM ? +g.amt || 0 : c.nm ? +c.L[0].v || 1 : (+g.amt || (c.L[0] && +c.L[0].v) || 0), left = Math.max(0, target - got);
     var rows = [], N = 0, sal = T[c.tpl] && T[c.tpl].sal, wd = +c.wd || 6, up = function (v) { return v >= 1 ? Math.ceil(v - 1e-9) : v }, mo = null, wk = null;
     c.L.forEach(function (s, i) {
       if (i === 0) N = isM ? (sal || c.L.length === 1 ? left : left / Math.max(1, +s.v || 1)) : (c.tpl === 'promo' && !+g.amt ? Math.max(1, +s.v || 1) - got : left);
@@ -111,12 +111,13 @@
 
   function html(D, g) {   // shown on the goal card
     var R = calc(D, g), c = R.c, u = function (r) { return esc(String(r.n).toLowerCase()) };
-    var h = '<div class="fp-box"><div class="fp-h">📐 My goal flow <small>' + esc((T[c.tpl] || {}).t || 'My own flow') + '</small></div>';
-    if (c.auto && !R.isM && !(+g.amt > 0)) return h + '<div class="fp-l" style="margin-top:4px">🧩 Add your numbers to break this down. Tap <b>📐 My flow</b> and say how many of each step it takes: I\'ll turn it into quarter, month, week and day targets.</div></div>';   // no numbers yet: don't show made-up rates
+    var h = '<div class="fp-box"><div class="fp-h">📐 My goal flow <small>' + esc(c.lab || (T[c.tpl] || {}).t || 'My own flow') + '</small></div>';
+    if (c.auto && !R.isM && !(+g.amt > 0) && !c.nm) return h + '<div class="fp-l" style="margin-top:4px">🧩 Add your numbers to break this down. Tap <b>📐 My flow</b> and say how many of each step it takes: I\'ll turn it into quarter, month, week and day targets.</div></div>';   // no numbers yet: don't show made-up rates
     if (R.isM && R.left) h += '<div class="fp-l">' + A(R.left) + ' to go · ' + A(R.left / R.M) + ' a month</div>';
     var LG = R.LG || [];
     h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="fp-t"><tr><th></th>' + LG.map(function (x) { return '<th>' + esc(x.l) + '</th>' }).join('') + '<th>Quarter</th><th>Month</th><th>Week</th><th>Day</th></tr>' + R.rows.map(function (r) { return '<tr><td>' + esc(r.n) + '</td>' + LG.map(function (x) { return '<td>' + (r.money ? A(r[x.k]) : cnt(r[x.k])) + '</td>' }).join('') + '<td>' + val(r, 'q') + '</td><td>' + val(r, 'mo') + '</td><td>' + val(r, 'w') + '</td><td>' + val(r, 'd') + '</td></tr>' }).join('') + '</table></div>';
     h += R.rows.filter(function (r) { return !r.money && r.need >= 0.5 }).map(function (r) { var need = Math.max(1, Math.ceil(r.need - 1e-9)), lf = Math.max(0, need - r.done); return '<div class="fp-p">' + (r.per === 'q' ? '🗂️' : r.per === 'mo' ? '📅' : r.per === 'w' ? '🗓️' : '☀️') + ' ' + esc(r.n) + ' ' + PN[r.per] + ': <b>' + f(r.done) + ' of ' + need + '</b> · ' + (lf ? '<b class="fp-pend">' + lf + ' pending</b>' : '✅ done') + '</div>' }).join('');
+    if (window.GOALQ && c.qa) { try { h += GOALQ.line(c, R) } catch (e) {} }
     if (R.save) h += '<div class="fp-p">🧾 Spending limit after bills and saving: <b>' + A(R.save.week) + ' a week · ' + A(R.save.day) + ' a day</b>' + (R.save.rate > .5 ? '<br><span class="fp-pend">⚠️ This saving is ' + Math.round(R.save.rate * 100) + '% of what is left after bills. Cut costs, add side income or move the date.</span>' : '') + '</div>';
     h += '</div>';
     return h;
@@ -132,7 +133,7 @@
       var t = T[c.tpl] || {}, isM = money(g), scs = [], el0 = m; while (el0) { scs.push([el0, el0.scrollTop]); el0 = el0.parentElement }   // keep the place on screen when a choice redraws the form (Sam, 10 Dec 2026)
       var wy = window.scrollY, fst = m.firstElementChild ? m.firstElementChild.scrollTop : 0, ae = document.activeElement; if (ae && ae.blur && m.contains(ae)) ae.blur();
       m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">📐 My goal flow</h2><p class="sub" style="text-align:center"><b class="notranslate">' + esc(g.text) + '</b><br>Set your own numbers: what one result is worth, and how many of each step make the next one. I break it into quarter, month, week and day.</p>' +
-        '<div class="lbl">Pick the flow closest to how you work</div><div class="fp-tp">' + ORDER.map(function (x) { return '<button type="button" data-fpt="' + x + '" class="' + (x === c.tpl ? 'on' : '') + '">' + T[x].t + '</button>' }).join('') + '</div>' +
+        (window.GOALQ ? '<button type="button" class="btn full" id="fpgq" style="margin:4px 0 10px">🧭 Answer a few questions about my work instead</button>' : '') + '<div class="lbl">Pick the flow closest to how you work</div><div class="fp-tp">' + ORDER.map(function (x) { return '<button type="button" data-fpt="' + x + '" class="' + (x === c.tpl ? 'on' : '') + '">' + T[x].t + '</button>' }).join('') + '</div>' +
         (t.who ? '<p class="sub" style="font-size:12px;margin:0">For: ' + esc(t.who) + '</p>' : '') +
         '<div class="ob-tip" style="margin-top:6px;font-size:12.5px">💡 Example: ' + esc(t.ex || '1 deal = AED 25,000 · 4 meetings = 1 deal · 60 calls = 1 meeting') + '</div>' +
         (t.sal ? '<div class="grid2" style="margin-top:8px"><div><label class="lbl" for="fpsal">My monthly salary (AED)</label><input class="in" id="fpsal" inputmode="numeric" value="' + (+c.sal || '') + '"></div><div><label class="lbl" for="fpbil">Fixed bills a month (rent, loans, school…)</label><input class="in" id="fpbil" inputmode="numeric" value="' + (+c.bills || '') + '"></div></div>' :
@@ -147,6 +148,7 @@
       [].forEach.call(m.querySelectorAll('[data-fpx]'), function (b) { b.onclick = function () { read(); c.L.splice(+b.getAttribute('data-fpx'), 1); draw() } });
       if (q('#fpadd')) q('#fpadd').onclick = function () { read(); c.L.push({ n: 'Next step', v: 2, q: 'How many of these make 1 of the step above' }); draw() };
       [].forEach.call(m.querySelectorAll('input,select'), function (e) { e.oninput = pv; e.onchange = pv });
+      if (q('#fpgq')) q('#fpgq').onclick = function () { m.remove(); GOALQ.start(D, g, k, cb) };
       q('#fpc').onclick = function (e) { e.preventDefault(); m.remove(); if (cb) cb(false) };
       q('#fpok').onclick = function () { read(); delete c.auto; g.chain = c; if (k && k.save) k.save(); m.remove(); if (window.FX && FX.win) FX.win('Your goal flow is set 📐', 'Quarter, month, week and day targets are ready'); if (cb) cb(true) };
       pv();
