@@ -738,12 +738,26 @@
     var act = (hasMain && !D.goal.done ? [{ id: 'main', g: D.goal, main: 1 }] : []).concat(L.filter(function (g) { return !g.done && String(g.text || '').trim() }).map(function (g) { return { id: g.id, g: g } }));
     var view = window.__gview || (act.length ? 'mine' : 'set');
     var seg = document.createElement('div'); seg.className = 'gseg full';
-    seg.innerHTML = '<button data-gv="mine" class="' + (view === 'mine' ? 'on' : '') + '">🎯 My goals' + (act.length ? ' <i>' + act.length + '</i>' : '') + '</button><button data-gv="set" class="' + (view === 'set' ? 'on' : '') + '">➕ Set a goal</button>';
+    // third tab: goals marked 🏆 Achieved move to their own list (Sam, 14 Dec 2026)
+    var done = (hasMain && D.goal.done ? [{ id: 'main', g: D.goal, main: 1 }] : []).concat(L.filter(function (g) { return g.done && String(g.text || '').trim() }).map(function (g) { return { id: g.id, g: g } }));
+    seg.style.gridTemplateColumns = '1fr 1fr 1fr'; seg.style.gap = '3px';
+    seg.innerHTML = '<button data-gv="mine" class="' + (view === 'mine' ? 'on' : '') + '">🎯 My goals' + (act.length ? ' <i>' + act.length + '</i>' : '') + '</button><button data-gv="set" class="' + (view === 'set' ? 'on' : '') + '">➕ Set a goal</button><button data-gv="done" class="' + (view === 'done' ? 'on' : '') + '">🏆 Achieved' + (done.length ? ' <i>' + done.length + '</i>' : '') + '</button>';
+    [].forEach.call(seg.querySelectorAll('button'), function (b) { b.style.fontSize = 'clamp(11px,3.1vw,15px)'; b.style.padding = '11px 2px'; b.style.whiteSpace = 'nowrap'; b.style.minWidth = '0'; b.style.overflow = 'hidden' });
     app.appendChild(seg);
     [].forEach.call(seg.querySelectorAll('[data-gv]'), function (b) { b.onclick = function () { window.__gview = b.getAttribute('data-gv'); k.go('plan') } });
     if (view === 'set') {
       var ct = cats(D, k); app.appendChild(ct);
       var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own);
+      btEnd(app, k); return view;
+    }
+    if (view === 'done') {
+      var fd = function (d) { var x = new Date(String(d)); return isNaN(x) ? String(d || '') : x.toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) };
+      var hid = goals(D, k); hid.style.display = 'none';   // reuse its Not yet / Delete buttons
+      var dc = k.card('<div class="h2" style="margin:0 0 4px">🏆 Achieved goals</div><p class="sub" style="margin:0 0 10px">Every goal you mark 🏆 Achieved is kept here, newest first.</p>' + (done.length ? done.slice().sort(function (a, b) { return String(b.g.done).localeCompare(String(a.g.done)) }).map(function (x) { var g = x.g, c = GCATS.filter(function (y) { return y[0] === gcatOf(g) })[0];
+        return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><img alt="" src="' + GIMG + 'cat_' + gcatOf(g) + '.jpg" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none"><span style="flex:1;min-width:0"><small class="sub">' + (c ? c[1] + ' ' + esc(c[2]) : '🎯 Goal') + '</small><br><b class="notranslate" style="color:#fff">' + esc(gTitle(g)) + '</b><br><small style="color:#ffd23f;font-weight:800">🏆 Achieved ' + esc(fd(g.done)) + '</small>' + (+g.amt > 0 ? '<small class="sub"> · Target ' + (g.unit && g.unit !== 'AED' ? Math.round(+g.amt).toLocaleString('en-US') + ' ' + esc(g.unit) : 'AED ' + Math.round(+g.amt).toLocaleString('en-US')) + '</small>' : '') +
+          '<span class="row" style="gap:6px;margin-top:6px"><button class="btn ghost sm" style="flex:1" data-dnd="' + esc(x.id) + '">↺ Not yet</button><button class="btn ghost sm" style="flex:1" data-dnx="' + esc(x.id) + '">🗑 Delete</button></span></span></div>' }).join('') : '<p class="sub">No achieved goals yet. When you reach one, open it in My goals and tap 🏆 Achieved: it moves here with the date.</p>'));
+      dc.classList.add('full');
+      [].forEach.call(dc.querySelectorAll('[data-dnd],[data-dnx]'), function (b) { b.onclick = function () { var d = b.hasAttribute('data-dnd'), id = b.getAttribute(d ? 'data-dnd' : 'data-dnx'), t = hid.querySelector('[data-' + (d ? 'mgd' : 'mgx') + '="' + id + '"]'); if (d) window.__gview = 'mine'; if (t) t.click() } });
       btEnd(app, k); return view;
     }
     if (!act.length) {
