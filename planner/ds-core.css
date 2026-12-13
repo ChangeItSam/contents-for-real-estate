@@ -1,0 +1,79 @@
+/* Wealth Path Planner design system, shared finish (Sam, 13 Dec 2026): Royal Ivory's fonts, buttons, menu icons,
+   page headers and cards in EVERY colour theme. Each theme keeps its own colours; Royal Ivory's colours live in ds-ivory.css. */
+html{--ds-serif:'Playfair Display',Georgia,'Times New Roman',serif;--ds-sans:Inter,Montserrat,system-ui,-apple-system,sans-serif;
+  --ds-gold:linear-gradient(180deg,#E6CB86 0%,#C9A24E 40%,#AD8531 70%,#94701F 100%);--ds-sh2:0 2px 6px rgba(120,90,30,.22),inset 0 1px 0 rgba(255,255,255,.45)}
+/* type */
+body{font-family:var(--ds-sans)!important}
+.h2{font-family:var(--ds-serif)!important;font-weight:700!important;letter-spacing:0!important}
+/* buttons: pill shape, champagne-gold metal for the main action (themes with their own button colour keep it) */
+.btn{border-radius:999px!important}
+.mtabs .btn,.secbar .btn{border-radius:14px!important}
+html:not(.lt):not([data-th=privatebank]) .btn:not(.ghost):not(.wa):not(.sai){background:var(--ds-gold)!important;color:#FFFFFF!important;border:1px solid #A98232!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
+html.lt:not([data-th=daylight]):not([data-th=bold]) .btn:not(.ghost):not(.wa):not(.sai){background:var(--ds-gold)!important;color:#FFFFFF!important;border:1px solid #A98232!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
+/* menus: 3D gold icons, selected tab as a gold pill */
+.tabs button[data-t]>span,#bme>span{font-size:0!important;display:block!important;width:30px!important;height:30px!important;margin:0 auto 2px!important;background:center/contain no-repeat;line-height:0!important;flex:none!important;min-height:30px!important}
+.tabs button[data-t=home]>span{background-image:url(/planner/img/ic/home.webp)}.tabs button[data-t=plan]>span{background-image:url(/planner/img/ic/plan.webp)}.tabs button[data-t=cal]>span{background-image:url(/planner/img/ic/cal.webp)}.tabs button[data-t=path]>span{background-image:url(/planner/img/ic/path.webp)}
+.tabs button[data-t=apps]>span{background-image:url(/planner/img/ic/apps.webp)}.tabs button[data-t=fam]>span{background-image:url(/planner/img/ic/fam.webp)}.tabs button[data-t=astro]>span{background-image:url(/planner/img/ic/astro.webp)}.tabs button[data-t=studio]>span{background-image:url(/planner/img/ic/studio.webp)}
+.tabs button[data-t=day]>span{background-image:url(/planner/img/ic/day.webp)}.tabs button[data-t=jr]>span{background-image:url(/planner/img/ic/jr.webp)}.tabs button[data-t=health]>span{background-image:url(/planner/img/ic/health.webp)}.tabs button[data-t=money]>span{background-image:url(/planner/img/ic/money.webp)}
+.tabs button[data-t=port]>span{background-image:url(/planner/img/ic/port.webp)}.tabs button[data-t=future]>span{background-image:url(/planner/img/ic/future.webp)}.tabs button[data-t=learn]>span{background-image:url(/planner/img/ic/learn.webp)}#bme>span{background-image:url(/planner/img/ic/settings.webp)}
+.tabs button.on>span,#bme.on>span{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+html:not([data-th=daylight]):not([data-th=bold]) .tabs button.on,html:not([data-th=daylight]):not([data-th=bold]) #tabs2 .tbme.on{color:#FFFFFF!important;background:var(--ds-gold)!important;border-radius:16px!important;box-shadow:var(--ds-sh2)!important;text-shadow:0 1px 1px rgba(110,80,20,.45)}
+.tabs button.on::before{display:none!important}
+
+/* page header with title, subtitle and picture (added by ds.js) */
+.ds-ph{display:flex;position:relative;align-items:center;min-height:112px;margin:4px 0 12px;padding:14px 18px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(243,220,151,.3);grid-column:1/-1}
+.ds-ph img{position:absolute;right:0;top:0;height:100%;width:62%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 45%);mask-image:linear-gradient(90deg,transparent 0,#000 45%)}
+.ds-ph div{position:relative;z-index:1;max-width:62%}
+.ds-ph small{display:block;font:600 13px var(--ds-sans);color:#E0C072;letter-spacing:.02em}
+.ds-ph h1{margin:0;font:700 34px/1.08 var(--ds-serif);color:#FFFFFF}
+.ds-ph p{margin:6px 0 0;font:500 14px/1.35 var(--ds-sans);color:rgba(255,255,255,.78)}
+html.lt .ds-ph{background:#FFFFFF;border:1px solid rgba(0,0,0,.08);box-shadow:0 6px 20px rgba(20,30,50,.07)}
+html.lt .ds-ph h1{color:#14181F}html.lt .ds-ph p{color:#4A5260}html.lt .ds-ph small{color:#8E6B25}
+.ds-ph[data-t=home] h1{font-size:30px}.ds-ph[data-t=home] div{max-width:72%}
+.wrap>.ds-ph{margin:10px 12px 4px}
+@media (max-width:999px){.wrap>.ds-ph[data-t=home]{margin-top:66px}}
+@media (min-width:1000px){.ds-ph{min-height:150px}.ds-ph h1{font-size:44px}.wrap>.ds-ph{grid-column:1/-1;margin:0 0 8px}
+body.in .wrap>.ds-ph{grid-row:3}body.in .wrap>.ds-ph~.hero{grid-row:4/span 40!important}body.in .wrap>.ds-ph~#app,body.in .wrap>.ds-ph~#auth{grid-row-start:4!important}
+body.in.hasbn .wrap>.ds-ph{grid-row:4}body.in.hasbn .wrap>.ds-ph~.hero{grid-row:5/span 40!important}body.in.hasbn .wrap>.ds-ph~#app,body.in.hasbn .wrap>.ds-ph~#auth{grid-row-start:5!important}}
+
+/* Money tiles with icons and soft tints */
+.ds-tile{border-radius:18px!important;padding:14px 10px!important;text-align:center}
+.ds-tile .ds-ic{display:block!important;font-size:26px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+.ds-tile b{font:800 22px var(--ds-sans)!important}
+.ds-tile small{font-weight:700!important;letter-spacing:.06em}
+html:not(.lt) .ds-in{background:rgba(46,163,111,.14)!important;border:1px solid rgba(46,163,111,.35)!important}
+html:not(.lt) .ds-out{background:rgba(224,80,90,.13)!important;border:1px solid rgba(224,80,90,.35)!important}
+html:not(.lt) .ds-left{background:rgba(212,175,55,.13)!important;border:1px solid rgba(212,175,55,.35)!important}
+html:not(.lt) .ds-rate{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.16)!important}
+html.lt .ds-in{background:#EAF5EE!important;border:1px solid #CBE6D5!important}html.lt .ds-in b{color:#17734B!important}
+html.lt .ds-out{background:#FBECEC!important;border:1px solid #F1CFCF!important}html.lt .ds-out b{color:#B42833!important}
+html.lt .ds-left{background:#FBF3E1!important;border:1px solid #EEDDB4!important}html.lt .ds-left b{color:#5A4316!important}
+html.lt .ds-rate{background:#F1F2F4!important;border:1px solid #E0E3E8!important}html.lt .ds-rate b{color:#17734B!important}
+
+/* dark financial cards: midnight navy and emerald */
+html .card.ds-emerald,html.lt .card.ds-emerald,html.lt[data-th] .card.ds-emerald,html[data-th] .card.ds-emerald{background:radial-gradient(120% 140% at 0% 0%,#1B6E62 0%,#0F4C45 55%,#0B3A35 100%)!important;border:1px solid #0B3A35!important;box-shadow:0 10px 28px rgba(11,58,53,.28)!important}
+html .card.ds-navy,html.lt .card.ds-navy,html.lt[data-th] .card.ds-navy,html[data-th] .card.ds-navy{background:radial-gradient(120% 140% at 0% 0%,#243A63 0%,#0E1B33 60%,#0A1426 100%)!important;border:1px solid rgba(212,175,55,.35)!important;box-shadow:0 10px 28px rgba(10,20,38,.3)!important}
+.ds-emerald *:not(.btn):not(.btn *),.ds-navy *:not(.btn):not(.btn *){color:#F7F3EA!important;border-color:rgba(255,255,255,.14)!important}
+.ds-emerald .h2,.ds-navy .h2{color:#FFFFFF!important}
+.ds-emerald .pt-big,.ds-navy .ds-big{font:700 clamp(26px,8vw,38px)/1.1 var(--ds-serif)!important;color:#FFFFFF!important;white-space:nowrap}
+.ds-emerald .stat,.ds-navy .stat{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important}
+.ds-emerald .sub,.ds-navy .sub{color:rgba(247,243,234,.75)!important}
+.ds-emerald .pt-chg{color:rgba(247,243,234,.85)!important;font-size:14px!important}
+.ds-emerald .pt-tile{margin-top:12px}
+
+/* Home: counters under the goal card */
+.ds-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.ds-tiles>div{background:rgba(255,255,255,.06);border:1px solid rgba(243,220,151,.3);border-radius:14px;padding:10px 4px;text-align:center}
+html.lt .ds-tiles>div{background:#FFFFFF;border:1px solid rgba(0,0,0,.08)}
+.ds-tiles small{display:block;font:600 11.5px var(--ds-sans);opacity:.8;margin-top:2px}
+.ds-tiles b{display:block;font:800 15px var(--ds-sans)}
+
+/* Portfolio: allocation and property cards */
+.ds-alloc{color:#F7F3EA}html.lt .ds-alloc{color:#1C1A16}
+.ds-prop{display:flex;gap:12px;align-items:center;padding:10px;margin:8px 0;border:1px solid rgba(243,220,151,.25);border-radius:16px;background:rgba(255,255,255,.05)}
+html.lt .ds-prop{background:#FFFFFF;border-color:rgba(0,0,0,.08)}
+.ds-pimg{flex:none;width:64px;height:56px;border-radius:12px;background:rgba(212,175,55,.14) url(/planner/img/ic/home.webp) center/42px no-repeat}
+.ds-chip{font:700 11px var(--ds-sans);padding:2px 8px;border-radius:99px;background:rgba(212,175,55,.18);color:#E0C072;border:1px solid rgba(212,175,55,.45)}
+html.lt .ds-chip{background:#FBF0CC;color:#7A5A16;border-color:#EFD98F}
+.ds-chip-g{background:rgba(46,163,111,.18)!important;color:#5FD39A!important;border-color:rgba(46,163,111,.45)!important}
+html.lt .ds-chip-g{background:#E4F3EA!important;color:#17734B!important;border-color:#BFE2CC!important}

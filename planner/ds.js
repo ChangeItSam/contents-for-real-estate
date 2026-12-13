@@ -1,7 +1,6 @@
 /* Wealth Path Planner design system, "Ivory Gold" (Sam, 13 Dec 2026): adds the page headers and the Home goal card
    that the approved references show. Styling lives in ds-ivory.css; this file only adds markup, always from real data. */
 (function () {
-  if (document.documentElement.getAttribute('data-th') !== 'ivory') return;
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) };
   var fmt = function (n) { return Math.round(+n || 0).toLocaleString('en-US') };
   var H = {
