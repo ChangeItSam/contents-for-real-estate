@@ -400,7 +400,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/plan.js?v=22"></script>
 <script src="/planner/onb.js?v=81"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=4"></script>
+<script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=5"></script>
 <script src="/planner/gplan.js?v=22"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=32"></script>
 <script src="/planner/cele.js?v=6"></script>
@@ -1223,7 +1223,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
     var inc=(+cm.i||0)+(+cm.p||0)+(+cm.c||0), out=(+cm.e||0)+(+cm.d||0), net=inc-out, rate=inc?Math.round(net/inc*100):0;
     var k=function(n){n=Math.round(window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n||0));return Math.abs(n)>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':Math.abs(n)>=1e4?Math.round(n/1e3)+'K':n.toLocaleString('en-US')};
     var DSK={INCOME:['ds-in','💵'],'SPENT + DEBTS':['ds-out','💳'],'LEFT OVER':['ds-left','🪙'],'SAVINGS RATE':['ds-rate','📶']};
-    var tile=function(v,l,c){var q=DSK[l]||['',''];return '<div class="stat ds-tile '+q[0]+'" style="text-align:center;padding:12px 6px"><span class="ds-ic" aria-hidden="true" style="display:none">'+q[1]+'</span><b style="color:'+c+';font-size:20px">'+v+'</b><small style="display:block;font-size:10.5px;letter-spacing:.06em;font-weight:800;opacity:.75">'+l+'</small></div>'};
+    var tile=function(v,l,c){var q=DSK[l]||['',''];return '<div class="stat ds-tile '+q[0]+'" data-mt="'+q[0]+'" role="button" tabindex="0" style="text-align:center;padding:12px 6px;cursor:pointer"><span class="ds-ic" aria-hidden="true" style="display:none">'+q[1]+'</span><b style="color:'+c+';font-size:20px">'+v+'</b><small style="display:block;font-size:10.5px;letter-spacing:.06em;font-weight:800;opacity:.75">'+l+'</small></div>'};
     var mx=Math.max.apply(null,rows.map(function(r){return Math.max(+r.v.i||0,(+r.v.e||0)+(+r.v.d||0))}).concat([1]));
     /* cash-flow chart with a value axis and gridlines (Sam, 13 Dec 2026) */
     var mx0=Math.max.apply(null,rows.map(function(r){return Math.max((+r.v.i||0)+(+r.v.p||0)+(+r.v.c||0),(+r.v.e||0)+(+r.v.d||0))}).concat([1]));
@@ -1249,8 +1249,39 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
       '<div class="grid2" style="margin-top:10px"><button class="btn ghost sm" id="mdp">📈 Portfolio</button><button class="btn ghost sm" id="mdq">✏️ Redo quick setup</button></div>'+
       (rate<10&&inc?'<p class="sub" style="font-size:12.5px;margin-top:8px">💡 Aim to keep at least 10–20% of your income. Look at your biggest bar under “Where it goes”.</p>':''));
     if(window.MONEY)MONEY.homeLine(D,{save:save},c,{left:net,nw:nw});
+    [].forEach.call(c.querySelectorAll('[data-mt]'),function(t){t.onclick=function(){mNudge(t.getAttribute('data-mt'),{inc:inc,out:out,net:net})}});
     $('mdp').onclick=function(){go('port')};$('mdc').onclick=function(e){e.preventDefault();curPick()}; $('mdq').onclick=function(){moneyQuiz(1)};
     return c;
+  }
+  /* tap a money tile: "since you're here, do one thing" + the duck for "later" (Sam, 13 Dec 2026) */
+  function mNudge(w,N){
+    var cf=function(n){return fmt(Math.round(window.PLCUR&&PLCUR.cv?PLCUR.cv(n):n))};
+    var T={'ds-in':['💵','Your income this month: '+cf(N.inc),'What do you want to do with it?',[['📈','Increase it','inc'],['💰','Save AED 500 now','save']]],
+      'ds-out':['💳','Spent + debts this month: '+cf(N.out),'What do you want to do about it?',[['✂️','Reduce it','exp'],['💰','Save AED 500 now','save']]],
+      'ds-left':['🪙','Left over this month: '+cf(N.net),'Put it to work before it disappears.',[['💰','Save AED 500 now','save'],['📈','Increase my income','inc'],['✂️','Reduce my spending','exp']]],
+      'ds-rate':['📶','Savings rate: '+(N.inc?Math.round(N.net/N.inc*100):0)+'%','Push it up today.',[['💰','Save AED 500 now','save'],['📈','Increase my income','inc'],['✂️','Reduce my spending','exp']]]}[w];
+    if(!T)return;
+    if(!$('mnudcss')){var st=document.createElement('style');st.id='mnudcss';st.textContent='.mnud{position:fixed;inset:0;z-index:9990;background:rgba(3,8,20,.82);display:flex;align-items:center;justify-content:center;padding:14px}.mnud .card{max-width:440px;width:100%;margin:0;text-align:center;animation:mnIn .25s ease}@keyframes mnIn{from{transform:translateY(14px) scale(.97);opacity:0}}.mnud .mnb{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:left;justify-content:flex-start;padding:13px 14px;font-size:15.5px}.mnduck{position:fixed;bottom:18%;left:50%;font-size:64px;z-index:9991;pointer-events:none;transform:scaleX(-1);animation:mnWalk 3.2s linear forwards}.mnduck i{display:inline-block;font-style:normal;animation:mnWad .32s ease-in-out infinite alternate}@keyframes mnWalk{to{left:115%}}@keyframes mnWad{from{transform:rotate(-12deg) translateY(0)}to{transform:rotate(12deg) translateY(-6px)}}';document.head.appendChild(st)}
+    var o=document.createElement('div');o.className='mnud';document.body.appendChild(o);
+    var close=function(){o.remove()};
+    var duck=function(){var d=document.createElement('div');d.className='mnduck';d.innerHTML='<i>🦆</i>';document.body.appendChild(d);setTimeout(function(){d.remove()},3300)};
+    var act=function(a){
+      if(a==='inc'||a==='exp'){close();D.ui=D.ui||{};D.ui.mtab=a;save();go('money');try{window.scrollTo(0,0)}catch(e){}return}
+      if(a==='save'){close();if(window.PTH&&PTH.saveProof)PTH.saveProof(D,500,function(amt){D.money.saved=D.money.saved||[];D.money.saved.push({m:today().slice(0,7),amt:amt,n:'Saved from Money (proof checked)'});save();if(window.FX&&FX.win)FX.win('AED '+fmt(amt)+' saved 💰','Small steps, big wealth. Well done!');go('money')});return}
+    };
+    var first=function(){
+      o.innerHTML='<div class="card"><div style="font-size:42px;line-height:1">'+T[0]+'</div><div class="h2" style="margin:6px 0 2px">'+esc(T[1])+'</div><p class="sub" style="margin:0 0 6px">'+esc(T[2])+'<br><b>Since you are here, do one thing now.</b></p>'+
+        T[3].map(function(x){return '<button class="btn full mnb" data-mna="'+x[2]+'"><span style="font-size:20px">'+x[0]+'</span>'+esc(x[1])+'</button>'}).join('')+
+        '<button class="btn ghost full mnb" data-mnl><span style="font-size:20px">⏰</span>Let me come back and do it later</button></div>';
+      [].forEach.call(o.querySelectorAll('[data-mna]'),function(b){b.onclick=function(){act(b.getAttribute('data-mna'))}});
+      o.querySelector('[data-mnl]').onclick=later};
+    var later=function(){
+      o.innerHTML='<div class="card"><div style="font-size:54px;line-height:1">🦆</div><div class="h2" style="margin:8px 0 4px">Don\'t lie to yourself 😏</div><p class="sub" style="margin:0 0 8px">“Later” usually means never. Rich people don\'t wait for the perfect day: one small step now beats a big plan tomorrow.</p>'+
+        '<button class="btn full mnb" data-mnb><span style="font-size:20px">💪</span>OK, I\'ll do one thing now</button><button class="btn ghost full mnb" data-mnw><span style="font-size:20px">🦆</span>Walk away anyway</button></div>';
+      o.querySelector('[data-mnb]').onclick=first;
+      o.querySelector('[data-mnw]').onclick=function(){close();duck()}};
+    o.onclick=function(e){if(e.target===o)later()};
+    first();
   }
   function money(){
     if(!window.PORT&&D.port&&!money.lp){money.lp=1;var sc0=document.createElement('script');sc0.src='/planner/port.js?v=173';sc0.onload=function(){if(tab==='money')go('money')};document.head.appendChild(sc0)}

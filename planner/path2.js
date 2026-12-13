@@ -219,5 +219,5 @@
     [].forEach.call(c5.querySelectorAll('[data-say]'), function (b) { b.onclick = function () { try { var l = LS[+b.getAttribute('data-say')], u = new SpeechSynthesisUtterance(l[0] + '. ' + l[1] + ' Do this: ' + l[2]); var L2 = window.PLLANG && PLLANG.speech ? PLLANG.speech() : 'en-US'; if (L2) u.lang = L2; speechSynthesis.cancel(); speechSynthesis.speak(u) } catch (e) {} } });
     k.save();
   }
-  window.PTH = { render: render, lessons: LES, score: function (D) { return score(N(D)) } };
+  window.PTH = { saveProof: function (D, amt, done) { proof({ kind: 'save', amt: amt }, null, D.pth = D.pth || {}, done) }, render: render, lessons: LES, score: function (D) { return score(N(D)) } };
 })();
