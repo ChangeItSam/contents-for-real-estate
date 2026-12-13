@@ -400,7 +400,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/gplan.js?v=24"></script><script src="/planner/flowp.js?v=15"></script>
 <script src="/planner/dial.js?v=34"></script>
 <script src="/planner/cele.js?v=6"></script>
-<script src="/planner/money.js?v=46"></script>
+<script src="/planner/money.js?v=47"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -1360,6 +1360,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
       '<label class="lbl" for="ee_e">How often is it paid?</label><select class="sel" id="ee_e">'+[[1,'Every month'],[2,'Every 2 months'],[3,'Every 3 months (quarterly)'],[4,'Every 4 months'],[6,'Every 6 months'],[12,'Once a year']].map(function(f){return '<option value="'+f[0]+'"'+(f[0]===ev?' selected':'')+'>'+f[1]+'</option>'}).join('')+'</select>'+
       '<label class="lbl" for="ee_v" id="ee_vl">'+(ev>1?'Amount each payment (AED)':'Amount each month (AED)')+'</label><input class="in" id="ee_v" type="number" inputmode="decimal" value="'+(ev>1?(+x.pay||''):(+x.v||''))+'">'+
       '<div id="ee_p"'+(ev>1?'':' style="display:none"')+'><label class="lbl" for="ee_d">Next payment date</label><input class="in" id="ee_d" type="date" value="'+esc(nd)+'"></div>'+
+      '<label class="lbl" for="ee_b">🎯 Monthly budget: the most I want to spend on it (optional)</label><input class="in" id="ee_b" type="number" inputmode="decimal" placeholder="Empty = the amount above" value="'+((D.money.bud||{})[x.n]!=null?D.money.bud[x.n]:'')+'">'+
       '<label class="lbl" for="ee_a">Paid from (bank account)</label><select class="sel" id="ee_a"><option value="">Not set</option>'+B.map(function(a){return '<option'+(a.n===x.acct?' selected':'')+'>'+esc(a.n)+'</option>'}).join('')+'</select>'+
       '<p class="sub" style="font-size:12.5px;margin-top:8px" id="ee_h"></p>'+
       '<button class="btn full" id="ee_ok" style="margin-top:8px">✅ Save</button>'+(ev>1&&nd?'<button class="btn ghost full sm" id="ee_pd" style="margin-top:6px">💸 It was paid on '+esc(nd)+' (no bank SMS)</button>':'')+'</div>';
@@ -1367,6 +1368,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
       q('#ee_h').textContent=e>1?'The full amount counts in Expenses in the month it is due ('+(v?fmt(v)+', about '+fmt(Math.round(v/e))+' a month on average':'')+'). Your bank balance goes down when the bank SMS confirms the payment, or when you tap "It was paid".':'Counts every month.'};
     q('#ee_e').onchange=hint;q('#ee_v').oninput=hint;hint();q('#ee_x').onclick=function(){o.remove()};
     q('#ee_ok').onclick=function(){var n=q('#ee_n').value.trim(),e=+q('#ee_e').value,v=Math.max(0,+q('#ee_v').value||0),d=q('#ee_d').value;if(!n||!v){alert('Type a name and an amount.');return}if(e>1&&!d){alert('Pick the next payment date.');return}
+      var bu=D.money.bud=D.money.bud||{},ob=x.n,bv=q('#ee_b').value;delete bu[ob];if(bv!=='')bu[n.slice(0,50)]=Math.max(0,+bv||0);
       x.n=n.slice(0,50);x.acct=q('#ee_a').value||undefined;if(e>1){x.every=e;x.pay=v;x.next=d;x.v=Math.round(v/e);x.auto=true}else{delete x.every;delete x.pay;delete x.next;x.v=v}
       o.remove();save();if(window.FX&&FX.toast)FX.toast('✅ '+x.n+' saved');go('money')};
     var pd=q('#ee_pd');if(pd)pd.onclick=function(){if(!confirm('Mark '+x.n+' ('+fmt(x.pay)+') due '+nd+' as paid?\n\nYour '+(x.acct||'main bank')+' balance goes down by this amount.'))return;
@@ -1447,9 +1449,11 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     function list(title,key,ph,hint){
       // expenses: each one is 🔁 Auto (taken off by itself on the last day of the month) or ✋ Manual (you log what you spend); income: 🔁 every month
       var arr=M[key], ex=key==='exp', isAuto=function(x){return x.auto!=null?!!x.auto:/rent|housing|subscri|travel|school|fees|loan|insurance|bills?\b|phone|internet|dewa/i.test(x.n)};
-      function rowI(x,i){var per=ex&&+x.every>1&&x.next,nd=per?PLDUE.nextDate(x):'',dueNow=per&&nd&&nd.slice(0,7)===today().slice(0,7);return '<div class="li" style="align-items:center"><span class="tx">'+esc(x.n)+(x.sub?' <small class="sub">(from Subscriptions)</small>':'')+(per?'<br><small class="sub">every '+x.every+' months · next '+esc(nd||'–')+(x.acct?' · '+esc(x.acct):'')+(dueNow?' · <span style="color:#ff9f43;font-weight:800">due this month</span>':'')+'</small>':'')+'</span><b style="color:#fff">'+fmt(per?x.pay:x.v)+'</b>'+
+      function budBar(x){if(!ex)return '';var ym=today().slice(0,7),sp=(M.tx||[]).filter(function(t){return t.c===x.n&&String(t.d||'').slice(0,7)===ym}).reduce(function(a,t){return a+(+t.v||0)},0),bd=M.bud&&M.bud[x.n]!=null?+M.bud[x.n]||0:(window.PLDUE?PLDUE.amt(x,ym):+x.v||0),pc=bd?sp/bd*100:(sp?100:0),col=pc>100?'#ff5d7a':pc>=80?'#ff9f43':'#3CC88A';   // spent this month against this expense's budget (Sam, 13 Dec 2026)
+        return '<small class="sub" style="display:block;margin-top:3px">Spent <b style="color:'+col+'">'+fmt(Math.round(sp))+'</b>'+(bd?' of '+fmt(Math.round(bd))+' this month':+x.every>1?' this month · not due until '+esc(PLDUE.nextDate(x)||x.next||''):' this month · no budget set')+(M.bud&&M.bud[x.n]!=null?' · 🎯 budget':'')+(pc>100?' · <b style="color:#ff5d7a">over</b>':'')+'</small><span style="display:block;height:6px;border-radius:9px;background:rgba(128,128,128,.2);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:'+Math.min(100,Math.round(pc))+'%;background:'+col+'"></i></span>'}
+      function rowI(x,i){var per=ex&&+x.every>1&&x.next,nd=per?PLDUE.nextDate(x):'',dueNow=per&&nd&&nd.slice(0,7)===today().slice(0,7);return '<div class="li" style="align-items:center;flex-wrap:wrap"><span class="tx" style="min-width:0;flex:1 1 120px">'+esc(x.n)+(x.sub?' <small class="sub">(from Subscriptions)</small>':'')+(per?'<br><small class="sub">every '+x.every+' months · next '+esc(nd||'–')+(x.acct?' · '+esc(x.acct):'')+(dueNow?' · <span style="color:#ff9f43;font-weight:800">due this month</span>':'')+'</small>':'')+'</span><b style="color:#fff">'+fmt(per?x.pay:x.v)+'</b>'+
           (ex?'<button class="btn '+(isAuto(x)?'':'ghost ')+'sm" data-am="'+i+'" style="padding:4px 9px;min-height:0;font-size:11.5px;margin-left:6px">'+(isAuto(x)?'🔁 Auto':'✋ Manual')+'</button>':'<small class="sub" style="margin-left:6px">🔁 monthly</small>')+
-          (ex?'<button class="x" data-ed="'+i+'" title="Edit" aria-label="Edit '+esc(x.n)+'" style="color:#ffd23f">✏️</button>':'')+'<button class="x" data-r="'+i+'">✕</button></div>'}
+          (ex?'<button class="x" data-ed="'+i+'" title="Edit" aria-label="Edit '+esc(x.n)+'" style="color:#ffd23f">✏️</button>':'')+'<button class="x" data-r="'+i+'">✕</button>'+(ex?'<div style="flex:1 1 100%;min-width:0">'+budBar(x)+'</div>':'')+'</div>'}
       // income: grouped by kind (rent received, allowance, pension…); salary sits in My main income (Sam, 13 Dec 2026)
       function LISTBODY(){if(ex)return arr.map(rowI).join('');var ord=arr.map(function(x,i){return i}).filter(function(i){return !/salary/i.test(arr[i].n)}).sort(function(a,b){return String(arr[a].cat||'~').localeCompare(String(arr[b].cat||'~'))||a-b}),prev=null;
         return ord.map(function(i){var c=arr[i].cat||'Other regular income',h=c!==prev?'<div class="lbl" style="margin-top:10px">'+esc(c)+'</div>':'';prev=c;return h+rowI(arr[i],i)}).join('')+(ord.length?'':'<p class="sub" style="font-size:12.5px">Nothing here yet. Add rent you receive, an allowance, a pension, dividends or side income.</p>')}
