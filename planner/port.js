@@ -1187,10 +1187,16 @@
           '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block"><text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#9FB2CF">NOW</text>' +
           '<path d="' + d + ex + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<path class="rs-tr" d="' + d + ex + '" fill="none" stroke="#3ce6d2" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 99999"/>' + lab + fin +
-          '<g class="rs-rat"><text font-size="24" text-anchor="middle" dominant-baseline="central">🐀</text></g></svg></div>';
+          (!loop && m > 0 ? '<text class="rs-yr" x="8" y="18" font-size="13" font-weight="900" fill="#ffd23f"></text><text x="8" y="34" font-size="11" fill="#9FB2CF">1 second = 1 year</text>' : '') + '<g class="rs-rat"><text font-size="24" text-anchor="middle" dominant-baseline="central">🐀</text></g></svg></div>';
         var P = box.querySelector('.rs-tr'), G2 = box.querySelector('.rs-rat'), Rt = G2.firstChild, L = P.getTotalLength ? P.getTotalLength() : 0; if (!L) return;
-        var dur = loop ? 9000 : 7000, t0 = performance.now(), px = null, fl = 1;
-        var go2 = function (now) { if (!box.isConnected) return; var u = ((now - t0) % (dur + 1800)) / dur, f = Math.min(1, u), len = loop ? (f * L) % L : f * L, q = P.getPointAtLength(len);
+        // the rat walks at the speed of your years: 1 second = 1 year, so 10 years takes 10 seconds and 50 years a slow 50 (Sam, 13 Dec 2026)
+        var cum = [0]; for (var c2 = 1; c2 < pts.length; c2++) cum.push(cum[c2 - 1] + Math.hypot(pts[c2][0] - pts[c2 - 1][0], pts[c2][1] - pts[c2 - 1][1])); var Ls = cum[cum.length - 1];
+        var dur = loop ? 9000 : Math.max(1200, yrsT * 1000), exd = loop ? 0 : 900, rest = 2200, t0 = performance.now(), px = null, fl = 1, y0r = new Date().getFullYear(), yc = box.querySelector('.rs-yr');
+        var go2 = function (now) { if (!box.isConnected) return; var e = Math.max(0, now - t0) % (dur + exd + rest), q, len, f = Math.max(0, Math.min(1, e / dur));
+          if (loop) { len = (f * L) % L; q = P.getPointAtLength(len) }
+          else if (e < dur) { var fi = f * (pts.length - 1), i0 = Math.floor(fi), i1 = Math.min(pts.length - 1, i0 + 1), w = fi - i0; q = { x: pts[i0][0] + (pts[i1][0] - pts[i0][0]) * w, y: pts[i0][1] + (pts[i1][1] - pts[i0][1]) * w }; len = cum[i0] + (cum[i1] - cum[i0]) * w }
+          else { len = Ls + (L - Ls) * Math.min(1, (e - dur) / exd); q = P.getPointAtLength(len) }
+          if (yc && !loop) { var yv2 = Math.min(yrsT, f * yrsT); yc.textContent = (e >= dur ? '🎉 ' : '') + 'Year ' + Math.min(Math.floor(yv2) + 1, Math.ceil(yrsT)) + ' of ' + Math.ceil(yrsT) + ' · ' + (y0r + Math.floor(yv2)) }
           if (px != null && Math.abs(q.x - px) > .2) fl = q.x > px ? -1 : 1; px = q.x;
           G2.setAttribute('transform', 'translate(' + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ')'); Rt.setAttribute('transform', 'scale(' + fl + ' 1)'); P.setAttribute('stroke-dasharray', len.toFixed(1) + ' 99999');
           requestAnimationFrame(go2) };
