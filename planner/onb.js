@@ -45,7 +45,9 @@
   var TA = null, TI = 0, RT = false, EP = false;
   function testDone(D) { if (D.wt) return true; try { if (localStorage.getItem('wt_res')) return true } catch (e) {} if (D.goal && +D.goal.lv > 0) return true; var P = D.path || {}; return Object.keys(P).some(function (k) { return (P[k].stage || 1) > 1 || Object.keys(P[k].ans || {}).length || P[k].complete }) }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
-  function css() { if (!document.getElementById('obcss')) { var s = document.createElement('style'); s.id = 'obcss'; s.textContent = CSS; document.head.appendChild(s) } }
+  function css() { if (!document.getElementById('obcss')) { var s = document.createElement('style'); s.id = 'obcss'; s.textContent = CSS; document.head.appendChild(s);
+      // light themes: the GOAL 1, 2, 3 badge on the goal pictures as a solid navy pill with gold letters, kept out of the light-theme colour flip (Sam, 13 Dec 2026)
+      var s2 = document.createElement('style'); s2.setAttribute('data-nolt', ''); s2.textContent = 'html.lt .gbox .gbn{background:#0B1F3A!important;color:#F3DC97!important;-webkit-text-fill-color:#F3DC97!important;border:1.5px solid #C49C47!important;text-shadow:none!important;box-shadow:0 2px 8px rgba(11,31,58,.35)}html.lt .gcard .gnum{background:#0B1F3A!important;color:#F3DC97!important}'; document.head.appendChild(s2) } }
   function prof(D) { return D.prof = D.prof || {} }
   // two goal ladders: personal and professional. D.ladder is the first one (its type in D.ladT), D.ladder2 the other.
   var LT = null;

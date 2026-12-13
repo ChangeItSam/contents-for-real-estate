@@ -799,7 +799,7 @@ async function pushDue(env) {
   for (const q of (L.results || [])) {
     await db.prepare("UPDATE pushq SET sent = 1 WHERE rowid = ?1").bind(q.r).run();
     const S = await db.prepare("SELECT ep, p256dh, auth FROM pushsub WHERE t = ?1 OR (em != '' AND em = ?2)").bind(q.t, q.em || "").all();
-    const payload = JSON.stringify({ title: q.title, body: q.body, tab: q.tab, tag: "r-" + q.id });
+    const payload = JSON.stringify({ title: q.title, body: q.body, tab: q.tab, id: q.id, tag: "r-" + q.id });   // id: the tap opens that exact reminder (Sam, 13 Dec 2026)
     for (const s of (S.results || [])) { try { const st = await pushSend(keys, s, payload); if (st === 404 || st === 410) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(s.ep).run(); } catch (e) {} }
   }
   await db.prepare("UPDATE pushq SET sent = 1 WHERE sent = 0 AND at <= ?1").bind(now - 1800000).run();   // too late to be useful: skip

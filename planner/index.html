@@ -398,7 +398,7 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
 <script src="/planner/family2.js?v=1"></script>
 <script src="/planner/learn.js?v=6"></script>
 <script src="/planner/plan.js?v=23"></script>
-<script src="/planner/onb.js?v=81"></script>
+<script src="/planner/onb.js?v=82"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=24"></script><script src="/planner/flowp.js?v=15"></script>
@@ -1913,8 +1913,21 @@ Prism Tower, Business Bay, Dubai · <a href="tel:+971528728248" style="color:#1E
   }
   window.PLNOTE=showNote;
   // a tap on a system notification opens the page it is about
-  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d&&d.go){if(d.id&&window.__noteAct[d.id])window.__noteAct[d.id]();else go(d.go)}});
-  try{var gq=new URLSearchParams(location.search).get('go');if(gq)setTimeout(function(){if(S&&S.t)go(gq)},900)}catch(e){}
+  // A tap on a reminder opens the exact thing it is about, not just the app (Sam, 13 Dec 2026):
+  // property payments, rent and tenant steps open that property on the right tab; bills and rent you pay open Money; family and health open their apps;
+  // anything else opens the calendar on that day with the reminder highlighted.
+  function openRem(t,id){try{id=String(id||'');var cid=id.replace(/^c_/,'').replace(/_\d{4}-\d{2}-\d{2}$/,''),ds=(id.match(/_(\d{4}-\d{2}-\d{2})$/)||[])[1]||'',e=(D.cal||[]).filter(function(x){return x.id===cid})[0];
+    var pm=cid.match(/^(rmd_pp|pp|od|rcb|rco|rc|rln|rlf|rts|rnw|scy|mx)/),A=(D.port&&D.port.assets)||[];
+    if(pm){var a=A.filter(function(x){return x.uid&&cid.indexOf(x.uid,pm[1].length)===pm[1].length})[0];if(a){a.jt=/^(rmd_pp|pp|od|scy)$/.test(pm[1])?'pay':pm[1]==='mx'?'ho':'ten';go('port');var op=function(){OWN.open(D,a,{save:save,go:go})};if(window.OWN)setTimeout(op,350);else{var so=document.createElement('script');so.src='/planner/own.js?v=26';so.onload=function(){setTimeout(op,200)};document.head.appendChild(so)}return}}
+    if(/^(rent|rmd_rent|bill)/.test(cid)){go('money');return}
+    if(/^fm_/.test(cid)||t==='fam'){go('fam');return}
+    if(/^(hl_|h_)/.test(cid)||t==='health'){go('health');return}
+    var day=ds||(e&&e.date)||'';if(e||day){if(day){csel=day;cm=[+day.slice(0,4),+day.slice(5,7)-1]}go('cal');setTimeout(function(){var b=document.querySelector('[data-c="'+cid.replace(/"/g,'')+'"]'),li=b&&b.closest('.li');if(li){li.scrollIntoView({behavior:'smooth',block:'center'});li.style.outline='3px solid #ffd23f';li.style.borderRadius='12px';setTimeout(function(){li.style.outline=''},4000)}},400);return}
+    go(t||'notif')}catch(x){go(t||'notif')}}
+  window.PLREM=openRem;
+  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d&&d.go){if(d.id&&window.__noteAct[d.id])window.__noteAct[d.id]();else openRem(d.go,d.id)}});
+  // opened from a reminder while the app was closed: wait until the Planner has loaded, then go there (so it doesn't land on Home)
+  try{var gqp=new URLSearchParams(location.search),gq=gqp.get('go'),gid=gqp.get('rid')||'';if(gq){var gn=0,gt=function(){if(!(D&&S&&S.t&&$('app')&&$('app').children.length&&!document.querySelector('.ob-wel'))){if(++gn<60)return setTimeout(gt,300)}setTimeout(function(){openRem(gq,gid);try{history.replaceState(null,'','/planner/')}catch(e){}},300)};setTimeout(gt,600)}}catch(e){}
   function daily(){   // once a day, when they open the Planner: a notification with what's left today
     if(!D||ld('pl_nd')===today()) return; var a=alerts(); if(!a.length) return;
     showNote('Today\'s plan',a.slice(0,3).map(function(x){return x[0]+' '+x[1]}).join('\n'),{remind:1,tab:'notif'}); sv('pl_nd',today());
