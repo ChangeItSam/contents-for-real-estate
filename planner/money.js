@@ -47,15 +47,15 @@
   // ---- sheet ----
   function sheet(title, draw) {
     var o = document.createElement('div'); o.className = 'ob-wel msheet';
-    o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';   // sheets open at the top, wide on tablets (Sam, 9 Dec 2026)
+    o.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.85);overflow:hidden;touch-action:pan-y;display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';   // sheets open at the top, wide on tablets (Sam, 9 Dec 2026)
     document.body.appendChild(o);
     var api = {
       el: o,
       redraw: function () {
         var st = (o.querySelector('.msb') || {}).scrollTop || 0;
-        o.innerHTML = '<div class="card" style="text-align:left;max-width:min(760px,100%);width:100%;margin:0;border-radius:22px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding-bottom:0">' +
+        o.innerHTML = '<div class="card" style="text-align:left;max-width:min(760px,100%);width:100%;min-width:0;overflow:hidden;box-sizing:border-box;margin:0;border-radius:22px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding-bottom:0">' +
           '<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">' + title + '</div><button class="btn ghost sm" data-close style="flex:none">✕ Cancel</button></div>' +
-          '<div class="msb" style="overflow:auto;padding:8px 2px 18px">' + draw.html() + '</div></div>';
+          '<div class="msb" style="overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:8px 2px 18px;min-width:0">' + draw.html() + '</div></div>';
         o.querySelector('[data-close]').onclick = api.close; draw.bind(o, api); o.querySelector('.msb').scrollTop = st;
       },
       close: function () { o.remove(); k.go('money') }
@@ -82,7 +82,7 @@
           '<button class="btn full" id="qs_s" style="margin-top:12px">✅ Add</button>' +
           (M.tx.length ? (function () { var oth = M.tx.filter(function (t) { return t.c === 'Other' }), L2 = srt ? oth.slice().reverse() : M.tx.slice(-12).reverse(), C = cats();
             return '<div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><div class="lbl" style="margin:0">' + (srt ? '📥 To sort (' + oth.length + ')' : 'Latest') + '</div>' + (oth.length || srt ? '<button class="btn ghost sm" id="qs_srt" style="flex:none">' + (srt ? '← Latest' : '📥 To sort: ' + oth.length) + '</button>' : '') + '</div>' + (srt && !oth.length ? '<p class="sub">All sorted. 🎉</p>' : '') +
-            L2.map(function (t) { return '<div class="li" style="align-items:center"><span class="tx"><select class="sel" data-tc="' + t.id + '" aria-label="Category" style="margin:0 0 3px;padding:4px 8px;font-size:12.5px;width:auto;max-width:100%' + (t.c === 'Other' ? ';border-color:#ffd23f' : '') + '">' + (C.indexOf(t.c) < 0 ? '<option>' + esc(t.c) + '</option>' : '') + C.map(function (c) { return '<option' + (c === t.c ? ' selected' : '') + '>' + esc(c) + '</option>' }).join('') + '<option value="__xfer">↔️ Transfer between my accounts</option></select>' + (t.n ? ' · <small class="sub">' + esc(t.n) + '</small>' : '') + '<br><small class="sub">' + nice(t.d) + '</small>' + (t.tr || /transfer/i.test(t.n || '') || t.c === 'Other' || +t.v >= 1000 ? ' <button class="btn ghost sm" data-own="' + t.id + '" style="padding:2px 8px;font-size:11.5px;margin-left:4px">↔️ To my own account</button>' : '') + '</span><b style="color:#ff9f43">' + kf(t.v) + '</b><button class="x" data-del="' + t.id + '">✕</button></div>' }).join('') })() : '')
+            L2.map(function (t) { return '<div class="li" style="align-items:center;min-width:0;max-width:100%"><span class="tx" style="min-width:0;flex:1 1 auto;overflow-wrap:anywhere"><select class="sel" data-tc="' + t.id + '" aria-label="Category" style="margin:0 0 3px;padding:4px 8px;font-size:12.5px;width:auto;max-width:100%' + (t.c === 'Other' ? ';border-color:#ffd23f' : '') + '">' + (C.indexOf(t.c) < 0 ? '<option>' + esc(t.c) + '</option>' : '') + C.map(function (c) { return '<option' + (c === t.c ? ' selected' : '') + '>' + esc(c) + '</option>' }).join('') + '<option value="__xfer">↔️ Transfer between my accounts</option></select>' + (t.n ? ' · <small class="sub">' + esc(t.n) + '</small>' : '') + '<br><small class="sub">' + nice(t.d) + '</small>' + (t.tr || /transfer/i.test(t.n || '') || t.c === 'Other' || +t.v >= 1000 ? ' <button class="btn ghost sm" data-own="' + t.id + '" style="padding:2px 8px;font-size:11.5px;margin-left:4px">↔️ To my own account</button>' : '') + '</span><b style="color:#ff9f43">' + kf(t.v) + '</b><button class="x" data-del="' + t.id + '">✕</button></div>' }).join('') })() : '')
       },
       bind: function (o, api) {
         var v = $(o, '#qs_v'); setTimeout(function () { if (srt) { var sb = o.querySelector('.msb') || o, ls = $(o, '#qs_srt'); if (ls) sb.scrollTop = Math.max(0, ls.offsetTop - 80); return } try { v.focus() } catch (e) {} }, 60);
