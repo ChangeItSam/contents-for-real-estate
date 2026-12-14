@@ -23,13 +23,29 @@
     rec: ['🎤', 'Videos of me talking recorded', 3, 'w', 'videos'], med: ['🧘', 'Minutes of meditation', 10, 'd', 'minutes'], jour: ['✍️', 'Journal entries', 5, 'w', 'entries'], give: ['🎁', 'Given to people in need', 500, 'm', 'AED'] };
   // suggestions while typing: [pattern, goal text, unit, type, parameter ids, levels kind]
   var S = [
-    [/doctor|\bdba\b|\bphd\b|\bdr\b|doctoral/i, 'Achieve Dr. in Real Estate (DBA)', 'levels', 'pro', ['study', 'papers', 'words', 'sup', 'fees'], 'doc'],
-    [/master|\bmba\b|bachelor|degree|semester|universit|college|diploma/i, 'Complete my Master\'s degree (MBA)', 'levels', 'pro', ['study', 'lect', 'assign', 'revise', 'fees'], 'deg'],
-    [/certif|\brera\b|acca|\bcfa\b|\bcpa\b|\bpmp\b|exam|licen[cs]e|course/i, 'Pass my RERA certification exam', 'levels', 'pro', ['study', 'practice', 'chapters', 'mock', 'fees'], 'cert'],
-    [/promot|manager|team lead|head of|director|senior|new role|new job/i, 'Get promoted to Sales Manager', 'levels', 'pro', ['skill', 'wins', 'mentor', 'net', 'deals'], 'promo'],
-    [/employee of|award|top performer|best agent/i, 'Become Employee of the Year 2027', 'levels', 'pro', ['deals', 'comm', 'meet', 'calls', 'wins'], 'promo'],
-    [/start.*(business|company|agency)|own (business|company|agency)|launch|start.?up/i, 'Launch my own real estate agency', 'levels', 'pro', ['talks', 'bizh', 'posts', 'msgs', 'startf'], 'biz'],
+    [/doctorate|\bdba\b|\bphd\b|\bdr\b|doctoral|doctor in/i, 'Achieve Dr. in Real Estate (DBA)', 'levels', 'pro', ['study', 'papers', 'words', 'sup', 'fees'], 'doc'],
+    [/master|\bmba\b|\bmsc\b|\bma\b|semester|postgrad/i, 'Complete my MBA', 'levels', 'pro', ['study', 'lect', 'assign', 'revise', 'fees'], 'deg'],
+    [/bachelor|\bbba\b|\bbsc\b|\bba\b|undergrad|degree|universit/i, 'Complete my Bachelor\'s degree in Business', 'levels', 'pro', ['study', 'lect', 'assign', 'revise', 'fees'], 'bach'],
+    [/physician|medical|doctor\b|\bmbbs\b|surgeon|dentist|\bmd\b/i, 'Become a licensed physician', 'levels', 'pro', ['study', 'practice', 'revise', 'mock', 'fees'], 'med'],
+    [/lawyer|advocate|solicitor|barrister|attorney|\blaw\b|legal/i, 'Become a licensed lawyer', 'levels', 'pro', ['study', 'papers', 'words', 'mock', 'fees'], 'law'],
+    [/engineer/i, 'Become a chartered engineer', 'levels', 'pro', ['study', 'tasks', 'papers', 'mentor', 'fees'], 'eng'],
+    [/nurse|nursing/i, 'Become a registered nurse', 'levels', 'pro', ['study', 'lect', 'practice', 'revise', 'fees'], 'nurse'],
+    [/pilot|aviation|\bfly\b|flying/i, 'Become an airline pilot', 'levels', 'pro', ['study', 'practice', 'mock', 'revise', 'fees'], 'pilot'],
+    [/acca|\bcpa\b|\bcma\b|chartered|accountant|accounting/i, 'Become a chartered accountant (ACCA)', 'levels', 'pro', ['study', 'practice', 'chapters', 'mock', 'fees'], 'cpa'],
+    [/certif|\brera\b|\bcfa\b|\bpmp\b|exam|licen[cs]e|course/i, 'Pass my RERA certification exam', 'levels', 'pro', ['study', 'practice', 'chapters', 'mock', 'fees'], 'cert'],
+    [/team lead|team leader|supervisor/i, 'Become a Team Leader', 'levels', 'pro', ['deals', 'mentor', 'skill', 'wins', 'net'], 'promo'],
+    [/sales manager|manager/i, 'Get promoted to Sales Manager', 'levels', 'pro', ['deals', 'comm', 'skill', 'mentor', 'wins'], 'promo'],
+    [/head of|\bhead\b/i, 'Become Head of Sales', 'levels', 'pro', ['deals', 'comm', 'mentor', 'net', 'wins'], 'promo'],
+    [/director|\bvp\b|vice president/i, 'Become Sales Director', 'levels', 'pro', ['comm', 'net', 'mentor', 'skill', 'wins'], 'promo'],
+    [/general manager|\bgm\b|branch|country manager/i, 'Become General Manager of a branch', 'levels', 'pro', ['comm', 'net', 'mentor', 'skill', 'wins'], 'promo'],
+    [/\bceo\b|chief|managing director|founder/i, 'Become CEO of my own company', 'levels', 'pro', ['talks', 'bizh', 'net', 'startf', 'wins'], 'promo'],
+    [/partner|equity|shareholder/i, 'Become a partner in the company', 'levels', 'pro', ['comm', 'clients', 'net', 'mentor', 'wins'], 'promo'],
+    [/senior|top agent|top broker|top performer/i, 'Become a Senior Property Consultant', 'levels', 'pro', ['deals', 'comm', 'calls', 'meet', 'wins'], 'promo'],
+    [/promot|new role|new job|career/i, 'Get promoted to Sales Manager', 'levels', 'pro', ['skill', 'wins', 'mentor', 'net', 'deals'], 'promo'],
+    [/employee of|award|recogni/i, 'Become Employee of the Year 2027', 'levels', 'pro', ['deals', 'comm', 'meet', 'calls', 'wins'], 'promo'],
+    [/start.*(business|company|agency)|own (business|company|agency)|launch|start.?up|entrepreneur/i, 'Launch my own real estate agency', 'levels', 'pro', ['talks', 'bizh', 'posts', 'msgs', 'startf'], 'biz'],
     [/book|autobiograph|memoir|publish|novel/i, 'Publish my autobiography', 'levels', 'pro', ['words', 'rsess', 'chapters', 'net', 'fees'], 'book'],
+    [/become (?:a|an) /i, 'Become a {role}', 'levels', 'pro', ['study', 'rsess', 'net', 'tasks', 'fees'], 'prof'],
     [/commission|earn|income|salary|revenue/i, 'Earn AED 600,000 commission by December 2027', 'AED', 'pro', ['calls', 'msgs', 'meet', 'deals', 'comm']],
     [/\bdeals?\b|close|sell|sales/i, 'Close 24 deals this year', 'deals', 'pro', ['leads', 'calls', 'msgs', 'meet', 'deals']],
     [/client|customer/i, 'Win 10 new clients this year', 'clients', 'pro', ['msgs', 'calls', 'meet', 'props', 'clients']],
@@ -51,14 +67,35 @@
     [/car\b|watch|phone|laptop|buy/i, 'Buy my dream car with cash', 'AED', 'per', ['save', 'nospend', 'xinc', 'track', 'invest']],
     [/meditat|calm|stress|mind/i, 'Meditate 10 minutes every day', 'days', 'per', ['med', 'sleep', 'jour', 'steps', 'fam']],
     [/give|charity|donat|scholarship|school/i, 'Fund a scholarship in my father\'s name', 'AED', 'per', ['give', 'save', 'xinc', 'net', 'invest']]];
-  function match(t, tp) { t = String(t || '').trim(); if (t.length < 2) return []; var out = []; S.forEach(function (x) { if (x[0].test(t) && (!tp || tp === x[3] || x[5])) out.push(x) }); if (!out.length) S.forEach(function (x) { if (x[0].test(t)) out.push(x) }); return out.slice(0, 3) }
-  function P(ids) { return ids.map(function (i) { var p = PD[i]; return p ? { id: i, ic: p[0], n: p[1], of: p[2], per: p[3], u: p[4] } : null }).filter(Boolean) }
-  function defaults(tp, unit) { if (unit === 'levels') return P(S[0][4]); if (tp === 'pro') return P(unit === 'AED' ? S[7][4] : S[8][4]); return P(unit === 'kg' ? S[18][4] : S[16][4]) }
+  function match(t, tp) { t = String(t || '').trim(); if (t.length < 2) return []; var out = [], role = ((t.match(/become (?:a|an) ([a-z][a-z &\-]{2,40})/i) || [])[1] || '').trim();
+    S.forEach(function (x) { if (x[0].test(t) && (!tp || tp === x[3] || x[5])) out.push(x) }); if (!out.length) S.forEach(function (x) { if (x[0].test(t)) out.push(x) });
+    out = out.map(function (x) { return x[1].indexOf('{role}') >= 0 ? (role ? [x[0], x[1].replace('{role}', role.replace(/\b\w/g, function (c) { return c.toUpperCase() })), x[2], x[3], x[4], x[5]] : null) : x }).filter(Boolean);
+    var seen = {}; return out.filter(function (x) { if (seen[x[1]]) return false; seen[x[1]] = 1; return true }).slice(0, 3) }
+  // suggestions for an empty box, from the person's own profession (Sam, 14 Dec 2026)
+  var BYP = [[/real estate|broker|realtor|property|leasing/i, 'real estate', ['Earn AED 600,000 commission by December 2027', 'Close 24 deals this year', 'Become Head of Sales', 'Achieve Dr. in Real Estate (DBA)']],
+    [/account|audit|finance|bookkeep/i, 'finance', ['Become a chartered accountant (ACCA)', 'Win 10 new clients this year', 'Get promoted to Sales Manager', 'Complete my MBA']],
+    [/sales|business develop|account manager/i, 'sales', ['Earn AED 600,000 commission by December 2027', 'Get promoted to Sales Manager', 'Become Sales Director', 'Complete my MBA']],
+    [/engineer|developer|software|\bit\b|tech/i, 'tech', ['Become a chartered engineer', 'Get promoted to Sales Manager', 'Complete my MBA', 'Launch my own real estate agency']],
+    [/nurse|doctor|clinic|health|pharma/i, 'healthcare', ['Become a registered nurse', 'Become a licensed physician', 'Complete my MBA', 'Save AED 30,000 as my emergency fund']],
+    [/teacher|tutor|professor|lecturer|education/i, 'education', ['Achieve Dr. in Real Estate (DBA)', 'Complete my MBA', 'Become Head of Sales', 'Publish my autobiography']],
+    [/manager|director|head|lead/i, 'management', ['Become Sales Director', 'Become General Manager of a branch', 'Complete my MBA', 'Become CEO of my own company']]];
+  function byT(t) { return S.filter(function (x) { return x[1] === t })[0] }
+  function forProf(D) { var r = String(((D && D.prof) || {}).role || '') + ' ' + String(((D && D.prof) || {}).ind || ''); for (var i = 0; i < BYP.length; i++) if (BYP[i][0].test(r)) return { who: BYP[i][1], L: BYP[i][2].map(byT).filter(Boolean) }; return { who: '', L: ['Complete my MBA', 'Get promoted to Sales Manager', 'Save AED 30,000 as my emergency fund', 'Lose 8 kg in 6 months'].map(byT).filter(Boolean) } }
+
+  // targets from their own last 30 days where the Planner has the numbers (calls, meetings, deals, commission), else the typical figure
+  function past(D) { var o = {}; if (!D || !D.plan) return o; var P0 = D.plan, now = Date.now(), fr = new Date(now - 30 * 864e5).toISOString().slice(0, 10), days = 0, c = 0, mt = 0;
+    Object.keys(P0.log || {}).forEach(function (d) { if (d >= fr) { var L = P0.log[d] || {}; c += (+L.q || 0); mt += (+L.meet || 0); if (+L.q || +L.meet) days++ } });
+    var f90 = new Date(now - 90 * 864e5).toISOString().slice(0, 10), dl = (P0.deals || []).filter(function (x) { return x.t === 'deal' && String(x.date || '') >= f90 });
+    if (days >= 5) { o.calls = Math.ceil(c / days * 1.1); o.meet = Math.max(1, Math.ceil(mt / 30 * 7 * 1.1)) } if (dl.length) { o.deals = Math.max(1, Math.ceil(dl.length / 3 * 1.1)); var cm = dl.reduce(function (t, x) { return t + (+x.comm || 0) }, 0); if (cm) o.comm = Math.round(cm / 3 * 1.1 / 1000) * 1000 } return o }
+  function P(ids, D) { var ps = past(D || window.PLD); return ids.map(function (i) { var p = PD[i]; if (!p) return null; var mine = ps[i]; return { id: i, ic: p[0], n: p[1], of: mine || p[2], per: p[3], u: p[4], note: mine ? '📊 from your own last 30 days, +10%' : '📚 typical figure, change it to yours' } }).filter(Boolean) }
+
+  function byT(t) { return S.filter(function (x) { return x[1] === t })[0] }
+  function defaults(tp, unit) { if (unit === 'levels') return P(byT('Achieve Dr. in Real Estate (DBA)')[4]); if (tp === 'pro') return P(unit === 'AED' ? byT('Earn AED 600,000 commission by December 2027')[4] : byT('Close 24 deals this year')[4]); return P(unit === 'kg' ? byT('Lose 8 kg in 6 months')[4] : byT('Save AED 5,000 every month this year')[4]) }
   var PER = { d: 'a day', w: 'a week', m: 'a month' }, KEYS = Object.keys(PD);
   function rows(L) {
     return L.map(function (p, i) { var known = KEYS.indexOf(p.id) >= 0;
       return '<div class="gs-p"><span class="gs-i" data-gsi="' + i + '">' + esc(p.ic) + '</span><select class="sel" data-gss="' + i + '" aria-label="Parameter ' + (i + 1) + '">' + KEYS.map(function (k) { return '<option value="' + k + '"' + (k === p.id ? ' selected' : '') + '>' + PD[k][0] + ' ' + esc(PD[k][1]) + '</option>' }).join('') + '<option value="__o"' + (known ? '' : ' selected') + '>✍️ My own…</option></select>' +
-        '<input class="in" data-gsn="' + i + '" maxlength="40" value="' + esc(p.n) + '" placeholder="Name it, e.g. Site visits" style="' + (known ? 'display:none;' : '') + 'grid-column:2/4"><input class="in" data-gst="' + i + '" inputmode="decimal" value="' + esc(p.of) + '" aria-label="Target"><select class="sel" data-gsp="' + i + '">' + ['d', 'w', 'm'].map(function (z) { return '<option value="' + z + '"' + (p.per === z ? ' selected' : '') + '>' + PER[z] + '</option>' }).join('') + '</select></div>' }).join('');
+        '<input class="in" data-gsn="' + i + '" maxlength="40" value="' + esc(p.n) + '" placeholder="Name it, e.g. Site visits" style="' + (known ? 'display:none;' : '') + 'grid-column:2/4">' + (p.note ? '<small class="sub" style="grid-column:2/4;font-size:11px;margin:-2px 0 0">' + esc(p.note) + '</small>' : '') + '<input class="in" data-gst="' + i + '" inputmode="decimal" value="' + esc(p.of) + '" aria-label="Target"><select class="sel" data-gsp="' + i + '">' + ['d', 'w', 'm'].map(function (z) { return '<option value="' + z + '"' + (p.per === z ? ' selected' : '') + '>' + PER[z] + '</option>' }).join('') + '</select></div>' }).join('');
   }
   function css() { if (document.getElementById('gscss')) return; var s = document.createElement('style'); s.id = 'gscss';
     s.textContent = '.gs-sug{display:flex;flex-direction:column;gap:6px;margin:6px 0}.gs-sug button{text-align:left;padding:10px 12px;border-radius:12px;border:1px dashed rgba(243,196,72,.6);background:rgba(243,196,72,.08);color:inherit;font:700 13.5px Montserrat,system-ui;cursor:pointer}.gs-sug button small{display:block;font-weight:600;opacity:.75;margin-top:2px}' +
@@ -72,5 +109,5 @@
     draw();
     return { set: function (L2) { cur = L2.slice(); draw() }, get: function () { return cur.map(function (p, i) { var n = el.querySelector('[data-gsn="' + i + '"]'), t = el.querySelector('[data-gst="' + i + '"]'), pp = el.querySelector('[data-gsp="' + i + '"]'); return { id: p.id, ic: p.ic, n: p.id === '__o' ? (n.value.trim() || 'My parameter') : p.n, of: +String(t.value).replace(/[^\d.]/g, '') || p.of, per: pp.value, u: p.u } }) } };
   }
-  window.GSUG = { match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc };
+  window.GSUG = { match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc, forProf: forProf };
 })();

@@ -736,13 +736,15 @@
       PB = GSUG.block(m.querySelector('#ngpm'), firstP);
       m.querySelector('#ngpm').addEventListener('change', function () { pmTouched = true });
       m.querySelector('#ngpmr').onclick = function () { var mt = GSUG.match(m.querySelector('#ngt').value, tp)[0]; PB.set(mt ? GSUG.P(mt[4]) : GSUG.defaults(tp || 'per', m.querySelector('#ngu').value)); pmTouched = false };
-      var sug = m.querySelector('#ngsug'), showSug = function () { var v = m.querySelector('#ngt').value, L = GSUG.match(v, tp).filter(function (x) { return x[1].toLowerCase() !== v.trim().toLowerCase() });
-        sug.innerHTML = L.length && v.trim().length >= 2 ? L.map(function (x, i) { return '<button type="button" data-gsg="' + i + '">💡 ' + GSUG.esc(x[1]) + '<small>Tap to use it · fills your 5 parameters: ' + GSUG.P(x[4]).map(function (p) { return p.ic }).join(' ') + '</small></button>' }).join('') : '';
+      var sug = m.querySelector('#ngsug'), showSug = function () { var v = m.querySelector('#ngt').value, fp = v.trim() ? null : GSUG.forProf(D), L = fp ? fp.L : GSUG.match(v, tp).filter(function (x) { return x[1].toLowerCase() !== v.trim().toLowerCase() });
+        sug.innerHTML = (fp && L.length ? '<div class="sub" style="font-size:12px;margin:2px 0 -2px">💡 Popular' + (fp.who ? ' in ' + GSUG.esc(fp.who) : '') + ', tap one or type your own:</div>' : '') + (L.length && (fp || v.trim().length >= 2) ? L.map(function (x, i) { return '<button type="button" data-gsg="' + i + '">💡 ' + GSUG.esc(x[1]) + '<small>Tap to use it · fills your 5 parameters: ' + GSUG.P(x[4]).map(function (p) { return p.ic }).join(' ') + '</small></button>' }).join('') : '');
         [].forEach.call(sug.querySelectorAll('[data-gsg]'), function (b) { b.onclick = function () { var x = L[+b.getAttribute('data-gsg')], u = m.querySelector('#ngu');
           m.querySelector('#ngt').value = x[1]; if (![].some.call(u.options, function (o) { return o.value === x[2] })) { var op = document.createElement('option'); op.value = x[2]; op.textContent = x[2]; u.insertBefore(op, u.lastChild) } u.value = x[2]; uTouched = true; syncU();
           if (!tp) { var tb = m.querySelector('[data-nt="' + x[3] + '"]'); if (tb) tb.click() } PB.set(GSUG.P(x[4])); pmTouched = false; m.__lk = x[5] || ''; sug.innerHTML = '';
           var a1 = m.querySelector('#nga'); if (x[2] !== 'levels' && !a1.value) { var n0 = (x[1].match(/(\d[\d,]*)/) || [])[1]; if (n0) a1.value = n0.replace(/,/g, '') } m.querySelector('#ngpm').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }) };
       m.querySelector('#ngt').addEventListener('input', showSug);
+      m.querySelector('#ngt').addEventListener('focus', function () { if (!this.value.trim()) showSug() }); if (!ed && !(pre && pre.text)) setTimeout(function () { if (tp) showSug() }, 50);
+      [].forEach.call(m.querySelectorAll('[data-nt]'), function (b) { b.addEventListener('click', function () { if (!m.querySelector('#ngt').value.trim()) setTimeout(showSug, 30) }) });
       m.querySelector('#ngu').addEventListener('change', function () { if (!pmTouched) { var mt = GSUG.match(m.querySelector('#ngt').value, tp)[0]; PB.set(mt && mt[2] === m.querySelector('#ngu').value ? GSUG.P(mt[4]) : GSUG.defaults(tp || 'per', m.querySelector('#ngu').value)) } });
       [].forEach.call(m.querySelectorAll('[data-nt]'), function (b) { b.addEventListener('click', function () { if (!pmTouched) { var mt = GSUG.match(m.querySelector('#ngt').value, tp)[0]; PB.set(mt ? GSUG.P(mt[4]) : GSUG.defaults(tp, m.querySelector('#ngu').value)) } }) });
     }
