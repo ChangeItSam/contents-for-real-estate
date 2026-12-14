@@ -7,7 +7,7 @@
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function td() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }
   function f(n) { n = +n || 0; return Math.round(n).toLocaleString('en-US') }
-  function cfg(D) { var c = D.mtr = D.mtr || {}; if (!c.times) c.times = ['10:00', '15:00', '20:00']; c.seen = c.seen || {}; c.tl = c.tl || {}; if (c.on == null) c.on = 1;
+  function cfg(D) { var c = D.mtr = D.mtr || {}; if (!c.times || c.times.join() === '10:00,15:00,20:00') c.times = ['10:00', '13:00', '16:00'];  /* Sam, 14 Dec 2026: morning, midday, 4 pm */ c.seen = c.seen || {}; c.tl = c.tl || {}; if (c.on == null) c.on = 1;
     // the tough-love answers are never lost: a copy stays on this device and comes back if the account copy is missing (Sam, 14 Dec 2026)
     try { var hasA = function (t) { return t && ((t.lines && t.lines.length) || Object.keys(t.a || {}).some(function (q) { return String(t.a[q] || '').trim() }) || (t.pr && t.pr.length)) };
       if (!hasA(c.tl)) { var bk = JSON.parse(localStorage.getItem('pl_tl') || 'null'); if (hasA(bk)) c.tl = bk } } catch (e) {}
@@ -105,8 +105,7 @@
   function home(D, k) {
     // Sam, 14 Dec 2026: no wall on Home. The goal reminder comes as a pop-up: once when Home opens (at most every 2 hours) and at the 3 check-ins
     var old0 = document.getElementById('hmtr'); if (old0) old0.remove();
-    try { var c0 = cfg(D), X0 = rows(D); if (!c0.on || !X0 || !X0.M.length || done(X0)) return null; var last = +sessionStorage.getItem('mtr_pop') || 0;
-      if (Date.now() - last > 2 * 3600e3) setTimeout(function () { if (document.getElementById('mtrpop') || document.querySelector('.ob-wel') || document.querySelector('.mtr-esc')) return; try { sessionStorage.setItem('mtr_pop', String(Date.now())) } catch (e) {} pop(D, k, 0, null, 1) }, 1500) } catch (e) {}
+    /* Sam, 14 Dec 2026: only 3 pop-ups a day, at the person's own check-in times (check() does that) */
     return null;
   }
   function homeWall(D, k) {
@@ -266,7 +265,7 @@
     o.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">⏰ My 3 check-ins</h2><p class="sub" style="text-align:center">A pop-up in the app and a notification on your phone, if your targets aren\'t done yet.</p>' + [0, 1, 2].map(function (i) { return '<label class="lbl" for="mtt' + i + '">Check-in ' + (i + 1) + '</label><input class="in" type="time" id="mtt' + i + '" value="' + esc(c.times[i] || '') + '">' }).join('') +
       '<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="mtton" style="width:22px;height:22px"' + (c.on ? ' checked' : '') + '> Show today\'s meters and check-ins</label><button class="btn full" id="mttok" style="margin-top:12px">Save</button><div style="text-align:center;margin-top:8px"><a href="#" id="mttx" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     o.querySelector('#mttx').onclick = function (e) { e.preventDefault(); o.remove() };
-    o.querySelector('#mttok').onclick = function () { var T = [0, 1, 2].map(function (i) { return o.querySelector('#mtt' + i).value }).filter(Boolean).sort(); c.times = T.length ? T : ['10:00', '15:00', '20:00']; c.on = o.querySelector('#mtton').checked ? 1 : 0; c.seen = {}; if (k.save) k.save(); o.remove(); if (window.PLPUSHPLAN) PLPUSHPLAN(1); done2 && done2() };
+    o.querySelector('#mttok').onclick = function () { var T = [0, 1, 2].map(function (i) { return o.querySelector('#mtt' + i).value }).filter(Boolean).sort(); c.times = T.length ? T : ['10:00', '13:00', '16:00']; c.on = o.querySelector('#mtton').checked ? 1 : 0; c.seen = {}; if (k.save) k.save(); o.remove(); if (window.PLPUSHPLAN) PLPUSHPLAN(1); done2 && done2() };
   }
   // the notification reads like the goal strip at the bottom of the app (Sam, 14 Dec 2026):
   // title "🏆 4% · 📅 1/1 ✅ · 🗓️ 0/1 · 📞 2/10", body "24,376 of 600,000 · 1 meeting left · 8 calls left"
