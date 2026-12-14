@@ -88,15 +88,23 @@
   }
 
   // the line shown in a check-in: one of the person's own approved tough-love lines, or a plain nudge
+  function fx(t, x) { return String(t).replace(/\{X\}( today)?/g, function (a, td2) { return / today$/.test(x) ? x : x + (td2 || '') }) }   // never "10 calls today today"
   function line(D, X) {
     var c = cfg(D), t = c.tl, P = pending(X), x = P[0] || 'your targets', A = (t.lines || []).filter(function (l) { return l.on && l.t });
-    if (t.on && t.ok && !t.soft && A.length) return { tough: 1, t: A[Math.floor(Math.random() * A.length)].t.replace(/\{X\}/g, x) };
+    if (t.on && t.ok && !t.soft && A.length) return { tough: 1, t: fx(A[Math.floor(Math.random() * A.length)].t, x) };
     var G = ['⏳ ' + x + ' still to do. Small steps today build the life you want.', 'Your goal won\'t move by itself. ' + x + ' left: log them as you go.', 'Future you is watching. ' + x + ' to go today.'];
     return { t: G[Math.floor(Math.random() * G.length)] };
   }
 
   // 🏠 Home: the big card in the middle
   function home(D, k) {
+    // Sam, 14 Dec 2026: no wall on Home. The goal reminder comes as a pop-up: once when Home opens (at most every 2 hours) and at the 3 check-ins
+    var old0 = document.getElementById('hmtr'); if (old0) old0.remove();
+    try { var c0 = cfg(D), X0 = rows(D); if (!c0.on || !X0 || !X0.M.length || done(X0)) return null; var last = +sessionStorage.getItem('mtr_pop') || 0;
+      if (Date.now() - last > 2 * 3600e3) setTimeout(function () { if (document.getElementById('mtrpop') || document.querySelector('.ob-wel') || document.querySelector('.mtr-esc')) return; try { sessionStorage.setItem('mtr_pop', String(Date.now())) } catch (e) {} pop(D, k, 0, null, 1) }, 1500) } catch (e) {}
+    return null;
+  }
+  function homeWall(D, k) {
     css(); var X = rows(D), c = cfg(D), A = document.getElementById('app'); var old = document.getElementById('hmtr'); if (old) old.remove(); if (!X || !X.M.length || !c.on || !A) return null;
     var el = k.card(''); el.id = 'hmtr'; el.classList.add('mtr'); el.style.gridColumn = '1/-1';
     var draw = function () { X = rows(D); if (!X) return;
@@ -127,31 +135,38 @@
       if (c.lastLog && Date.now() - c.lastLog < 45 * 60000) { S[i] = 'log'; return }   // logged in the last 45 minutes: no need to nag
       pop(D, k, 0, i) } catch (e) {}
   }
-  function pop(D, k, fromPush, slot) {
+  function pop(D, k, fromPush, slot, open) {
     css(); var X = rows(D); if (!X || !X.M.length) return; var c = cfg(D), d = td(), S = c.seen[d] = c.seen[d] || {}; if (slot == null) slot = Math.max(0, slotNow(D));
     var o = document.getElementById('mtrpop'); if (o) o.remove(); o = document.createElement('div'); o.className = 'ob-wel'; o.id = 'mtrpop'; document.body.appendChild(o);
     var L = line(D, X), logged = 0, softNow = c.tl.on && c.tl.ok && c.tl.soft;
     var draw = function () { X = rows(D); var all = done(X);
-      o.innerHTML = '<div class="mtr" style="text-align:left"><div class="mtr-top"><div><div class="gq-k" style="font:800 11px Montserrat;letter-spacing:.12em;color:#F3C448">CHECK-IN ' + (slot + 1) + ' OF ' + c.times.length + ' · ' + esc(c.times[slot] || '') + '</div><h2 style="margin:4px 0 0">' + (all ? '✅ Today is done' : '⏳ Where are you at?') + '</h2></div><div class="mtr-cd">' + cdText() + '<small>left today</small></div></div>' +
+      o.innerHTML = '<div class="mtr" style="text-align:left"><div class="mtr-top"><div><div class="gq-k" style="font:800 11px Montserrat;letter-spacing:.12em;color:#F3C448">' + (open && slotNow(D) < 0 ? 'TODAY\'S GOAL' : 'CHECK-IN ' + (slot + 1) + ' OF ' + c.times.length + ' · ' + esc(c.times[slot] || '')) + '</div><h2 style="margin:4px 0 0">' + (all ? '✅ Today is done' : '⏳ Where are you at?') + '</h2></div><div class="mtr-cd">' + cdText() + '<small>left today</small></div></div>' +
+        (function () { var g0 = X.R.rows[0], G = X.g, lv = G && G.lad, nx = lv ? lv.levels.filter(function (x) { return !x.done })[0] : null, dn = lv ? lv.levels.length - lv.levels.filter(function (x) { return !x.done }).length : 0;
+          return '<p class="sub notranslate" style="margin:6px 0 0;font-weight:800;color:#e6edf8">' + (g0 ? '🏆 ' + esc(String(g0.t || '').replace(/<[^>]*>/g, '')) + ' · ' + (g0.pct || 0) + '%' : (lv ? '🪜 ' : '🎯 ') + esc((G && G.text) || '') + (lv ? ' · level ' + dn + ' of ' + lv.levels.length : '')) + '</p>' + (nx ? '<p class="sub" style="margin:2px 0 0;color:#ffd23f;font-weight:700">Next: ' + esc(nx.n) + (nx.by ? ' · by ' + esc(nx.by) : '') + '</p>' : '') + (X.why && X.why !== 'priority' ? '<p class="sub" style="margin:2px 0 0;font-size:12px;color:#ffd23f">🔁 ' + (X.why === 'picked' ? 'You picked this goal' : 'Your ' + X.why + ' reminder of this goal') + '</p>' : '') })() +
         (all ? '' : '<div class="mtr-mk">' + MOCK.slice().sort(function () { return Math.random() - .5 }).slice(0, 5).join('') + '</div><div class="mtr-tl"' + (L.tough ? '' : ' style="background:rgba(243,196,72,.1);border-color:rgba(243,196,72,.45);color:#F3DC97"') + '>' + esc(L.t) + '</div>') +
         (softNow ? '<p class="sub" style="font-size:12.5px">You skipped 5 check-ins in a row, so I\'ve gone gentle for now. <a href="#" id="mtrsm" style="color:#ffd23f">Make the goal smaller?</a></p>' : '') +
         X.M.map(function (r, i) { return meterHTML(X, r, i) }).join('') +
         '<button class="btn full" id="mtrok" style="margin-top:12px"' + (logged || all ? '' : ' disabled title="Log at least one number first"') + '>' + (logged || all ? '✅ Done, back to my day' : '🔒 Log something to close this') + '</button>' +
-        (logged || all ? '' : '<div style="text-align:center;margin-top:10px"><a href="#" id="mtresc" class="sub" style="color:#9FB2CF">I\'m skipping this one</a></div>') + '</div>';
+        (logged || all ? '' : '<div style="text-align:center;margin-top:10px"><a href="#" id="mtresc" class="sub" style="color:#9FB2CF">I\'m walking away from this one</a></div>') +
+        '<div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">' + (X.ids && X.ids.length > 1 ? '<button class="btn ghost sm" id="mtrnx" style="flex:1 1 100%">⇄ My next goal (' + X.ids.length + ' goals)</button>' : '') + '<button class="btn ghost sm" id="mtrset" style="flex:1">😤 Tough love: ' + (c.tl.on && c.tl.ok ? (c.tl.soft ? 'soft' : 'on') : 'off') + '</button><button class="btn ghost sm" id="mtrtm" style="flex:1">⏰ ' + c.times.join(' · ') + '</button></div></div>';
       wire(o, D, k, X, function () { logged = 1; S[slot] = 'log'; draw() });
       o.querySelector('#mtrok').onclick = function () { if (!logged && !all) return; S[slot] = S[slot] || 'log'; if (k.save) k.save(); o.remove(); if (k.go && document.body.classList.contains('thome')) k.go('home') };
-      var e1 = o.querySelector('#mtresc'); if (e1) e1.onclick = function (e) { e.preventDefault(); S[slot] = 'esc'; c.miss = (+c.miss || 0) + 1; if (c.miss >= 5 && c.tl.on) c.tl.soft = 1; if (k.save) k.save(); o.remove(); escape(X) };
+      var e1 = o.querySelector('#mtresc'); if (e1) e1.onclick = function (e) { e.preventDefault(); S[slot] = 'esc'; c.miss = (+c.miss || 0) + 1; if (c.miss >= 5 && c.tl.on) c.tl.soft = 1; if (k.save) k.save(); o.remove(); escape(X, D) };
       var e2 = o.querySelector('#mtrsm'); if (e2) e2.onclick = function (e) { e.preventDefault(); o.remove(); k.go('plan') };
+      var nx2 = o.querySelector('#mtrnx'); if (nx2) nx2.onclick = function () { var i = X.ids.indexOf(X.gid); window.__mtrSel = X.ids[(i + 1) % X.ids.length]; L = line(D, rows(D) || X); draw() };
+      o.querySelector('#mtrset').onclick = function () { setup(D, k, draw) };
+      o.querySelector('#mtrtm').onclick = function () { times(D, k, draw) };
     };
     draw();
   }
   // skipping costs a minute: the duck walks off, then a tortoise (or a snail, a sloth…) crawls across the screen
-  function escape(X) {
-    var e = document.createElement('div'), an = SLOW[Math.floor(Math.random() * SLOW.length)], P = pending(X), s = 60;
+  function escape(X, D) {
+    var e = document.createElement('div'), an = SLOW[Math.floor(Math.random() * SLOW.length)], P = pending(X), s = 60, c = D ? cfg(D) : { tl: {} }, x0 = P[0] || 'your targets';
+    var MY = c.tl.on && c.tl.ok ? (c.tl.lines || []).filter(function (l) { return l.on && l.t }).map(function (l) { return fx(l.t, x0) }) : [];   // the lines they wrote and agreed to
     e.className = 'mtr-esc'; e.setAttribute('data-nolt', ''); e.style.background = 'linear-gradient(180deg,#0b1330,#132552)'; e.style.color = '#fff'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Skipped check-in, the app opens in a minute');
-    e.innerHTML = '<div class="dk"><i>🦆</i></div><div class="tx"><b>' + an + ' Skipped. Going at this speed?</b><p>' + esc(P.slice(0, 2).join(' · ') || 'Your targets') + ' still waiting.</p><p>' + MOCK.slice().sort(function () { return Math.random() - .5 }).slice(0, 6).join(' ') + '</p><div class="cd" id="mtrcd2">1:00</div><p style="font-size:13px">Your app opens when ' + (an === '🐌' ? 'the snail' : an === '🦥' ? 'the sloth' : an === '🐨' ? 'the koala' : 'the tortoise') + ' gets across.</p></div><div class="an" style="animation-delay:2.6s"><i>' + an + '</i></div>';
+    e.innerHTML = '<div class="dk"><i>🦆</i></div><div class="tx"><b>' + an + ' Skipped. Going at this speed?</b><p>' + esc(P.slice(0, 2).join(' · ') || 'Your targets') + ' still waiting.</p><p>' + MOCK.slice().sort(function () { return Math.random() - .5 }).slice(0, 6).join(' ') + '</p>' + (MY.length ? '<div id="mtrmy" style="margin:14px auto 0;max-width:520px;padding:14px 16px;border-radius:16px;background:rgba(255,107,107,.14);border:1px solid rgba(255,107,107,.5);color:#ffe1e1;font:800 17px/1.45 Montserrat,system-ui;transition:opacity .4s">' + esc(MY[0]) + '</div>' : '<p style="color:#F3DC97;font-size:13px">💡 Write your own tough-love reminders in the check-in pop-up: 😤 Tough love.</p>') + '<div class="cd" id="mtrcd2">1:00</div><p style="font-size:13px">Your app opens when ' + (an === '🐌' ? 'the snail' : an === '🦥' ? 'the sloth' : an === '🐨' ? 'the koala' : 'the tortoise') + ' gets across.</p></div><div class="an" style="animation-delay:2.6s"><i>' + an + '</i></div>';
     document.body.appendChild(e);
-    var t = setInterval(function () { s--; var c2 = e.querySelector('#mtrcd2'); if (c2) c2.textContent = '0:' + ('0' + Math.max(0, s)).slice(-2); if (s <= 0) { clearInterval(t); e.style.transition = 'opacity .5s'; e.style.opacity = '0'; setTimeout(function () { e.remove() }, 500) } }, 1000);
+    var mi = 0, t = setInterval(function () { s--; if (MY.length > 1 && s % 8 === 0) { var my = e.querySelector('#mtrmy'); if (my) { my.style.opacity = '0'; setTimeout(function () { mi = (mi + 1) % MY.length; my.textContent = MY[mi]; my.style.opacity = '1' }, 400) } } var c2 = e.querySelector('#mtrcd2'); if (c2) c2.textContent = '0:' + ('0' + Math.max(0, s)).slice(-2); if (s <= 0) { clearInterval(t); e.style.transition = 'opacity .5s'; e.style.opacity = '0'; setTimeout(function () { e.remove() }, 500) } }, 1000);
   }
 
   // 😤 tough-love setup: their own answers → 10 lines they tick one by one
