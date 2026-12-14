@@ -61,19 +61,6 @@
    "src": "PSI blog, 1 Dec 2026 (launch appointments open; Phase 1: 1,081 homes, 3-4BR townhouses, twin & standalone villas, between DSO and Academic City); OffPlan Insider, updated 1 Dec 2026 (new launch; formerly called Greenwoods); Metropolitan, read 7 Dec 2026"
   },
   {
-   "name": "Albero",
-   "dev": "Emaar",
-   "area": "Dubai Creek Harbour",
-   "tags": "creek",
-   "added": "2026-11-17",
-   "src": "Emaar latest launches",
-   "near": "Dubai Creek Tower site",
-   "ll": [
-    25.198,
-    55.3604
-   ]
-  },
-  {
    "name": "Palm Jebel Ali Frond F Beach & Coral Collections",
    "dev": "Nakheel",
    "area": "Palm Jabal Ali",
@@ -242,16 +229,6 @@
    "src": "Property Finder; Binayah, 9 Nov 2026"
   },
   {
-   "name": "Rosewood Residences Dubai",
-   "dev": "H&H",
-   "area": "Jumeirah Second",
-   "comm": "Dubai Peninsula, Jumeirah 2",
-   "near": "Jumeirah Beach",
-   "tags": "jumeirah branded residences beachfront peninsula",
-   "added": "2026-11-17",
-   "src": "TradeArabia, 10 Nov 2026; Property Finder (sales start 4 Aug 2026)"
-  },
-  {
    "name": "1CTRL by Object One",
    "dev": "Object One",
    "area": "Dubai Land Residence Complex",
@@ -388,16 +365,6 @@
    "src": "VILA recently-added off-plan list (vila.ae, updated 21 Nov 2026, read 22 Nov 2026): Zoya Developments, Dubai South, handover Q4 2029"
   },
   {
-   "name": "Nad Al Sheba Gardens Phase 12",
-   "dev": "Meraas",
-   "area": "Nad Al Shiba",
-   "comm": "Nad Al Sheba Gardens",
-   "near": "Meydan Racecourse",
-   "tags": "meraas nad al sheba gardens nasg 97 villas phase 12 meydan",
-   "added": "2026-11-23",
-   "src": "Meraas news release, 17 Nov 2026 (97 four- and five-bed villas on the northern edge of Nad Al Sheba Gardens); Dubai Unpacked, updated 17 Nov 2026 (Phase 12, EOI open, handover June 2030); The National, 22 Nov 2026"
-  },
-  {
    "name": "Yardlands",
    "dev": "Beyond",
    "area": "",
@@ -435,48 +402,6 @@
    "tags": "dubai south south bay cheval collection branded residences serviced apartments dwc",
    "added": "2026-11-26",
    "src": "The National, 11 Nov 2026 & TradeArabia, 11 Nov 2026 (Dubai South signs with Cheval Collection; 95 branded residences + 98 serviced apartments; sales expected to start 2027, opening 2030)"
-  },
-  {
-   "name": "The Chedi Private Residences",
-   "dev": "Al Seeb",
-   "area": "Barsha Heights",
-   "comm": "Tecom",
-   "near": "Sheikh Zayed Road",
-   "ll": [
-    25.09828,
-    55.17578
-   ],
-   "tags": "chedi al seeb barsha heights tecom branded residences",
-   "added": "2026-11-26",
-   "src": "Dubizzle new projects page, read 26 Nov 2026 (Barsha Heights, handover Q1 2029, 3% completed; no DLD details shown); Skift, 25 Nov 2026"
-  },
-  {
-   "name": "Baystar by Vida",
-   "dev": "Emaar",
-   "area": "Mina Rashid",
-   "comm": "Rashid Yachts & Marina",
-   "near": "Mina Rashid",
-   "ll": [
-    25.27111,
-    55.26593
-   ],
-   "tags": "emaar vida mina rashid rashid yachts marina port rashid",
-   "added": "2026-11-27",
-   "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 26 Nov 2026, read 27 Nov 2026): listed 16 Nov 2026, Launching, from AED 2.1M; Emaar latest launches page"
-  },
-  {
-   "name": "Sera 1",
-   "dev": "Emaar",
-   "area": "Mina Rashid",
-   "comm": "Rashid Yachts & Marina",
-   "near": "Mina Rashid",
-   "ll": [
-    25.27111,
-    55.26593
-   ],
-   "tags": "emaar mina rashid rashid yachts marina port rashid sera",
-   "added": "2026-11-27",
-   "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 26 Nov 2026, read 27 Nov 2026): listed 17 Nov 2026, Launching, from AED 2.1M"
   },
   {
    "name": "Faro at The Heights",
@@ -519,14 +444,6 @@
    "tags": "emaar grand polo club resort montura villas",
    "added": "2026-11-27",
    "src": "Property Finder Dubai new projects page (read 27 Nov 2026): from AED 7.07M, delivery Q2 2029"
-  },
-  {
-   "name": "Selvara 3",
-   "dev": "Emaar",
-   "comm": "Grand Polo Club & Resort",
-   "tags": "emaar grand polo club resort selvara villas",
-   "added": "2026-11-27",
-   "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 26 Nov 2026, read 27 Nov 2026): listed 1 Oct 2026, from AED 6.4M, handover 2029"
   },
   {
    "name": "Naseem at The Wilds",
@@ -607,29 +524,6 @@
    "src": "Property Finder new-projects page, read 1 Dec 2026 (Dubai South Residential District, handover Q1 2028)"
   },
   {
-   "name": "Chavelle by Imtiaz",
-   "dev": "Imtiaz",
-   "area": "Meydan",
-   "comm": "Meydan Horizon",
-   "tags": "meydan horizon belgrove residences imtiaz developments chavelle",
-   "added": "2026-12-03",
-   "src": "Property Finder new-projects page, read 3 Dec 2026 (Imtiaz Developments, Meydan Horizon; booking started 15 Mar 2026, 25-storey, 1-3BR apartments, delivery Q1 2029); Dubizzle new projects (Q1 2029 handover). No DLD project number shown."
-  },
-  {
-   "name": "Sera 2",
-   "dev": "Emaar",
-   "area": "Mina Rashid",
-   "comm": "Rashid Yachts & Marina",
-   "near": "Mina Rashid",
-   "ll": [
-    25.27111,
-    55.26593
-   ],
-   "tags": "emaar mina rashid rashid yachts marina port rashid sera",
-   "added": "2026-12-10",
-   "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 8 Dec 2026, read 10 Dec 2026): listed 16 Nov 2026, Launching, 1-3BR + 3BR townhouse, from AED 2.1M"
-  },
-  {
    "name": "Siora by Beyond",
    "dev": "Beyond",
    "area": "Palm Deira",
@@ -642,20 +536,6 @@
    "tags": "siora omniyat beyond dubai islands deira islands beachfront shione",
    "added": "2026-12-10",
    "src": "Engel & Völkers off-plan page (read 10 Dec 2026): Siora by Beyond, Dubai Islands, 1-4BR apartments, handover Q3 2029, from AED 2.2M; angelindubai.com tracker 7 Dec 2026 (selling); no DLD number shown"
-  },
-  {
-   "name": "Treppan Serenique Residences",
-   "dev": "Fakhruddin Properties",
-   "area": "Palm Deira",
-   "comm": "Dubai Islands",
-   "near": "Dubai Islands (Island A)",
-   "ll": [
-    25.27614,
-    55.30168
-   ],
-   "tags": "serenique treppan fakhruddin dubai islands deira islands tower a tower b",
-   "added": "2026-12-11",
-   "src": "TradeArabia, 17 Nov 2025 (launch of dual-tower Treppan Serenique Residences on Dubai Islands); Dubizzle new projects (Tower A / Tower B, 5% completed, handover Q4 2027); FHI Global new projects list, 9 Dec 2026; no DLD number shown"
   },
   {
    "name": "Oleander Residences by YOO",
