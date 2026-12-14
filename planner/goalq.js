@@ -40,8 +40,14 @@
       s: [['Enquiries / visitors', 'How many enquiries or visitors make 1 customer?', 4, 5], ['Posts, ads & offers', 'How many posts, ads or offers bring 1 enquiry?', 5, 20]] },
     drive: { t: '🚕 Driver / delivery', ind: 'Logistics', pay: 'biz', r: ['Trips / orders', 'What you earn per trip or order', 35, 30, 'Doing 1 trip'],
       s: [['Hours online', 'How many hours online does 1 trip take, on average?', 1, 60]] },
+    serve: { t: '🍽️ Restaurant / hospitality staff', ind: 'Hospitality', pay: 'both', r: ['Tables served', 'Average tips and bonus you earn per table', 20, 0, 'Serving 1 table'],
+      s: [['Hours on the floor', 'How many hours on the floor for each table you serve?', 0.5, 60]] },
+    callc: { t: '🎧 Call centre / customer service', ind: 'Services', pay: 'both', r: ['Calls resolved', 'Bonus or pay you earn per call fully resolved', 5, 0, 'Resolving 1 call'],
+      s: [['Incoming calls answered', 'How many calls do you answer for each one fully resolved?', 1.2, 6]] },
+    shop: { t: '🛍️ Shop / retail staff', ind: 'Retail', pay: 'both', r: ['Sales made', 'Commission or bonus you earn per sale', 10, 0, 'Closing 1 sale'],
+      s: [['Customers served', 'How many customers do you serve for each sale?', 4, 5]] },
     job: { t: '🏢 Salaried job (manager, engineer, nurse, office…)', ind: '', pay: 'salary', sal: 1 } };
-  var ORDER = ['broker', 'acct', 'sales', 'ins', 'car', 'hr', 'law', 'agency', 'doc', 'tutor', 'free', 'biz', 'drive', 'job'];
+  var ORDER = ['broker', 'acct', 'sales', 'ins', 'car', 'hr', 'law', 'agency', 'doc', 'tutor', 'free', 'biz', 'serve', 'callc', 'shop', 'drive', 'job'];
   // for "Other": how they're paid decides what one win is, and the activities they pick become the chain
   var PAY = [['comm', '💸 Commission per sale or deal', 'Deals / sales', 'Average commission per deal or sale', 3000],
     ['fee', '🤝 Fees per client', 'Clients', 'What 1 client pays you a year', 10000],
@@ -56,7 +62,7 @@
     var r = String(((D.prof || {}).role || '') + ' ' + ((D.prof || {}).ind || '')).toLowerCase();
     var M = [['broker', /real estate|realtor|broker|leasing|propert/], ['acct', /account|bookkeep|audit|tax/], ['ins', /insurance|financial advis|wealth advis/], ['car', /car sales|automotive/], ['sales', /sales/],
       ['hr', /\bhr\b|recruit|talent/], ['law', /lawyer|legal|consult/], ['agency', /marketing|agency|advertis/], ['doc', /doctor|clinic|therap|dentist|physio/], ['tutor', /tutor|teacher|trainer|coach|fitness/],
-      ['free', /freelanc|design|photograph|creator|influencer|video/], ['biz', /business owner|shop|founder|ceo|restaurant|salon/], ['drive', /driver|delivery|taxi|rider/],
+      ['free', /freelanc|design|photograph|creator|influencer|video/], ['biz', /business owner|shop|founder|ceo|restaurant|salon/], ['serve', /waiter|waitress|server|barista|hospitality|hotel|restaurant staff|chef|bartender/], ['callc', /call cent|customer service|support agent|telesales/], ['shop', /retail|cashier|shop assistant|store staff|sales associate/], ['drive', /driver|delivery|taxi|rider/],
       ['job', /engineer|manager|nurse|it \/|software|office|receptionist|bank|pharmac|technician|admin/]];
     for (var i = 0; i < M.length; i++) if (M[i][1].test(r)) return M[i][0];
     return '';
