@@ -404,7 +404,8 @@
       ['📈', 'Get promoted', 'Get promoted to team leader', '', 'pro', ''],
       ['🏅', 'Win an award', 'Become Employee of the Year', '', 'pro', ''],
       ['🚀', 'Start a business', 'Start my own business', '', 'pro', ''],
-      ['📜', 'New skill or licence', 'Finish my certification', '', 'pro', '']]],
+      ['📜', 'New skill or licence', 'Finish my certification', 'levels', 'pro', 'Measured in levels: register, modules, mock exams, pass.'],
+      ['🎓', 'Doctorate (Dr.)', 'Achieve Dr. in Real Estate (DBA)', 'levels', 'pro', 'Measured in levels, not money.']]],
     ['health', '❤️', 'Health & fitness', /health|fit|gym|weight|kg|run|walk|steps|sleep|diet|eat|marathon|yoga|swim/i, [
       ['⚖️', 'Reach my weight', 'Lose 8 kg', 'kg', 'per', ''],
       ['🏋️', 'Train every week', 'Go to the gym 4 times a week', 'sessions', 'per', ''],
@@ -421,6 +422,8 @@
       ['🎁', 'A special gift', 'Buy a special gift for my partner', 'AED', 'per', '']]],
     ['learn', '📚', 'Learning & growth', /read|book|course|learn|study|language|skill|habit|meditat|journal|degree|class|exam/i, [
       ['📖', 'Read books', 'Read 12 books this year', 'books', 'per', ''],
+      ['🎓', 'Doctorate (Dr.)', 'Achieve Dr. in Real Estate (DBA)', 'levels', 'pro', 'Measured in levels: admission, modules, proposal, research, thesis, viva.'],
+      ['🎓', 'Degree or semesters', 'Complete my Master\'s degree', 'levels', 'pro', 'Measured in semesters and levels, not money.'],
       ['🎓', 'Take a course', 'Finish an online course', 'courses', 'per', ''],
       ['🗣️', 'New language', 'Speak basic Arabic', 'lessons', 'per', ''],
       ['🧘', 'Daily habit', 'Meditate 10 minutes a day', 'days', 'per', ''],
@@ -584,7 +587,7 @@
       return '<div class="gbar"><i style="width:' + pc + '%"></i></div><div class="gbarl"><b>' + pc + '%</b><span>' + fm(got) + ' of ' + fm(+g.amt) + '</span></div>' };
     var row = function (x) {
       return '<div data-grow="' + x.id + '" class="gcard' + (x.main ? ' gmain' : '') + (x.done ? ' gdone' : '') + '"><div class="gtop"><span class="gnum">' + (x.done ? '🏆' : 'GOAL ' + gNo(x)) + '</span>' + (x.main ? '<span class="gstar">⭐ Main goal</span>' : '') + '</div><div style="' + (x.done ? 'opacity:.75' : '') + '"><b class="gtitle notranslate' + (x.done ? ' gstrike' : '') + '">' + esc(x.text) + '</b><small class="sub gmeta">' + (x.type === 'pro' ? '💼 Professional' : '🏠 Personal') + (x.by ? ' · By ' + esc(/^\d{4}-\d{2}$/.test(String(x.by)) ? new Date(+String(x.by).slice(0, 4), +String(x.by).slice(5, 7) - 1, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' }) : String(x.by)) : '') + (x.amt ? ' · Target ' + ((x.unit || 'AED') === 'AED' ? 'AED ' + Number(x.amt).toLocaleString('en-US') : Number(x.amt).toLocaleString('en-US') + ' ' + esc(x.unit)) : '') + (x.done ? ' · 🏆 Achieved ' + esc(String(x.done)) : '') + '</small>' + gBar(x) + '</div>' + (x.done ? '' : '<div class="row gquick"><button class="btn sm" data-mgb="' + x.id + '">🧩 ' + ((x.main ? D.goal : x).plan ? 'My steps' : 'Break it down') + '</button><button class="btn ghost sm gmorebtn" data-gmore="' + x.id + '">' + (gOpen[x.id] ? 'Show less ▴' : 'Read more ▾') + '</button></div>') +
-        '<div class="gmore"' + (gOpen[x.id] || x.done ? '' : ' hidden') + '>' + (!x.done && window.GPLAN ? GPLAN.summary(x.main ? D.goal : x, D) : '') + (!x.done && window.FLOWP && !(x.main ? D.goal : x).port ? FLOWP.html(D, x.main ? D.goal : x) : '') +
+        '<div class="gmore"' + (gOpen[x.id] || x.done ? '' : ' hidden') + '>' + (!x.done && window.GPLAN && !(x.main ? D.goal : x).lad ? GPLAN.summary(x.main ? D.goal : x, D) : '') + (!x.done && window.LVL && (x.main ? D.goal : x).lad ? LVL.html(D, x.main ? D.goal : x) : !x.done && window.FLOWP && !(x.main ? D.goal : x).port ? FLOWP.html(D, x.main ? D.goal : x) : '') +
         (x.done || !window.GPLAN ? '' : '<div class="gbtns" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button class="btn ghost sm" style="flex:1" data-mgc="' + x.id + '">🧠 ' + ((x.main ? D.goal : x).coach ? 'Formula & stages' : 'Goal coach') + '</button>' + (window.FLOWP ? '<button class="btn ghost sm" style="flex:1" data-mfp="' + x.id + '">📐 My flow</button><button class="btn ghost sm" style="flex:1" data-mfl="' + x.id + '">➕ My numbers</button>' : '') + (+(x.main ? D.goal : x).amt && GPLAN.src(x.main ? D.goal : x) === 'alloc' ? '<button class="btn ghost sm" style="flex:1" data-mgl="' + x.id + '">💰 Put money in</button>' : +(x.main ? D.goal : x).amt && !GPLAN.track(D, x.main ? D.goal : x).auto ? '<button class="btn ghost sm" style="flex:1" data-mgl="' + x.id + '">➕ Log progress</button>' : '') + ((x.main ? D.goal : x).coach ? '<button class="btn ghost sm" style="flex:1" data-mgf="' + x.id + '">🗺️ Flowchart</button>' : '') + '</div>') +
         '<div class="row" style="gap:6px;margin-top:8px">' + (x.done ? '<button class="btn ghost sm" style="flex:1" data-mgd="' + x.id + '">↺ Not yet</button>' : '<button class="btn sm" style="flex:1" data-mgd="' + x.id + '">🏆 Achieved</button><button class="btn ghost sm" style="flex:1" data-mge="' + x.id + '">✏️ Edit</button>') + '<button class="btn ghost sm" style="flex:1" data-mgx="' + x.id + '">🗑 Delete</button></div></div></div>' };
     // goals already set elsewhere in the Planner show here too, each opens where it lives
@@ -618,7 +621,8 @@
     var real = function (id) { return id === 'main' ? D.goal : L.filter(function (x) { return x.id === id })[0] };
     [].forEach.call(c.querySelectorAll('[data-gmore]'), function (b) { b.onclick = function () { setTimeout(function () { fpArrows(b.closest('.gcard')) }, 60); var id = b.getAttribute('data-gmore'), box = b.closest('.gcard').querySelector('.gmore'), op = box.hidden; box.hidden = !op; gOpen[id] = op; b.textContent = op ? 'Show less ▴' : 'Read more ▾'; if (op) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) } });
     [].forEach.call(c.querySelectorAll('[data-mgb]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mgb')); if (g) GPLAN.wizard(D, g, k, function (ok) { if (ok) k.go('plan') }) } });
-    [].forEach.call(c.querySelectorAll('[data-mfp]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mfp')); if (g) FLOWP.edit(D, g, k, function () { k.go('plan') }) } });
+    [].forEach.call(c.querySelectorAll('[data-mfp]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mfp')); if (!g) return; if (g.lad && window.LVL) LVL.start(D, g, k, function () { k.go('plan') }); else FLOWP.edit(D, g, k, function () { k.go('plan') }) } });
+      if (window.LVL) LVL.bind(c, D, k, function (id) { return real(id) });
     [].forEach.call(c.querySelectorAll('[data-mfl]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mfl')); if (g) FLOWP.log(D, g, k, function () { k.go('plan') }) } });
     [].forEach.call(c.querySelectorAll('[data-mgc]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mgc')); if (g) GPLAN.coach(D, g, k, function (ok) { if (ok && !g.plan) GPLAN.wizard(D, g, k, function () { k.go('plan') }); else k.go('plan') }) } });
     [].forEach.call(c.querySelectorAll('[data-mgf]'), function (b) { b.onclick = function () { var g = real(b.getAttribute('data-mgf')); if (g) GPLAN.toFlow(D, g, k) } });
@@ -720,7 +724,7 @@
       var hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
       if (tg && window.GPLAN) { if (tg.plan) { tg.plan.style = sty; tg.plan.hr = hrv } nrem = GPLAN.autoPlan(D, tg, null, sty, hrv) }
       k.save(); m.remove(); if (window.FX && FX.win) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps on your calendar, no pop-up alerts'); k.go('plan');
-      if (ng && (window.GOALQ || window.FLOWP)) setTimeout(function () { var bk = function () { k.go('plan') }; if (ng.type === 'pro' && window.GOALQ) GOALQ.start(D, ng, k, bk); else FLOWP.edit(D, ng, k, bk) }, 600);   // professional goals: the work interview (Sam, 14 Dec 2026)
+      if (ng && (window.GOALQ || window.FLOWP)) setTimeout(function () { var bk = function () { k.go('plan') }; if (window.LVL && LVL.isLevel(ng)) LVL.start(D, ng, k, bk); else if (ng.type === 'pro' && window.GOALQ) GOALQ.start(D, ng, k, bk); else FLOWP.edit(D, ng, k, bk) }, 600);   // professional goals: the work interview (Sam, 14 Dec 2026)
       setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
     };
   }

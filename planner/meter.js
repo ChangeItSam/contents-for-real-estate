@@ -27,8 +27,12 @@
     document.head.appendChild(s) }
 
   // the meters: every row of the goal dial except the goal itself (that one is the 🏆 line on top)
-  function rows(D) { var R = window.DIAL && DIAL.calc ? DIAL.calc(D) : null; if (!R || !R.rows || R.started === false) return null; var O = { d: 0, w: 1, m: 2 }; return { R: R, M: R.rows.filter(function (r, i) { return i > 0 && r.of > 0 && r.v != null }).sort(function (a, b) { return (O[a.k] || 0) - (O[b.k] || 0) }) } }   // today's meter first
-  function unit(R, r) { var i = R.rows.indexOf(r), u = (R.units && R.units[i]) || r.nm || (r.lg === 'q' ? 'calls' : r.lg === 'meet' ? 'meetings' : r.lg === 'deal' ? 'deals' : ''); return String(u).replace(/<[^>]*>/g, '').toLowerCase() }
+  function rows(D) {   // the goal dial's rows (today's first), then the 5 parameters of any goal measured in levels
+    var R = null; try { R = window.DIAL && DIAL.calc ? DIAL.calc(D) : null } catch (e) {} if (R && (!R.rows || R.started === false)) R = null;
+    var O = { d: 0, w: 1, m: 2 }, M = R ? R.rows.filter(function (r, i) { return i > 0 && r.of > 0 && r.v != null }).sort(function (a, b) { return (O[a.k] || 0) - (O[b.k] || 0) }) : [];
+    var LV = []; try { LV = window.LVL ? LVL.meters(D) : [] } catch (e) {}
+    if (!R && !LV.length) return null; return { R: R || { rows: [] }, M: M.concat(LV), noDial: !R } }
+  function unit(R, r) { if (r.lg === 'lv') return r.u === 'AED' ? 'AED' : String(r.u || '').toLowerCase(); var i = R.rows.indexOf(r), u = (R.units && R.units[i]) || r.nm || (r.lg === 'q' ? 'calls' : r.lg === 'meet' ? 'meetings' : r.lg === 'deal' ? 'deals' : ''); return String(u).replace(/<[^>]*>/g, '').toLowerCase() }
   function per(r) { return r.k === 'm' ? 'this month' : r.k === 'w' ? 'this week' : 'today' }
   function left(r) { return Math.max(0, Math.ceil(r.of - r.v)) }
   function nU(n, u) { return n === 1 ? u.replace(/ies$/, 'y').replace(/([^s])s$/, '$1') : u }
@@ -43,14 +47,15 @@
   function meterHTML(X, r, i) {
     var pc = Math.min(100, Math.round(r.v / r.of * 100)), ex = Math.round(expect(r) * 100), behind = pc < ex - 4 && left(r) > 0, l = left(r);
     var col = l ? (behind ? 'linear-gradient(90deg,#ff6b6b,#ff9f43)' : 'linear-gradient(90deg,' + r.col + ',#ffd23f)') : 'linear-gradient(90deg,#3ce67a,#7CF29C)';
-    return '<div class="mtr-m"><div class="mtr-h"><b>' + r.ic + ' ' + esc(unit(X.R, r).replace(/^./, function (c) { return c.toUpperCase() })) + ' ' + per(r) + '</b><span class="mtr-n" style="color:' + (l ? (behind ? '#ff6b6b' : r.col) : '#7CF29C') + '">' + f(r.v) + '<small> / ' + f(r.of) + '</small></span></div>' +
+    return '<div class="mtr-m"><div class="mtr-h"><b>' + r.ic + ' ' + esc(r.lg === 'lv' ? r.nm : unit(X.R, r).replace(/^./, function (c) { return c.toUpperCase() })) + ' ' + per(r) + (r.lg === 'lv' ? '<br><small class="notranslate" style="font-weight:700;color:#AFC0D8;font-size:11.5px">🪜 ' + esc(r.gt || '') + '</small>' : '') + '</b><span class="mtr-n" style="color:' + (l ? (behind ? '#ff6b6b' : r.col) : '#7CF29C') + '">' + f(r.v) + '<small> / ' + f(r.of) + '</small></span></div>' +
       '<div class="mtr-bar"><i style="width:' + Math.max(pc, 3) + '%;background:' + col + '"></i>' + (l ? '<em style="left:' + ex + '%" title="Where you should be by now"></em>' : '') + '</div>' +
-      '<div class="mtr-s">' + (l ? '<span class="' + (behind ? 'bh' : '') + '">' + l + ' ' + esc(nU(l, unit(X.R, r))) + ' still to do' + (behind ? ' · behind for this time of day' : '') + '</span>' : '<span class="ok">✅ Done. Well played.</span>') + '</div>' +
+      '<div class="mtr-s">' + (l ? '<span class="' + (behind ? 'bh' : '') + '">' + (r.u === 'AED' ? 'AED ' + f(l) : l + ' ' + esc(nU(l, unit(X.R, r)))) + ' still to ' + (r.u === 'AED' ? 'set aside' : 'do') + (behind ? ' · behind for this time of day' : '') + '</span>' : '<span class="ok">✅ Done. Well played.</span>') + '</div>' +
       (r.lg === 'deal' ? '<div class="mtr-lg"><button class="btn full" data-mtd="' + i + '">＋ Log a deal closed</button></div>' : r.lg ? '<div class="mtr-lg"><input class="in" inputmode="numeric" placeholder="How many?" data-mtv="' + i + '" aria-label="Log ' + esc(unit(X.R, r)) + '"><button class="btn" data-mtl="' + i + '">＋ Log</button></div>' : '') + '</div>';
   }
   // save a number into the same place "Log today's numbers" and 📐 My flow use, so the dial, Goals and the meters all agree
   function addLog(D, X, r, n) {
     var d = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
+    if (r.lg === 'lv' && window.LVL) LVL.log(D, r, n);
     if (r.lg === 'q' || r.lg === 'meet') { var key = r.lg === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : r.lg, L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
     else if (r.lg === 'fp' && X.R.g) { var g = X.R.g; g.cl = g.cl || []; g.cl.push({ d: d, i: r.fi != null ? r.fi : X.R.g.chain.L.length - 1, n: n }); if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000) }
     var c = cfg(D); c.lastLog = Date.now(); c.miss = 0; if (c.tl) c.tl.soft = 0;
@@ -75,8 +80,8 @@
     css(); var X = rows(D), c = cfg(D), A = document.getElementById('app'); var old = document.getElementById('hmtr'); if (old) old.remove(); if (!X || !X.M.length || !c.on || !A) return null;
     var el = k.card(''); el.id = 'hmtr'; el.classList.add('mtr'); el.style.gridColumn = '1/-1';
     var draw = function () { X = rows(D); if (!X) return;
-      var all = done(X), g0 = X.R.rows[0];
-      el.innerHTML = '<div class="mtr-top"><div><div class="h2" style="margin:0">' + (all ? '✅ Today\'s targets done' : '⏳ Today\'s must-do') + '</div><p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🏆 ' + esc(String(g0.t || '').replace(/<[^>]*>/g, '')) + ' · ' + (g0.pct || 0) + '%</p></div><div class="mtr-cd" id="mtrcd">' + cdText() + '<small>left today</small></div></div>' +
+      var all = done(X), g0 = X.R.rows[0] || null, LG = (D.goals || []).concat(D.goal ? [D.goal] : []).filter(function (g) { return g && g.lad && !g.done }), lvl = LG.map(function (g) { var n = g.lad.levels.filter(function (x) { return !x.done })[0], dn = g.lad.levels.length - g.lad.levels.filter(function (x) { return !x.done }).length; return '<p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🪜 ' + esc(g.text) + ' · level ' + dn + ' of ' + g.lad.levels.length + (n ? '<br><span style="color:#ffd23f">Next: ' + esc(n.n) + (n.by ? ' · by ' + esc(n.by) : '') + '</span>' : '') + '</p>' }).join('');
+      el.innerHTML = '<div class="mtr-top"><div><div class="h2" style="margin:0">' + (all ? '✅ Today\'s targets done' : '⏳ Today\'s must-do') + '</div>' + (g0 ? '<p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🏆 ' + esc(String(g0.t || '').replace(/<[^>]*>/g, '')) + ' · ' + (g0.pct || 0) + '%</p>' : '') + lvl + '</div><div class="mtr-cd" id="mtrcd">' + cdText() + '<small>left today</small></div></div>' +
         X.M.map(function (r, i) { return meterHTML(X, r, i) }).join('') +
         '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" id="mtrset" style="flex:1">😤 Tough-love reminders: ' + (c.tl.on && c.tl.ok ? (c.tl.soft ? 'soft for now' : 'on') : 'off') + '</button><button class="btn ghost sm" id="mtrtm" style="flex:1">⏰ ' + c.times.join(' · ') + '</button></div>';
       wire(el, D, k, X, function () { draw(); var y = document.getElementById('hmtr'); if (y) y.scrollIntoView({ block: 'nearest' }) });
@@ -221,10 +226,10 @@
   // the notification reads like the goal strip at the bottom of the app (Sam, 14 Dec 2026):
   // title "🏆 4% · 📅 1/1 ✅ · 🗓️ 0/1 · 📞 2/10", body "24,376 of 600,000 · 1 meeting left · 8 calls left"
   function strip(X, fresh) {
-    var R = X.R, g0 = R.rows[0], T = ['🏆 ' + (g0.pct || 0) + '%'], B = [f(g0.v || 0) + ' of ' + f(g0.of || 0)];
-    R.rows.forEach(function (r, i) { if (!i || r.v == null || !(r.of > 0)) return; var v = fresh && r.k === 'd' ? 0 : r.v, l = Math.max(0, Math.ceil(r.of - v)), u = unit(R, r);
-      T.push(r.ic + ' ' + f(v) + '/' + f(r.of) + (l ? '' : ' ✅')); B.push(l ? l + ' ' + nU(l, u) + ' left' : u.replace(/^./, function (c) { return c.toUpperCase() }) + ' done') });
-    return { t: T.join(' · '), b: B.join(' · ') };
+    var R = X.R, g0 = R.rows[0], T = g0 ? ['🏆 ' + (g0.pct || 0) + '%'] : [], B = g0 ? [f(g0.v || 0) + ' of ' + f(g0.of || 0)] : [];
+    X.M.forEach(function (r) { if (r.v == null || !(r.of > 0)) return; var v = fresh && r.k === 'd' ? 0 : r.v, l = Math.max(0, Math.ceil(r.of - v)), u = unit(R, r);
+      T.push(r.ic + ' ' + f(v) + '/' + f(r.of) + (l ? '' : ' ✅')); B.push(l ? (u === 'AED' ? 'AED ' + f(l) : f(l) + ' ' + nU(l, u)) + ' left' : u.replace(/^./, function (c) { return c.toUpperCase() }) + ' done') });
+    return { t: T.slice(0, 5).join(' · '), b: B.join(' · ') };   // title: the strip's first boxes (a notification title only fits ~5)
   }
   // 🔔 phone notifications for the check-ins (today and tomorrow), built when the app goes to the background
   function pushList(D) {

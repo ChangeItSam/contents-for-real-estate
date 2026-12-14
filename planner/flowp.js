@@ -133,7 +133,7 @@
       var t = T[c.tpl] || {}, isM = money(g), scs = [], el0 = m; while (el0) { scs.push([el0, el0.scrollTop]); el0 = el0.parentElement }   // keep the place on screen when a choice redraws the form (Sam, 10 Dec 2026)
       var wy = window.scrollY, fst = m.firstElementChild ? m.firstElementChild.scrollTop : 0, ae = document.activeElement; if (ae && ae.blur && m.contains(ae)) ae.blur();
       m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">📐 My goal flow</h2><p class="sub" style="text-align:center"><b class="notranslate">' + esc(g.text) + '</b><br>Set your own numbers: what one result is worth, and how many of each step make the next one. I break it into quarter, month, week and day.</p>' +
-        (window.GOALQ ? '<button type="button" class="btn full" id="fpgq" style="margin:4px 0 10px">🧭 Answer a few questions about my work instead</button>' : '') + '<div class="lbl">Pick the flow closest to how you work</div><div class="fp-tp">' + ORDER.map(function (x) { return '<button type="button" data-fpt="' + x + '" class="' + (x === c.tpl ? 'on' : '') + '">' + T[x].t + '</button>' }).join('') + '</div>' +
+        (window.GOALQ ? '<button type="button" class="btn full" id="fpgq" style="margin:4px 0 10px">🧭 Answer a few questions about my work instead</button>' : '') + (window.LVL ? '<button type="button" class="btn ghost full" id="fplv" style="margin:0 0 10px">🪜 Measure it in levels instead (degree, certificate, promotion)</button>' : '') + '<div class="lbl">Pick the flow closest to how you work</div><div class="fp-tp">' + ORDER.map(function (x) { return '<button type="button" data-fpt="' + x + '" class="' + (x === c.tpl ? 'on' : '') + '">' + T[x].t + '</button>' }).join('') + '</div>' +
         (t.who ? '<p class="sub" style="font-size:12px;margin:0">For: ' + esc(t.who) + '</p>' : '') +
         '<div class="ob-tip" style="margin-top:6px;font-size:12.5px">💡 Example: ' + esc(t.ex || '1 deal = AED 25,000 · 4 meetings = 1 deal · 60 calls = 1 meeting') + '</div>' +
         (t.sal ? '<div class="grid2" style="margin-top:8px"><div><label class="lbl" for="fpsal">My monthly salary (AED)</label><input class="in" id="fpsal" inputmode="numeric" value="' + (+c.sal || '') + '"></div><div><label class="lbl" for="fpbil">Fixed bills a month (rent, loans, school…)</label><input class="in" id="fpbil" inputmode="numeric" value="' + (+c.bills || '') + '"></div></div>' :
@@ -149,6 +149,7 @@
       if (q('#fpadd')) q('#fpadd').onclick = function () { read(); c.L.push({ n: 'Next step', v: 2, q: 'How many of these make 1 of the step above' }); draw() };
       [].forEach.call(m.querySelectorAll('input,select'), function (e) { e.oninput = pv; e.onchange = pv });
       if (q('#fpgq')) q('#fpgq').onclick = function () { m.remove(); GOALQ.start(D, g, k, cb) };
+      if (q('#fplv')) q('#fplv').onclick = function () { m.remove(); LVL.start(D, g, k, cb) };
       q('#fpc').onclick = function (e) { e.preventDefault(); m.remove(); if (cb) cb(false) };
       q('#fpok').onclick = function () { read(); delete c.auto; g.chain = c; if (k && k.save) k.save(); m.remove(); if (window.FX && FX.win) FX.win('Your goal flow is set 📐', 'Quarter, month, week and day targets are ready'); if (cb) cb(true) };
       pv();
