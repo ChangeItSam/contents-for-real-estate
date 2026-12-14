@@ -49,7 +49,7 @@
     if (!(T > 0) && (g.lad || g.pm)) {   // a goal in levels or measured by its 5 parameters (Sam, 14 Dec 2026)
       var LD = g.lad, Lv = LD && LD.levels || [], dn = Lv.filter(function (l) { return l.done }).length, nx = Lv.filter(function (l) { return !l.done })[0];
       var MS = []; try { MS = window.LVL ? LVL.meters(D).filter(function (m) { return m.gid === x.id }) : [] } catch (e) {}
-      var ord = { m: 0, w: 1, d: 2 }; var pick = []; ['m', 'w', 'd'].forEach(function (p) { var h = MS.filter(function (m) { return m.k === p && pick.indexOf(m) < 0 })[0]; if (h) pick.push(h) }); MS.forEach(function (m) { if (pick.length < 3 && pick.indexOf(m) < 0) pick.push(m) }); MS = pick.sort(function (a2, b2) { return (ord[a2.k] || 0) - (ord[b2.k] || 0) });   /* one for the month, the week and today where it can */
+      var ord = { m: 0, w: 1, d: 2 }; var pick = MS.filter(function (m) { return m.u === 'AED' }).slice(0, 1); ['m', 'w', 'd'].forEach(function (p) { var h = MS.filter(function (m) { return m.k === p && pick.indexOf(m) < 0 })[0]; if (h) pick.push(h) }); MS.forEach(function (m) { if (pick.length < 3 && pick.indexOf(m) < 0) pick.push(m) }); MS = pick.sort(function (a2, b2) { return (ord[a2.k] || 0) - (ord[b2.k] || 0) });   /* one for the month, the week and today where it can */
       var pcs = MS.map(function (m) { return Math.min(1, m.v / (m.of || 1)) }), avg = pcs.length ? Math.round(pcs.reduce(function (t, v) { return t + v }, 0) / pcs.length * 100) : 0;
       var fu2 = function (n, u) { return u === 'AED' ? A(n) : f(n) };
       R.mode = 'lad';
@@ -144,12 +144,15 @@
     var draw = function () { var v = r.v + added, lf = Math.max(0, Math.ceil(r.of - v)), wn = r.k === 'm' ? 'this month' : r.k === 'w' ? 'this week' : 'today', fu = function (n) { return r.u === 'AED' ? A(n) : f(n) };
       m.innerHTML = '<div style="text-align:center"><h2>' + r.ic + ' ' + esc(r.nm) + '</h2><p class="sub">' + esc(GT(R.g)) + '</p><div style="font:900 44px Montserrat,system-ui;color:' + r.col + '">' + fu(v) + '</div><p class="sub">' + (lf ? '<b style="color:#FF9F5A">' + fu(lf) + ' pending</b> ' + wn : '✅ target reached ' + wn) + '</p>' +
         '<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0">' + (r.u === 'AED' ? [100, 500, 1000] : [1, 2, 5]).map(function (n) { return '<button class="btn sm" data-qv="' + n + '" style="min-width:64px">+' + f(n) + '</button>' }).join('') + '</div>' +
-        '<div class="row" style="gap:8px"><input class="in" id="gdqn" inputmode="decimal" placeholder="Or type how many to add" style="flex:1"><button class="btn sm" id="gdqs">Add</button></div>' +
+        (r.u === 'AED' ? fromSel() : '') + '<div class="row" style="gap:8px"><input class="in" id="gdqn" inputmode="decimal" placeholder="Or type how many to add" style="flex:1"><button class="btn sm" id="gdqs">Add</button></div>' +
         '<button class="btn full" id="gdqx" style="margin-top:12px">Done</button></div>';
       [].forEach.call(m.querySelectorAll('[data-qv]'), function (b) { b.onclick = function () { put(+b.getAttribute('data-qv')) } });
       m.querySelector('#gdqs').onclick = function () { var n = +String(m.querySelector('#gdqn').value).replace(/[^\d.]/g, ''); if (n > 0) put(n) };
       m.querySelector('#gdqx').onclick = function () { m.remove(); dock(D, k) } };
-    var put = function (n) { if (window.LVL) LVL.log(D, r, n); added += n; k.save(); draw(); dock(D, k); if (window.FX && FX.pop) try { FX.pop() } catch (e) {} };
+    var fromSel = function () { var BK = window.LVL && LVL.banks ? LVL.banks(D) : [], g = R.g, Bx = g.lad || g.pm || {}, cur = r.from != null ? r.from : Bx.from || (BK[0] || {}).n || '', fa = window.LVL && LVL.gacc ? LVL.gacc(D, g, r.gid, 0) : null;
+      return '<label class="lbl" for="gdqf">Take it from</label><select class="sel" id="gdqf">' + BK.map(function (a) { return '<option value="' + esc(a.n) + '"' + (a.n === cur ? ' selected' : '') + '>' + esc(a.n) + ' · ' + A(a.v) + '</option>' }).join('') + '<option value=""' + (cur === '' ? ' selected' : '') + '>Cash / not from an account</option></select>' +
+        '<p class="sub" style="font-size:12px;margin:6px 0 10px">➡️ Into <b>' + esc(fa ? fa.n : String(GT(g)).replace(/\s+by\s+\w+\s+\d{4}.*$/i, '').slice(0, 34) + ' fund') + '</b>' + (fa ? ' · ' + A(fa.v) : ' (opened for this goal)') + '. Your net worth stays the same; the money is just set aside.</p>' };
+    var put = function (n) { if (r.u === 'AED') { var fs = m.querySelector('#gdqf'); r.from = fs ? fs.value : ''; var fr = r.from && LVL.banks(D).filter(function (a) { return a.n === r.from })[0]; if (fr && +fr.v < n) { if (!(+fr.v > 0)) { if (window.FX && FX.win) FX.win(r.from + ' is empty', 'Pick another account'); return } n = Math.floor(+fr.v); if (window.FX && FX.win) FX.win('Moved ' + A(n), 'That is all ' + r.from + ' had') } } if (window.LVL) LVL.log(D, r, n); added += n; k.save(); draw(); dock(D, k); if (window.FX && FX.pop) try { FX.pop() } catch (e) {} };
     m.onclick = function (e) { if (e.target === m) { m.remove(); dock(D, k) } };
     draw(); document.body.appendChild(m);
   }
