@@ -38,8 +38,9 @@
       '';
   }
   function tilesHTML() { var t = [].slice.call(document.querySelectorAll('#gdial .gd-mb')).slice(0, 4).map(function (b) {
-      var l = (b.querySelector('small') || {}).textContent || '', v = (b.querySelector('strong') || {}).textContent || '';
-      return '<div><small>' + esc(l.trim().replace(/\bGoal\b(?! dial)/, 'Goal dial')) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
+      var sm = b.querySelector('small'), gs = sm && sm.querySelector('.gd-s'), l = (gs || sm || {}).textContent || '', v = (b.querySelector('strong') || {}).textContent || '';   // the short emoji label only, never the long words twice (Sam, 14 Dec 2026)
+      l = l.trim(); if (l === '🏆' || /^🏆\s*Goal$/.test(l)) l = '🏆 Goal';
+      return '<div><small>' + esc(l) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
   var busy = 0;
   function apply() {
     if (busy) return; busy = 1;
