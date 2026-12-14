@@ -7,7 +7,12 @@
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function td() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }
   function f(n) { n = +n || 0; return Math.round(n).toLocaleString('en-US') }
-  function cfg(D) { var c = D.mtr = D.mtr || {}; if (!c.times) c.times = ['10:00', '15:00', '20:00']; c.seen = c.seen || {}; c.tl = c.tl || {}; if (c.on == null) c.on = 1; return c }
+  function cfg(D) { var c = D.mtr = D.mtr || {}; if (!c.times) c.times = ['10:00', '15:00', '20:00']; c.seen = c.seen || {}; c.tl = c.tl || {}; if (c.on == null) c.on = 1;
+    // the tough-love answers are never lost: a copy stays on this device and comes back if the account copy is missing (Sam, 14 Dec 2026)
+    try { var hasA = function (t) { return t && ((t.lines && t.lines.length) || Object.keys(t.a || {}).some(function (q) { return String(t.a[q] || '').trim() }) || (t.pr && t.pr.length)) };
+      if (!hasA(c.tl)) { var bk = JSON.parse(localStorage.getItem('pl_tl') || 'null'); if (hasA(bk)) c.tl = bk } } catch (e) {}
+    return c }
+  function keepTL(D) { try { localStorage.setItem('pl_tl', JSON.stringify(cfg(D).tl)) } catch (e) {} }
   var SLOW = ['🐢', '🐌', '🦥', '🐨'], MOCK = ['😴', '🥱', '💤', '🛋️', '🐢', '🐌', '🦥', '🍿', '📺', '🙈'];
   var BAD = /\b(f+u+c+k\w*|sh[i1]t\w*|b[i1]tch\w*|bastard\w*|asshole\w*|dick\w*|c+u+n+t\w*|wh[o0]re\w*|slut\w*|retard\w*|idiot|stupid|moron|dumb\w*)\b/i;
 
@@ -213,9 +218,12 @@
     return mix.slice(0, (pr || []).length ? 16 : 10);
   }
   function setup(D, k, done2) {
-    css(); var c = cfg(D), t = c.tl, a = t.a = t.a || {}, own = t.own = t.own || [], pr = t.pr = t.pr || [], step = t.lines && t.lines.length ? 2 : 0;
+    css(); var c = cfg(D), t = c.tl, a = t.a = t.a || {}, own = t.own = t.own || [], pr = t.pr = t.pr || [];
+    var answered = Object.keys(a).some(function (q) { return String(a[q] || '').trim() }) || pr.length;
+    if (answered && !(t.lines && t.lines.length)) { var keep0 = {}; t.lines = gen(a, own, pr).map(function (x) { return { t: x, on: 1 } }) }   // answered before but never finished: rebuild the lines from their answers
+    var step = t.lines && t.lines.length ? 2 : t.ok ? 1 : 0;   // already answered → straight to their lines; consent already given → straight to the questions
     var o = document.createElement('div'); o.className = 'ob-wel'; document.body.appendChild(o);
-    var close = function () { o.remove(); if (k.save) k.save(); done2 && done2() };
+    var close = function () { o.remove(); keepTL(D); if (k.save) k.save(); done2 && done2() };
     var draw = function () {
       var h = '';
       if (step === 0) h = '<div style="text-align:center;font-size:50px">😤</div><h2>Tough-love reminders</h2><p class="sub" style="font-size:14px">At each check-in, if your targets aren\'t done, you\'ll get a line written from <b>your own answers</b>: the life skipping leads to, and the promises you made to the people you love. It\'s meant to sting your pride, not to put anyone down.</p>' +
@@ -229,12 +237,13 @@
           '<label for="mp_s' + i + '">What did they tell you? (their words)</label><input class="in" id="mp_s' + i + '" maxlength="140" value="' + esc(x.s || '') + '" placeholder="' + ['Son, I know you will make us proud', 'I believe in you more than anyone', 'Dad, you are my hero'][i] + '"></div>' }).join('') +
         '<label for="mq_oq">Your own question (optional)</label><input class="in" id="mq_oq" maxlength="100" value="' + esc((own[0] || {}).q || '') + '" placeholder="e.g. What will my kids think of me?"><input class="in" id="mq_oa" maxlength="120" style="margin-top:6px" value="' + esc((own[0] || {}).a || '') + '" placeholder="Your answer"></div>' +
         '<button class="btn full" id="mtrn" style="margin-top:12px">Make my 10 lines →</button><button class="btn ghost full sm" id="mtrb" style="margin-top:6px">‹ Back</button>';
-      else h = '<h2>Tick the lines you agree to</h2>'+'<p class="sub">{X} becomes what\'s left to do, e.g. "12 calls today". Edit any line, or write your own.</p><div style="text-align:left">' + (t.lines || []).map(function (l, i) { return '<div class="mtr-ln"><input type="checkbox" data-li="' + i + '"' + (l.on ? ' checked' : '') + ' aria-label="Use line ' + (i + 1) + '"><textarea class="in" data-lt="' + i + '" maxlength="220">' + esc(l.t) + '</textarea></div>' }).join('') +
+      else h = '<h2>' + (t.on ? 'Your tough-love lines' : 'Tick the lines you agree to') + '</h2>'+'<p class="sub">{X} becomes what\'s left to do, e.g. "12 calls today". Edit any line, or write your own.</p><div style="text-align:left">' + (t.lines || []).map(function (l, i) { return '<div class="mtr-ln"><input type="checkbox" data-li="' + i + '"' + (l.on ? ' checked' : '') + ' aria-label="Use line ' + (i + 1) + '"><textarea class="in" data-lt="' + i + '" maxlength="220">' + esc(l.t) + '</textarea></div>' }).join('') +
         '<div class="mtr-ln"><span style="width:22px;flex:none">➕</span><textarea class="in" id="mtrown" maxlength="220" placeholder="Write your own line…"></textarea></div></div>' +
-        '<button class="btn full" id="mtrn" style="margin-top:12px">✅ Turn on tough love</button><button class="btn ghost full sm" id="mtrb" style="margin-top:6px">‹ Change my answers</button>';
+        '<button class="btn full" id="mtrn" style="margin-top:12px">' + (t.on ? '✅ Save my lines' : '✅ Turn on tough love') + '</button><button class="btn ghost full sm" id="mtrb" style="margin-top:6px">‹ Change my answers</button>' + (t.on ? '<button class="btn ghost full sm" id="mtroff" style="margin-top:6px">🌿 Switch to gentle reminders</button>' : '');
       o.innerHTML = '<div class="mtr" style="text-align:center">' + h + '<div class="sub" id="mtrm" style="color:#ff9b9b;min-height:16px;margin-top:6px"></div><div><a href="#" id="mtrx" class="sub" style="color:#9FB2CF">Close</a></div></div>';
       var q = function (s) { return o.querySelector(s) }, msg = function (s) { q('#mtrm').textContent = s };
       q('#mtrx').onclick = function (e) { e.preventDefault(); close() };
+      if (step === 1) [].forEach.call(o.querySelectorAll('input.in'), function (inp) { inp.addEventListener('input', function () { QS.forEach(function (x) { var e2 = q('#mq_' + x[0]); if (e2) a[x[0]] = e2.value.trim() }); var P2 = [0, 1, 2].map(function (i) { var w = q('#mp_w' + i); return w ? { w: w.value.trim(), p: q('#mp_p' + i).value.trim(), s: q('#mp_s' + i).value.trim() } : null }).filter(function (x) { return x && x.w && (x.p || x.s) }); t.pr = pr = P2; keepTL(D); if (k.save) k.save() }) });   // every answer is kept as they type
       if (q('#mtrb')) q('#mtrb').onclick = function () { step--; draw() };
       if (q('#mtroff')) q('#mtroff').onclick = function () { t.on = 0; close() };
       q('#mtrn').onclick = function () {
