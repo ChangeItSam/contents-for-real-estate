@@ -1224,6 +1224,8 @@
     actual: function (Dd) { D = Dd; init(); var ym = td().slice(0, 7), by = {}; M.tx.forEach(function (t) { if (ymOf(t.d) === ym) by[t.c] = (by[t.c] || 0) + (+t.v || 0) }); return by },
     render: function (Dd, kk) { D = Dd; k = kk; init(); return [budgetCard()] },
     // tap "Spent AED X" on an expense: see exactly which payments make it up, and move, re-sort or delete each (Sam, 14 Dec 2026)
+    // ＋ Spend from an expense row, with that category already picked (Sam, 14 Dec 2026)
+    quick: function (Dd, kk, cat, done) { D = Dd; k = kk; init(); quickSpend(cat && cats().indexOf(cat) >= 0 ? cat : null); var iv = setInterval(function () { if (!document.querySelector('.msheet')) { clearInterval(iv); done && done() } }, 400) },
     spentList: function (Dd, kk, cat, done) { D = Dd; k = kk; init(); var ym = td().slice(0, 7);
       var o = document.createElement('div'); o.className = 'ob-wel'; o.style.cssText = 'position:fixed;inset:0;z-index:10100;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:12px';
       var close = function () { o.remove(); done && done() };
