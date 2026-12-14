@@ -394,10 +394,10 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/family2.js?v=1"></script>
 <script src="/planner/learn.js?v=7"></script>
 <script src="/planner/plan.js?v=23"></script>
-<script src="/planner/onb.js?v=96"></script>
+<script src="/planner/onb.js?v=98"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=7"></script>
-<script src="/planner/gplan.js?v=26"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=9"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script>
+<script src="/planner/gplan.js?v=27"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=9"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
 <script src="/planner/dial.js?v=37"></script><script src="/planner/meter.js?v=18"></script>
 <script src="/planner/cele.js?v=6"></script>
 <script src="/planner/money.js?v=49"></script>
@@ -1719,7 +1719,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')pushPlan();else if(D&&S&&S.t&&window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')})});
   setInterval(function(){pushPlan()},15*60000);
   // ⏰ the 3 daily check-ins: a pop-up when a check-in time has passed and today's targets aren't logged (Sam, 14 Dec 2026)
-  function mtrCheck(){if(window.METER&&D&&S&&S.t)METER.check(D,{card:card,save:save,go:go})}
+  function mtrCheck(){if(window.GFUND&&D&&S&&S.t)GFUND.check(D,{card:card,save:save,go:go});if(window.METER&&D&&S&&S.t)METER.check(D,{card:card,save:save,go:go})}
   setInterval(mtrCheck,60000);setTimeout(mtrCheck,6000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(mtrCheck,1500)});
   function pushSub(force){try{if(!S||!S.t||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;
     var last=+localStorage.getItem('pl_push_at')||0;if(!force&&Date.now()-last<7*864e5)return;
