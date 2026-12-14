@@ -1223,6 +1223,23 @@
     // spending logged this month beyond the plan, per category: the dashboard uses the bigger of plan and real
     actual: function (Dd) { D = Dd; init(); var ym = td().slice(0, 7), by = {}; M.tx.forEach(function (t) { if (ymOf(t.d) === ym) by[t.c] = (by[t.c] || 0) + (+t.v || 0) }); return by },
     render: function (Dd, kk) { D = Dd; k = kk; init(); return [budgetCard()] },
+    // tap "Spent AED X" on an expense: see exactly which payments make it up, and move, re-sort or delete each (Sam, 14 Dec 2026)
+    spentList: function (Dd, kk, cat, done) { D = Dd; k = kk; init(); var ym = td().slice(0, 7);
+      var o = document.createElement('div'); o.className = 'ob-wel'; o.style.cssText = 'position:fixed;inset:0;z-index:10100;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:12px';
+      var close = function () { o.remove(); done && done() };
+      var draw = function () { var L = M.tx.filter(function (t) { return t.c === cat && ymOf(t.d) === ym }), C = cats(), tot = L.reduce(function (a, t) { return a + (+t.v || 0) }, 0);
+        o.innerHTML = '<div class="card" style="max-width:460px;width:100%;max-height:90vh;overflow:auto;margin:0;text-align:left"><div class="h2">' + esc(cat) + ': this month</div><p class="sub">Spent <b>' + f(tot) + '</b> from ' + L.length + ' payment' + (L.length === 1 ? '' : 's') + '. If one was a transfer to your own account or a credit card bill, pick that below and it leaves your spending.</p>' +
+          (L.length ? L.slice().reverse().map(function (t) { return '<div class="li" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span class="tx" style="overflow-wrap:anywhere">' + esc(t.n || cat) + '<br><small class="sub">' + nice(t.d) + (t.im === 2 ? ' · from bank message' : t.im === 1 ? ' · imported' : '') + '</small></span><b style="color:#fff;white-space:nowrap">' + f(t.v) + '</b></div>' +
+            '<div style="display:flex;gap:6px;margin-top:6px"><select class="sel" data-sl="' + t.id + '" style="margin:0;flex:1;font-size:13px"><option value="">Keep in ' + esc(cat) + '</option><option value="__xfer">↔️ Transfer between my accounts</option><option value="__cpay">💳 Credit card payment (not spending)</option>' + C.filter(function (c) { return c !== cat }).map(function (c) { return '<option value="c:' + esc(c) + '">Move to ' + esc(c) + '</option>' }).join('') + '</select><button class="x" data-dl="' + t.id + '" title="Delete">🗑️</button></div></div>' }).join('') : '<p class="sub">Nothing spent here this month.</p>') +
+          '<button class="btn full" id="slx" style="margin-top:12px">Done</button></div>';
+        o.querySelector('#slx').onclick = close;
+        [].forEach.call(o.querySelectorAll('[data-dl]'), function (b) { b.onclick = function () { var t = M.tx.filter(function (y) { return y.id === b.getAttribute('data-dl') })[0]; if (!t) return; if ((t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) && t.bi != null) { var B = banks(D), A = B[t.bi]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 } M.tx = M.tx.filter(function (y) { return y !== t }); k.save(); toast('🗑️ Removed from your spending'); draw() } });
+        [].forEach.call(o.querySelectorAll('[data-sl]'), function (sl) { sl.onchange = function () { var t = M.tx.filter(function (y) { return y.id === sl.getAttribute('data-sl') })[0], v = sl.value; if (!t || !v) return;
+          if (v === '__xfer' && banks(D).length < 2) { M.tx = M.tx.filter(function (y) { return y !== t }); k.save(); toast('↔️ Taken out of your spending: it went to your own account'); draw(); return }
+          if (v === '__xfer') { xferSheet(D, t, function (ok) { if (ok) { M = D.money; k.save(); toast('↔️ Moved between your accounts · removed from spending') } draw() }); return }
+          if (v === '__cpay') { cardPaySheet(D, t, function (ok) { if (ok) { M = D.money; k.save() } draw() }); return }
+          t.c = v.slice(2); learn(t.n, t.c); k.save(); toast('✅ Moved to ' + t.c); draw() } }) };
+      o.onclick = function (e) { if (e.target === o) close() }; draw(); document.body.appendChild(o) },
     pullSpends: pullSpends, spendSetup: function (Dd, kk) { D = Dd; k = kk; init(); spendSetup() },
     tiles: function (Dd, kk, keys, title) { D = Dd; k = kk; init(); return toolsCard(keys, title) },
     // Apps › Astrology opens the same full reading (Sam, 12 Dec 2026)
