@@ -218,14 +218,22 @@
     o.querySelector('#mttx').onclick = function (e) { e.preventDefault(); o.remove() };
     o.querySelector('#mttok').onclick = function () { var T = [0, 1, 2].map(function (i) { return o.querySelector('#mtt' + i).value }).filter(Boolean).sort(); c.times = T.length ? T : ['10:00', '15:00', '20:00']; c.on = o.querySelector('#mtton').checked ? 1 : 0; c.seen = {}; if (k.save) k.save(); o.remove(); if (window.PLPUSHPLAN) PLPUSHPLAN(1); done2 && done2() };
   }
+  // the notification reads like the goal strip at the bottom of the app (Sam, 14 Dec 2026):
+  // title "🏆 4% · 📅 1/1 ✅ · 🗓️ 0/1 · 📞 2/10", body "24,376 of 600,000 · 1 meeting left · 8 calls left"
+  function strip(X, fresh) {
+    var R = X.R, g0 = R.rows[0], T = ['🏆 ' + (g0.pct || 0) + '%'], B = [f(g0.v || 0) + ' of ' + f(g0.of || 0)];
+    R.rows.forEach(function (r, i) { if (!i || r.v == null || !(r.of > 0)) return; var v = fresh && r.k === 'd' ? 0 : r.v, l = Math.max(0, Math.ceil(r.of - v)), u = unit(R, r);
+      T.push(r.ic + ' ' + f(v) + '/' + f(r.of) + (l ? '' : ' ✅')); B.push(l ? l + ' ' + nU(l, u) + ' left' : u.replace(/^./, function (c) { return c.toUpperCase() }) + ' done') });
+    return { t: T.join(' · '), b: B.join(' · ') };
+  }
   // 🔔 phone notifications for the check-ins (today and tomorrow), built when the app goes to the background
   function pushList(D) {
     var c = cfg(D), X = rows(D), out = []; if (!c.on || !X || !X.M.length) return out; var now = Date.now();
     for (var dd = 0; dd < 2; dd++) { var dt = new Date(); dt.setDate(dt.getDate() + dd); var ds = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
       c.times.forEach(function (tm, i) { var at = new Date(ds + 'T' + tm + ':00').getTime(); if (at < now + 60000) return; if (dd === 0 && (c.seen[ds] || {})[i]) return;
         var P = dd === 0 ? pending(X) : X.M.map(function (r) { return f(r.of) + ' ' + nU(+r.of, unit(X.R, r)) + ' ' + per(r) }); if (dd === 0 && !P.length) return;
-        var L = line(D, X); out.push({ id: 'mtr_' + i + '_' + ds, at: at, title: (dd === 0 ? '⏳ Still to do: ' : '⏳ Today: ') + P.slice(0, 2).join(' · ').slice(0, 70), body: String(L.t).replace(/^⏳\s*/, '').slice(0, 160), tab: 'home' }) }) }
+        var L = line(D, X), st = strip(X, dd > 0); out.push({ id: 'mtr_' + i + '_' + ds, at: at, title: st.t, body: st.b + '\n' + String(L.t).replace(/^⏳\s*/, '').slice(0, 160), tab: 'home' }) }) }
     return out;
   }
-  window.METER = { home: home, check: check, pop: pop, pushList: pushList, setup: setup };
+  window.METER = { home: home, check: check, pop: pop, pushList: pushList, setup: setup, strip: function (D) { var X = rows(D); return X ? strip(X) : null } };
 })();
