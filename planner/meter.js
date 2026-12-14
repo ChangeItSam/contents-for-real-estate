@@ -135,10 +135,10 @@
     ['never', 'What will you never get to do?', 'Not even a weekend trip to the next city'],
     ['who', 'Who will you let down?', 'My parents, who believed I would make it'],
     ['feel', 'How will you feel when you look back?', 'Bitter, tired and full of regret']];
-  function you(s) { return String(s || '').replace(/\bI'm\b/g, 'you\'re').replace(/\bI am\b/g, 'you are').replace(/\bI\b/g, 'you').replace(/\bmyself\b/gi, 'yourself').replace(/\bmine\b/gi, 'yours').replace(/\bmy\b/gi, 'your').replace(/\bme\b/gi, 'you') }
+  function you(s) { return String(s || '').replace(/\bI'm\b/g, 'you\'re').replace(/\bI am\b/g, 'you are').replace(/\bI\b/g, 'you').replace(/\bmyself\b/gi, 'yourself').replace(/\bmine\b/gi, 'yours').replace(/\bmy\b/gi, 'your').replace(/\bme\b/gi, 'you').replace(/\bours\b/gi, 'yours').replace(/\bour\b/gi, 'your').replace(/\bwe\b/gi, 'you') }
   function lc(s) { s = String(s || '').trim().replace(/[.!]+$/, ''); return s ? s.charAt(0).toLowerCase() + s.slice(1) : '' }
   function uc(s) { s = String(s || '').trim().replace(/[.!]+$/, ''); return s ? s.charAt(0).toUpperCase() + s.slice(1) : '' }
-  function gen(a0, own) {
+  function gen(a0, own, pr) {
     var a = {}; Object.keys(a0 || {}).forEach(function (q) { a[q] = you(a0[q]) });   // their words, turned to speak to them: "my parents" → "your parents"
     var T = [[['home'], function () { return 'Skip today\'s {X} and you already know where this ends: ' + lc(a.home) + '.' }],
       [['friends'], function () { return 'While you rest, your friends are ' + lc(a.friends).replace(/^posting/, 'posting') + '. You\'ll be watching it on your phone.' }],
@@ -154,22 +154,41 @@
       [['eat', 'who'], function () { return uc(a.eat) + ' while ' + lc(a.who).replace(/,.*$/, '') + ' keep hoping. Do the {X}.' }]];
     var out = T.filter(function (x) { return x[0].every(function (q) { return String(a[q] || '').trim() }) }).map(function (x) { return x[1]() });
     (own || []).forEach(function (o) { if (o.q && o.a) out.unshift(uc(you(o.q)) + ' ' + uc(you(o.a)) + '. Do the {X}.') });
-    return out.slice(0, 10);
+    // 💛 promises and words from the people who matter (Sam, 14 Dec 2026): reminders that pull, not just push
+    var PP = [];
+    (pr || []).forEach(function (x) { var P = []; PP.push(P); var w = lc(you(x.w)), W = uc(you(x.w)), p = lc(you(x.p)).replace(/^i will /, '').replace(/^to /, ''), q = String(x.s || '').trim().replace(/^["“]|["”]$/g, '').replace(/[.!]+$/, '');
+      if (!w) return;
+      if (p) P.push('You promised ' + w + ' you would ' + p + '. {X} today is one more step to keeping it.',
+        W + ' is still waiting for the day you ' + p + '. Don\'t make them wait another year: {X}.',
+        'Picture ' + w + '\'s face the day you ' + p + '. It starts with {X} today.',
+        'Every one of the {X} brings ' + w + ' closer to the promise: you will ' + p + '.',
+        'A promise to ' + w + ' is not kept by thinking about it. It\'s kept with {X}.');
+      if (q) P.push(W + ' told you: \u201c' + q + '.\u201d Make it true today with {X}.',
+        'Remember what ' + w + ' said: \u201c' + q + '.\u201d Don\'t let them be wrong about you.',
+        '\u201c' + q + '.\u201d ' + W + ' believed it. Do the {X} and prove them right.') });
+    var P = [], more = 1; while (more) { more = 0; PP.forEach(function (L) { if (L.length) { P.push(L.shift()); more = 1 } }) }   // take turns between the people, so every promise gets lines
+    // mix: promises first, then the hard lines
+    var mix = []; while (P.length || out.length) { if (P.length) mix.push(P.shift()); if (out.length) mix.push(out.shift()); }
+    return mix.slice(0, (pr || []).length ? 16 : 10);
   }
   function setup(D, k, done2) {
-    css(); var c = cfg(D), t = c.tl, a = t.a = t.a || {}, own = t.own = t.own || [], step = t.lines && t.lines.length ? 2 : 0;
+    css(); var c = cfg(D), t = c.tl, a = t.a = t.a || {}, own = t.own = t.own || [], pr = t.pr = t.pr || [], step = t.lines && t.lines.length ? 2 : 0;
     var o = document.createElement('div'); o.className = 'ob-wel'; document.body.appendChild(o);
     var close = function () { o.remove(); if (k.save) k.save(); done2 && done2() };
     var draw = function () {
       var h = '';
-      if (step === 0) h = '<div style="text-align:center;font-size:50px">😤</div><h2>Tough-love reminders</h2><p class="sub" style="font-size:14px">At each check-in, if your targets aren\'t done, you\'ll get a hard line about the life skipping leads to, written from <b>your own answers</b>. It\'s meant to sting your pride, not to put anyone down.</p>' +
-        '<ul class="sub" style="font-size:13.5px;text-align:left;padding-left:18px"><li>You answer a few questions in your own words.</li><li>I turn them into 10 lines. You tick only the ones you agree to receive.</li><li>No bad language, and nothing about other people.</li><li>One tap switches back to gentle. After 5 skipped check-ins in a row, it goes gentle by itself.</li></ul>' +
+      if (step === 0) h = '<div style="text-align:center;font-size:50px">😤</div><h2>Tough-love reminders</h2><p class="sub" style="font-size:14px">At each check-in, if your targets aren\'t done, you\'ll get a line written from <b>your own answers</b>: the life skipping leads to, and the promises you made to the people you love. It\'s meant to sting your pride, not to put anyone down.</p>' +
+        '<ul class="sub" style="font-size:13.5px;text-align:left;padding-left:18px"><li>You answer a few questions in your own words.</li><li>I turn them into up to 16 lines. You tick only the ones you agree to receive.</li><li>No bad language, and nothing about other people.</li><li>One tap switches back to gentle. After 5 skipped check-ins in a row, it goes gentle by itself.</li></ul>' +
         '<label style="display:flex;gap:10px;align-items:flex-start;text-align:left;margin:12px 0;font-weight:700"><input type="checkbox" id="mtrok1" style="width:22px;height:22px;flex:none"' + (t.ok ? ' checked' : '') + '> I ask for these hard reminders and give my consent. I can switch them off any time.</label>' +
         '<button class="btn full" id="mtrn">Next: my answers →</button>' + (t.on ? '<button class="btn ghost full sm" id="mtroff" style="margin-top:8px">🌿 Switch to gentle reminders</button>' : '');
       else if (step === 1) h = '<h2>Your own words</h2><p class="sub">Answer what hits home. Skip any you like. Examples are greyed in each box.</p><div class="mtr-q" style="text-align:left">' + QS.map(function (q) { return '<label for="mq_' + q[0] + '">' + esc(q[1]) + '</label><input class="in" id="mq_' + q[0] + '" maxlength="120" value="' + esc(a[q[0]] || '') + '" placeholder="' + esc(q[2]) + '">' }).join('') +
+        '<div class="h2" style="font-size:17px;margin:18px 0 0">💛 Promises and words that matter</div><p class="sub" style="font-size:12.5px;margin:2px 0 0">Your parents, your partner, your children, a friend: what did you promise them, and what did they tell you?</p>' +
+        [0, 1, 2].map(function (i) { var x = pr[i] || {}; return '<div style="margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(243,196,72,.3)"><label for="mp_w' + i + '" style="margin-top:0">Who? ' + (i ? '(optional)' : '') + '</label><input class="in" id="mp_w' + i + '" maxlength="60" value="' + esc(x.w || '') + '" placeholder="' + ['My mother', 'My wife', 'My son'][i] + '">' +
+          '<label for="mp_p' + i + '">What did you promise them?</label><input class="in" id="mp_p' + i + '" maxlength="120" value="' + esc(x.p || '') + '" placeholder="' + ['Build her a new house in the village', 'Take her to Switzerland for our 10th anniversary', 'Pay for his university abroad'][i] + '">' +
+          '<label for="mp_s' + i + '">What did they tell you? (their words)</label><input class="in" id="mp_s' + i + '" maxlength="140" value="' + esc(x.s || '') + '" placeholder="' + ['Son, I know you will make us proud', 'I believe in you more than anyone', 'Dad, you are my hero'][i] + '"></div>' }).join('') +
         '<label for="mq_oq">Your own question (optional)</label><input class="in" id="mq_oq" maxlength="100" value="' + esc((own[0] || {}).q || '') + '" placeholder="e.g. What will my kids think of me?"><input class="in" id="mq_oa" maxlength="120" style="margin-top:6px" value="' + esc((own[0] || {}).a || '') + '" placeholder="Your answer"></div>' +
         '<button class="btn full" id="mtrn" style="margin-top:12px">Make my 10 lines →</button><button class="btn ghost full sm" id="mtrb" style="margin-top:6px">‹ Back</button>';
-      else h = '<h2>Tick the lines you agree to</h2><p class="sub">{X} becomes what\'s left to do, e.g. "12 calls today". Edit any line, or write your own.</p><div style="text-align:left">' + (t.lines || []).map(function (l, i) { return '<div class="mtr-ln"><input type="checkbox" data-li="' + i + '"' + (l.on ? ' checked' : '') + ' aria-label="Use line ' + (i + 1) + '"><textarea class="in" data-lt="' + i + '" maxlength="220">' + esc(l.t) + '</textarea></div>' }).join('') +
+      else h = '<h2>Tick the lines you agree to</h2>'+'<p class="sub">{X} becomes what\'s left to do, e.g. "12 calls today". Edit any line, or write your own.</p><div style="text-align:left">' + (t.lines || []).map(function (l, i) { return '<div class="mtr-ln"><input type="checkbox" data-li="' + i + '"' + (l.on ? ' checked' : '') + ' aria-label="Use line ' + (i + 1) + '"><textarea class="in" data-lt="' + i + '" maxlength="220">' + esc(l.t) + '</textarea></div>' }).join('') +
         '<div class="mtr-ln"><span style="width:22px;flex:none">➕</span><textarea class="in" id="mtrown" maxlength="220" placeholder="Write your own line…"></textarea></div></div>' +
         '<button class="btn full" id="mtrn" style="margin-top:12px">✅ Turn on tough love</button><button class="btn ghost full sm" id="mtrb" style="margin-top:6px">‹ Change my answers</button>';
       o.innerHTML = '<div class="mtr" style="text-align:center">' + h + '<div class="sub" id="mtrm" style="color:#ff9b9b;min-height:16px;margin-top:6px"></div><div><a href="#" id="mtrx" class="sub" style="color:#9FB2CF">Close</a></div></div>';
@@ -181,7 +200,9 @@
         if (step === 0) { if (!q('#mtrok1').checked) return msg('Tick the consent box to go on.'); t.ok = new Date().toISOString().slice(0, 10); step = 1; return draw() }
         if (step === 1) { var bad = 0; QS.forEach(function (x) { var v = q('#mq_' + x[0]).value.trim(); if (BAD.test(v)) bad = 1; a[x[0]] = v }); var oq = q('#mq_oq').value.trim(), oa = q('#mq_oa').value.trim(); if (BAD.test(oq + ' ' + oa)) bad = 1;
           if (bad) return msg('Keep it clean: no bad language, please.'); t.own = own = oq && oa ? [{ q: oq, a: oa }] : [];
-          var L = gen(a, own); if (L.length < 1) return msg('Answer at least one question.'); var keep = {}; (t.lines || []).forEach(function (l) { keep[l.t] = l.on }); t.lines = L.map(function (x) { return { t: x, on: keep[x] != null ? keep[x] : 1 } }); step = 2; return draw() }
+          t.pr = pr = [0, 1, 2].map(function (i) { return { w: q('#mp_w' + i).value.trim(), p: q('#mp_p' + i).value.trim(), s: q('#mp_s' + i).value.trim() } }).filter(function (x) { return x.w && (x.p || x.s) });
+          if (pr.some(function (x) { return BAD.test(x.w + ' ' + x.p + ' ' + x.s) })) return msg('Keep it clean: no bad language, please.');
+          var L = gen(a, own, pr); if (L.length < 1) return msg('Answer at least one question, or add one promise.'); var keep = {}; (t.lines || []).forEach(function (l) { keep[l.t] = l.on }); t.lines = L.map(function (x) { return { t: x, on: keep[x] != null ? keep[x] : 1 } }); step = 2; return draw() }
         var bad2 = 0; [].forEach.call(o.querySelectorAll('[data-lt]'), function (x) { var i = +x.getAttribute('data-lt'); t.lines[i].t = x.value.trim().slice(0, 220); if (BAD.test(t.lines[i].t)) bad2 = 1 }); [].forEach.call(o.querySelectorAll('[data-li]'), function (x) { t.lines[+x.getAttribute('data-li')].on = x.checked ? 1 : 0 });
         var ow = q('#mtrown').value.trim(); if (BAD.test(ow)) bad2 = 1; if (bad2) return msg('Keep it clean: no bad language, please.'); if (ow) t.lines.push({ t: ow, on: 1 });
         if (!t.lines.some(function (l) { return l.on && l.t })) return msg('Tick at least one line.');
