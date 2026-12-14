@@ -288,7 +288,7 @@ async function plApi(request, env, url) {
     ]);
     const dl = await db.prepare("SELECT em, name, at FROM dels WHERE done IS NULL ORDER BY at").all();
     const rp = await db.prepare("SELECT id, kind, ref, text, why, at FROM reports WHERE done IS NULL ORDER BY id DESC LIMIT 50").all();
-    const bg = await db.prepare("SELECT id, txt, at, st, note FROM bugs ORDER BY id DESC LIMIT 30").all();
+    const bg = await db.prepare("SELECT id, txt, at, st, note, tab, errs FROM bugs ORDER BY id DESC LIMIT 40").all();
     const don = await db.prepare("SELECT v FROM conf WHERE k = 'don'").first();
     return J({ ok: true, users: us.results, tot: tot.results[0], daily: daily.results, dels: dl.results, reports: rp.results, bugs: bg.results, key: await mailKey(db), rank: (await plRank(db)).slice(0, 50), don: don ? don.v : "", donDays: DON_DAYS });
   }
@@ -532,6 +532,18 @@ async function plApi(request, env, url) {
     const r = await db.prepare("INSERT INTO bugs (by, em, tab, ver, ua, txt, errs, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)").bind(by, cut(b.em, 120).toLowerCase(), cut(b.tab, 30), cut(b.ver, 200), cut(b.ua, 200), txt, cut(b.errs, 1500), now).run();
     return J({ ok: true, id: r.meta && r.meta.last_row_id });
   }
+  // Sam reviews every problem report before anything is changed (Sam, 14 Dec 2026): open = waiting for him
+  if (route === "bugset" && request.method === "POST") {
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    const st = String(b.st || ""); if (!["approved", "declined", "need-info", "idea", "open"].includes(st)) return J({ ok: false, err: "st" }, 400);
+    await db.prepare("UPDATE bugs SET st = ?1, note = ?2 WHERE id = ?3").bind(st, cut(b.note, 300), +b.id || 0).run();
+    return J({ ok: true });
+  }
+  if (route === "bugwait") {
+    if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM bugs WHERE st IS NULL OR st = 'open'").first();
+    return J({ ok: true, n: n.n || 0 });
+  }
   if (route === "mybugs") {
     const by = cut(url.searchParams.get("by"), 40); if (!okId(by)) return J({ ok: false, err: "id" }, 400);
     const r = await db.prepare("SELECT id, txt, at, st, note, fixed FROM bugs WHERE by = ?1 ORDER BY id DESC LIMIT 20").bind(by).all();
@@ -540,7 +552,7 @@ async function plApi(request, env, url) {
   // the list for the nightly fixer, only with the private mail key (the email script copies it into Sam's own Google Drive each night)
   if (route === "bugs") {
     const k = url.searchParams.get("k") || b.k; if (!k || k !== (await mailKey(db))) return J({ ok: false, err: "auth" }, 403);
-    const r = await db.prepare("SELECT id, tab, ver, ua, txt, errs, at FROM bugs WHERE at > ?1 ORDER BY id LIMIT 80").bind(new Date(Date.now() - 30 * 864e5).toISOString()).all();
+    const r = await db.prepare("SELECT id, tab, ver, ua, txt, errs, at, st, note FROM bugs WHERE at > ?1 ORDER BY id LIMIT 80").bind(new Date(Date.now() - 30 * 864e5).toISOString()).all();
     return J({ ok: true, bugs: r.results });
   }
   if (route === "repdone" && request.method === "POST") {

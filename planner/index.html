@@ -396,7 +396,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/plan.js?v=23"></script>
 <script src="/planner/onb.js?v=100"></script>
 <script src="/planner/school-bank.js?v=1"></script>
-<script src="/planner/grow.js?v=28"></script><script src="/planner/path2.js?v=7"></script>
+<script src="/planner/grow.js?v=29"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=27"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=10"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
 <script src="/planner/dial.js?v=39"></script><script src="/planner/meter.js?v=21"></script>
 <script src="/planner/cele.js?v=6"></script>
@@ -2039,13 +2039,21 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
   }
   // every phone and computer shows the same data: when the app comes back to the front (or every 2 minutes) it fetches the latest save
   // 🚩 report: members can flag a buddy listing, a win or an AI-written script; Sam sees it in Admin → App usage
-  // 🐞 Report a problem (Sam, 8 Dec 2026): sent to the fix queue; problems are fixed every night between 00:00 and 02:00 Dubai time
+  // 🐞 Report a problem (Sam, 8 Dec 2026): Sam reviews and approves every report first (14 Dec 2026); approved ones are fixed that night 00:00–02:00 Dubai
   function bugBy(){var v=ld('pl_bugby');if(!v||!/^[a-z0-9]{12,40}$/.test(v)){v=(Date.now().toString(36)+Math.random().toString(36).slice(2,12)).slice(0,20);sv('pl_bugby',v)}return v}
   function plVer(){return [].map.call(document.querySelectorAll('script[src*="/planner/"]'),function(x){var m=x.getAttribute('src').match(/\/planner\/([\w-]+)\.js\?v=(\d+)/);return m?m[1]+m[2]:''}).filter(Boolean).join(' ')}
+  // 🐞 tell Sam when problem reports are waiting for his approval (Sam, 14 Dec 2026)
+  window.PLBUGN=function(pop){if(!S||!S.admin||!S.t)return;fetch('/api/pl/bugwait?t='+encodeURIComponent(S.t)).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){var n=j&&j.ok?+j.n||0:0;
+    [].forEach.call(document.querySelectorAll('[data-t=admin]'),function(b){var d=b.querySelector('.bgdot');if(n&&!d){d=document.createElement('span');d.className='bgdot';d.style.cssText='position:absolute;top:2px;right:6px;min-width:18px;height:18px;border-radius:9px;background:#e53935;color:#fff;font:800 11px/18px Montserrat,system-ui;text-align:center;padding:0 4px';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(d)}if(d){if(n)d.textContent=n;else d.remove()}});
+    var k2='pl_bugpop_'+new Date().toISOString().slice(0,10)+'_'+n;if(!pop||!n||sessionStorage.getItem(k2))return;try{sessionStorage.setItem(k2,'1')}catch(e){}
+    var o=document.createElement('div');o.className='ob-wel';o.style.cssText='position:fixed;inset:0;z-index:9997;background:rgba(3,8,20,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML='<div class="card" style="max-width:400px;width:100%;margin:0;text-align:center"><div class="h2">🐞 '+n+' problem report'+(n>1?'s':'')+' waiting</div><p class="sub">Members reported '+(n>1?'problems':'a problem')+'. Nothing is changed until you approve it.</p><div class="grid2" style="margin-top:10px"><button class="btn ghost" data-x>Later</button><button class="btn" data-r>Review now</button></div></div>';
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=function(){o.remove()};o.querySelector('[data-r]').onclick=function(){o.remove();try{history.replaceState(null,'','#adbugs')}catch(e){}go('admin')}})};
+  setTimeout(function(){try{PLBUGN(1)}catch(e){}},6000);
   window.PLBUG=function(){
-    var BS={open:'⏳ In the fix queue · fixed overnight',retry:'⏳ Being looked at again',fixed:'✅ Fixed',"need-info":'❓ Sam needs more details','not-a-bug':'ℹ️ Works as designed',idea:'💡 Saved as an idea'};
+    var BS={open:'⏳ Received · Sam is reviewing it',approved:'🛠️ Approved · being fixed',declined:'ℹ️ Reviewed · no change planned',retry:'⏳ Being looked at again',fixed:'✅ Fixed',"need-info":'❓ Sam needs more details','not-a-bug':'ℹ️ Works as designed',idea:'💡 Saved as an idea'};
     var o=document.createElement('div');o.className='ob-wel';o.id='plbug';o.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
-    o.innerHTML='<div class="card" style="max-width:440px;width:100%;max-height:92vh;overflow:auto;margin:0"><div class="h2">🐞 Report a problem</div><p class="sub">Something not working or showing wrong? Tell us here. Reports are picked up every night and fixed between 12 and 2 am (Dubai time); the fix arrives as a new version of the app.</p>'+
+    o.innerHTML='<div class="card" style="max-width:440px;width:100%;max-height:92vh;overflow:auto;margin:0"><div class="h2">🐞 Report a problem</div><p class="sub">Something not working or showing wrong? Tell us here. Sam reviews every report personally. Approved fixes arrive as a new version of the app, usually the same night.</p>'+
       '<label class="lbl" for="bgt">What went wrong?</label><textarea class="in" id="bgt" rows="4" style="width:100%" placeholder="e.g. I tapped Received on my commission but the goal meter stayed at 0%"></textarea>'+
       '<p class="sub" style="font-size:12px">We also send the screen you were on ('+esc(tab)+'), the app version and your device type, so we can find it. Please don\'t type passwords or card numbers.</p>'+
       '<div class="grid2" style="margin-top:8px"><button class="btn ghost" id="bgc">Close</button><button class="btn" id="bgs">Send</button></div><p class="sub" id="bgm" style="min-height:16px"></p><div id="bgl"></div></div>';
@@ -2055,7 +2063,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     mine();
     o.querySelector('#bgs').onclick=function(){var t=o.querySelector('#bgt').value.trim(),b=this;if(t.length<5){o.querySelector('#bgm').textContent='Tell us a little more first.';return}b.disabled=true;
       fetch('/api/pl/bug',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({by:bugBy(),em:S&&S.em||'',tab:tab,ver:plVer(),ua:navigator.userAgent.slice(0,200),txt:t.slice(0,1500),errs:(window.__plErrs||[]).join(' | ').slice(0,1500)})}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){b.disabled=false;
-        if(j&&j.ok){o.querySelector('#bgt').value='';o.querySelector('#bgm').innerHTML='✅ Sent. It goes into tonight\'s fixes; check back here tomorrow.';mine()}else o.querySelector('#bgm').textContent=j&&j.err==='limit'?'You have sent a lot today. Please try again tomorrow.':'Could not send. Check your connection and try again.'})};
+        if(j&&j.ok){o.querySelector('#bgt').value='';o.querySelector('#bgm').innerHTML='✅ Sent. Sam will review it; check back here for the status.';mine()}else o.querySelector('#bgm').textContent=j&&j.err==='limit'?'You have sent a lot today. Please try again tomorrow.':'Could not send. Check your connection and try again.'})};
   };
   window.PLREPORT=function(kind,ref,text){
     var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:16px';
