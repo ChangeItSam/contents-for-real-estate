@@ -743,6 +743,7 @@
           if (!tp) { var tb = m.querySelector('[data-nt="' + x[3] + '"]'); if (tb) tb.click() } PB.set(GSUG.P(x[4])); pmTouched = false; m.__lk = x[5] || ''; sug.innerHTML = '';
           var a1 = m.querySelector('#nga'); if (x[2] !== 'levels' && !a1.value) { var n0 = (x[1].match(/(\d[\d,]*)/) || [])[1]; if (n0) a1.value = n0.replace(/,/g, '') } m.querySelector('#ngpm').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }) };
       m.querySelector('#ngt').addEventListener('input', showSug);
+      var rmT = 0; m.querySelector('#ngt').addEventListener('input', function () { if (pmTouched) return; clearTimeout(rmT); rmT = setTimeout(function () { var mt = GSUG.match(m.querySelector('#ngt').value, tp)[0]; if (mt) PB.set(GSUG.P(mt[4])) }, 400) });   // the 5 parameters follow what they write until they change one
       m.querySelector('#ngt').addEventListener('focus', function () { if (!this.value.trim()) showSug() }); if (!ed && !(pre && pre.text)) setTimeout(function () { if (tp) showSug() }, 50);
       [].forEach.call(m.querySelectorAll('[data-nt]'), function (b) { b.addEventListener('click', function () { if (!m.querySelector('#ngt').value.trim()) setTimeout(showSug, 30) }) });
       m.querySelector('#ngu').addEventListener('change', function () { if (!pmTouched) { var mt = GSUG.match(m.querySelector('#ngt').value, tp)[0]; PB.set(mt && mt[2] === m.querySelector('#ngu').value ? GSUG.P(mt[4]) : GSUG.defaults(tp || 'per', m.querySelector('#ngu').value)) } });
@@ -768,6 +769,7 @@
       else { var ng = { id: 'g' + Date.now().toString(36), typeSet: 1, src: srcV || undefined, type: tp, text: t, by: y, amt: a || undefined, unit: un, cat: pre && pre.cat || undefined, at: (function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) })(new Date()) }; goalsList(D).push(ng) }
       var tg = ng || (ed && ed.main ? D.goal : ed ? goalsList(D).filter(function (x) { return x.id === ed.id })[0] : null);
       if (tg && m.__smart) tg.smart = m.__smart;
+      if (PB && !pmTouched && window.GSUG) { var mt9 = GSUG.match(t, tp)[0]; if (mt9) PB.set(GSUG.P(mt9[4])) }
       if (tg && PB) { var PL = PB.get().map(function (p) { return { ic: p.ic, n: p.n, of: p.of, per: p.per, u: p.u } }); if (tg.lad) tg.lad.params = PL; else tg.pm = { params: PL, log: (tg.pm && tg.pm.log) || [] } } if (tg && m.__lk) tg.lk = m.__lk;   // their S-M-A-R-T answers, used for coaching and reminders
       if (tg) { if (srcV === 'debt') { tg.loan = +String(m.querySelector('#ngln').value).replace(/[^\d.]/g, '') || undefined; tg.emi = +String(m.querySelector('#ngemi').value).replace(/[^\d.]/g, '') || undefined; tg.loanTaken = m.querySelector('#nglt').checked ? 1 : 0 } else { delete tg.loan; delete tg.emi; delete tg.loanTaken } }
       var hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;

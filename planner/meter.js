@@ -32,7 +32,26 @@
     var O = { d: 0, w: 1, m: 2 }, M = R ? R.rows.filter(function (r, i) { return i > 0 && r.of > 0 && r.v != null }).sort(function (a, b) { return (O[a.k] || 0) - (O[b.k] || 0) }) : [];
     var LV = []; try { LV = window.LVL ? LVL.meters(D) : [] } catch (e) {}
     if (R && R.g) { var gidR = R.g === D.goal || !R.g.id ? 'main' : R.g.id, dialU = M.map(function (r) { return unit(R, r) }); LV = LV.filter(function (r) { return !(r.pm && r.gid === gidR && dialU.indexOf(String(r.u || '').toLowerCase()) >= 0) }) }   // the dial already counts these for its goal
-    if (!R && !LV.length) return null; return { R: R || { rows: [] }, M: M.concat(LV), noDial: !R } }
+    // ONE goal on Home at a time (Sam, 14 Dec 2026): the priority goal most days; the others take a turn by how far away they are
+    // (due within 3 months: every other day · within a year: weekly · within 2 years: every 2 weeks · further: monthly)
+    var dialId = R ? (R.g && R.g !== D.goal && R.g.id ? R.g.id : 'main') : null, pk = pick(D, dialId, LV), id = pk.id;
+    if (!id) return null;
+    var mine = LV.filter(function (r) { return r.gid === id });
+    if (id === dialId) return { R: R, M: M.concat(mine), noDial: false, gid: id, why: pk.why, ids: pk.ids, g: pk.g };
+    if (!mine.length) return null; return { R: { rows: [] }, M: mine, noDial: true, gid: id, why: pk.why, ids: pk.ids, g: pk.g } }
+  function due(g) { var b = String(g.by || g.year || ''), d = /^\d{4}-\d{2}$/.test(b) ? new Date(+b.slice(0, 4), +b.slice(5, 7), 0) : /^\d{4}$/.test(b) ? new Date(+b, 11, 31) : null; return d && !isNaN(d) ? d : null }
+  function pick(D, dialId, LV) {
+    var has = {}; LV.forEach(function (r) { has[r.gid] = 1 });
+    var all = (D.goals || []).map(function (g) { return { id: g.id, g: g } }).concat(D.goal && String(D.goal.text || '').trim() ? [{ id: 'main', g: D.goal }] : []).filter(function (x) { return x.g && !x.g.done && (has[x.id] || x.id === dialId) });
+    all.sort(function (a, b) { var da = due(a.g), db = due(b.g); return (da ? +da : 9e15) - (db ? +db : 9e15) });
+    var pri = all.filter(function (x) { return x.id === dialId })[0] || all[0]; if (!pri) return {};
+    var ids = [pri.id].concat(all.filter(function (x) { return x !== pri }).map(function (x) { return x.id }));
+    var sel = window.__mtrSel; if (sel && ids.indexOf(sel) >= 0) { var sx = all.filter(function (x) { return x.id === sel })[0]; return { id: sel, g: sx.g, why: sel === pri.id ? 'priority' : 'picked', ids: ids } }
+    var day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+    for (var i = 0; i < all.length; i++) { var x = all[i]; if (x === pri) continue; var d = due(x.g), mo = d ? (d - new Date()) / (30.4 * 864e5) : 36, per = mo <= 3 ? 2 : mo <= 12 ? 7 : mo <= 24 ? 14 : 30, h = 0;
+      String(x.id).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997 }); if ((day + h) % per === 0) return { id: x.id, g: x.g, why: per === 2 ? 'every other day' : per === 7 ? 'weekly' : per === 14 ? 'every 2 weeks' : 'monthly', ids: ids } }
+    return { id: pri.id, g: pri.g, why: 'priority', ids: ids };
+  }
   function unit(R, r) { if (r.lg === 'lv') return r.u === 'AED' ? 'AED' : String(r.u || '').toLowerCase(); var i = R.rows.indexOf(r), u = (R.units && R.units[i]) || r.nm || (r.lg === 'q' ? 'calls' : r.lg === 'meet' ? 'meetings' : r.lg === 'deal' ? 'deals' : ''); return String(u).replace(/<[^>]*>/g, '').toLowerCase() }
   function per(r) { return r.k === 'm' ? 'this month' : r.k === 'w' ? 'this week' : 'today' }
   function left(r) { return Math.max(0, Math.ceil(r.of - r.v)) }
@@ -81,12 +100,13 @@
     css(); var X = rows(D), c = cfg(D), A = document.getElementById('app'); var old = document.getElementById('hmtr'); if (old) old.remove(); if (!X || !X.M.length || !c.on || !A) return null;
     var el = k.card(''); el.id = 'hmtr'; el.classList.add('mtr'); el.style.gridColumn = '1/-1';
     var draw = function () { X = rows(D); if (!X) return;
-      var all = done(X), g0 = X.R.rows[0] || null, LG = (D.goals || []).concat(D.goal ? [D.goal] : []).filter(function (g) { return g && g.lad && !g.done }), lvl = LG.map(function (g) { var n = g.lad.levels.filter(function (x) { return !x.done })[0], dn = g.lad.levels.length - g.lad.levels.filter(function (x) { return !x.done }).length; return '<p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🪜 ' + esc(g.text) + ' · level ' + dn + ' of ' + g.lad.levels.length + (n ? '<br><span style="color:#ffd23f">Next: ' + esc(n.n) + (n.by ? ' · by ' + esc(n.by) : '') + '</span>' : '') + '</p>' }).join('');
-      el.innerHTML = '<div class="mtr-top"><div><div class="h2" style="margin:0">' + (all ? '✅ Today\'s targets done' : '⏳ Today\'s must-do') + '</div>' + (g0 ? '<p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🏆 ' + esc(String(g0.t || '').replace(/<[^>]*>/g, '')) + ' · ' + (g0.pct || 0) + '%</p>' : '') + lvl + '</div><div class="mtr-cd" id="mtrcd">' + cdText() + '<small>left today</small></div></div>' +
+      var all = done(X), g0 = X.R.rows[0] || null, LG = X.g && X.g.lad ? [X.g] : [], lvl = LG.map(function (g) { var n = g.lad.levels.filter(function (x) { return !x.done })[0], dn = g.lad.levels.length - g.lad.levels.filter(function (x) { return !x.done }).length; return '<p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🪜 ' + esc(g.text) + ' · level ' + dn + ' of ' + g.lad.levels.length + (n ? '<br><span style="color:#ffd23f">Next: ' + esc(n.n) + (n.by ? ' · by ' + esc(n.by) : '') + '</span>' : '') + '</p>' }).join('');
+      el.innerHTML = '<div class="mtr-top"><div><div class="h2" style="margin:0">' + (all ? '✅ Today\'s targets done' : '⏳ Today\'s must-do') + '</div>' + (g0 ? '<p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🏆 ' + esc(String(g0.t || '').replace(/<[^>]*>/g, '')) + ' · ' + (g0.pct || 0) + '%</p>' : !X.g || X.g.lad ? '' : '<p class="sub notranslate" style="margin:4px 0 0;color:#e6edf8;font-weight:700">🎯 ' + esc(X.g.text || '') + '</p>') + lvl + (X.why && X.why !== 'priority' ? '<p class="sub" style="margin:4px 0 0;font-size:12px;color:#ffd23f">🔁 ' + (X.why === 'picked' ? 'You picked this goal for now' : 'Your ' + X.why + ' reminder of this goal: today\'s small numbers move the big one') + '</p>' : '') + '</div><div class="mtr-cd" id="mtrcd">' + cdText() + '<small>left today</small></div></div>' +
         X.M.map(function (r, i) { return meterHTML(X, r, i) }).join('') +
-        '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" id="mtrset" style="flex:1">😤 Tough-love reminders: ' + (c.tl.on && c.tl.ok ? (c.tl.soft ? 'soft for now' : 'on') : 'off') + '</button><button class="btn ghost sm" id="mtrtm" style="flex:1">⏰ ' + c.times.join(' · ') + '</button></div>';
+        (X.ids && X.ids.length > 1 ? '<button class="btn ghost sm full" id="mtrnx" style="margin-top:10px">⇄ Show my next goal (' + X.ids.length + ' goals)</button>' : '') + '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" id="mtrset" style="flex:1">😤 Tough-love reminders: ' + (c.tl.on && c.tl.ok ? (c.tl.soft ? 'soft for now' : 'on') : 'off') + '</button><button class="btn ghost sm" id="mtrtm" style="flex:1">⏰ ' + c.times.join(' · ') + '</button></div>';
       wire(el, D, k, X, function () { draw(); var y = document.getElementById('hmtr'); if (y) y.scrollIntoView({ block: 'nearest' }) });
       el.querySelector('#mtrset').onclick = function () { setup(D, k, draw) };
+      var nx = el.querySelector('#mtrnx'); if (nx) nx.onclick = function () { var i = X.ids.indexOf(X.gid); window.__mtrSel = X.ids[(i + 1) % X.ids.length]; draw() };
       el.querySelector('#mtrtm').onclick = function () { times(D, k, draw) };
     };
     draw(); A.insertBefore(el, A.firstChild);
