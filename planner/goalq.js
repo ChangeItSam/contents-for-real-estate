@@ -207,5 +207,5 @@
     if (!c || (!c.qa && !c.lab)) return ''; var W = worth(c, R); if (!W || !W.u.length) return '';
     return '<div class="fp-p">💎 ' + W.u.slice(-2).reverse().map(function (u) { return '1 ' + esc(u[0]) + ' = <b>' + A(u[1]) + '</b>' }).join(' · ') + (W.ph ? ' · 1 hour = <b>' + A(W.ph) + '</b>' : '') + '</div>';
   }
-  window.GOALQ = { start: start, worth: worth, line: line, P: P };
+  window.GOALQ = { start: start, worth: worth, line: line, P: P, css: css };
 })();

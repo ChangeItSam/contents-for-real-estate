@@ -722,8 +722,9 @@
       var tg = ng || (ed && ed.main ? D.goal : ed ? goalsList(D).filter(function (x) { return x.id === ed.id })[0] : null);
       if (tg) { if (srcV === 'debt') { tg.loan = +String(m.querySelector('#ngln').value).replace(/[^\d.]/g, '') || undefined; tg.emi = +String(m.querySelector('#ngemi').value).replace(/[^\d.]/g, '') || undefined; tg.loanTaken = m.querySelector('#nglt').checked ? 1 : 0 } else { delete tg.loan; delete tg.emi; delete tg.loanTaken } }
       var hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
-      if (tg && window.GPLAN) { if (tg.plan) { tg.plan.style = sty; tg.plan.hr = hrv } nrem = GPLAN.autoPlan(D, tg, null, sty, hrv) }
-      k.save(); m.remove(); if (window.FX && FX.win) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps on your calendar, no pop-up alerts'); k.go('plan');
+      var isLv = !!(tg && window.LVL && (tg.lad || LVL.isLevel(tg)));   // career/study goals get their own ladder instead of sales-style steps (Sam, 14 Dec 2026)
+      if (tg && window.GPLAN && !isLv) { if (tg.plan) { tg.plan.style = sty; tg.plan.hr = hrv } nrem = GPLAN.autoPlan(D, tg, null, sty, hrv) }
+      k.save(); m.remove(); if (window.FX && FX.win && !(isLv && ng)) FX.win(ng ? 'Goal set. I\'ve planned it ✨' : 'Goal updated ✨', nrem + ' steps on your calendar, no pop-up alerts'); k.go('plan');
       if (ng && (window.GOALQ || window.FLOWP)) setTimeout(function () { var bk = function () { k.go('plan') }; if (window.LVL && LVL.isLevel(ng)) LVL.start(D, ng, k, bk); else if (ng.type === 'pro' && window.GOALQ) GOALQ.start(D, ng, k, bk); else FLOWP.edit(D, ng, k, bk) }, 600);   // professional goals: the work interview (Sam, 14 Dec 2026)
       setTimeout(function () { var x = document.getElementById('gpgoals'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 80);
     };
