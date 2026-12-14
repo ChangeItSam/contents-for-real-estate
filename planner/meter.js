@@ -175,7 +175,7 @@
   }
 
   // 😤 tough-love setup: their own answers → 10 lines they tick one by one
-  var QS = [['home', 'If you keep skipping, where will you be living in 5 years?', 'Still in a shared partition room in the same old area'],
+  var QS = [['home', 'If you keep skipping, where will you be living in 5 years?', 'Still living wherever you are living now'],
     ['friends', 'What will your friends be doing while you stay stuck?', 'Posting holiday photos from Switzerland and LA'],
     ['eat', 'What will you be eating and spending on?', 'The cheapest takeaway, counting every dirham before payday'],
     ['never', 'What will you never get to do?', 'Not even a weekend trip to the next city'],
