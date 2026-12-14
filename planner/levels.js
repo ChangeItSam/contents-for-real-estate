@@ -53,8 +53,9 @@
     var open = L.filter(function (x) { return !x.done }), n = open.length; open.forEach(function (x, i) { var t = new Date(a + (b - a) * (i + 1) / n); x.by = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) });
   }
   function start(D, g, k, cb) {
-    css(); var old = g.lad || {}, A = { k: old.kind || guess(g.text) || '', prog: old.prog || '', lv: (old.levels || []).map(function (x) { return x.n }), at: -1, by: g.by || '', hw: old.hw || '', P: (old.params || []).map(function (p) { return [p.ic, p.n, p.of, p.per, p.u] }), cost: old.cost || '', saved: old.saved || '' };
+    css(); var old = g.lad || {}, A = { k: old.kind || g.lk || guess(g.text) || '', prog: old.prog || '', lv: (old.levels || []).map(function (x) { return x.n }), at: -1, by: g.by || '', hw: old.hw || '', P: (old.params || []).map(function (p) { return [p.ic, p.n, p.of, p.per, p.u] }), cost: old.cost || '', saved: old.saved || '' };
     if (old.levels) A.at = old.levels.filter(function (x) { return x.done }).length - 1;
+    if (!A.P.length && g.pm && g.pm.params && g.pm.params.length) A.P = g.pm.params.map(function (p) { return [p.ic, p.n, p.of, p.per, p.u] });   // the 5 parameters picked in the goal form
     var m = document.createElement('div'); m.className = 'ob-wel gq'; document.body.appendChild(m); var cur = 0;
     function kind() { return K[A.k] || K.own }
     function Q() { var q = ['k', 'prog', 'at', 'why0', 'by', 'lv', 'hw', 'why1', 'P', 'cost', 'res']; return q }
@@ -74,7 +75,7 @@
       else if (x === 'res') { h = result(); cta = '✅ Use this for my goal' }
       m.innerHTML = '<div style="text-align:left">' + head + h + '<div class="gq-nav">' + (cur ? '<button class="btn ghost" id="gqb">‹ Back</button>' : '') + (nav ? '<button class="btn" id="gqn">' + cta + '</button>' : '') + '</div><div class="sub" id="gqm" style="text-align:center;color:#ff9b9b;min-height:16px;margin-top:6px"></div><div style="text-align:center"><a href="#" id="gqx" class="sub" style="color:#9FB2CF">' + (x === 'res' ? 'Not now' : 'Finish later') + '</a></div></div>';
       var q = function (s) { return m.querySelector(s) }, msg = function (t) { q('#gqm').textContent = t }; m.firstChild.scrollTop = 0;
-      [].forEach.call(m.querySelectorAll('[data-ch]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-ch'); if (v !== A.k) { A.k = v; A.lv = []; A.P = []; A.at = -1 } cur++; draw() } });
+      [].forEach.call(m.querySelectorAll('[data-ch]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-ch'); if (v !== A.k) { A.k = v; A.lv = []; if (!(g.pm && g.pm.params && g.pm.params.length)) A.P = []; A.at = -1 } cur++; draw() } });
       [].forEach.call(m.querySelectorAll('[data-ps]'), function (sl) { sl.onchange = function () { var i = +sl.getAttribute('data-ps'), own = sl.value === 'own', nm = m.querySelector('[data-pn="' + i + '"]'); nm.style.display = own ? '' : 'none'; if (own) { nm.value = ''; nm.focus(); m.querySelector('[data-pi="' + i + '"]').textContent = '📌'; return } var z = PRE[+sl.value]; m.querySelector('[data-pi="' + i + '"]').textContent = z[0]; m.querySelector('[data-pt="' + i + '"]').value = z[2]; m.querySelector('[data-pp="' + i + '"]').value = z[3] } });
       [].forEach.call(m.querySelectorAll('[data-at]'), function (b) { b.onclick = function () { A.at = +b.getAttribute('data-at'); cur++; draw() } });
       if (q('#gqb')) q('#gqb').onclick = function () { cur--; draw() };
@@ -100,7 +101,7 @@
         '<div style="max-height:260px;overflow:auto">' + lv.levels.map(function (x, i) { return '<div class="lv-l ' + (x.done ? 'ok' : x === nx ? 'nx' : '') + '"><span class="d">' + (x.done ? '✓' : i + 1) + '</span><span class="t">' + esc(x.n) + '<br><small>' + (x.done ? 'done' : 'by ' + esc(x.by)) + '</small></span></div>' }).join('') + '</div>' +
         '<div class="lbl" style="margin-top:10px">📏 Your 5 meters</div>' + lv.params.map(function (p) { return '<div class="sub" style="font-weight:700;margin:3px 0">' + esc(p.ic) + ' ' + esc(p.n) + ': <b style="color:#F3DC97">' + (p.u === 'AED' ? 'AED ' + f(p.of) : f(p.of) + ' ' + esc(p.u)) + '</b> ' + PER[p.per] + '</div>' }).join('');
     }
-    function apply() { var lv = build(); g.lad = lv; g.src = 'lvl'; g.amt = lv.levels.length; g.unit = 'levels'; g.got = lv.levels.filter(function (x) { return x.done }).length; if (A.by) g.by = A.by; if (g.type !== 'pro') g.type = 'pro'; if (k && k.save) k.save() }
+    function apply() { var lv = build(); g.lad = lv; if (g.pm) { lv.log = (lv.log || []).concat(g.pm.log || []); delete g.pm } delete g.lk; g.src = 'lvl'; g.amt = lv.levels.length; g.unit = 'levels'; g.got = lv.levels.filter(function (x) { return x.done }).length; if (A.by) g.by = A.by; if (g.type !== 'pro') g.type = 'pro'; if (k && k.save) k.save() }
     draw();
   }
   // goal card: the ladder with the next level and "✅ Done" to climb
@@ -118,13 +119,13 @@
   }
   // the 5 parameters as meters for Home: this period's total from the log
   function meters(D) {
-    var out = [], G = (D.goals || []).concat(D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).filter(function (g) { return g && g.lad && g.lad.params && !g.done });
+    var out = [], G = (D.goals || []).concat(D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).filter(function (g) { var B = g && (g.lad || g.pm); return B && B.params && B.params.length && !g.done });   // goals in levels, and any goal with 5 parameters (Sam, 14 Dec 2026)
     var now = new Date(), ds = td(), wk = new Date(now); wk.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ws = wk.getFullYear() + '-' + ('0' + (wk.getMonth() + 1)).slice(-2) + '-' + ('0' + wk.getDate()).slice(-2), ms = ds.slice(0, 7);
-    G.forEach(function (g) { var src = g.id === 'main' ? D.goal : g; src.lad.params.forEach(function (p, i) { var from = p.per === 'd' ? ds : p.per === 'w' ? ws : ms + '-01', v = (src.lad.log || []).filter(function (l) { return l.i === i && l.d >= from }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
-      out.push({ k: p.per, ic: p.ic, v: v, of: +p.of || 1, col: ['#4DA3FF', '#3CE6D2', '#F3C448', '#B98CFF', '#7CF29C'][i % 5], lg: 'lv', nm: p.n, u: p.u, gid: g.id, pi: i, gt: src.text }) }) });
+    G.forEach(function (g) { var src = g.id === 'main' ? D.goal : g, B = src.lad || src.pm; B.params.forEach(function (p, i) { var from = p.per === 'd' ? ds : p.per === 'w' ? ws : ms + '-01', v = (B.log || []).filter(function (l) { return l.i === i && l.d >= from }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
+      out.push({ k: p.per, ic: p.ic, v: v, of: +p.of || 1, col: ['#4DA3FF', '#3CE6D2', '#F3C448', '#B98CFF', '#7CF29C'][i % 5], lg: 'lv', nm: p.n, u: p.u, gid: g.id, pi: i, gt: src.text, pm: !src.lad }) }) });
     return out;
   }
-  function log(D, r, n) { var g = r.gid === 'main' ? D.goal : (D.goals || []).filter(function (x) { return x.id === r.gid })[0]; if (!g || !g.lad) return; (g.lad.log = g.lad.log || []).push({ d: td(), i: r.pi, n: n }); if (g.lad.log.length > 3000) g.lad.log.splice(0, g.lad.log.length - 3000); if (r.u === 'AED') g.lad.fund = (+g.lad.fund || 0) + n }
+  function log(D, r, n) { var g = r.gid === 'main' ? D.goal : (D.goals || []).filter(function (x) { return x.id === r.gid })[0], B = g && (g.lad || g.pm); if (!B) return; (B.log = B.log || []).push({ d: td(), i: r.pi, n: n }); if (B.log.length > 3000) B.log.splice(0, B.log.length - 3000); if (r.u === 'AED') B.fund = (+B.fund || 0) + n }
   function isLevel(g) { return !!(g && (g.lad || guess(g.text) || (g.unit && g.unit !== 'AED' && /level|semester|stage|module|exam|course/i.test(g.unit)))) }
   window.LVL = { start: start, html: html, bind: bind, meters: meters, log: log, guess: guess, isLevel: isLevel, K: K };
 })();
