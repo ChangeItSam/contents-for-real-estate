@@ -4,6 +4,7 @@
   function render(k) {
     var c = k.card('<div class="h2">🎓 How to use the Planner</div><p class="sub">Short videos, step by step. Start with the full walkthrough, then one short video a day.</p><div id="lrn" class="sub">Loading…</div>');
     var c2 = k.card('<div class="h2">📘 User manual (PDF)</div><p class="sub">Every section explained with a real estate broker example, a 10-minute quick start and a full step-by-step guide to setting goals.</p><a class="btn full" href="/planner/manual.pdf?v=20261211" target="_blank" rel="noopener">📥 Open the manual</a>');
+    k.card('<div class="h2">🎯 Goal-setting guide (PDF)</div><p class="sub">Only about goals: write it SMART, measure it, fund it from the right accounts or build your ladder of levels, do it daily, then own it. Flow charts and screenshots, step by step.</p><a class="btn full" href="/planner/goals-guide.pdf?v=20261214" target="_blank" rel="noopener">📥 Open the goal-setting guide</a>');
     fetch('/planner/tutorials.json?v=' + Date.now()).then(function (r) { return r.json() }).then(function (j) {
       var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
       var h = j.items.map(function (x, i) {

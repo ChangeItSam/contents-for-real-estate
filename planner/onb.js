@@ -822,7 +822,7 @@
     [].forEach.call(seg.querySelectorAll('[data-gv]'), function (b) { b.onclick = function () { window.__gview = b.getAttribute('data-gv'); k.go('plan') } });
     if (view === 'set') {
       var ct = cats(D, k); app.appendChild(ct);
-      var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own);
+      var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own); var gg = document.createElement('a'); gg.className = 'btn ghost full sm'; gg.href = '/planner/goals-guide.pdf?v=20261214'; gg.target = '_blank'; gg.rel = 'noopener'; gg.style.cssText = 'display:block;text-align:center;margin:4px 0 6px'; gg.textContent = '📘 How to set a goal: open the step-by-step guide'; app.appendChild(gg);
       btEnd(app, k); return view;
     }
     if (view === 'done') {
