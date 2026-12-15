@@ -52,6 +52,7 @@
     var pri = all.filter(function (x) { return x.id === dialId })[0] || all[0]; if (!pri) return {};
     var ids = [pri.id].concat(all.filter(function (x) { return x !== pri }).map(function (x) { return x.id }));
     var sel = window.__mtrSel; if (sel && ids.indexOf(sel) >= 0) { var sx = all.filter(function (x) { return x.id === sel })[0]; return { id: sel, g: sx.g, why: sel === pri.id ? 'priority' : 'picked', ids: ids } }
+    if (dialId && pri.id === dialId) return { id: pri.id, g: pri.g, why: 'priority', ids: ids };   // the check-in shows the goal on the dial at the bottom (Sam, 15 Dec 2026); others via ⇄ My next goal
     var day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
     for (var i = 0; i < all.length; i++) { var x = all[i]; if (x === pri) continue; var d = due(x.g), mo = d ? (d - new Date()) / (30.4 * 864e5) : 36, per = mo <= 3 ? 2 : mo <= 12 ? 7 : mo <= 24 ? 14 : 30, h = 0;
       String(x.id).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997 }); if ((day + h) % per === 0) return { id: x.id, g: x.g, why: per === 2 ? 'every other day' : per === 7 ? 'weekly' : per === 14 ? 'every 2 weeks' : 'monthly', ids: ids } }
@@ -78,9 +79,13 @@
       (r.lg === 'deal' ? '<div class="mtr-lg"><button class="btn full" data-mtd="' + i + '">＋ Log a deal closed</button></div>' : r.lg ? '<div class="mtr-lg"><input class="in" inputmode="numeric" placeholder="How many?" data-mtv="' + i + '" aria-label="Log ' + esc(unit(X.R, r)) + '"><button class="btn" data-mtl="' + i + '">＋ Log</button></div>' : '') + '</div>';
   }
   // save a number into the same place "Log today's numbers" and 📐 My flow use, so the dial, Goals and the meters all agree
+  function heal(D) { try { var P = D.plan = D.plan || {}; P.log = P.log || {}; var S = {};
+      (D.goals || []).concat(D.goal ? [D.goal] : []).forEach(function (g) { var B = g && (g.pm || g.lad); if (!B || !B.params || !B.log) return; B.log.forEach(function (e) { var pr = B.params[e.i]; if (!pr) return; var uu = String(pr.u || pr.n || '').toLowerCase(), kk = /call/.test(uu) ? 'q' : /meeting|viewing/.test(uu) ? 'meet' : ''; if (!kk || !e.d || String(e.d) < '2026-12-14') return; var k2 = kk === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : kk; S[e.d] = S[e.d] || {}; S[e.d][k2] = (S[e.d][k2] || 0) + (+e.n || 0) }) });
+      Object.keys(S).forEach(function (d) { var L = P.log[d] = P.log[d] || {}; Object.keys(S[d]).forEach(function (k2) { if ((+L[k2] || 0) < S[d][k2]) L[k2] = S[d][k2] }) }) } catch (e) {} }
   function addLog(D, X, r, n) {
     var d = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
     if (r.lg === 'lv' && window.LVL) LVL.log(D, r, n);
+    if (r.lg === 'lv') { var uu = String(r.u || r.nm || '').toLowerCase(), kk = /call/.test(uu) ? 'q' : /meeting|viewing/.test(uu) ? 'meet' : ''; if (kk) { var key0 = kk === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : kk, L0 = P.log[d] = P.log[d] || {}; L0[key0] = (+L0[key0] || 0) + n; if (P.draft && P.draft.date === d) P.draft[key0] = L0[key0]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() } }   // same calls, same meetings, whichever goal they were logged on (Sam, 15 Dec 2026)
     if (r.lg === 'q' || r.lg === 'meet') { var key = r.lg === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : r.lg, L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
     else if (r.lg === 'fp' && X.R.g) { var g = X.R.g; g.cl = g.cl || []; g.cl.push({ d: d, i: r.fi != null ? r.fi : X.R.g.chain.L.length - 1, n: n }); if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000) }
     var c = cfg(D); c.lastLog = Date.now(); c.miss = 0; if (c.tl) c.tl.soft = 0;
@@ -102,7 +107,7 @@
   }
 
   // 🏠 Home: the big card in the middle
-  function home(D, k) {
+  function home(D, k) { heal(D);
     // Sam, 14 Dec 2026: no wall on Home. The goal reminder comes as a pop-up: once when Home opens (at most every 2 hours) and at the 3 check-ins
     var old0 = document.getElementById('hmtr'); if (old0) old0.remove();
     /* Sam, 14 Dec 2026: only 3 pop-ups a day, at the person's own check-in times (check() does that) */
@@ -132,7 +137,7 @@
 
   // ⏰ the check-in: 3 times a day; it only closes once something is logged
   function slotNow(D) { var c = cfg(D), n = new Date(), hm = ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2), i = -1; c.times.forEach(function (t, j) { if (t && t <= hm) i = j }); return i }
-  function check(D, k) {
+  function check(D, k) { heal(D);
     try { if (!document.body.classList.contains('in') || document.getElementById('mtrpop') || document.querySelector('.mtr-esc') || document.querySelector('.ob-wel')) return;
       var c = cfg(D); if (!c.on) return; var X = rows(D); if (!X || !X.M.length || done(X)) return; var i = slotNow(D); if (i < 0) return;
       var d = td(), S = c.seen[d] = c.seen[d] || {}; if (S[i]) return; Object.keys(c.seen).forEach(function (x) { if (x < d) delete c.seen[x] });
