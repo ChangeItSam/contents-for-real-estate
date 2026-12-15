@@ -178,7 +178,7 @@
   // money parameters (fees fund…) are real money: moved from one of the person's accounts into the goal's own fund account (Sam, 14 Dec 2026)
   function gacc(D, g, id, make) { D.port = D.port || {}; var A = D.port.assets = D.port.assets || [], a = A.filter(function (x) { return x.gfund === id })[0]; if (!a && make) { var t = String(g.text || 'My goal').replace(/\s+by\s+\w+\s+\d{4}.*$/i, '').slice(0, 34); a = { n: t + ' fund', cat: 'bank', v: 0, r: 0, gfund: id }; A.push(a) } return a }
   function banks(D) { return ((D.port || {}).assets || []).filter(function (a) { return a.cat === 'bank' && !a.gfund }) }
-  function log(D, r, n) { var g = r.gid === 'main' ? D.goal : (D.goals || []).filter(function (x) { return x.id === r.gid })[0], B = g && (g.lad || g.pm); if (!B) return; var e = { d: td(), i: r.pi, n: n };
+  function log(D, r, n) { var g = r.gid === 'main' ? D.goal : (D.goals || []).filter(function (x) { return x.id === r.gid })[0], B = g && (g.lad || g.pm); if (!B) return; var e = { d: td(), i: r.pi, n: n, h: new Date().getHours() < 13 ? 1 : 2 };   // which half of the day it was logged in (Sam, 16 Dec 2026)
     if (r.u === 'AED') { var fa = gacc(D, g, r.gid, 1), fn = r.from != null ? r.from : B.from, fr = fn ? banks(D).filter(function (a) { return a.n === fn })[0] : null; if (fr) { fr.v = Math.round(((+fr.v || 0) - n) * 100) / 100; e.f = fr.n; B.from = fr.n } fa.v = Math.round(((+fa.v || 0) + n) * 100) / 100; B.fund = (+B.fund || 0) + n }
     (B.log = B.log || []).push(e); if (B.log.length > 3000) B.log.splice(0, B.log.length - 3000) }
   function isLevel(g) { return !!(g && (g.lad || guess(g.text) || (g.unit && g.unit !== 'AED' && /level|semester|stage|module|exam|course/i.test(g.unit)))) }

@@ -56,7 +56,7 @@
     if (t) { t.due = due; t.time = time || t.time || ''; t.title = title; return t }
     t = { id: uid('T-'), oid: oid, kind: kind, due: due, time: time || '', title: title, st: 'open', at: ld() }; C.tasks.push(t); return t;
   }
-  function closeTasks(C, oid, kind, st) { C.tasks.forEach(function (t) { if (t.oid === oid && t.st === 'open' && (!kind || t.kind === kind)) { t.st = st || 'cancel'; t.end = ld() } }) }
+  function closeTasks(C, oid, kind, st) { C.tasks.forEach(function (t) { if (t.oid === oid && t.st === 'open' && (!kind || t.kind === kind)) { t.st = st || 'cancel'; t.end = ld(); t.endAt = new Date().toISOString() } }) }
   function taskState(t, td) { td = td || ld(); return t.st !== 'open' ? t.st : t.due < td ? 'overdue' : t.due === td ? 'today' : 'upcoming' }
   // ---- reverse planning ----
   function reverse(x) {
