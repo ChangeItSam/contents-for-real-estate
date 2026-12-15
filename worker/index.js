@@ -412,6 +412,47 @@ async function plApi(request, env, url) {
   // 💳 card spends sent automatically from the member's iPhone: a Shortcuts automation forwards each bank SMS (or Apple Pay
   // Wallet transaction) to this link with the member's private spend key. Only amount, shop, date and currency are kept;
   // the SMS text itself is never stored. The Planner pulls them into Money › Expenses and skips duplicates (Sam, 12 Dec 2026).
+  // 🏗️ broker update links for the Developer Sales Hub (Sam, 15 Dec 2026). A developer agent makes a secure link for ONE opportunity;
+  // the broker (who has no account) opens it, proves it is them with the last 4 digits of their phone, and fills in a short update.
+  // The link shows only the opportunity reference, the broker's first name and the project, never client or agent data.
+  // It expires (1–14 days), works once, locks after 5 wrong checks and can be revoked. The answer waits here until the agent's app
+  // pulls it, then it is deleted. The agent still reviews and accepts every change.
+  if (route === "bup") {
+    const rnd = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, "0")).join("");
+    const kq = url.searchParams.get("k") || b.k;
+    if (kq && !b.t) {
+      const k = cut(kq, 80); if (k.length < 30) return J({ ok: false, err: "link" }, 403);
+      const key = "bul:" + await sha(k), row = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind(key).first(); if (!row) return J({ ok: false, err: "link" }, 404);
+      let L = {}; try { L = JSON.parse(row.v); } catch (e) {}
+      if (!L.exp || L.exp < Date.now() || L.used) return J({ ok: false, err: "expired" }, 410);
+      if (request.method !== "POST") return J({ ok: true, ref: L.ref, bn: L.bn, proj: L.proj || "", exp: L.exp });
+      if ((L.tries || 0) >= 5) return J({ ok: false, err: "locked" }, 429);
+      const p4 = String(b.p4 || "").replace(/\D/g, "").slice(-4);
+      if (p4.length !== 4 || await sha("p4:" + p4 + ":" + L.salt) !== L.p4h) { L.tries = (L.tries || 0) + 1; await db.prepare("UPDATE conf SET v = ?2 WHERE k = ?1").bind(key, JSON.stringify(L)).run(); return J({ ok: false, err: "check", left: Math.max(0, 5 - L.tries) }, 403); }
+      const F = {}; ["status", "last", "interest", "obj", "short", "dec", "support", "next", "resp", "nextUpd"].forEach(f => { if (b[f] != null && String(b[f]).trim()) F[f] = cut(String(b[f]), 400); });
+      if (!Object.keys(F).length) return J({ ok: false, err: "empty" }, 400);
+      await db.prepare("INSERT OR REPLACE INTO conf (k, v) VALUES (?1, ?2)").bind("bur:" + L.uid + ":" + L.id, JSON.stringify({ id: L.id, rq: L.rq, f: F, at: Date.now() })).run();
+      L.used = 1; await db.prepare("UPDATE conf SET v = ?2 WHERE k = ?1").bind(key, JSON.stringify(L)).run();
+      return J({ ok: true });
+    }
+    const t = cut(b.t, 80); if (!(await plValid(t))) return J({ ok: false, err: "auth" }, 403);
+    const uid = (await sha("u:" + t)).slice(0, 32);
+    if (b.act === "mk") {
+      const p4 = String(b.p4 || "").replace(/\D/g, "").slice(-4); if (p4.length !== 4) return J({ ok: false, err: "p4" }, 400);
+      const n = await db.prepare("SELECT COUNT(*) AS n FROM conf WHERE k LIKE ?1").bind("bui:" + uid + ":%").first(); if (n && n.n >= 300) return J({ ok: false, err: "many" }, 429);
+      const k = rnd(24), id = rnd(6), salt = rnd(8), days = Math.min(14, Math.max(1, +b.days || 7)), exp = Date.now() + days * 864e5, kh = await sha(k);
+      const L = { uid, id, rq: cut(b.rq, 30), ref: cut(b.ref, 40), bn: cut(b.bn, 40), proj: cut(b.proj, 60), exp, salt, p4h: await sha("p4:" + p4 + ":" + salt), tries: 0 };
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2)").bind("bul:" + kh, JSON.stringify(L)).run();
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2)").bind("bui:" + uid + ":" + id, JSON.stringify({ h: kh, exp })).run();
+      return J({ ok: true, k, id, exp });
+    }
+    if (b.act === "revoke") { const id = cut(b.id, 20), r = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("bui:" + uid + ":" + id).first(); if (r) { let o = {}; try { o = JSON.parse(r.v); } catch (e) {} if (o.h) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bul:" + o.h).run(); await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bui:" + uid + ":" + id).run(); } return J({ ok: true }); }
+    if (b.act === "ack") { for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 100)) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bur:" + uid + ":" + cut(id, 20)).run(); return J({ ok: true }); }
+    const I = await db.prepare("SELECT k, v FROM conf WHERE k LIKE ?1").bind("bui:" + uid + ":%").all(), live = [];   // tidy expired links
+    for (const r of (I.results || [])) { let o = {}; try { o = JSON.parse(r.v); } catch (e) {} if (!o.exp || o.exp < Date.now() - 864e5) { if (o.h) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bul:" + o.h).run(); await db.prepare("DELETE FROM conf WHERE k = ?1").bind(r.k).run(); } else live.push({ id: r.k.split(":").pop(), exp: o.exp }); }
+    const R = await db.prepare("SELECT v FROM conf WHERE k LIKE ?1").bind("bur:" + uid + ":%").all();
+    return J({ ok: true, links: live, items: (R.results || []).map(x => { try { return JSON.parse(x.v); } catch (e) { return null; } }).filter(Boolean) });
+  }
   if (route === "spend") {
     const dub = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
     if (b.k || url.searchParams.get("k")) {

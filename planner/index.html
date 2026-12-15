@@ -399,7 +399,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=29"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=27"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=10"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
-<script src="/planner/ba-engine.js?v=2"></script><script src="/planner/ba-app.js?v=2"></script><script src="/planner/dial.js?v=39"></script><script src="/planner/meter.js?v=24"></script>
+<script src="/planner/ba-engine.js?v=2"></script><script src="/planner/ba-app.js?v=4"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=1"></script><script src="/planner/dial.js?v=39"></script><script src="/planner/meter.js?v=24"></script>
 <script src="/planner/cele.js?v=6"></script>
 <script src="/planner/money.js?v=54"></script>
 <script src="/planner/co.js?v=3" defer></script>
@@ -934,6 +934,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
       var head=by[V][0]&&by[V][0].classList.contains('msum')?[by[V][0]]:[],rest=by[V].slice(head.length);
       head.forEach(function(c){c.style.display='none'});if(pv0==='land')by[V]=[sb2].concat(head,rest);
       else if(pv0==='brok'&&window.BAH){by[V]=[sb2,BAH.summary(D,{save:save,go:go,name:S&&S.name})];rest.forEach(function(c){c.style.display='none'})}
+      else if(pv0==='dev'&&window.BAH&&window.DVH){by[V]=[sb2,DVH.summary(D,{save:save,go:go,name:S&&S.name,t:S&&S.t})];rest.forEach(function(c){c.style.display='none'})}
       else{var cs=document.createElement('section');cs.className='card';
         cs.innerHTML=pv0==='dev'?'<div class="h2">🏗️ Developer agent</div><p class="sub">Your deals from the lead manager to closing, then handed to customer service and property management.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+['🧲 Leads','🤝 Meetings','📄 Proposals','📝 Bookings','✍️ SPA signed','🏛️ Oqood · closed','🎧 Customer service','🔑 Property management'].map(function(t){return '<span class="btn ghost sm" style="cursor:default">'+t+'</span>'}).join('')+'</div><p class="sub" style="font-size:12.5px">🚧 Being built. The tools for each step come next.</p>'
           :'<div class="h2">🤝 Broker / Agent</div><p class="sub">Your own Broker / Agent hub is coming, built like the Landlord Hub.</p><p class="sub" style="font-size:12.5px">🚧 Being built.</p>';

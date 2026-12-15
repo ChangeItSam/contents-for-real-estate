@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Client update · Wealth Path Planner</title>
+<style>
+  :root{--g:#DFC18A;--bg:#111210;--cd:#22231F;--tx:#F5F0E6;--mu:#969990;--ln:rgba(223,193,138,.25);--ok:#719B7E;--bad:#C65C46}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 14px 40px}
+  .w{max-width:560px;margin:0 auto}.ey{font:700 11.5px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--g)}h1{font-size:21px;margin:4px 0 6px}
+  .cd{background:var(--cd);border:1px solid var(--ln);border-radius:18px;padding:16px;margin-top:12px}p.s{color:var(--mu);font-size:13.5px;margin:0 0 8px}
+  label{display:block;font-size:12.5px;color:var(--mu);margin:12px 0 4px;font-weight:600}input,select,textarea{width:100%;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);border-radius:12px;padding:11px;font:inherit}
+  select option{color:#111}textarea{min-height:68px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{width:100%;margin-top:16px;border:0;border-radius:14px;padding:14px;background:linear-gradient(135deg,#D7BD88,#DFC18A);color:#111210;font:800 15px system-ui;cursor:pointer}
+  .msg{margin-top:12px;font-weight:700}.ok{color:var(--ok)}.bad{color:var(--bad)}small{color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="ey">Wealth Path Planner · Developer Sales Hub</div>
+  <h1>Client update</h1>
+  <div id="app"><p class="s">Loading…</p></div>
+  <p class="s" style="margin-top:18px;font-size:12px">This secure link was made for one client opportunity. It works once and expires. Only the developer's sales agent who sent it can read your answers. Please share only what your client agreed you can share.</p>
+</div>
+<script>
+(function () {
+  var k = new URLSearchParams(location.search).get('k') || '', app = document.getElementById('app');
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) };
+  if (!k) { app.innerHTML = '<p class="s bad">This link is not complete. Ask the agent to send it again.</p>'; return }
+  fetch('/api/pl/bup?k=' + encodeURIComponent(k)).then(function (r) { return r.json() }).then(function (j) {
+    if (!j.ok) { app.innerHTML = '<p class="s bad">' + (j.err === 'expired' ? 'This link has expired or was already used. Ask the agent for a new one.' : 'This link does not work. Ask the agent to send it again.') + '</p>'; return }
+    var F = [['status', 'Client status', 'sel', ['Still interested', 'Viewing / meeting done', 'Waiting for finance', 'Comparing other projects', 'Ready to book', 'Not interested now', 'Could not reach the client']], ['last', 'Last contact with the client', 'date'], ['interest', 'What they are interested in now', 'ta'], ['obj', 'Objections or concerns', 'ta'],
+      ['short', 'Units or projects on their shortlist', 'ta'], ['dec', 'Expected decision date', 'date'], ['support', 'Support you need from us', 'ta', 'e.g. availability, payment plan, brochure, a meeting'], ['next', 'Next action', 'in'], ['resp', 'Who does it', 'sel', ['Me (the broker)', 'The developer agent', 'Both of us']], ['nextUpd', 'When you will update us next', 'date']];
+    app.innerHTML = '<div class="cd"><p class="s">Hi ' + esc(j.bn || '') + ', this is for opportunity <b style="color:var(--tx)">' + esc(j.ref) + '</b>' + (j.proj ? ' · ' + esc(j.proj) : '') + '. Link valid until ' + new Date(j.exp).toLocaleDateString() + '.</p>' +
+      F.map(function (f) { var id = 'f_' + f[0]; return '<label for="' + id + '">' + f[1] + '</label>' + (f[2] === 'sel' ? '<select id="' + id + '"><option value="">Choose…</option>' + f[3].map(function (o) { return '<option>' + esc(o) + '</option>' }).join('') + '</select>' : f[2] === 'ta' ? '<textarea id="' + id + '" maxlength="400" placeholder="' + esc(f[3] || '') + '"></textarea>' : '<input id="' + id + '" type="' + (f[2] === 'date' ? 'date' : 'text') + '" maxlength="400">') }).join('') +
+      '<label for="p4">To confirm it is you: last 4 digits of your mobile number</label><input id="p4" inputmode="numeric" maxlength="4" autocomplete="off"><button id="go">Send update</button><div class="msg" id="m" role="status"></div></div>';
+    document.getElementById('go').onclick = function () {
+      var b = { k: k, p4: document.getElementById('p4').value }, any = 0; F.forEach(function (f) { var v = document.getElementById('f_' + f[0]).value.trim(); if (v) { b[f[0]] = v; any = 1 } });
+      var m = document.getElementById('m'); if (!any) { m.className = 'msg bad'; m.textContent = 'Fill in at least one answer.'; return } if (!/^\d{4}$/.test(b.p4)) { m.className = 'msg bad'; m.textContent = 'Type the last 4 digits of your mobile.'; return }
+      this.disabled = true; m.className = 'msg'; m.textContent = 'Sending…'; var btn = this;
+      fetch('/api/pl/bup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json() }).then(function (r) {
+        if (r.ok) { app.innerHTML = '<div class="cd"><p class="ok" style="font-weight:800;font-size:17px">✅ Thank you. Your update was sent.</p><p class="s">You can close this page.</p></div>'; return }
+        btn.disabled = false; m.className = 'msg bad'; m.textContent = r.err === 'check' ? 'Those digits do not match. ' + (r.left != null ? r.left + ' tries left.' : '') : r.err === 'locked' ? 'Too many wrong tries. Ask the agent for a new link.' : r.err === 'expired' ? 'This link has expired or was already used.' : 'Could not send. Try again.' }).catch(function () { btn.disabled = false; m.className = 'msg bad'; m.textContent = 'No internet. Try again.' }) };
+  }).catch(function () { app.innerHTML = '<p class="s bad">No internet connection. Try again.</p>' });
+})();
+</script>
+</body>
+</html>
