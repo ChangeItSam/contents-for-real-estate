@@ -26,7 +26,7 @@
       return ['Wealth Path Planner', hello() + (first ? ', ' + first : ''), g.text ? 'Next goal: ' + g.text + (g.year ? ' · ' + g.year : '') : 'Your goals, money and life in one plan', '/planner/bg/burj.jpg'] }
     return H[t];
   }
-  function phHTML(h) { return (h[3] ? '<img src="' + h[3] + '" alt="" aria-hidden="true" loading="lazy">' : '') + '<div>' + (h[0] ? '<small>' + esc(h[0]) + '</small>' : '') + '<h1>' + esc(h[1]) + '</h1>' + (h[2] ? '<p>' + esc(h[2]) + '</p>' : '') + '</div>' }
+  function phHTML(h) { return (h[3] ? '<img src="' + h[3] + '" alt="" aria-hidden="true" loading="eager" decoding="sync" fetchpriority="high">' : '') + '<div>' + (h[0] ? '<small>' + esc(h[0]) + '</small>' : '') + '<h1>' + esc(h[1]) + '</h1>' + (h[2] ? '<p>' + esc(h[2]) + '</p>' : '') + '</div>' }
   function goalCard(D) {
     var S = (D.port && D.port.set) || {}, T = +S.target || 0, nw = 0;
     try { if (window.PORT && PORT.money) nw = PORT.money(D).nw } catch (e) {}
