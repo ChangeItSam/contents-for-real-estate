@@ -58,8 +58,8 @@
     [1, 2].forEach(function (x) { Object.keys(lvH[x]).forEach(function (k2) { Hc[x][k2] = Math.max(Hc[x][k2], lvH[x][k2]) }) });   // the same call logged both ways counts once
     var C = D.crm; if (C && C.tasks) { var due = 0; C.tasks.forEach(function (tk) { if (tk.st === 'open' && tk.due <= t) due++; if (tk.st === 'done' && String(tk.endAt || '').slice(0, 10) === t) { var hh = new Date(tk.endAt).getHours() < 13 ? 1 : 2; Hc[hh].fu++; due++ } }); if (!tg.fu) tg.fu = due;
       (C.opps || []).forEach(function (o) { if (!/referr/i.test(o.src || '')) return; var a = (o.acts || []).filter(function (x) { return String(x.d).slice(0, 10) === t })[0]; if (a) Hc[new Date(a.d).getHours() < 13 ? 1 : 2].ref++ }) }
-    var tile = function (x) { var A1 = x === 1 ? ['call', 'msg'] : ['fu', 'ref'], v = Hc[x][A1[0]] + Hc[x][A1[1]], of = tg[A1[0]] + tg[A1[1]]; if (x === 1 && of) of = Math.ceil(of * 0.6);   // most of the outreach is planned for the morning
-      return { half: x, ic: x === 1 ? '🌅' : '🌇', v: v, of: of || null, col: x === 1 ? '#FFB547' : '#9B8CFF', sub: x === 1 ? '📞 ' + Hc[1].call + ' · 💬 ' + Hc[1].msg : '🔁 ' + Hc[2].fu + ' · 🤝 ' + Hc[2].ref, now: h === x } };
+    var tile = function (x) { var A1 = x === 1 ? ['call', 'msg'] : ['fu', 'ref'], T2 = function (k3) { return Hc[1][k3] + Hc[2][k3] }, v = T2(A1[0]) + T2(A1[1]), of = tg[A1[0]] + tg[A1[1]]; if (x === 1 && of) of = Math.ceil(of * 0.6);   // most of the outreach is planned for the morning
+      return { half: x, ic: x === 1 ? '🌅' : '🌇', v: v, of: of || null, col: x === 1 ? '#FFB547' : '#9B8CFF', sub: x === 1 ? '📞 ' + T2('call') + ' · 💬 ' + T2('msg') : '🔁 ' + T2('fu') + ' · 🤝 ' + T2('ref'), now: h === x } };
     return [tile(1), tile(2)];
   }
   function calc(D) {
