@@ -77,6 +77,7 @@
     } catch (e) { console.error(e) } finally { setTimeout(function () { busy = 0 }, 0) }
   }
   var q = 0; function sched() { clearTimeout(q); q = setTimeout(apply, 80) }
+  window.DSAPPLY = function () { clearTimeout(q); try { apply() } catch (e) {} };   // the Planner calls this right after drawing a page, so the header is there before the first paint (no pop-in / jump, Sam 15 Dec 2026)
   function start() { var app = document.getElementById('app'); if (!app) return setTimeout(start, 300); new MutationObserver(sched).observe(app, { childList: true }); sched(); setInterval(apply, 1500) }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
