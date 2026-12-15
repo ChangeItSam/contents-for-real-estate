@@ -313,6 +313,8 @@
         '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" data-gn="eoi">📝 EOI submitted</button><button class="btn sm" style="flex:1" data-gn="deal">🤝 Deal closed</button></div>' +
         '<div id="gnf"></div>' +
         '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><p class="sub" id="gss" style="font-size:12px;margin-top:6px">' + (dirty ? '⚠️ Changes not submitted yet. Submit to count them.' : subAt ? '✅ Submitted at ' + new Date(subAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.' : 'Not submitted today yet.') + '</p><div class="msg s" id="gsm"></div>');
+      // 🤝 the leads behind my goals: follow-ups and closing stages from Lead to Deal, logged here and on the lead (Sam, 15 Dec 2026)
+      if (window.BAH && BAH.goalCard) { try { var glc = BAH.goalCard(D, k); if (glc) glc.bind(k.card(glc.html)) } catch (e) {} }
       if (p.pro !== 'general') {
       var dc = k.card('<div class="h2">🏆 My EOIs & deals · ' + new Date().getFullYear() + '</div>' +
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
@@ -364,7 +366,7 @@
 
     var form = function (type, from, ed) {
       var f = from || {}, box = document.getElementById('gnf'); if (!box) return; if (ed) { f = Object.assign({}, ed, type === 'deal' ? { price: ed.amt } : {}); from = null }
-      box.innerHTML = '<div style="border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:12px;margin-top:10px"><b>' + (ed ? '✏️ Edit ' : '') + (type === 'deal' ? '🤝 Deal closed' : '📝 EOI submitted') + '</b>' +
+      box.innerHTML = '<div style="border:1px solid rgba(243,220,151,.4);border-radius:14px;padding:12px;margin-top:10px"><b>' + (ed ? '✏️ Edit ' : '') + (type === 'deal' ? '🤝 Deal closed' : '📝 EOI submitted') + '</b>' + (function () { var L = ((D.crm && D.crm.opps) || []).filter(function (o) { return o.life === 'active' || o.life === 'hold' }); if (ed || !L.length) return ''; var cn = function (o) { var c = (D.crm.clients || []).filter(function (z) { return z.id === o.cid })[0]; return (c && c.n) || '?' }; return '<label class="lbl" for="gfl">Which lead? (optional, updates the lead too)</label><select class="sel" id="gfl"><option value="">Not linked to a lead</option>' + L.map(function (o) { return '<option value="' + o.id + '"' + (f.crm === o.id ? ' selected' : '') + '>' + esc(cn(o)) + ' · 🔖 ' + esc((o.xref && o.xref.no) || o.id) + '</option>' }).join('') + '</select>' })() +
         '<div class="grid2"><div><label class="lbl">Date</label><input class="in" id="gfd" type="date" value="' + (ed ? ed.date : type === 'deal' && from ? dkey() : (f.date || dkey())) + '"></div><div><label class="lbl">Bedrooms / type</label><select class="sel" id="gfb"><option value="">Choose</option>' + BEDS.map(function (b) { return '<option' + (f.beds === b ? ' selected' : '') + '>' + b + '</option>' }).join('') + '</select></div></div>' +
         '<div class="grid2"><div><label class="lbl">Developer</label><input class="in" id="gfv" value="' + esc(f.dev || '') + '" placeholder="e.g. Emaar"></div><div><label class="lbl">Project</label><input class="in" id="gfp" value="' + esc(f.proj || '') + '" placeholder="e.g. Golf Trails"></div></div>' +
         '<div class="grid2"><div><label class="lbl">' + (type === 'deal' ? 'Property price (AED)' : 'EOI amount (AED)') + '</label><input class="in" id="gfa" type="number" inputmode="numeric" value="' + (type === 'deal' ? (f.price || '') : (f.amt || '')) + '"></div>' +
@@ -389,6 +391,10 @@
         // commission joins Money as money on its way, then the net worth when received
         if (type === 'deal' && rec.comm) { D.port = D.port || { assets: [], debts: [], snaps: [], set: { monthly: (D.goal && D.goal.mo) || 0, target: 0, expenses: 10000, age: 0, extra: 0, price: 1000000, dep: 20 } }; var PS = D.port.set; PS.pending = PS.pending || []; PS.pending.push({ n: 'Commission: ' + (rec.proj || rec.dev), amt: rec.comm, deal: rec.id }) }
         if (type === 'deal' && v('gfr')) rcvComm(D, rec, rec.comm, d);
+        var lid = v('gfl'), LO = lid && D.crm ? (D.crm.opps || []).filter(function (z) { return z.id === lid })[0] : null;   // logged in Goals → the lead moves on too
+        if (LO) { rec.crm = LO.id; var hs = function (e2, w) { (LO.hist = LO.hist || []).push({ d: new Date().toISOString(), ev: e2, why: w + ' (logged in Goals)' }) }; LO.up = d;
+          if (type === 'eoi') { LO.eoi = { pid: rec.id, st: 'submitted', amt: rec.amt, proj: rec.proj || rec.dev, at: d }; if (LO.stg < 5) LO.stg = 5; hs('EOISubmitted', rec.proj || rec.dev) }
+          else { LO.deal = { st: 'confirmed', d: d, price: rec.amt, rate: rec.amt ? rec.comm / rec.amt * 100 : 0, share: 100, ref: rec.id, refAmt: 0, exp: 0, tax: 0, due: rec.due || '', pid: rec.id, parts: v('gfr') ? [{ d: d, a: rec.comm, ref: 'Goals' }] : [] }; LO.life = 'won'; if (LO.stg < 6) LO.stg = 6; LO.close = LO.close || {}; if (LO.close.logged) { var DLx = p.log[d]; if (DLx && DLx.deals) DLx.deals = Math.max(0, DLx.deals - 1) } LO.close.logged = LO.close.logged || d; hs('DealConfirmed', 'AED ' + fmt(rec.amt)); (D.crm.tasks || []).forEach(function (t) { if (t.oid === LO.id && t.st === 'open') { t.st = 'done'; t.end = d } }) } }
         if (window.CELE) CELE.add(D, { t: type, proj: rec.proj, dev: rec.dev, beds: rec.beds, comm: rec.comm || 0, amt: rec.amt });
         if (window.FX && FX.tick) FX.tick(); save();
       };

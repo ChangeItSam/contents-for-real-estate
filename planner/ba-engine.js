@@ -92,6 +92,9 @@
     return '';
   }
   function move(o, to, why, cfg) { var fr = o.stg; o.stg = Math.max(0, Math.min(7, to)); o.up = ld(); (o.hist = o.hist || []).push({ d: new Date().toISOString(), ev: 'SalesStageChanged', fr: STAGES[fr][0], to: STAGES[o.stg][0], why: why || '' }); return o }
+  // ---- closing: 1 EOI submitted · 2 booked (booking amount paid + booking form signed) · 3 full down payment + SPA signed = deal confirmed, commission eligible (Sam, 15 Dec 2026)
+  var CLOSE = [['eoi', '📝 EOI submitted'], ['book', '🔖 Booked'], ['spa', '✅ SPA signed · deal confirmed']];
+  function closeStage(o) { var c = o.close || {}; if (o.deal && o.deal.st === 'confirmed') return 3; if (o.deal && o.deal.st === 'cancelled') return 0; if (c.bk && c.bk.paid && c.bk.form) return 2; if ((o.eoi && ['refunded', 'cancelled', 'notalloc', 'transferred'].indexOf(o.eoi.st) < 0) || c.noeoi) return 1; return 0 }
   function stats(C, cfg) {
     cfg = cfg || DEF; var act = C.opps.filter(function (o) { return o.life === 'active' || o.life === 'hold' }), by = STAGES.map(function () { return 0 }), tp = { hot: 0, warm: 0, cold: 0 };
     act.forEach(function (o) { by[o.stg]++; tp[score(o, cfg).temp]++ }); C.opps.forEach(function (o) { if (o.life === 'won') by[o.stg]++ });   // closed deals stay visible in A7 / L8
@@ -100,5 +103,5 @@
     return { active: act.length, by: by, temp: tp, hot: tp.hot, forecast: fc + out, pipe: fc, out: out, recvMonth: rcm, recv: rcv };
   }
   root.BAE = { STAGES: STAGES, SOURCES: SOURCES, LIFE: LIFE, FACT: FACT, DEF: DEF, ld: ld, addD: addD, days: days, uid: uid, init: init, normPh: normPh, normEm: normEm, findDup: findDup, addClient: addClient, addOpp: addOpp,
-    score: score, fuDays: fuDays, permitted: permitted, task: task, closeTasks: closeTasks, taskState: taskState, reverse: reverse, comm: comm, dealOf: dealOf, expNet: expNet, prob: prob, goalFund: goalFund, allocOK: allocOK, stageCheck: stageCheck, move: move, stats: stats };
+    CLOSE: CLOSE, closeStage: closeStage, score: score, fuDays: fuDays, permitted: permitted, task: task, closeTasks: closeTasks, taskState: taskState, reverse: reverse, comm: comm, dealOf: dealOf, expNet: expNet, prob: prob, goalFund: goalFund, allocOK: allocOK, stageCheck: stageCheck, move: move, stats: stats };
 })(typeof window !== 'undefined' ? window : globalThis);
