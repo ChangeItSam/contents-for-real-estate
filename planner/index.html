@@ -399,7 +399,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=29"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=27"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=10"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
-<script src="/planner/leads.js?v=4"></script><script src="/planner/dial.js?v=39"></script><script src="/planner/meter.js?v=23"></script>
+<script src="/planner/dial.js?v=39"></script><script src="/planner/meter.js?v=24"></script>
 <script src="/planner/cele.js?v=6"></script>
 <script src="/planner/money.js?v=51"></script>
 <script src="/planner/co.js?v=3" defer></script>
@@ -776,7 +776,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
   }
   // the gold bar follows the page you are on: Home rolls everything, each section its own news (Sam, 10 Dec 2026)
   var TKL={home:'🏠 TODAY',plan:'🎯 GOALS',studio:'🎬 STUDIO',path:'🧭 PATH',cal:'📅 CALENDAR',money:'💰 MONEY',port:'📈 PORTFOLIO',future:'🔮 FUTURE',day:'☀️ ROUTINE',jr:'✍️ JOURNAL',learn:'🎓 TUTORIAL'};
-  function tickFor(t0){var td=today(),al=[];try{al=alerts()}catch(e){}var pick=function(em){return al.filter(function(x){return em.indexOf(x[0])>=0}).map(function(x){return x[0]+' '+x[1]})},L2=[];try{if(window.LEADS&&(t0==='home'||t0==='port'||t0==='plan')){var FU=LEADS.due(D);if(FU.length)L2.push('⏰ Follow up '+FU.length+' client'+(FU.length>1?'s':'')+': '+FU.slice(0,3).map(function(x){return x.n}).join(', ')+(FU.length>3?' +'+(FU.length-3):''))}}catch(e){}
+  function tickFor(t0){var td=today(),al=[];try{al=alerts()}catch(e){}var pick=function(em){return al.filter(function(x){return em.indexOf(x[0])>=0}).map(function(x){return x[0]+' '+x[1]})},L2=[];
     var goalT=function(){var t=PLAN.ticker(D),ng=nextGoal();return (ng?ng+'   •   ':'')+t};
     try{
     if(t0==='plan')return goalT();
@@ -933,10 +933,9 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
       [].forEach.call(sb2.querySelectorAll('[data-ps]'),function(b){b.onclick=function(){D.ui.v_prop=b.getAttribute('data-ps');save();go('port')}});
       var head=by[V][0]&&by[V][0].classList.contains('msum')?[by[V][0]]:[],rest=by[V].slice(head.length);
       head.forEach(function(c){c.style.display='none'});if(pv0==='land')by[V]=[sb2].concat(head,rest);
-      else if(pv0==='brok'&&window.LEADS){by[V]=[sb2].concat(LEADS.render(D,{save:save,go:go}));rest.forEach(function(c){c.style.display='none'})}
       else{var cs=document.createElement('section');cs.className='card';
         cs.innerHTML=pv0==='dev'?'<div class="h2">🏗️ Developer agent</div><p class="sub">Your deals from the lead manager to closing, then handed to customer service and property management.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+['🧲 Leads','🤝 Meetings','📄 Proposals','📝 Bookings','✍️ SPA signed','🏛️ Oqood · closed','🎧 Customer service','🔑 Property management'].map(function(t){return '<span class="btn ghost sm" style="cursor:default">'+t+'</span>'}).join('')+'</div><p class="sub" style="font-size:12.5px">🚧 Being built. The tools for each step come next.</p>'
-          :'<div class="h2">🤝 Broker / Agent</div><p class="sub">Tools for brokers and agents to manage their buyers, deals and commission.</p><p class="sub" style="font-size:12.5px">🚧 Being built. The sections come next.</p>';
+          :'<div class="h2">🤝 Broker / Agent</div><p class="sub">Your own Broker / Agent hub is coming, built like the Landlord Hub.</p><p class="sub" style="font-size:12.5px">🚧 Being built.</p>';
         by[V]=[sb2,cs];rest.forEach(function(c){c.style.display='none'})}}
     by[V].forEach(function(c){c.style.display='';A.appendChild(c)});
     [].forEach.call(nv.querySelectorAll('[data-vt]'),function(b){b.onclick=function(){D.ui['v_'+name]=b.getAttribute('data-vt');save();window.__subJump='[data-vt]';go(tab)}});
