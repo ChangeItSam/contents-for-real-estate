@@ -41,7 +41,7 @@
       var sm = b.querySelector('small'), gs = sm && sm.querySelector('.gd-s'), l = (gs || sm || {}).textContent || '', v = (b.querySelector('strong') || {}).textContent || '';   // the short emoji label only, never the long words twice (Sam, 14 Dec 2026)
       l = l.trim(); if (l === '🏆' || /^🏆\s*Goal$/.test(l)) l = '🏆 Goal';
       return '<div><small>' + esc(l) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
-  var busy = 0;
+  var busy = 0, PHC = {};
   function apply() {
     if (busy) return; busy = 1;
     try {
@@ -50,7 +50,7 @@
       var h = head(t), old = document.querySelector('.ds-ph');
       if (old && (old.getAttribute('data-t') !== t || (innerWidth >= 1000 && t !== 'home') !== (old.parentNode === app))) { old.remove(); old = null }
       if (h && !old) {
-        var ph = document.createElement('header'); ph.className = 'ds-ph'; ph.setAttribute('data-t', t); ph.innerHTML = phHTML(h);
+        var hk = JSON.stringify(h), ph = PHC[t]; if (!ph || ph.__h !== hk) { ph = document.createElement('header'); ph.className = 'ds-ph'; ph.setAttribute('data-t', t); ph.innerHTML = phHTML(h); ph.__h = hk; PHC[t] = ph } ph.style.gridColumn = '';   // the same header (and its already-decoded picture) is reused, so the banner never blinks when you come back (Sam, 15 Dec 2026)
         var hero = document.querySelector('.wrap>.hero');
         var wrap = app.parentNode, at = (hero && getComputedStyle(hero).display !== 'none') ? hero : app;
         if (innerWidth >= 1000 && t !== 'home') { ph.style.gridColumn = '1/-1'; app.insertBefore(ph, app.firstChild) } else wrap.insertBefore(ph, at);
@@ -78,6 +78,8 @@
   }
   var q = 0; function sched() { clearTimeout(q); q = setTimeout(apply, 80) }
   window.DSAPPLY = function () { clearTimeout(q); try { apply() } catch (e) {} };   // the Planner calls this right after drawing a page, so the header is there before the first paint (no pop-in / jump, Sam 15 Dec 2026)
-  function start() { var app = document.getElementById('app'); if (!app) return setTimeout(start, 300); new MutationObserver(sched).observe(app, { childList: true }); sched(); setInterval(apply, 1500) }
+  // warm up every page's banner picture once, so even the first visit to a tab shows it straight away (Sam, 15 Dec 2026)
+  var warm = []; function preload() { ['home', 'plan', 'money', 'port', 'future', 'path', 'cal', 'day', 'jr', 'learn', 'apps', 'health', 'fam'].forEach(function (t) { try { var h = head(t); if (h && h[3]) { var im = new Image(); im.src = h[3]; warm.push(im); if (im.decode) im.decode().catch(function () {}) } } catch (e) {} }) }
+  function start() { var app = document.getElementById('app'); if (!app) return setTimeout(start, 300); new MutationObserver(sched).observe(app, { childList: true }); sched(); setInterval(apply, 1500); setTimeout(preload, 2500) }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
