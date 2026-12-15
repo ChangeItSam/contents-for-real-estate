@@ -42,7 +42,9 @@
     var dialId = R ? (R.g && R.g !== D.goal && R.g.id ? R.g.id : 'main') : null, pk = pick(D, dialId, LV), id = pk.id;
     if (!id) return null;
     var mine = LV.filter(function (r) { return r.gid === id });
-    if (id === dialId) return { R: R, M: M.concat(mine), noDial: false, gid: id, why: pk.why, ids: pk.ids, g: pk.g };
+    if (id === dialId) { var MM = M.concat(mine), has = function (re) { return MM.some(function (r) { return re.test(String(r.nm || r.u || r.lab || '')) }) }, HT = null; try { HT = window.DIAL && DIAL.hvToday ? DIAL.hvToday(D) : null } catch (e) {}
+      if (HT) [['fu', /follow/i, '🔁', 'Follow-ups', 'follow-ups'], ['ref', /referr/i, '🤝', 'Referrals', 'referrals']].forEach(function (x) { if (!has(x[1])) var tg2 = +(HT.tg || {})[x[0]] || 0; MM.push({ lg: 'hv', opt: !tg2, hk: x[0], k: 'd', ic: x[2], nm: x[3], u: x[4], v: HT[x[0]] || 0, of: tg2 || Math.max(1, (HT[x[0]] || 0) + 1), col: x[0] === 'fu' ? '#9B8CFF' : '#F3C448', lab: x[3] + ' today', show: 'Today: ' + (HT[x[0]] || 0) }) });   // follow-ups & referrals are always in the check-in (Sam, 16 Dec 2026)
+      return { R: R, M: MM, noDial: false, gid: id, why: pk.why, ids: pk.ids, g: pk.g } }
     if (!mine.length) return null; return { R: { rows: [] }, M: mine, noDial: true, gid: id, why: pk.why, ids: pk.ids, g: pk.g } }
   function due(g) { var b = String(g.by || g.year || ''), d = /^\d{4}-\d{2}$/.test(b) ? new Date(+b.slice(0, 4), +b.slice(5, 7), 0) : /^\d{4}$/.test(b) ? new Date(+b, 11, 31) : null; return d && !isNaN(d) ? d : null }
   function pick(D, dialId, LV) {
@@ -63,7 +65,7 @@
   function left(r) { return Math.max(0, Math.ceil(r.of - r.v)) }
   function nU(n, u) { return n === 1 ? u.replace(/ies$/, 'y').replace(/([^s])s$/, '$1') : u }
   function pending(X) { var L = X.M.filter(function (r) { return left(r) > 0 }); return L.map(function (r) { return left(r) + ' ' + nU(left(r), unit(X.R, r)) + ' ' + per(r) }) }
-  function done(X) { return !X.M.some(function (r) { return r.k === 'd' && left(r) > 0 }) }   // today's meter decides the check-in
+  function done(X) { return !X.M.some(function (r) { return r.k === 'd' && !r.opt && left(r) > 0 }) }   // today's meter decides the check-in
   function cdText() { var n = new Date(), e = new Date(); e.setHours(23, 59, 59, 999); var m = Math.max(0, Math.round((e - n) / 60000)); return Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm' }
   function expect(r) {   // where you should be by now, so the meter shows when you're behind
     var n = new Date(), h = n.getHours() + n.getMinutes() / 60, dayP = Math.max(0, Math.min(1, (h - 8) / 13));
@@ -84,6 +86,7 @@
       Object.keys(S).forEach(function (d) { var L = P.log[d] = P.log[d] || {}; Object.keys(S[d]).forEach(function (k2) { if ((+L[k2] || 0) < S[d][k2]) L[k2] = S[d][k2] }) }) } catch (e) {} }
   function addLog(D, X, r, n) {
     var d = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
+    if (r.lg === 'hv') { if (window.DIAL && DIAL.hvAdd) DIAL.hvAdd(D, r.hk, n); var c0 = cfg(D); c0.lastLog = Date.now(); c0.miss = 0; return }
     if (r.lg === 'lv' && window.LVL) LVL.log(D, r, n);
     if (r.lg === 'lv') { var uu = String(r.u || r.nm || '').toLowerCase(), kk = /call/.test(uu) ? 'q' : /meeting|viewing/.test(uu) ? 'meet' : ''; if (kk) { var key0 = kk === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : kk, L0 = P.log[d] = P.log[d] || {}; L0[key0] = (+L0[key0] || 0) + n; if (P.draft && P.draft.date === d) P.draft[key0] = L0[key0]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() } }   // same calls, same meetings, whichever goal they were logged on (Sam, 15 Dec 2026)
     if (r.lg === 'q' || r.lg === 'meet') { var key = r.lg === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : r.lg, L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
