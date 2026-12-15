@@ -785,6 +785,14 @@ function spendParse(t) {
     if (pv > 0) { const L4 = [...t.matchAll(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?|a\/c(?:\s*no\.?)?:?|account(?:\s*no\.?)?:?|card(?:\s*no\.?)?:?)\s*[x*]*(\d{4})\b/gi)].map(m => m[1]);
       return { v: pv, cur: curOf(pm[1]), d: "", n: "Card payment", k: "cpay", bk: 1, c4: L4[0] || "", cd4: L4[1] || "", ob, al, cc: 1 } }
   }
+  // a loan / EMI / instalment / mortgage payment (Sam, 15 Dec 2026): not spending. k "lpay" so the app lowers that debt and takes it off the bank it came from
+  if (/\bloan\b|\binstal?ll?ment\b|\bEMI\b|\bmortgage\b|finance (payment|repayment)|\brepayment\b|قرض|قسط/i.test(t) && /debited|paid|transferred|deducted|payment|has been (sent|made)|recovered|collected/i.test(t) && !/purchase|spent at|used at|declined|unsuccessful|\bcredited to your (a\/c|account)\b|disbursed|approved|offer|eligible/i.test(t)) {
+    const lm = t.match(/(?<![A-Za-z])(AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*([\d,]+(?:\.\d{1,2})?)/i); const lv = lm ? +lm[2].replace(/,/g, "") : 0;
+    if (lv > 0 && lv < 1e7) { let ld = ""; const lis = t.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/); if (lis) ld = lis[1] + "-" + lis[2] + "-" + lis[3]; else { const ldm = t.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ](\d{2,4})/); if (ldm) { const mo = isNaN(+ldm[2]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(ldm[2].toLowerCase().slice(0, 3)) / 3 + 1 : +ldm[2], yy = +ldm[3] < 100 ? 2000 + +ldm[3] : +ldm[3]; if (mo >= 1 && mo <= 12 && +ldm[1] >= 1 && +ldm[1] <= 31) ld = yy + "-" + String(mo).padStart(2, "0") + "-" + String(+ldm[1]).padStart(2, "0") } }
+      const lw = (t.match(/\b(?:to|towards|for)\s+(?:your\s+)?(?:beneficiary\s+)?([A-Za-z][A-Za-z&'.\- ]{2,40}?)(?=\s+(?:on|is|was|has|from|ref|a\/c|acc|account|loan|dated|successful|avl|available)\b|[.,;]|$)/i) || [])[1] || "";
+      const lc4 = (t.match(/(?:from|a\/c|acc(?:ount)?)\s*(?:no\.?|number|ending(?:\s+(?:with|in))?)?\s*:?\s*(?:x{2,}|\*{2,})?[\dX*]*?(\d{4})\b/i) || t.match(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?)\s*(\d{4})\b/i) || [])[1] || "";
+      return { v: lv, cur: curOf(lm[1]), d: ld, n: /^(your|the|loan|installment|instalment|emi)$/i.test(lw.trim()) ? "" : lw.trim().slice(0, 40), k: "lpay", c4: lc4, ob, al, cc: 0 } }
+  }
   // a payment that didn't go through moves no money (Sam, 13 Dec 2026)
   if (/\b(declined|unsuccessful|was not processed|could not be processed|insufficient (funds|balance))\b/i.test(t) && !/\brevers/i.test(t)) return null;
   // a charge that was reversed / cancelled / voided: money back for that same shop, so the Planner can cancel the expense (Sam, 13 Dec 2026)
