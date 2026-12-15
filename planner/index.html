@@ -925,6 +925,17 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
       else if(V==='goals')SB=sm('🎯 My goals · summary',String(gls.length),'goals in progress','#ffd23f',[st2(String(gd),'achieved 🏆','#3ce6d2'),st2(F2(AS.filter(function(x){return x.gfund}).reduce(function(t,x){return t+(+x.v||0)},0)),'set aside for goals')]);
       /* In vs out: the Moment of Truth card already opens with its own totals (Sam, 15 Dec 2026) */
       if(SB)by[V].unshift(SB)}catch(e){}}
+    // 🏠 Properties has three groups: Landlords · Brokers/Agents · Developer agent (Sam, 15 Dec 2026)
+    if(name==='port'&&V==='prop'){var PS=[['land','🏢','Landlords'],['brok','🤝','Brokers / Agents'],['dev','🏗️','Developer agent']],pv0=D.ui.v_prop||'land';
+      var sb2=document.createElement('section');sb2.className='card psub';sb2.style.cssText='padding:10px 12px';
+      sb2.innerHTML='<div class="h2" style="font-size:15px;margin-bottom:8px">I am a…</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+PS.map(function(x){return '<button class="btn '+(x[0]===pv0?'':'ghost ')+'sm" data-ps="'+x[0]+'" style="white-space:normal;line-height:1.2;padding:8px 4px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span style="font-size:18px">'+x[1]+'</span><span>'+x[2]+'</span></button>'}).join('')+'</div>';
+      [].forEach.call(sb2.querySelectorAll('[data-ps]'),function(b){b.onclick=function(){D.ui.v_prop=b.getAttribute('data-ps');save();go('port')}});
+      var head=by[V][0]&&by[V][0].classList.contains('msum')?[by[V][0]]:[],rest=by[V].slice(head.length);
+      head.forEach(function(c){c.style.display='none'});if(pv0==='land')by[V]=[sb2].concat(head,rest);
+      else{var cs=document.createElement('section');cs.className='card';
+        cs.innerHTML=pv0==='dev'?'<div class="h2">🏗️ Developer agent</div><p class="sub">Your deals from the lead manager to closing, then handed to customer service and property management.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+['🧲 Leads','🤝 Meetings','📄 Proposals','📝 Bookings','✍️ SPA signed','🏛️ Oqood · closed','🎧 Customer service','🔑 Property management'].map(function(t){return '<span class="btn ghost sm" style="cursor:default">'+t+'</span>'}).join('')+'</div><p class="sub" style="font-size:12.5px">🚧 Being built. The tools for each step come next.</p>'
+          :'<div class="h2">🤝 Brokers / Agents</div><p class="sub">Tools for brokers and agents to manage their buyers, deals and commission.</p><p class="sub" style="font-size:12.5px">🚧 Being built. The sections come next.</p>';
+        by[V]=[sb2,cs];rest.forEach(function(c){c.style.display='none'})}}
     by[V].forEach(function(c){c.style.display='';A.appendChild(c)});
     [].forEach.call(nv.querySelectorAll('[data-vt]'),function(b){b.onclick=function(){D.ui['v_'+name]=b.getAttribute('data-vt');save();window.__subJump='[data-vt]';go(tab)}});
     // "+ Add an asset" on the net worth card opens the I own view with the form open
