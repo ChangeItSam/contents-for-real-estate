@@ -53,7 +53,7 @@
       '<label class="lbl" for="ld_s">Step in the cycle</label><select class="sel" id="ld_s">' + STEPS.map(function (s, i) { return '<option value="' + i + '"' + (+cur.stg === i ? ' selected' : '') + '>' + s[0] + ' · ' + (i + 1) + '. ' + s[1] + '</option>' }).join('') + '</select>' +
       '<label class="lbl">Status</label><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" id="ld_st">' + ST.map(function (s) { return '<button class="btn ' + (cur.st === s[0] ? '' : 'ghost ') + 'sm" data-ls="' + s[0] + '" style="padding:8px 2px;font-size:12px;white-space:normal">' + s[1] + '</button>' }).join('') + '</div>' +
       '<label class="lbl" for="ld_g">Goal No.</label><select class="sel" id="ld_g"><option value="">No goal</option>' + G.map(function (g) { return '<option value="' + esc(g.id) + '"' + (cur.g === g.id ? ' selected' : '') + '>Goal ' + g.no + ' · ' + esc(g.t.slice(0, 46)) + '</option>' }).join('') + '</select>' +
-      '<div class="grid2" style="margin-top:12px"><button class="btn" id="ld_sv">' + (ed ? '💾 Save changes' : '➕ Add lead') + '</button>' + (ed ? '<button class="btn ghost" id="ld_cx">Cancel</button>' : '<span></span>') + '</div><p class="sub" id="ld_m" style="min-height:16px;font-size:12px"></p>');
+      '<div class="grid2" style="margin-top:12px"><button class="btn" id="ld_sv">' + (ed ? '💾 Save changes' : '➕ Add lead') + '</button>' + (ed ? '<button class="btn ghost" id="ld_cx">Cancel</button>' : '<span></span>') + '</div>' + (ed ? '<button class="btn ghost sm full" id="ld_dl" style="margin-top:8px;color:#ff8a80">🗑️ Delete this lead</button>' : '') + '<p class="sub" id="ld_m" style="min-height:16px;font-size:12px"></p>');
     var st0 = cur.st; [].forEach.call(c2.querySelectorAll('[data-ls]'), function (b) { b.onclick = function () { st0 = b.getAttribute('data-ls'); [].forEach.call(c2.querySelectorAll('[data-ls]'), function (x) { x.classList.toggle('ghost', x !== b) }) } });
     c2.querySelector('#ld_sv').onclick = function () {
       var q = function (s) { return c2.querySelector(s).value.trim() }, n = q('#ld_n'); if (!n) { c2.querySelector('#ld_m').textContent = 'Type the client\'s name first.'; return }
@@ -63,6 +63,7 @@
       if (!ed) L.unshift(x); window.__leadEd = null; k.save(); if (window.FX && FX.win) FX.win(ed ? '💾 Lead updated' : '➕ Lead ' + x.id + ' added', STEPS[stg][1] + ' · ' + ST.filter(function (s) { return s[0] === st0 })[0][1]); k.go('port')
     };
     if (ed) c2.querySelector('#ld_cx').onclick = function () { window.__leadEd = null; k.go('port') };
+    if (ed) c2.querySelector('#ld_dl').onclick = function () { if (!confirm('Delete ' + ed.n + ' (' + ed.id + ')? This can\'t be undone.')) return; D.leads = L.filter(function (x) { return x !== ed }); window.__leadEd = null; k.save(); k.go('port') };
     // 3 · the list
     var F = window.__leadF || 'all', LL = L.filter(function (x) { return F === 'all' || x.st === F });
     var c3 = mk('<div class="h2">📋 My leads</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + [['all', 'All ' + L.length]].concat(ST.map(function (s, i) { return [s[0], s[1] + ' ' + sc[i]] })).map(function (f) { return '<button class="btn ' + (F === f[0] ? '' : 'ghost ') + 'sm" data-lf="' + f[0] + '" style="padding:5px 10px;min-height:0;font-size:12px">' + f[1] + '</button>' }).join('') + '</div>' +
