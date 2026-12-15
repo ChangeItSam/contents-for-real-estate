@@ -851,6 +851,29 @@
       if (t) Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t });
       o.remove(); toast('✅ ' + d.n + ': AED ' + fmtN(v) + ' paid · you now owe AED ' + fmtN(b) + '. Not counted as spending.'); done && done(1) };
   }
+  // 💸 a payment on any debt (loan, card, car, mortgage…) comes out of one of your accounts (Sam, 15 Dec 2026).
+  // opt.only = the debt balance was already lowered by hand, so only the account is taken from.
+  function debtPay(Dd, d, opt, done) {
+    opt = opt || {}; var B = banks(Dd), o = document.createElement('div'); o.className = 'ob-wel'; o.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(3,8,20,.82);display:flex;align-items:center;justify-content:center;padding:14px';
+    var owe0 = +d.bal || 0, def = B.findIndex(function (a) { return d.from && a.n === d.from }); if (def < 0) def = B.length ? B.map(function (a) { return +a.v || 0 }).indexOf(Math.max.apply(null, B.map(function (a) { return +a.v || 0 }))) : -1;
+    o.innerHTML = '<div class="card" style="max-width:420px;width:100%;margin:0;max-height:92vh;overflow:auto;text-align:left"><div class="h2">💸 ' + (opt.only ? 'Which account paid it?' : 'Payment on ' + esc(d.n)) + '</div>' +
+      (opt.only ? '<p class="sub">You lowered <b>' + esc(d.n) + '</b> by AED ' + fmtN(opt.v) + '. Take the same amount out of the account you paid from, so your accounts stay right.</p>' : '<p class="sub">You owe AED ' + fmtN(owe0) + '. The debt goes down and the money leaves the account you paid from. It is a transfer, not spending.</p>') +
+      '<label class="lbl" for="dpv">Amount paid (AED)</label><input class="in" id="dpv" type="number" inputmode="decimal" value="' + (opt.v ? Math.round(opt.v * 100) / 100 : '') + '"' + (opt.only ? ' readonly' : '') + '>' +
+      '<label class="lbl" for="dpb">Paid from</label><select class="sel" id="dpb">' + B.map(function (a, i) { return '<option value="' + i + '"' + (i === def ? ' selected' : '') + '>' + esc(a.n) + (a.l4 ? ' ••' + esc(a.l4) : '') + ' · AED ' + fmtN(a.v) + '</option>' }).join('') + '<option value="-1"' + (def < 0 ? ' selected' : '') + '>Cash / an account not in the Planner</option></select>' +
+      '<label class="lbl" for="dpd">Date</label><input class="in" type="date" id="dpd" value="' + td() + '">' +
+      (opt.only ? '' : '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="dpo" style="width:auto"> I already lowered the balance here (only take it from the account)</label>') +
+      '<button class="btn full" id="dpok" style="margin-top:12px">✅ Record the payment</button><button class="btn ghost full sm" id="dpno" style="margin-top:6px">' + (opt.only ? 'Skip: the account is already right' : 'Cancel') + '</button><div class="sub" id="dpm" style="text-align:center;color:#ff9b9b"></div></div>';
+    document.body.appendChild(o); var q = function (x) { return o.querySelector(x) };
+    q('#dpno').onclick = function () { o.remove(); done && done(0) };
+    q('#dpok').onclick = function () {
+      var v = Math.round((+String(q('#dpv').value).replace(/[^\d.]/g, '') || 0) * 100) / 100, bi = +q('#dpb').value, A = bi >= 0 ? B[bi] : null, dt = q('#dpd').value || td(), only = opt.only || (q('#dpo') && q('#dpo').checked); if (!v) { q('#dpm').textContent = 'Put in the amount you paid.'; return }
+      if (!only) { var b = Math.max(0, Math.round((owe0 - v) * 100) / 100); d.bal = d.base = b; d.at = td() }
+      (d.log = d.log || []).push({ d: dt, v: v, k: 'cpay', b: +d.bal || 0, w: 'paid', f: A ? A.n : 'Cash' }); if (d.log.length > 40) d.log = d.log.slice(-40); if (A) d.from = A.n;
+      if (A) A.v = Math.round(((+A.v || 0) - v) * 100) / 100;
+      Dd.money = Dd.money || {}; Dd.money.xfer = Dd.money.xfer || []; Dd.money.xfer.push({ d: dt, v: v, f: A ? A.n : 'Cash', t: d.n, n: 'Debt payment', cp: 1 }); if (Dd.money.xfer.length > 200) Dd.money.xfer = Dd.money.xfer.slice(-200);
+      var CP = Dd.money.cpl = Dd.money.cpl || []; CP.push({ v: v, d: dt, bi: A ? bi : -1, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60);   // the bank SMS for this payment later won't count it again
+      o.remove(); toast('✅ ' + d.n + ': AED ' + fmtN(v) + ' paid' + (A ? ' from ' + A.n : '') + ' · you now owe AED ' + fmtN(d.bal) + '. Not counted as spending.'); done && done(1) };
+  }
   // 💳 a card bill payment from bank SMS (Sam, 14 Dec 2026): the card debt goes down AND the bank it came from goes down, once.
   // The bank's SMS and the card's SMS for the same payment (or one you already recorded yourself) count as one payment.
   function cardPayIn(Dd, x) {
@@ -1226,6 +1249,7 @@
     // tap "Spent AED X" on an expense: see exactly which payments make it up, and move, re-sort or delete each (Sam, 14 Dec 2026)
     // ＋ Spend from an expense row, with that category already picked (Sam, 14 Dec 2026)
     quick: function (Dd, kk, cat, done) { D = Dd; k = kk; init(); quickSpend(cat && cats().indexOf(cat) >= 0 ? cat : null); var iv = setInterval(function () { if (!document.querySelector('.msheet')) { clearInterval(iv); done && done() } }, 400) },
+    debtPay: function (Dd, d, opt, done) { D = Dd; init(); debtPay(Dd, d, opt, done) },
     spentList: function (Dd, kk, cat, done) { D = Dd; k = kk; init(); var ym = td().slice(0, 7);
       var o = document.createElement('div'); o.className = 'ob-wel'; o.style.cssText = 'position:fixed;inset:0;z-index:10100;background:rgba(3,8,20,.8);display:flex;align-items:center;justify-content:center;padding:12px';
       var close = function () { o.remove(); done && done() };
