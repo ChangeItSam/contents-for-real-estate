@@ -100,3 +100,6 @@ html .card.ds-navy.nw-gold .ds-big,html.lt .card.ds-navy.nw-gold .ds-big,html.lt
 html .card.ds-navy.nw-gold .ug-lbl,html.lt .card.ds-navy.nw-gold .ug-lbl,html.lt[data-th] .card.ds-navy.nw-gold .ug-lbl,html[data-th] .card.ds-navy.nw-gold .ug-lbl{color:#5A3E0A!important;-webkit-text-fill-color:#5A3E0A!important}
 html .card.ds-navy.nw-gold .ug-bar,html.lt .card.ds-navy.nw-gold .ug-bar,html.lt[data-th] .card.ds-navy.nw-gold .ug-bar,html[data-th] .card.ds-navy.nw-gold .ug-bar{background:rgba(28,20,5,.18)!important}
 html .card.ds-navy.nw-gold .ug-bar i,html.lt .card.ds-navy.nw-gold .ug-bar i,html.lt[data-th] .card.ds-navy.nw-gold .ug-bar i,html[data-th] .card.ds-navy.nw-gold .ug-bar i{background:linear-gradient(90deg,#0E7A4F,#0B5A3A)!important}
+
+/* the 3D tab icon hides its emoji on every screen size; a stray Path compass showed above the pill on computers (Sam, 15 Dec 2026) */
+#tabs button[data-t]>span:first-child,#tabs2 button[data-t]>span:first-child,#tabs #bme>span:first-child{font-size:0!important;color:transparent!important}
