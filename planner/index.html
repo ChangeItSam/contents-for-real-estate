@@ -949,7 +949,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
           :'<div class="h2">🤝 Broker / Agent</div><p class="sub">Your own Broker / Agent hub is coming, built like the Landlord Hub.</p><p class="sub" style="font-size:12.5px">🚧 Being built.</p>';
         by[V]=[sb2,cs];rest.forEach(function(c){c.style.display='none'})}}
     by[V].forEach(function(c){c.style.display='';A.appendChild(c)});
-    [].forEach.call(nv.querySelectorAll('[data-vt]'),function(b){b.onclick=function(){D.ui['v_'+name]=b.getAttribute('data-vt');save();window.__subJump='[data-vt]';go(tab)}});
+    [].forEach.call(nv.querySelectorAll('[data-vt]'),function(b){b.onclick=function(){D.ui['v_'+name]=b.getAttribute('data-vt');save();window.__subJump='.mtabs [data-vt]';go(tab)}});
     // "+ Add an asset" on the net worth card opens the I own view with the form open
     var pg=$('pgo');if(pg&&name==='port')pg.onclick=function(){D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},150)};
   }
@@ -1585,7 +1585,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     var HERO=document.querySelector('.hero'), wide=innerWidth>=1000&&HERO&&!EMB;
     if(wide){DASH.classList.add('mdash');DASH.style.display='';DASH.style.margin='0';DASH.style.textAlign='left';HERO.appendChild(DASH);if(V==='sum'){by.sum=[bc].concat(MGR)}}
     (by[V]||[]).forEach(function(x){if(x===DASH&&wide)return;x.style.display='';APP.appendChild(x)});
-    [].forEach.call(nav2.querySelectorAll('[data-mt]'),function(b){b.onclick=function(){D.ui=D.ui||{};var t2=b.getAttribute('data-mt');D.ui.mtab=t2===V&&t2!=='sum'?'sum':t2;save();window.__subJump='[data-mt]';go('money')}});
+    [].forEach.call(nav2.querySelectorAll('[data-mt]'),function(b){b.onclick=function(){D.ui=D.ui||{};var t2=b.getAttribute('data-mt');D.ui.mtab=t2===V&&t2!=='sum'?'sum':t2;save();window.__subJump='.mtabs [data-mt]';go('money')}});
   }
   // ---------- routine ----------
   function day(){
