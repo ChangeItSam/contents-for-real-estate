@@ -49,6 +49,7 @@
       });
     }
     function go() { if (!q) q = requestAnimationFrame(lay) }
+    window.PLLAY = function () { if (q) { cancelAnimationFrame(q); q = 0 } lay() };   // the Planner lays the cards out right after drawing, before the first paint (no flicker on desktop, Sam 15 Dec 2026)
     function start() { var a = document.getElementById('app'); if (!a) return setTimeout(start, 300); new MutationObserver(go).observe(a, { childList: true }); go() }
     if (wide.addEventListener) wide.addEventListener('change', go); window.addEventListener('resize', go);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
