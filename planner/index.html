@@ -399,7 +399,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=29"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=27"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=10"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
-<script src="/planner/leads.js?v=2"></script><script src="/planner/dial.js?v=39"></script><script src="/planner/meter.js?v=22"></script>
+<script src="/planner/leads.js?v=4"></script><script src="/planner/dial.js?v=39"></script><script src="/planner/meter.js?v=23"></script>
 <script src="/planner/cele.js?v=6"></script>
 <script src="/planner/money.js?v=51"></script>
 <script src="/planner/co.js?v=3" defer></script>
@@ -776,7 +776,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
   }
   // the gold bar follows the page you are on: Home rolls everything, each section its own news (Sam, 10 Dec 2026)
   var TKL={home:'🏠 TODAY',plan:'🎯 GOALS',studio:'🎬 STUDIO',path:'🧭 PATH',cal:'📅 CALENDAR',money:'💰 MONEY',port:'📈 PORTFOLIO',future:'🔮 FUTURE',day:'☀️ ROUTINE',jr:'✍️ JOURNAL',learn:'🎓 TUTORIAL'};
-  function tickFor(t0){var td=today(),al=[];try{al=alerts()}catch(e){}var pick=function(em){return al.filter(function(x){return em.indexOf(x[0])>=0}).map(function(x){return x[0]+' '+x[1]})},L2=[];
+  function tickFor(t0){var td=today(),al=[];try{al=alerts()}catch(e){}var pick=function(em){return al.filter(function(x){return em.indexOf(x[0])>=0}).map(function(x){return x[0]+' '+x[1]})},L2=[];try{if(window.LEADS&&(t0==='home'||t0==='port'||t0==='plan')){var FU=LEADS.due(D);if(FU.length)L2.push('⏰ Follow up '+FU.length+' client'+(FU.length>1?'s':'')+': '+FU.slice(0,3).map(function(x){return x.n}).join(', ')+(FU.length>3?' +'+(FU.length-3):''))}}catch(e){}
     var goalT=function(){var t=PLAN.ticker(D),ng=nextGoal();return (ng?ng+'   •   ':'')+t};
     try{
     if(t0==='plan')return goalT();

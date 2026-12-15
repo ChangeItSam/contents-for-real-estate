@@ -33,6 +33,15 @@
     out += '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" font-size="' + (demo ? 15 : 26) + '" font-weight="900" fill="currentColor">' + (demo ? 'LEAD →' : tot) + '</text><text x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle" font-size="' + (demo ? 15 : 11) + '" font-weight="800" fill="currentColor">' + (demo ? 'DEAL' : 'active leads') + '</text>';
     return { svg: '<svg viewBox="0 0 220 220" style="width:100%;max-width:240px;display:block;margin:0 auto">' + out + '</svg>', cnt: cnt, demo: demo };
   }
+  // ⏰ follow-ups (Sam, 15 Dec 2026): every open lead tied to a goal is followed up every 2–3 days
+  var dd = function (a) { var t = new Date(td() + 'T12:00:00'), x = new Date(String(a) + 'T12:00:00'); return Math.round((t - x) / 864e5) };
+  function due(D, gid) { return (Array.isArray(D.leads) ? D.leads : []).filter(function (x) { return x.g && (!gid || x.g === gid) && (x.st === 'meeting' || x.st === 'nurturing') && dd(x.fu || x.up || x.at || td()) >= 2 }).sort(function (a, b) { return dd(b.fu || b.up || b.at) - dd(a.fu || a.up || a.at) }) }
+  function setSt(D, x, st, note) { x.st = st; if (st === 'deal' && +x.stg < 5) x.stg = 5; x.up = x.fu = td(); x.h = x.h || []; x.h.push({ d: td(), stg: +x.stg || 0, st: st, t: note || 'Followed up' }); if (x.h.length > 60) x.h.splice(0, x.h.length - 60) }
+  function fuHTML(D, list, small) { return list.map(function (x) { var n = dd(x.fu || x.up || x.at), s = STEPS[+x.stg || 0];
+      return '<div class="li" style="display:block" data-fu="' + esc(x.id) + '"><div style="display:flex;gap:8px;align-items:center"><span style="flex:none;width:28px;height:28px;border-radius:8px;background:' + s[3] + ';color:#0b1530;font:900 14px Montserrat,system-ui;display:grid;place-items:center">' + s[0] + '</span><span style="flex:1;min-width:0"><b style="color:#fff">' + esc(x.n) + '</b> <small class="sub">' + esc(x.id) + '</small><br><small style="color:' + (n >= 3 ? '#ff8a80' : '#ffd23f') + ';font-weight:800">⏰ ' + n + ' days since the last follow-up</small>' + (x.last ? '<br><small class="sub">💬 ' + esc(x.last) + '</small>' : '') + '</span>' + (x.ph ? '<a class="btn ghost sm" href="https://wa.me/' + esc(String(x.ph).replace(/[^\d]/g, '')) + '" target="_blank" rel="noopener" style="flex:none;padding:5px 8px;min-height:0">💬</a>' : '') + '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' + [['done', '✓ Followed up']].concat(ST.map(function (t) { return [t[0], t[1]] })).map(function (b) { return '<button class="btn ' + (b[0] === 'done' ? '' : 'ghost ') + 'sm" data-fs="' + b[0] + '" style="flex:1 1 auto;padding:5px 8px;min-height:0;font-size:11.5px;white-space:nowrap">' + b[1] + '</button>' }).join('') + '</div></div>' }).join('') }
+  function wireFu(el, D, k, after) { [].forEach.call(el.querySelectorAll('[data-fu]'), function (row) { var x = (D.leads || []).filter(function (y) { return y.id === row.getAttribute('data-fu') })[0]; if (!x) return;
+      [].forEach.call(row.querySelectorAll('[data-fs]'), function (b) { b.onclick = function (ev) { ev.stopPropagation(); var v = b.getAttribute('data-fs'); setSt(D, x, v === 'done' ? x.st : v); k.save(); if (window.FX && FX.win) FX.win('✅ ' + x.n, v === 'done' ? 'Next follow-up in 2–3 days' : 'Status: ' + ST.filter(function (t) { return t[0] === v })[0][1]); after && after() } }) }) }
   function render(D, k) {
     var L = D.leads = Array.isArray(D.leads) ? D.leads : [], G = goals(D), gno = function (id) { var x = G.filter(function (y) { return y.id === id })[0]; return x ? x.no : '' };
     var mk = function (html) { var c = document.createElement('section'); c.className = 'card'; c.innerHTML = html; return c };
@@ -58,7 +67,7 @@
     c2.querySelector('#ld_sv').onclick = function () {
       var q = function (s) { return c2.querySelector(s).value.trim() }, n = q('#ld_n'); if (!n) { c2.querySelector('#ld_m').textContent = 'Type the client\'s name first.'; return }
       var stg = +q('#ld_s') || 0, x = ed || { id: cur.id, at: td(), h: [] }, chg = !ed || +x.stg !== stg || x.st !== st0 || (x.last || '') !== q('#ld_l');
-      x.n = n; x.ph = q('#ld_p'); x.last = q('#ld_l'); x.g = q('#ld_g'); if (st0 === 'deal' && stg < 5) stg = 5; x.stg = stg; x.st = st0; x.up = td();
+      x.n = n; x.ph = q('#ld_p'); x.last = q('#ld_l'); x.g = q('#ld_g'); if (st0 === 'deal' && stg < 5) stg = 5; x.stg = stg; x.st = st0; x.up = td(); if (chg) x.fu = td();
       if (chg) { x.h = x.h || []; x.h.push({ d: td(), stg: stg, st: st0, t: x.last }); if (x.h.length > 60) x.h.splice(0, x.h.length - 60) }
       if (!ed) L.unshift(x); window.__leadEd = null; k.save(); if (window.FX && FX.win) FX.win(ed ? '💾 Lead updated' : '➕ Lead ' + x.id + ' added', STEPS[stg][1] + ' · ' + ST.filter(function (s) { return s[0] === st0 })[0][1]); k.go('port')
     };
@@ -72,7 +81,9 @@
       (L.length ? '<p class="sub" style="font-size:12px;margin-top:6px">Tap a lead to update its step, status or last status.</p>' : ''));
     [].forEach.call(c3.querySelectorAll('[data-lf]'), function (b) { b.onclick = function () { window.__leadF = b.getAttribute('data-lf'); k.go('port') } });
     [].forEach.call(c3.querySelectorAll('[data-le]'), function (b) { b.onclick = function () { window.__leadEd = b.getAttribute('data-le'); k.go('port'); setTimeout(function () { var f = document.getElementById('ldform'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 250) } });
-    return [c1, c2, c3];
+    var DU = due(D), c0 = null;
+    if (DU.length) { c0 = mk('<div class="h2">⏰ Follow up today · ' + DU.length + '</div><p class="sub">Leads linked to a goal are followed up every 2–3 days. Tap what happened.</p>' + fuHTML(D, DU)); wireFu(c0, D, k, function () { k.go('port') }) }
+    return (c0 ? [c0] : []).concat([c1, c2, c3]);
   }
-  window.LEADS = { render: render, steps: STEPS };
+  window.LEADS = { render: render, steps: STEPS, due: due, fuHTML: fuHTML, wireFu: wireFu };
 })();
