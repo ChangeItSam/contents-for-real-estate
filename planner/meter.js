@@ -34,7 +34,7 @@
   // the meters: every row of the goal dial except the goal itself (that one is the 🏆 line on top)
   function rows(D) {   // the goal dial's rows (today's first), then the 5 parameters of any goal measured in levels
     var R = null; try { R = window.DIAL && DIAL.calc ? DIAL.calc(D) : null } catch (e) {} if (R && (!R.rows || R.started === false)) R = null;
-    var O = { d: 0, w: 1, m: 2 }, M = R ? R.rows.filter(function (r, i) { return i > 0 && r.of > 0 && r.v != null }).sort(function (a, b) { return (O[a.k] || 0) - (O[b.k] || 0) }) : [];
+    var O = { d: 0, w: 1, m: 2 }, M = R ? R.rows.filter(function (r, i) { return i > 0 && r.of > 0 && r.v != null }) : [];   // same order as the goal meter (Sam, 16 Dec 2026)
     var LV = []; try { LV = window.LVL ? LVL.meters(D) : [] } catch (e) {}
     if (R && R.g) { var gidR = R.g === D.goal || !R.g.id ? 'main' : R.g.id, dialU = M.map(function (r) { return unit(R, r) }); LV = LV.filter(function (r) { return !(r.gid === gidR && (R.pmode || R.mode === 'lad' || r.pm && dialU.indexOf(String(r.u || '').toLowerCase()) >= 0)) }) }   // a goal with parameters: the dial already lists every one (Sam, 16 Dec 2026)   // the dial already counts these for its goal
     // ONE goal on Home at a time (Sam, 14 Dec 2026): the priority goal most days; the others take a turn by how far away they are
@@ -43,7 +43,7 @@
     if (!id) return null;
     var mine = LV.filter(function (r) { return r.gid === id });
     if (id === dialId) { var MM = M.concat(mine), has = function (re) { return MM.some(function (r) { return re.test(String(r.nm || r.u || r.lab || '')) }) }, HT = null; try { HT = window.DIAL && DIAL.hvToday ? DIAL.hvToday(D) : null } catch (e) {}
-      if (HT && !R.pmode && R.mode !== 'lad') [['fu', /follow/i, '🔁', 'Follow-ups', 'follow-ups'], ['ref', /referr/i, '🤝', 'Referrals', 'referrals']].forEach(function (x) { if (has(x[1])) return; var tg2 = +(HT.tg || {})[x[0]] || 0; MM.push({ lg: 'hv', opt: !tg2, hk: x[0], k: 'd', ic: x[2], nm: x[3], u: x[4], v: HT[x[0]] || 0, of: tg2 || Math.max(1, (HT[x[0]] || 0) + 1), col: x[0] === 'fu' ? '#9B8CFF' : '#F3C448', lab: x[3] + ' today', show: 'Today: ' + (HT[x[0]] || 0) }) });   // follow-ups & referrals are always in the check-in (Sam, 16 Dec 2026)
+      if (HT && (R.mode === 'comm' || R.mode === 'flow') && !R.pmode) [['fu', /follow/i, '🔁', 'Follow-ups', 'follow-ups'], ['ref', /referr/i, '🤝', 'Referrals', 'referrals']].forEach(function (x) { if (has(x[1])) return; var tg2 = +(HT.tg || {})[x[0]] || 0; MM.push({ lg: 'hv', opt: !tg2, hk: x[0], k: 'd', ic: x[2], nm: x[3], u: x[4], v: HT[x[0]] || 0, of: tg2 || Math.max(1, (HT[x[0]] || 0) + 1), col: x[0] === 'fu' ? '#9B8CFF' : '#F3C448', lab: x[3] + ' today', show: 'Today: ' + (HT[x[0]] || 0) }) });   // follow-ups & referrals are always in the check-in (Sam, 16 Dec 2026)
       return { R: R, M: uniq(MM), noDial: false, gid: id, why: pk.why, ids: pk.ids, g: pk.g } }
     if (!mine.length) return null; return { R: { rows: [] }, M: uniq(mine), noDial: true, gid: id, why: pk.why, ids: pk.ids, g: pk.g } }
   // one row per number, in this order: deals, meetings / viewings, calls, WhatsApp-SMS-emails, follow-ups, referrals (Sam, 16 Dec 2026)
@@ -53,8 +53,10 @@
     return /follow/.test(n) ? 'fu' : /referr/.test(n) ? 'ref' : /\bdeal/.test(n) ? 'deal' : /meet|viewing/.test(n) ? 'meet' : /call/.test(n) ? 'call' : /whats|sms|e-?mail|message|\bwa\b/.test(n) ? 'msg' : '' }
   function rank(r, c) { return r.lg === 'hv' ? 0 : c === 'deal' ? (r.lg === 'deal' ? 3 : 1) : r.lg === 'lv' ? 3 : 2 }
   function uniq(M) { var by = {}, out = [];
-    M.forEach(function (r) { var c = catOf(r); if (!c) { out.push(r); return } var b = by[c]; if (!b) { by[c] = r; return } var w = rank(r, c) > rank(b, c) ? r : b, l = w === r ? b : r; w.also = (w.also || []).concat([l], l.also || []); delete l.also; if (l.lg !== 'hv') w.v = Math.max(+w.v || 0, Math.min(+l.v || 0, +w.of || 0)); if (w.opt && !l.opt) { w.opt = false; w.of = l.of } by[c] = w });
-    return CO.filter(function (c) { return by[c] }).map(function (c) { return by[c] }).concat(out) }
+    M.forEach(function (r) { var c = catOf(r); if (!c) { out.push(r); return } var b = by[c]; if (!b) { by[c] = r; out.push(r); return }
+      if (r.lg === 'lv' && b.lg === 'lv' && r.gid === b.gid && r.pi !== b.pi) { out.push(r); return } /* two different parameters of the same goal both stay */ var w = rank(r, c) > rank(b, c) ? r : b, l = w === r ? b : r; w.also = (w.also || []).concat([l], l.also || []); delete l.also; if (l.lg !== 'hv') w.v = Math.max(+w.v || 0, Math.min(+l.v || 0, +w.of || 0)); if (w.opt && !l.opt) { w.opt = false; w.of = l.of } by[c] = w });
+    var win = {}; Object.keys(by).forEach(function (c) { win[c] = by[c] });
+    return out.map(function (r) { var c = catOf(r); return c && win[c] && win[c] !== r && !(r.lg === 'lv' && win[c].lg === 'lv' && r.gid === win[c].gid) ? win[c] : r }).filter(function (r, i, a) { return a.indexOf(r) === i }) }   // same order as the goal meter
   function due(g) { var b = String(g.by || g.year || ''), d = /^\d{4}-\d{2}$/.test(b) ? new Date(+b.slice(0, 4), +b.slice(5, 7), 0) : /^\d{4}$/.test(b) ? new Date(+b, 11, 31) : null; return d && !isNaN(d) ? d : null }
   function pick(D, dialId, LV) {
     var has = {}; LV.forEach(function (r) { has[r.gid] = 1 });

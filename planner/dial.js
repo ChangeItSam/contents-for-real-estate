@@ -56,12 +56,14 @@
     G.forEach(function (g) { var src = g.id === 'main' ? D.goal : g, B = src && (src.lad || src.pm); if (!B || !B.params) return; B.params.forEach(function (p, i) { var k2 = cat(p.n || p.u); if (!k2) return; var per = p.per === 'd' ? 1 : p.per === 'w' ? 1 / (dl.c && dl.c.wd || 6) : 1 / 26; tg[k2] += Math.ceil((+p.of || 0) * per); (B.log || []).forEach(function (l) { if (l.i === i && l.d === t) lvH[l.h || 1][k2] += +l.n || 0 }) }) });
     (R.rows || []).slice(1).forEach(function (r) { var k2 = cat(r.nm || r.lab); if (!k2 || tg[k2] || !r.of) return; tg[k2] = Math.ceil(r.of * (r.k === 'd' ? 1 : r.k === 'w' ? 1 / (dl.c && dl.c.wd || 6) : 1 / 26)) });   // targets from the goal's own month / week / day numbers
     [1, 2].forEach(function (x) { Object.keys(lvH[x]).forEach(function (k2) { Hc[x][k2] = Math.max(Hc[x][k2], lvH[x][k2]) }) });   // the same call logged both ways counts once
-    var C = D.crm; if (C && C.tasks) { var due = 0; C.tasks.forEach(function (tk) { if (tk.st === 'open' && tk.due <= t) due++; if (tk.st === 'done' && String(tk.endAt || '').slice(0, 10) === t) { var hh = new Date(tk.endAt).getHours() < 13 ? 1 : 2; Hc[hh].fu++; due++ } }); if (!tg.fu) tg.fu = due;
+    var C = D.crm; if (C && C.tasks) { var due = 0; C.tasks.forEach(function (tk) { if (tk.st === 'open' && tk.due <= t) due++; if (tk.st === 'done' && String(tk.endAt || '').slice(0, 10) === t) { var hh = new Date(tk.endAt).getHours() < 13 ? 1 : 2; Hc[hh].fu++; due++ } }); if (!tg.fu && !R.pmode && R.mode !== 'lad') tg.fu = due;
       (C.opps || []).forEach(function (o) { if (!/referr/i.test(o.src || '')) return; var a = (o.acts || []).filter(function (x) { return String(x.d).slice(0, 10) === t })[0]; if (a) Hc[new Date(a.d).getHours() < 13 ? 1 : 2].ref++ }) }
     S.tg = tg;
     var tile = function (x) { var A1 = x === 1 ? ['call', 'msg'] : ['fu', 'ref'], T2 = function (k3) { return Hc[1][k3] + Hc[2][k3] }, v = T2(A1[0]) + T2(A1[1]), of = tg[A1[0]] + tg[A1[1]]; if (x === 1 && of) of = Math.ceil(of * 0.6);   // most of the outreach is planned for the morning
       return { half: x, ic: x === 1 ? '🌅' : '🌇', v: v, of: of || null, col: x === 1 ? '#FFB547' : '#9B8CFF', sub: x === 1 ? '📞 ' + T2('call') + ' · 💬 ' + T2('msg') : '🔁 ' + T2('fu') + ' · 🤝 ' + T2('ref'), now: h === x } };
-    return [tile(1), tile(2)];
+    var OUT = [tile(1), tile(2)]; if (R.pmode || R.mode === 'lad') { var has = {}; (R.rows || []).slice(1).forEach(function (r) { var k2 = cat(r.nm || r.u || r.lab); if (k2) has[k2] = 1 });
+      OUT = OUT.filter(function (x) { return x.half === 1 ? has.call || has.msg : has.fu || has.ref }) }   // half tiles only for what the goal's parameters count (Sam, 16 Dec 2026)
+    return OUT;
   }
   // a goal's own parameters as goal-meter rows (Sam, 16 Dec 2026): month first, then week, then today; at most 8
   function pmSort(MS) { var ord = { m: 0, w: 1, d: 2 }; return MS.map(function (m, i) { return [m, i] }).sort(function (a, b) { return ((ord[a[0].k] || 0) - (ord[b[0].k] || 0)) || a[1] - b[1] }).map(function (x) { return x[0] }).slice(0, 8) }
