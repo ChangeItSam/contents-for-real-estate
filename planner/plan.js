@@ -168,6 +168,48 @@
     c.querySelector('#dcadd').onclick = function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f2 = document.getElementById('gnf'); if (f2) f2.scrollIntoView({ behavior: 'smooth', block: 'center' }) } };
     c.querySelector('#dcall').onclick = function () { k.go('money'); setTimeout(function () { var e = document.getElementById('mydeals') || document.getElementById('commeter'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 450) };
     return c }
+  // 🤝 the deal pipeline in one sheet (Sam, 16 Dec 2026): 📝 open EOIs (booking form → booking amount → SPA, then convert),
+  // 🤝 deals waiting for commission (commission, release date, received), 🏁 past deals (commission fully received)
+  function pipe(D, k, tab) {
+    var p = init(D), o = document.createElement('div'); o.className = 'ob-wel'; tab = tab || 'eoi';
+    var STG = [['bf', '✍️ Booking form signed'], ['bp', '💳 Booking amount paid'], ['spa', '📜 SPA signed']];
+    var open = function (x) { return x.t === 'eoi' && (!x.st || x.st === 'submitted') };
+    var draw = function () {
+      var E = p.deals.filter(open).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) }),
+        A = p.deals.filter(function (x) { return x.t === 'deal' && !x.rcv }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) }),
+        P = p.deals.filter(function (x) { return x.t === 'deal' && x.rcv }).sort(function (a, b) { return String(b.rcv).localeCompare(String(a.rcv)) });
+      var nm = function (x) { return '<b>' + esc(x.proj || x.dev || (x.t === 'eoi' ? 'EOI' : 'Deal')) + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') };
+      var T = function (id, lab, n) { return '<button type="button" class="btn ' + (tab === id ? '' : 'ghost ') + 'sm" data-pt="' + id + '" style="flex:1;padding:8px 4px">' + lab + ' <b>' + n + '</b></button>' };
+      var h = '<div style="text-align:left;max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:2;background:inherit"><h2 style="margin:0">🤝 My deal pipeline</h2><button type="button" class="btn ghost sm" data-px style="flex:none">✕</button></div>' +
+        '<div class="row" style="gap:6px;margin:8px 0">' + T('eoi', '📝 EOIs', E.length) + T('deal', '🤝 Deals', A.length) + T('past', '🏁 Past', P.length) + '</div>';
+      if (tab === 'eoi') h += '<p class="sub">Tick each step as it happens. When the SPA is signed, convert it: it moves to 🤝 Deals.</p>' + (E.length ? E.map(function (x) { var cv = x.cv || {}, n = STG.filter(function (s2) { return cv[s2[0]] }).length;
+          return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + nm(x) + '<br><small class="sub">EOI ' + esc(x.date) + ' · ⏳ ' + ageDays(x.date) + ' days' + (+x.price ? ' · price AED ' + fmt(x.price) : '') + (+x.amt ? ' · EOI paid AED ' + fmt(x.amt) : '') + ' · <b>' + n + '/3 steps</b></small></span>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;width:100%">' + STG.map(function (s2) { return '<button type="button" class="btn ' + (cv[s2[0]] ? '' : 'ghost ') + 'sm" data-pcv="' + x.id + '|' + s2[0] + '" style="flex:1 1 30%;padding:7px 4px;font-size:12.5px">' + (cv[s2[0]] ? '✅ ' : '') + s2[1].replace(/^\S+ /, cv[s2[0]] ? '' : s2[1].split(' ')[0] + ' ') + (cv[s2[0]] ? '<br><small>' + esc(cv[s2[0]]) + '</small>' : '') + '</button>' }).join('') + '</div>' +
+            '<div class="row" style="gap:6px;width:100%"><button type="button" class="btn ' + (n === 3 ? '' : 'ghost ') + 'sm" data-pcd="' + x.id + '" style="flex:2">' + (n === 3 ? '✅ Deal done: record it' : '🤝 Convert to deal') + '</button><button type="button" class="btn ghost sm" data-pcl="' + x.id + '" style="flex:1">❌ Didn\'t go ahead</button></div></div>' }).join('') : '<p class="sub">No open EOIs.</p>') +
+        '<button type="button" class="btn ghost sm full" data-pcen style="margin-top:8px">📝 Open the EOI centre in Goals ›</button>';
+      if (tab === 'deal') { var tc = A.reduce(function (t, x) { return t + left(x) }, 0);
+        h += '<p class="sub">Add the commission and when it should be released. When it is paid, tap 💰: part payments are fine. Fully paid deals move to 🏁 Past.' + (tc ? ' <b style="color:#ffd23f">AED ' + fmt(tc) + ' still to come.</b>' : '') + '</p>' + (A.length ? A.map(function (x) { var pd = paid(x);
+          return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + nm(x) + '<br><small class="sub">Deal ' + esc(x.date) + (+x.amt ? ' · AED ' + fmt(x.amt) : '') + (pd ? ' · received AED ' + fmt(pd) : '') + '</small></span>' +
+            '<div class="row" style="gap:6px;width:100%"><label style="flex:1;min-width:0"><small class="sub">Commission (AED)</small><input class="in" inputmode="numeric" data-pcc="' + x.id + '" value="' + (+x.comm || '') + '" placeholder="e.g. 25000"></label><label style="flex:1;min-width:0"><small class="sub">Release date</small><input class="in" type="date" data-pdu="' + x.id + '" value="' + esc(x.due || '') + '"></label></div>' +
+            '<div class="row" style="gap:6px;width:100%"><input class="in" inputmode="numeric" data-pra="' + x.id + '" value="' + (left(x) || '') + '" placeholder="Amount received" style="flex:1;min-width:0"><button type="button" class="btn sm" data-prc="' + x.id + '" style="flex:none">💰 Received</button></div></div>' }).join('') : '<p class="sub">No deals waiting for commission.</p>') }
+      if (tab === 'past') h += '<p class="sub">Deals with the commission fully received.</p>' + (P.length ? P.map(function (x) { return '<div class="li"><span class="tx">' + nm(x) + '<br><small class="sub">Deal ' + esc(x.date) + ' · commission received ' + esc(x.rcv) + '</small></span><b style="color:#3ce6d2">AED ' + fmt(paid(x) || +x.comm || 0) + '</b></div>' }).join('') : '<p class="sub">None yet.</p>');
+      h += '<button type="button" class="btn ghost full" data-px style="margin-top:10px">Close</button></div>';
+      o.innerHTML = h; bind() };
+    var sv = function () { try { k.save() } catch (e) {} }, by = function (id) { return p.deals.filter(function (x) { return x.id === id })[0] }, Q = function (sel, f) { [].forEach.call(o.querySelectorAll(sel), f) };
+    var close = function () { o.remove(); try { k.go(k.cur || 'money') } catch (e) {} };
+    var bind = function () {
+      Q('[data-px]', function (b) { b.onclick = close }); Q('[data-pt]', function (b) { b.onclick = function () { tab = b.getAttribute('data-pt'); draw() } });
+      Q('[data-pcv]', function (b) { b.onclick = function () { var a = b.getAttribute('data-pcv').split('|'), x = by(a[0]); if (!x) return; x.cv = x.cv || {}; if (x.cv[a[1]]) delete x.cv[a[1]]; else x.cv[a[1]] = dkey(); sv(); draw() } });
+      Q('[data-pcl]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-pcl')); if (!x) return; x.st = 'lost'; x.lost = dkey(); sv(); draw() } });
+      Q('[data-pcd]', function (b) { b.onclick = function () { window.__eoi2deal = b.getAttribute('data-pcd'); o.remove(); k.go('plan') } });
+      Q('[data-pcen]', function (b) { b.onclick = function () { o.remove(); k.go('plan'); setTimeout(function () { var e = document.getElementById('gp-log') || document.querySelector('[data-gn="eoi"]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 450) } });
+      Q('[data-pcc]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-pcc')); if (!x) return; x.comm = Math.max(0, +String(e.value).replace(/[^\d.]/g, '') || 0); if (x.rcv && paid(x) < x.comm) { delete x.rcv; x.rcvAmt = paid(x) } setPending(D, x); sv(); draw() } });
+      Q('[data-pdu]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-pdu')); if (!x) return; if (e.value) x.due = e.value; else delete x.due; sv() } });
+      Q('[data-prc]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-prc')); if (!x) return; var inp = o.querySelector('[data-pra="' + x.id + '"]'), amt = +String(inp && inp.value || '').replace(/[^\d.]/g, '') || 0; if (!amt) { if (inp) { inp.focus(); inp.style.borderColor = '#ff5d7a' } return } rcvComm(D, x, amt); sv(); if (x.rcv) tab = 'past'; draw() } });
+    };
+    draw(); document.body.appendChild(o); o.onclick = function (e) { if (e.target === o) close() };
+    var esck = function (e) { if (e.key === 'Escape' && document.body.contains(o)) { close(); removeEventListener('keydown', esck) } }; addEventListener('keydown', esck);
+  }
   var MON = function (k) { return new Date(k + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) };
   // the Commission meter card on Money
   function commCard(D, k) {
@@ -419,6 +461,7 @@
     var byId = function (id) { return p.deals.filter(function (x) { return x.id === id })[0] };
     [].forEach.call(document.querySelectorAll('[data-gde]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-gde')); if (x) form(x.t === 'deal' ? 'deal' : 'eoi', null, x) } });
     [].forEach.call(document.querySelectorAll('[data-fw]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fw')); form('deal', x) } });
+    if (window.__eoi2deal) { var x2 = byId(window.__eoi2deal); window.__eoi2deal = null; if (x2) setTimeout(function () { form('deal', x2); var f2 = document.getElementById('gnf'); if (f2) f2.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, 200) }   // from the deal pipeline (Sam, 16 Dec 2026)
     [].forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fl')); if (x) { x.st = 'lost'; save() } } });
     [].forEach.call(document.querySelectorAll('[data-fs]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fs')), d = new Date(); d.setDate(d.getDate() + 7); if (x) { x.snz = dkey(d); save() } } });
     [].forEach.call(document.querySelectorAll('[data-grv]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-grv')); if (x) rcvForm(D, x, save) } });
@@ -547,5 +590,5 @@
   }
   window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
     rcv: function (D, x, amt, when) { init(D); rcvComm(D, x, amt, when) }, undoPart: function (D, x) { init(D); undoPart(D, x) }, setPending: function (D, x) { setPending(D, x) },   // used by Lead to Deal (Sam, 15 Dec 2026)
-    commCard: commCard, dealsCard: dealsCard, dealMonths: function (D) { return dMonths(init(D).deals.filter(function (x) { return x.t === 'deal' })) }, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
+    commCard: commCard, dealsCard: dealsCard, pipe: pipe, dealMonths: function (D) { return dMonths(init(D).deals.filter(function (x) { return x.t === 'deal' })) }, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
 })();
