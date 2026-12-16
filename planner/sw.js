@@ -1,7 +1,7 @@
 // Wealth Path Planner service worker: makes the Planner installable as an app and shows its notifications.
 self.addEventListener('install', function (e) { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
-var CN = 'wpp-v1';
+var CN = 'wpp-v1';   // sw 2026-12-16b
 // Fast start (Sam, 9 Dec 2026): versioned files (?v=) come from the phone's cache; the page itself is fetched fresh,
 // but if the network is slow the last saved copy shows after 2.5 s and the fresh one is saved for next time.
 self.addEventListener('fetch', function (e) {
@@ -11,11 +11,15 @@ self.addEventListener('fetch', function (e) {
     if (u.origin !== location.origin || !/^\/planner\//.test(u.pathname)) return;
     var key = new Request(u.origin + u.pathname);
     var net = fetch(r).then(function (res) { if (res && res.ok) { var c = res.clone(); caches.open(CN).then(function (ca) { ca.put(key, c) }) } return res });
+    var stale = null, t0 = Date.now();
     e.respondWith(new Promise(function (ok) {
-      var done = 0, t = setTimeout(function () { caches.match(key).then(function (m) { if (m && !done) { done = 1; ok(m) } }) }, 2500);
+      var done = 0, t = setTimeout(function () { caches.match(key).then(function (m) { if (m && !done) { done = 1; stale = m.clone(); ok(m) } }) }, 2500);
       net.then(function (res) { if (!done) { done = 1; clearTimeout(t); ok(res) } }).catch(function () { caches.match(key).then(function (m) { if (!done) { done = 1; clearTimeout(t); ok(m || OFF()) } }) });
     }));
-    e.waitUntil(net.catch(function () {}));
+    // (16 Dec 2026, Sam) a slow connection showed the saved copy: when the fresh page arrives and is a newer version, switch the open screen to it once
+    e.waitUntil(net.then(function (res) { if (!stale || !res || !res.ok || Date.now() - t0 > 20000) return; return Promise.all([stale.text(), res.clone().text()]).then(function (tx) {
+      var vs = function (h) { return (String(h).match(/(?:src|href)="[^"]+\.(?:js|css)\?v=\d+"/g) || []).sort().join('|') };
+      if (vs(tx[0]) === vs(tx[1])) return; return self.clients.get(e.resultingClientId || e.clientId).then(function (c) { if (c && 'navigate' in c) return c.navigate(c.url).catch(function () {}) }) }) }).catch(function () {}));
     return;
   }
   var same = u.origin === location.origin, font = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
