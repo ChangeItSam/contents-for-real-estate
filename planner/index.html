@@ -402,7 +402,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=29"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=29"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
-<script src="/planner/ba-engine.js?v=4"></script><script src="/planner/ba-app.js?v=8"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/dial.js?v=61"></script><script src="/planner/meter.js?v=33"></script>
+<script src="/planner/ba-engine.js?v=4"></script><script src="/planner/ba-app.js?v=8"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/dial.js?v=61"></script><script src="/planner/meter.js?v=33"></script><script src="/planner/fest.js?v=5"></script>
 <script src="/planner/cele.js?v=6"></script>
 <script src="/planner/money.js?v=54"></script>
 <script src="/planner/co.js?v=3" defer></script>
@@ -1099,6 +1099,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     $('lo').onclick=function(e){e.preventDefault();logout()};
     homeOrder();
     if(window.METER)try{METER.home(D,{card:card,save:save,go:go})}catch(e){}   // ⏳ today's must-do meters, in the middle of Home (Sam, 14 Dec 2026)
+    if(window.FEST)try{FEST.home(D,{card:card,save:save,go:go})}catch(e){}   // 🎄 festival greetings & New Year resolution on top of Home (Sam, 17 Dec 2026)
     // 🧭 How each part moves you to your Ultimate Goal: the last thing on Home (Sam, 13 Dec 2026)
     whyLoad(function(){if(tab!=='home')return;var A=$('app'),ow=$('hwhy');if(ow)ow.remove();var wc=card('');wc.id='hwhy';wc.style.gridColumn='1/-1';PLWHY.home(wc,{go:go});setTimeout(function(){var w=$('hwhy');if(w&&w.parentNode&&w.nextElementSibling)w.parentNode.appendChild(w)},700)});
   }
@@ -1809,6 +1810,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
         var at=new Date(ds+'T'+e.time+':00').getTime();if(at<now-60000)return;var fam=e.fam||String(e.id||'').indexOf('fm_')===0;L.push({id:'c_'+String(e.id).slice(0,50)+'_'+ds,at:at,title:fam?String(e.title).slice(0,80):'📅 '+String(e.title).slice(0,76),body:fam?'Family · tap to open':'Your Planner calendar · tap to open',tab:fam?'fam':'cal'})})}
     if(window.HEALTH&&HEALTH.pushList)HEALTH.pushList(D).forEach(function(x){if(x.at>=now-60000)L.push(x)});
     if(window.METER&&METER.pushList)try{METER.pushList(D).forEach(function(x){L.push(x)})}catch(e){}
+    if(window.FEST&&FEST.pushList)try{FEST.pushList(D).forEach(function(x){L.push(x)})}catch(e){}
     L.sort(function(a,b){return a.at-b.at});L=L.slice(0,80);var sig=JSON.stringify(L);if(!force&&sig===ld('pl_pq')&&Date.now()-(+ld('pl_pqat')||0)<6*36e5)return;
     fetch('/api/pl/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'plan',t:S.t,items:L})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){sv('pl_pq',sig);sv('pl_pqat',String(Date.now()));window.__pushDev=j.devices}}).catch(function(){})}catch(e){}}
   window.PLPUSHPLAN=pushPlan;window.PLFIRST=function(){try{return String((S&&S.name)||'').trim().split(/\s+/)[0]}catch(e){return ''}};   // first name for SamAI's check-ins
