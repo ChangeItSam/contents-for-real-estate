@@ -166,11 +166,14 @@
     css(); var X = rows(D); if (!X || !X.M.length) return; var c = cfg(D), d = td(), S = c.seen[d] = c.seen[d] || {}; if (slot == null) slot = Math.max(0, slotNow(D));
     var o = document.getElementById('mtrpop'); if (o) o.remove(); o = document.createElement('div'); o.className = 'ob-wel'; o.id = 'mtrpop'; document.body.appendChild(o);
     var L = line(D, X), logged = 0, softNow = c.tl.on && c.tl.ok && c.tl.soft;
+    var CO = coach(D, X, slot, false), said = 0, sayIt = function () { if (said || c.voice === 0) return; speak(CO.b, function () { said = 1 }) };   // 🔊 read aloud: straight away if the phone allows it, else at the first tap
+    if (!open) { sayIt(); var tapSay = function () { if (!said) sayIt(); if (said) o.removeEventListener('pointerdown', tapSay) }; o.addEventListener('pointerdown', tapSay) }
     var draw = function () { X = rows(D); var all = done(X);
       o.innerHTML = '<div class="mtr" style="text-align:left">' + (logged || all ? '' : '<div class="mtr-xw"><button type="button" class="mtr-x" data-esc="1" aria-label="Walk away from this check-in">✕</button></div>') + '<div class="mtr-top"><div><div class="gq-k" style="font:800 11px Montserrat;letter-spacing:.12em;color:#F3C448">' + (open && slotNow(D) < 0 ? 'TODAY\'S GOAL' : 'CHECK-IN ' + (slot + 1) + ' OF ' + c.times.length + ' · ' + esc(c.times[slot] || '')) + '</div><h2 style="margin:4px 0 0">' + (all ? '✅ Today is done' : '⏳ Where are you at?') + '</h2></div><div class="mtr-cd">' + cdText() + '<small>left today</small></div></div>' +
         (function () { var g0 = X.R.rows[0], G = X.g, lv = G && G.lad, nx = lv ? lv.levels.filter(function (x) { return !x.done })[0] : null, dn = lv ? lv.levels.length - lv.levels.filter(function (x) { return !x.done }).length : 0;
           return '<p class="sub notranslate" style="margin:6px 0 0;font-weight:800;color:#e6edf8">' + (g0 ? '🏆 ' + esc(String(g0.t || '').replace(/<[^>]*>/g, '')) + ' · ' + (g0.pct || 0) + '%' : (lv ? '🪜 ' : '🎯 ') + esc((G && G.text) || '') + (lv ? ' · level ' + dn + ' of ' + lv.levels.length : '')) + '</p>' + (nx ? '<p class="sub" style="margin:2px 0 0;color:#ffd23f;font-weight:700">Next: ' + esc(nx.n) + (nx.by ? ' · by ' + esc(nx.by) : '') + '</p>' : '') + (X.why && X.why !== 'priority' ? '<p class="sub" style="margin:2px 0 0;font-size:12px;color:#ffd23f">🔁 ' + (X.why === 'picked' ? 'You picked this goal' : 'Your ' + X.why + ' reminder of this goal') + '</p>' : '') })() +
         (all ? '' : '<div class="mtr-mk">' + MOCK.slice().sort(function () { return Math.random() - .5 }).slice(0, 5).join('') + '</div><div class="mtr-tl"' + (L.tough ? '' : ' style="background:rgba(243,196,72,.1);border-color:rgba(243,196,72,.45);color:#F3DC97"') + '>' + esc(L.t) + '</div>') +
+        '<div class="mtr-tl" style="background:rgba(77,163,255,.1);border-color:rgba(77,163,255,.45);color:inherit;display:flex;gap:8px;align-items:center"><span style="flex:1">🗣 ' + esc(CO.b) + '</span><button type="button" class="btn ghost sm" id="mtrsay" style="flex:none" aria-label="Read it to me">🔊</button></div>' +
         (softNow ? '<p class="sub" style="font-size:12.5px">You skipped 5 check-ins in a row, so I\'ve gone gentle for now. <a href="#" id="mtrsm" style="color:#ffd23f">Make the goal smaller?</a></p>' : '') +
         X.M.map(function (r, i) { return meterHTML(X, r, i) }).join('') +
         '<button class="btn full" id="mtrok" style="margin-top:12px">' + (logged || all ? '✅ Done, back to my day' : '🔒 Log something to close this') + '</button>' +
@@ -186,6 +189,7 @@
         if (!logged && !all) { var b = this; b.animate && b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 260 }); b.textContent = '👆 Set a number with ＋ first'; setTimeout(lab, 1600); return }
         S[slot] = S[slot] || 'log'; if (k.save) k.save(); o.remove(); if (k.go && document.body.classList.contains('thome')) k.go('home') };
       [].forEach.call(o.querySelectorAll('[data-esc]'), function (e1) { e1.onclick = function (e) { e.preventDefault(); S[slot] = 'esc'; c.miss = (+c.miss || 0) + 1; if (c.miss >= 5 && c.tl.on) c.tl.soft = 1; if (k.save) k.save(); o.remove(); escape(X, D) }; });   // ✕ at the top or the button at the bottom (Sam, 16 Dec 2026)
+      var e3 = o.querySelector('#mtrsay'); if (e3) e3.onclick = function (e) { e.stopPropagation(); said = 1; speak(CO.b) };
       var e2 = o.querySelector('#mtrsm'); if (e2) e2.onclick = function (e) { e.preventDefault(); o.remove(); k.go('plan') };
       var nx2 = o.querySelector('#mtrnx'); if (nx2) nx2.onclick = function () { var i = X.ids.indexOf(X.gid); window.__mtrSel = X.ids[(i + 1) % X.ids.length]; L = line(D, rows(D) || X); draw() };
       o.querySelector('#mtrset').onclick = function () { setup(D, k, draw) };
@@ -297,6 +301,22 @@
     o.querySelector('#mttx').onclick = function (e) { e.preventDefault(); o.remove() };
     o.querySelector('#mttok').onclick = function () { var T = [0, 1, 2].map(function (i) { return o.querySelector('#mtt' + i).value }).filter(Boolean).sort(); c.times = T.length ? T : ['10:00', '13:00', '16:00']; c.on = o.querySelector('#mtton').checked ? 1 : 0; c.seen = {}; if (k.save) k.save(); o.remove(); if (window.PLPUSHPLAN) PLPUSHPLAN(1); done2 && done2() };
   }
+  // 🗣 SamAI's short spoken check-in (Sam, 16 Dec 2026): 1st check-in "time to start your calls", the middle ones
+  // "25 calls, only 5 done, update me", the last one the day's report; read aloud in the app and sent as the notification
+  function coach(D, X, slot, fresh) {
+    var c = cfg(D), n = c.times.length, nm = (window.PLFIRST && PLFIRST()) || '', h = new Date().getHours(), at = c.times[slot] || '', hh = +String(at).slice(0, 2); if (!isNaN(hh) && at) h = hh;
+    var hi = 'Hi' + (nm ? ' ' + nm : '') + ', good ' + (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening') + '. ';
+    var ct = function (r) { var t = String((r.nm || '') + ' ' + (r.u || '')).toLowerCase(); return r.lg === 'q' || /call/.test(t) ? 'call' : /whats|sms|e-?mail|message/.test(t) ? 'msg' : /follow/.test(t) ? 'fu' : /referr/.test(t) ? 'ref' : /meet|viewing/.test(t) ? 'meet' : r.lg === 'deal' || /deal/.test(t) ? 'deal' : '' };
+    var M = X.M.filter(function (r) { return r.v != null && r.of > 0 }), v = function (r) { return fresh && r.k === 'd' ? 0 : +r.v || 0 }, call = M.filter(function (r) { return ct(r) === 'call' && r.k === 'd' })[0], lead = call || M.filter(function (r) { return r.k === 'd' })[0] || M[0];
+    var nmu = function (r, q) { return f(q) + ' ' + nU(q, unit(X.R, r)) };
+    if (!lead) return { t: '⏰ Check-in time', b: hi + 'Time to log what you have done today.' };
+    if (slot <= 0) return { t: (lead === call ? '📞 ' : '⏰ ') + (nm || 'Hey') + ', time to start' + (lead === call ? ' your calls' : ''), b: hi + 'It\'s time to start' + (lead === call ? ' your calls' : '') + '. Today\'s target: ' + nmu(lead, lead.of) + (v(lead) ? ', ' + f(v(lead)) + ' done so far' : '') + '. Let\'s go.' };
+    if (slot < n - 1) { var dn = v(lead), lf = Math.max(0, Math.ceil(lead.of - dn));
+      return { t: (lead === call ? '📞 ' : '⏰ ') + f(dn) + ' of ' + nmu(lead, lead.of) + ' so far', b: hi + (lf ? 'Your target is ' + nmu(lead, lead.of) + (dn ? ' and only ' + f(dn) + ' ' + (dn === 1 ? 'is' : 'are') + ' done so far' : ' and none are logged yet') + '. Can you update how many you\'ve done till now?' : 'All ' + nmu(lead, lead.of) + ' done. Brilliant. Keep it going.') } }
+    var parts = M.filter(function (r) { return r.k === 'd' }).slice(0, 4).map(function (r) { return f(v(r)) + ' of ' + nmu(r, r.of) }), miss = M.filter(function (r) { return r.k === 'd' && v(r) < r.of }).length;
+    return { t: '📋 Today\'s report' + (nm ? ', ' + nm : ''), b: hi + 'Here\'s your day: ' + (parts.join(', ') || 'nothing logged yet') + '. ' + (miss ? 'Log anything you\'ve missed before the day ends.' : 'Everything done today. Well done.') };
+  }
+  function speak(t, onStart) { try { if (!window.speechSynthesis || !t) return false; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); if (onStart) u.onstart = onStart; var V = speechSynthesis.getVoices() || [], pk = V.filter(function (x) { return /en[-_](GB|US|AU|IN)/i.test(x.lang) && /Daniel|Google UK English Male|Samantha|Karen|Google US English/i.test(x.name) })[0] || V.filter(function (x) { return /^en/i.test(x.lang) })[0]; if (pk) u.voice = pk; u.rate = 1; u.pitch = 1; speechSynthesis.speak(u); return true } catch (e) { return false } }
   // the notification reads like the goal strip at the bottom of the app (Sam, 14 Dec 2026):
   // title "🏆 4% · 📅 1/1 ✅ · 🗓️ 0/1 · 📞 2/10", body "24,376 of 600,000 · 1 meeting left · 8 calls left"
   function strip(X, fresh) {
@@ -311,7 +331,7 @@
     for (var dd = 0; dd < 2; dd++) { var dt = new Date(); dt.setDate(dt.getDate() + dd); var ds = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
       c.times.forEach(function (tm, i) { var at = new Date(ds + 'T' + tm + ':00').getTime(); if (at < now + 60000) return; if (dd === 0 && (c.seen[ds] || {})[i]) return;
         var P = dd === 0 ? pending(X) : X.M.map(function (r) { return f(r.of) + ' ' + nU(+r.of, unit(X.R, r)) + ' ' + per(r) }); if (dd === 0 && !P.length) return;
-        var L = line(D, X), st = strip(X, dd > 0); out.push({ id: 'mtr_' + i + '_' + ds, at: at, title: st.t, body: st.b + '\n' + String(L.t).replace(/^⏳\s*/, '').slice(0, 160), tab: 'home' }) }) }
+        var cc = coach(D, X, i, dd > 0), st = strip(X, dd > 0); out.push({ id: 'mtr_' + i + '_' + ds, at: at, title: cc.t, body: cc.b + '\n' + st.t, tab: 'home' }) }) }
     return out;
   }
   window.METER = { home: home, check: check, pop: pop, pushList: pushList, setup: setup, strip: function (D) { var X = rows(D); return X ? strip(X) : null } };
