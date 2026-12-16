@@ -75,6 +75,11 @@
     MS = pmSort(MS); var hasDeal = MS.some(function (m) { return /\bdeal|clos/i.test(m.nm + ' ' + m.u) }), keep = hasDeal ? [] : R.rows.slice(1).filter(function (r) { return r.lg === 'deal' });   // the deal row stays: it is the goal itself
     var sh3 = function (n) { n = String(n); return n.length > 14 ? n.slice(0, 13) + '…' : n }, per = function (k2) { return k2 === 'm' ? ' this month' : k2 === 'w' ? ' this week' : ' today' };
     R.rows = [R.rows[0]].concat(keep, MS.map(lvRow)); R.pmode = 1;
+    // deals are one number everywhere (Sam, 16 Dec 2026): the Deals parameter logs through the deal form, counts real deals, and the 🏆 goal counts the same deals
+    var ym = td().slice(0, 7), real = ((D.plan || {}).deals || []).filter(function (d) { return d.t === 'deal' && String(d.date).slice(0, 7) === ym }).length, dealGoal = /\bdeal/i.test(String(R.g.text || '') + ' ' + (R.g.unit || '')) || R.mode === 'comm';
+    R.rows.slice(1).forEach(function (r) { if (r.lg === 'lv' && /\bdeal|clos/i.test(r.nm + ' ' + r.u)) { r.lg = 'deal'; r.v = Math.max(+r.v || 0, real) } });
+    var dr = R.rows.slice(1).filter(function (r) { return r.lg === 'deal' })[0], g0 = R.rows[0];
+    if (dr && dealGoal && R.mode !== 'comm' && g0.of && g0.of <= 1000 && g0.v != null) g0.v = Math.max(+g0.v || 0, Math.min(dr.v, g0.of));
     R.lbm = R.rows.map(function (r, i) { return i === 0 ? '🏆 Goal' : r.ic + ' ' + esc(sh3(r.nm || (r.lg === 'deal' ? 'Deals' : ''))) + per(r.k) });
     R.lbs = R.rows.map(function (r, i) { return i === 0 ? '🏆' : r.ic + ' ' + (r.k === 'm' ? 'mo' : r.k === 'w' ? 'wk' : 'day') });
     R.units = R.rows.map(function (r) { return r.lg === 'deal' ? 'deals' : r.u === 'AED' ? 'AED' : esc(String(r.u || r.nm || '').toLowerCase()) });
