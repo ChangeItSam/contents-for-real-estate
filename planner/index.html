@@ -862,9 +862,9 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
         '<div style="text-align:left;font-size:15px;line-height:1.7;margin:0 auto 12px;max-width:400px">📍 Where you stand today: income, what you own, what you owe<br>🌴 The life you want: tick what matters to you<br>💾 Saved as you go, so you can stop and come back<br>🧭 Your real place on the wheel, and your goals set for you<br>🏁 Your freedom number and the year work becomes optional<br>📈 Then it helps you reach every goal, step by step</div>'+
         '<p class="sub" style="font-size:12px!important;margin:0 0 10px">People who write their goals down are much more likely to reach them.</p>'+(D.port&&D.port.set&&D.port.set.dreamDraft?'<button class="btn full" id="drst">▶️ Continue where I left off</button>':'<button class="btn full" id="drst">📍 Let\'s get real: start</button>')+'<button class="btn ghost full sm" id="drlt" style="margin-top:8px">⏭️ Later: let me look around first (Esc)</button></div>';
       document.body.appendChild(o);var dEsc=function(e){if(e.key==='Escape'){o.remove();document.removeEventListener('keydown',dEsc)}};document.addEventListener('keydown',dEsc);o.querySelector('#drlt').onclick=function(){o.remove();document.removeEventListener('keydown',dEsc)};o.querySelector('#drst').onclick=function(){o.remove();PORT.dreamCur(D);DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))}};
-    if(window.PORT)run();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=182';sc.onload=run;document.head.appendChild(sc)}}
+    if(window.PORT)run();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=183';sc.onload=run;document.head.appendChild(sc)}}
   // Let's get real straight from the Getting started card (Sam, 11 Dec 2026)
-  window.PLDREAMGO=function(){if(!D)return;var go2=function(){if(!window.PORT||!window.DREAM)return;document.querySelectorAll('.ob-wel').forEach(function(x){x.remove()});PORT.dreamCur(D);DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)go2();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=182';sc.onload=go2;document.head.appendChild(sc)}};
+  window.PLDREAMGO=function(){if(!D)return;var go2=function(){if(!window.PORT||!window.DREAM)return;document.querySelectorAll('.ob-wel').forEach(function(x){x.remove()});PORT.dreamCur(D);DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)go2();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=183';sc.onload=go2;document.head.appendChild(sc)}};
   setInterval(function(){try{dreamAsk()}catch(e){}},1500);   // the welcome pop-up comes up right after login (Sam, 11 Dec 2026)
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-plang]');if(b&&window.PLLANG){e.preventDefault();e.stopPropagation();try{sessionStorage.removeItem('pl_drask')}catch(x){}PLLANG.picker()}},true);
   // iPhone sometimes leaves part of the screen unpainted after a big re-render and scroll: nudge one repaint (Sam, 15 Dec 2026)
@@ -995,10 +995,11 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
   // when a new version of the planner is published, refresh by itself the next time the app is opened
   // (16 Dec 2026, Sam) compare every versioned file the open app runs with what is published, not just port.js
   window.PLSIG=function(t){var o={},re=/(?:src|href)="([^"?]+\.(?:js|css))\?v=(\d+)"/g,m;t=String(t);while((m=re.exec(t)))o[m[1]]=m[2];return o};
+  window.PLPOPUP=function(){return [].some.call(document.querySelectorAll('.ob-wel'),function(e){return e.offsetParent!==null||getComputedStyle(e).position==='fixed'&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'})};   // only a pop-up on screen holds an update back
   window.PLNEWER=function(pub,mine){for(var k in pub)if(mine[k]&&mine[k]!==pub[k])return true;return false};   // a file the open app runs has a newer published version
   window.PLMINE=function(){return PLSIG([].map.call(document.querySelectorAll('script[src],link[href]'),function(e){var a=e.hasAttribute('src')?'src':'href';return a+'="'+e.getAttribute(a)+'"'}).join(' '))};
   (function(){var mine=PLMINE();
-    function chk(){fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(PLNEWER(PLSIG(t),mine)){if(document.querySelector('.ob-wel')||dirty)return;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;location.reload()}}).catch(function(){})}
+    function chk(){fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){if(PLNEWER(PLSIG(t),mine)){if(window.PLPOPUP&&PLPOPUP())return;if(dirty){try{save()}catch(e){}curWait();return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;location.reload()}}).catch(function(){})}
     document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setTimeout(chk,4000);})();
   // 🧠 Why seeing your future works: Sam's research brief in short, as a picture (Sam, 13 Dec 2026)
   function sciCard(){
@@ -1021,12 +1022,12 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$,future:1};
     if(window.PORT){PORT.render(D,k);var scc=card(sciCard());viewTabs('future',FDEF,'🔮 Projections');[].forEach.call(scc.querySelectorAll('[data-sgo]'),function(a){a.onclick=function(e){e.preventDefault();var g=a.getAttribute('data-sgo');D.ui=D.ui||{};if(g==='future')D.ui.v_future='';if(g==='money')D.ui.mtab='sum';window.__navTop=1;go(g)}});return}
     card('<p class="sub">Loading your future…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=182';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=183';sc.onload=function(){if(tab==='future')go('future')};document.head.appendChild(sc);
   }
   // countdown on the wheel around my photo (the goal pinned in Future)
   function PLCD(){
     var w=document.querySelector('.hero .ww'); if(!w||!D) return; var o=w.querySelector('.wwcd'); if(o) o.remove(); clearInterval(window.__wcd);
-    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=182';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
+    if(!window.PORT){ if(!window.__pl){window.__pl=1;var sc=document.createElement('script');sc.src='/planner/port.js?v=183';sc.onload=function(){PLCD();celeRun();tick()};document.head.appendChild(sc)} return }
     var pi=PORT.pin(D); if(!pi.when) return;
     var e=document.createElement('div'); e.className='wwcd'; var C=2*Math.PI*58;
     e.innerHTML='<svg viewBox="0 0 200 200"><defs><path id="wtop" d="M 32,100 A 68,68 0 0 1 168,100"/><path id="wbot" d="M 20,100 A 80,80 0 0 0 180,100"/></defs>'+
@@ -1044,13 +1045,13 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     var k={card:card,save:save,go:go,esc:esc,fmt:fmt,$:$};
     if(window.PORT){PORT.render(D,k);secNav();viewTabs('port',PDEF,'📈 My Net Worth');if(D.ui&&D.ui.v_port==='rich')richExtras();return}
     card('<p class="sub">Loading your portfolio…</p>');
-    var sc=document.createElement('script');sc.src='/planner/port.js?v=182';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
+    var sc=document.createElement('script');sc.src='/planner/port.js?v=183';sc.onload=function(){if(tab==='port')go('port')};document.head.appendChild(sc);
   }
   function card(h){var s=document.createElement('section');s.className='card';s.innerHTML=h;$('app').appendChild(s);return s}
   // ---------- home ----------
   function whyLoad(cb){if(window.PLWHY)return cb();var s=document.createElement('script');s.src='/planner/why.js?v=3';s.onload=cb;document.head.appendChild(s)}
   function home(){
-    if(!(D.port&&D.port.set&&D.port.set.dream)&&!EMB){var dc=card('<div class="h2">📍 Let\'s get real</div><p class="sub">Your real numbers today, the life you want, and the plan to get there. Easy questions, saved as you go. Your answers place you on your wheel and set your goals.</p><button class="btn full" id="hdrg">'+(D.port&&D.port.set&&D.port.set.dreamDraft?'▶️ Continue where I left off':'📍 Start now')+'</button>'+'<div class="row notranslate" translate="no" style="gap:8px;align-items:center;margin:8px 0 4px"><button type="button" class="btn ghost sm" data-plang style="flex:none">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+' ▾</button><small style="color:#9FB2CF">Choose your language first</small></div>');dc.classList.add('full');dc.style.border='1px solid #ffd23f';dc.querySelector('#hdrg').onclick=function(){var r=function(){DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)r();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=182';sc.onload=r;document.head.appendChild(sc)}}}
+    if(!(D.port&&D.port.set&&D.port.set.dream)&&!EMB){var dc=card('<div class="h2">📍 Let\'s get real</div><p class="sub">Your real numbers today, the life you want, and the plan to get there. Easy questions, saved as you go. Your answers place you on your wheel and set your goals.</p><button class="btn full" id="hdrg">'+(D.port&&D.port.set&&D.port.set.dreamDraft?'▶️ Continue where I left off':'📍 Start now')+'</button>'+'<div class="row notranslate" translate="no" style="gap:8px;align-items:center;margin:8px 0 4px"><button type="button" class="btn ghost sm" data-plang style="flex:none">🌐 '+(window.PLLANG?(PLLANG.list.filter(function(x){return x[0]===PLLANG.get()})[0]||['','English'])[1]:'English')+' ▾</button><small style="color:#9FB2CF">Choose your language first</small></div>');dc.classList.add('full');dc.style.border='1px solid #ffd23f';dc.querySelector('#hdrg').onclick=function(){var r=function(){DREAM.test(D,{save:save,go:go,future:1},PORT.dreamCur(D))};if(window.PORT)r();else{var sc=document.createElement('script');sc.src='/planner/port.js?v=183';sc.onload=r;document.head.appendChild(sc)}}}
     var lv=L[lvl()], p=P(), a=p.ans['s'+p.stage]||[], c=a.filter(okA).length, td=today(), items=D.cal.filter(function(e){return e.date===td});
     var rl=D.routine.log[td]||[], rd=rl.length, rt=D.routine.items.length;
     var first=(S.name||'').split(' ')[0];
@@ -1075,7 +1076,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     var oc=card('');oc.id='hover';oc.className+=' full';
     var fillM=function(){var e=$('hmeter');if(!e)return;e.innerHTML=PORT.meter(D);var b=e.querySelector('[data-goport]');if(b)b.onclick=function(){go('port')};
       [].forEach.call(e.querySelectorAll('[data-jump]'),function(x){x.title='Open in Portfolio';x.onclick=function(){goTo('port',x.getAttribute('data-jump'))}});overview()};
-    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=182';ms.onload=fillM;document.head.appendChild(ms)}
+    if(window.PORT&&PORT.meter)fillM();else{var ms=document.createElement('script');ms.src='/planner/port.js?v=183';ms.onload=fillM;document.head.appendChild(ms)}
     var g=D.goal;
     var gc=card('<div class="h2">🎯 My goal</div><div style="color:#fff;font-size:17px;font-weight:700">'+(g.text?esc(g.text):'<span class="sub">Write your goal…</span>')+'</div><div class="sub" style="margin-top:4px">By '+esc(g.year)+(g.mo?' · '+fmt(g.mo)+' a month':'')+'</div>'+
       (D.money.target?'<div class="pbar"><i style="width:'+Math.min(100,savedTotal()/D.money.target*100)+'%"></i></div><div class="sub" style="margin-top:4px">Saved '+fmt(savedTotal())+' of '+fmt(D.money.target)+'</div>':'')+
@@ -1457,7 +1458,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     step('');
   }
   function money(){
-    if(!window.PORT&&D.port&&!money.lp){money.lp=1;var sc0=document.createElement('script');sc0.src='/planner/port.js?v=182';sc0.onload=function(){if(tab==='money')go('money')};document.head.appendChild(sc0)}
+    if(!window.PORT&&D.port&&!money.lp){money.lp=1;var sc0=document.createElement('script');sc0.src='/planner/port.js?v=183';sc0.onload=function(){if(tab==='money')go('money')};document.head.appendChild(sc0)}
     var M0=D.money; if(!M0.qz&&!(M0.inc||[]).length&&!(M0.exp||[]).length&&!EMB&&D.port&&D.port.set&&D.port.set.dream)setTimeout(function(){if(tab==='money')moneyQuiz()},300);
     if(window.MONEY)MONEY.sync(D,save);
     if(window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')});
@@ -2202,7 +2203,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     setInterval(function(){if(document.visibilityState==='visible'&&(Date.now()-act<60000||vidOn()))acc+=5},5000);
     function send(){if(!S||!S.t||(!acc&&!opened))return;var b=JSON.stringify({t:S.t,em:S.em||'',name:S.name||'',sec:acc,open:opened,plat:plat,tab:typeof tab==='string'?tab:''});acc=0;opened=0;try{if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/pl/ping',new Blob([b],{type:'application/json'}))))fetch('/api/pl/ping',{method:'POST',body:b,keepalive:true})}catch(e){}}
     setInterval(send,60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')send();else opened=1});setTimeout(send,8000);window.PLUSE=send})();
-  var __ver=null;window.__mysig=window.PLMINE?PLMINE():null;function verChk(){if(vidOn())return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){t=t.replace(/<script[^>]*>[^<]*(cdn-cgi|__CF\$|cf_chl|challenge-platform|cloudflareinsights)[\s\S]*?<\/script>/gi,'').replace(/<script[^>]*(cdn-cgi|cloudflareinsights|cf-beacon)[^>]*>\s*<\/script>/gi,'').replace(/\snonce="[^"]*"/g,'').replace(/data-cf-[a-z-]+="[^"]*"/g,'');var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;if(window.PLNEWER&&window.__mysig&&PLNEWER(PLSIG(t),window.__mysig)&&!dirty&&!vidOn()&&!document.querySelector('.ob-wel')){var lr0=0;try{lr0=+sessionStorage.getItem('pl_lastrl')||0}catch(e){}if(Date.now()-lr0>=60000){try{sessionStorage.setItem('pl_lastrl',String(Date.now()))}catch(e){}location.reload();return}}if(__ver===null){__ver=h;return}if(h!==__ver&&!dirty&&!vidOn()&&!document.querySelector('.ob-wel')){var lr=0;try{lr=+sessionStorage.getItem('pl_lastrl')||0}catch(e){}if(Date.now()-lr<5*60000){__ver=h;return}try{sessionStorage.setItem('pl_lastrl',String(Date.now()))}catch(e){}location.reload()}}).catch(function(){})}
+  var __ver=null;window.__mysig=window.PLMINE?PLMINE():null;function verChk(){if(vidOn())return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){t=t.replace(/<script[^>]*>[^<]*(cdn-cgi|__CF\$|cf_chl|challenge-platform|cloudflareinsights)[\s\S]*?<\/script>/gi,'').replace(/<script[^>]*(cdn-cgi|cloudflareinsights|cf-beacon)[^>]*>\s*<\/script>/gi,'').replace(/\snonce="[^"]*"/g,'').replace(/data-cf-[a-z-]+="[^"]*"/g,'');var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;if(window.PLNEWER&&window.__mysig&&PLNEWER(PLSIG(t),window.__mysig)&&!vidOn()&&!(window.PLPOPUP&&PLPOPUP())){if(dirty){try{save()}catch(e){}curWait();return}var lr0=0;try{lr0=+sessionStorage.getItem('pl_lastrl')||0}catch(e){}if(Date.now()-lr0>=60000){try{sessionStorage.setItem('pl_lastrl',String(Date.now()))}catch(e){}location.reload();return}}if(__ver===null){__ver=h;return}if(h!==__ver&&!dirty&&!vidOn()&&!document.querySelector('.ob-wel')){var lr=0;try{lr=+sessionStorage.getItem('pl_lastrl')||0}catch(e){}if(Date.now()-lr<5*60000){__ver=h;return}try{sessionStorage.setItem('pl_lastrl',String(Date.now()))}catch(e){}location.reload()}}).catch(function(){})}
   // update check (Sam, 10 Dec 2026): only when the app is opened or brought back to the screen, never while it is being used; never while a video or the camera is on, while typing or with unsaved changes
   var __vlast=0;function verDue(){return Date.now()-__vlast>=6e4}
   function verTick(){if(__ver===null||verDue()){__vlast=Date.now();verChk()}}
