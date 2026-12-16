@@ -547,5 +547,5 @@
   }
   window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
     rcv: function (D, x, amt, when) { init(D); rcvComm(D, x, amt, when) }, undoPart: function (D, x) { init(D); undoPart(D, x) }, setPending: function (D, x) { setPending(D, x) },   // used by Lead to Deal (Sam, 15 Dec 2026)
-    commCard: commCard, dealsCard: dealsCard, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
+    commCard: commCard, dealsCard: dealsCard, dealMonths: function (D) { return dMonths(init(D).deals.filter(function (x) { return x.t === 'deal' })) }, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
 })();
