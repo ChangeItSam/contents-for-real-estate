@@ -36,14 +36,14 @@
     var R = null; try { R = window.DIAL && DIAL.calc ? DIAL.calc(D) : null } catch (e) {} if (R && (!R.rows || R.started === false)) R = null;
     var O = { d: 0, w: 1, m: 2 }, M = R ? R.rows.filter(function (r, i) { return i > 0 && r.of > 0 && r.v != null }).sort(function (a, b) { return (O[a.k] || 0) - (O[b.k] || 0) }) : [];
     var LV = []; try { LV = window.LVL ? LVL.meters(D) : [] } catch (e) {}
-    if (R && R.g) { var gidR = R.g === D.goal || !R.g.id ? 'main' : R.g.id, dialU = M.map(function (r) { return unit(R, r) }); LV = LV.filter(function (r) { return !(r.pm && r.gid === gidR && dialU.indexOf(String(r.u || '').toLowerCase()) >= 0) }) }   // the dial already counts these for its goal
+    if (R && R.g) { var gidR = R.g === D.goal || !R.g.id ? 'main' : R.g.id, dialU = M.map(function (r) { return unit(R, r) }); LV = LV.filter(function (r) { return !(r.gid === gidR && (R.pmode || R.mode === 'lad' || r.pm && dialU.indexOf(String(r.u || '').toLowerCase()) >= 0)) }) }   // a goal with parameters: the dial already lists every one (Sam, 16 Dec 2026)   // the dial already counts these for its goal
     // ONE goal on Home at a time (Sam, 14 Dec 2026): the priority goal most days; the others take a turn by how far away they are
     // (due within 3 months: every other day · within a year: weekly · within 2 years: every 2 weeks · further: monthly)
     var dialId = R ? (R.g && R.g !== D.goal && R.g.id ? R.g.id : 'main') : null, pk = pick(D, dialId, LV), id = pk.id;
     if (!id) return null;
     var mine = LV.filter(function (r) { return r.gid === id });
     if (id === dialId) { var MM = M.concat(mine), has = function (re) { return MM.some(function (r) { return re.test(String(r.nm || r.u || r.lab || '')) }) }, HT = null; try { HT = window.DIAL && DIAL.hvToday ? DIAL.hvToday(D) : null } catch (e) {}
-      if (HT) [['fu', /follow/i, '🔁', 'Follow-ups', 'follow-ups'], ['ref', /referr/i, '🤝', 'Referrals', 'referrals']].forEach(function (x) { if (has(x[1])) return; var tg2 = +(HT.tg || {})[x[0]] || 0; MM.push({ lg: 'hv', opt: !tg2, hk: x[0], k: 'd', ic: x[2], nm: x[3], u: x[4], v: HT[x[0]] || 0, of: tg2 || Math.max(1, (HT[x[0]] || 0) + 1), col: x[0] === 'fu' ? '#9B8CFF' : '#F3C448', lab: x[3] + ' today', show: 'Today: ' + (HT[x[0]] || 0) }) });   // follow-ups & referrals are always in the check-in (Sam, 16 Dec 2026)
+      if (HT && !R.pmode && R.mode !== 'lad') [['fu', /follow/i, '🔁', 'Follow-ups', 'follow-ups'], ['ref', /referr/i, '🤝', 'Referrals', 'referrals']].forEach(function (x) { if (has(x[1])) return; var tg2 = +(HT.tg || {})[x[0]] || 0; MM.push({ lg: 'hv', opt: !tg2, hk: x[0], k: 'd', ic: x[2], nm: x[3], u: x[4], v: HT[x[0]] || 0, of: tg2 || Math.max(1, (HT[x[0]] || 0) + 1), col: x[0] === 'fu' ? '#9B8CFF' : '#F3C448', lab: x[3] + ' today', show: 'Today: ' + (HT[x[0]] || 0) }) });   // follow-ups & referrals are always in the check-in (Sam, 16 Dec 2026)
       return { R: R, M: uniq(MM), noDial: false, gid: id, why: pk.why, ids: pk.ids, g: pk.g } }
     if (!mine.length) return null; return { R: { rows: [] }, M: uniq(mine), noDial: true, gid: id, why: pk.why, ids: pk.ids, g: pk.g } }
   // one row per number, in this order: deals, meetings / viewings, calls, WhatsApp-SMS-emails, follow-ups, referrals (Sam, 16 Dec 2026)
@@ -100,7 +100,7 @@
     if (r.lg === 'lv') { var uu = String(r.u || r.nm || '').toLowerCase(), kk = /call/.test(uu) ? 'q' : /meeting|viewing/.test(uu) ? 'meet' : ''; if (kk) { var key0 = kk === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : kk, L0 = P.log[d] = P.log[d] || {}; L0[key0] = (+L0[key0] || 0) + n; if (P.draft && P.draft.date === d) P.draft[key0] = L0[key0]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() } }   // same calls, same meetings, whichever goal they were logged on (Sam, 15 Dec 2026)
     if (r.lg === 'q' || r.lg === 'meet') { var key = r.lg === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : r.lg, L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
     else if (r.lg === 'fp' && X.R.g) { var g = X.R.g; g.cl = g.cl || []; g.cl.push({ d: d, i: r.fi != null ? r.fi : X.R.g.chain.L.length - 1, n: n }); if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000) }
-    (r.also || []).forEach(function (a) { if (a.lg === 'hv' || a.lg === 'deal') return; if ((a.lg === 'q' || a.lg === 'meet') && r.lg === 'lv') return;   // already written above
+    (r.also || []).forEach(function (a) { if (a.lg === 'hv' || a.lg === 'deal' || a.lg === 'lv' && r.lg === 'lv' && a.gid === r.gid && a.pi === r.pi) return; if ((a.lg === 'q' || a.lg === 'meet') && r.lg === 'lv') return;   // already written above
       if (a.lg === 'lv' && (r.lg === 'q' || r.lg === 'meet')) { if (window.LVL) LVL.log(D, a, n); return } addLog(D, X, Object.assign({}, a, { also: null }), n) });
     var c = cfg(D); c.lastLog = Date.now(); c.miss = 0; if (c.tl) c.tl.soft = 0;
   }
