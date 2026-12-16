@@ -155,6 +155,19 @@
       thisDue: due(function (d) { return d.slice(0, 7) <= ym }), next: due(function (d) { return d.slice(0, 7) === nm }), pend: due(function () { return true }),
       late: ds.filter(function (x) { return !x.rcv && commDue(x) < td }).length, ym: ym, nm: nm };
   }
+  // closed deals grouped by the month they closed, newest first, with the month's totals (Sam, 16 Dec 2026)
+  function dMonths(ds) { var by = {}; ds.forEach(function (x) { var m = String(x.date || '').slice(0, 7) || '0000-00'; (by[m] = by[m] || []).push(x) });
+    return Object.keys(by).sort().reverse().map(function (m) { var L = by[m].slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) }); return { m: m, L: L, sales: L.reduce(function (t, x) { return t + (+x.amt || 0) }, 0), comm: L.reduce(function (t, x) { return t + (+x.comm || 0) }, 0) } }) }
+  // 🤝 this month's deals on Goals: the same records the goal meter and the Commission meter use
+  function dealsCard(D, k) { var p = init(D), ym = dkey().slice(0, 7), L = p.deals.filter(function (x) { return x.t === 'deal' && String(x.date).slice(0, 7) === ym }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) }),
+      sales = L.reduce(function (t, x) { return t + (+x.amt || 0) }, 0), comm = L.reduce(function (t, x) { return t + (+x.comm || 0) }, 0), noC = L.filter(function (x) { return !(+x.comm > 0) }).length;
+    var c = k.card('<div class="h2">🤝 Deals this month · ' + L.length + '</div><p class="sub">' + MON(ym) + ' · sales AED ' + fmt(sales) + ' · commission <b style="color:#ffd23f">AED ' + fmt(comm) + '</b>' + (noC ? ' · <b style="color:#ff9f43">' + noC + ' without commission yet</b>' : '') + '</p>' +
+      (L.length ? L.map(function (x) { return '<div class="li"><span style="font-size:20px">' + (x.rcv ? '✅' : '⏳') + '</span><span class="tx"><b>' + esc(x.proj || x.dev || 'Deal') + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + '<br><small class="sub">' + x.date + (+x.amt ? ' · AED ' + fmt(x.amt) : '') + ' · commission ' + (+x.comm > 0 ? '<b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b>' : '<b style="color:#ff9f43">not entered</b>') + (x.rcv ? ' · received' : '') + '</small></span></div>' }).join('') : '<p class="sub">No deals closed yet this month.</p>') +
+      '<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" id="dcadd" style="flex:1">🤝 Record a closed deal</button><button class="btn ghost sm" id="dcall" style="flex:1">💼 All deals & commission ›</button></div>');
+    c.id = 'dealsmo';
+    c.querySelector('#dcadd').onclick = function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f2 = document.getElementById('gnf'); if (f2) f2.scrollIntoView({ behavior: 'smooth', block: 'center' }) } };
+    c.querySelector('#dcall').onclick = function () { k.go('money'); setTimeout(function () { var e = document.getElementById('mydeals') || document.getElementById('commeter'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 450) };
+    return c }
   var MON = function (k) { return new Date(k + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) };
   // the Commission meter card on Money
   function commCard(D, k) {
@@ -168,14 +181,14 @@
       '<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:8px"><span>' + yr(td) + ' received: AED ' + fmt(cs.year) + '</span><span class="sub">' + py + '% of AED ' + fmt(cs.yt) + '</span></div><div class="pbar" style="height:6px"><i style="width:' + py + '%"></i></div>' +
       '<div class="grid2" style="margin-top:10px">' + tile('Received in ' + MON(cs.ym), cs.month, '#3ce6a0') + tile('Expected ' + MON(cs.ym) + (cs.late ? ' (incl. late)' : ''), cs.thisDue, '#ffd23f') + tile('Expected ' + MON(cs.nm), cs.next) + tile('Total still to come', cs.pend) + '</div>' +
       '<div class="row" style="gap:6px;margin-top:8px;align-items:center"><span class="sub" style="font-size:12.5px">My monthly commission target</span><input class="in" id="cmt" type="number" inputmode="numeric" style="flex:1;min-width:0" value="' + (cs.mt || '') + '"></div>' +
-      '<div class="h2" style="font-size:15px;margin-top:14px">My deals & commission</div>' +
-      (ds.length ? ds.map(function (x) {
+      '<div class="h2" style="font-size:15px;margin-top:14px" id="mydeals">🤝 My deals, month by month</div>' +
+      (ds.length ? dMonths(ds).map(function (G) { return '<div style="margin:12px 0 4px;padding:6px 10px;border-radius:10px;background:rgba(243,196,72,.12);font-size:13px"><b>' + MON(G.m) + '</b> · ' + G.L.length + ' deal' + (G.L.length > 1 ? 's' : '') + ' · sales AED ' + fmt(G.sales) + ' · commission <b style="color:#ffd23f">AED ' + fmt(G.comm) + '</b></div>' + G.L.map(function (x) {
         var due = commDue(x), late = !x.rcv && due < td, hot = ask.indexOf(x.id) >= 0;
         return '<div class="li" style="flex-wrap:wrap' + (hot ? ';background:rgba(255,210,63,.08);border-radius:10px' : '') + '"><span style="font-size:20px">' + (x.rcv ? '✅' : late ? '⏰' : '⏳') + '</span><span class="tx"><b>' + esc(x.proj || x.dev || 'Deal') + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') +
           '<br><small class="sub">Deal ' + x.date + ' · commission <b style="color:#ffd23f">AED ' + fmt(x.comm) + '</b> · ' + (x.rcv ? 'fully received ' + x.rcv + (parts(x).length > 1 ? ' in ' + parts(x).length + ' parts' : '') + (x.proof ? ' · ' + proofTxt(x) : '') : (paid(x) ? '<b style="color:#3ce6a0">AED ' + fmt(paid(x)) + ' in</b> · <b style="color:#ffd23f">AED ' + fmt(left(x)) + ' to come</b> · ' : '') + (late ? '<b style="color:#ff8fa3">late, expected ' + due + '</b>' : 'expected ' + due)) + (parts(x).length ? '<br>' + parts(x).map(function (q) { return '💰 ' + q.d + ': AED ' + fmt(q.amt) }).join(' · ') : '') + '</small></span>' +
           (x.rcv ? '<button class="btn ghost sm" style="flex:none;padding:6px 10px" data-cun="' + x.id + '" title="Mark as not received" aria-label="Mark as not received">↩️ Not received</button>' :
           '<div class="row" style="gap:6px;width:100%;margin-top:6px;flex-wrap:wrap"><input class="in" type="number" inputmode="numeric" data-cam="' + x.id + '" placeholder="Commission AED" value="' + (x.comm || '') + '" style="flex:1;min-width:110px"><input class="in" type="date" data-cdu="' + x.id + '" value="' + due + '" style="flex:1;min-width:130px" title="When I expect it"></div>' +
-          '<div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-crv="' + x.id + '">💰 ' + (paid(x) ? 'Next part received' : 'Received') + '</button>' + (paid(x) ? '<button class="btn ghost sm" data-cun="' + x.id + '">↺ Undo last part</button>' : '') + (hot ? '<button class="btn ghost sm" data-cwt="' + x.id + '">⏳ Not yet, remind me</button>' : '') + '</div>') + '</div>' }).join('') :
+          '<div class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn sm" data-crv="' + x.id + '">💰 ' + (paid(x) ? 'Next part received' : 'Received') + '</button>' + (paid(x) ? '<button class="btn ghost sm" data-cun="' + x.id + '">↺ Undo last part</button>' : '') + (hot ? '<button class="btn ghost sm" data-cwt="' + x.id + '">⏳ Not yet, remind me</button>' : '') + '</div>') + '</div>' }).join('') }).join('') :
         '<p class="sub">No deals yet. Record each closed deal (this year\'s too) and its commission here.</p>') +
       '<button class="btn ghost full" id="cadd">🤝 Record a closed deal</button>');
     c.id = 'commeter';
@@ -315,6 +328,7 @@
         '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><p class="sub" id="gss" style="font-size:12px;margin-top:6px">' + (dirty ? '⚠️ Changes not submitted yet. Submit to count them.' : subAt ? '✅ Submitted at ' + new Date(subAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.' : 'Not submitted today yet.') + '</p><div class="msg s" id="gsm"></div>');
       // 🤝 the leads behind my goals: follow-ups and closing stages from Lead to Deal, logged here and on the lead (Sam, 15 Dec 2026)
       if (window.BAH && BAH.goalCard) { try { var glc = BAH.goalCard(D, k); if (glc) glc.bind(k.card(glc.html)) } catch (e) {} }
+      if (D.plan && (D.plan.pro === 'realestate' || D.plan.pro === 'sales' || (D.plan.deals || []).some(function (x) { return x.t === 'deal' }))) try { dealsCard(D, k) } catch (e) {}
       if (window.BAH && BAH.report) { try { D.ui = D.ui || {}; var rpc = k.card('<div id="bahrp">' + BAH.report(D, D.ui.rp || 'm') + '</div>'), rpb = function () { [].forEach.call(rpc.querySelectorAll('[data-rpp]'), function (b) { b.onclick = function () { D.ui.rp = b.getAttribute('data-rpp'); k.save(); rpc.querySelector('#bahrp').innerHTML = BAH.report(D, D.ui.rp); rpb() } }) }; rpb() } catch (e) {} }   // 📈 activity → deals report (Sam, 16 Dec 2026)
       if (p.pro !== 'general') {
       var dc = k.card('<div class="h2">🏆 My EOIs & deals · ' + new Date().getFullYear() + '</div>' +
@@ -533,5 +547,5 @@
   }
   window.PLAN = { render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
     rcv: function (D, x, amt, when) { init(D); rcvComm(D, x, amt, when) }, undoPart: function (D, x) { init(D); undoPart(D, x) }, setPending: function (D, x) { setPending(D, x) },   // used by Lead to Deal (Sam, 15 Dec 2026)
-    commCard: commCard, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
+    commCard: commCard, dealsCard: dealsCard, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
 })();
