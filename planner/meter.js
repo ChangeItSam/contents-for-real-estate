@@ -176,19 +176,21 @@
         '<div class="mtr-tl" style="background:rgba(77,163,255,.1);border-color:rgba(77,163,255,.45);color:inherit;display:flex;gap:8px;align-items:center"><span style="flex:1">🗣 ' + esc(CO.b) + '</span><button type="button" class="btn ghost sm" id="mtrsay" style="flex:none" aria-label="Read it to me">🔊</button></div>' +
         (softNow ? '<p class="sub" style="font-size:12.5px">You skipped 5 check-ins in a row, so I\'ve gone gentle for now. <a href="#" id="mtrsm" style="color:#ffd23f">Make the goal smaller?</a></p>' : '') +
         X.M.map(function (r, i) { return meterHTML(X, r, i) }).join('') +
-        '<button class="btn full" id="mtrok" style="margin-top:12px">' + (logged || all ? '✅ Done, back to my day' : '🔒 Log something to close this') + '</button>' +
-        (logged || all ? '' : '<button type="button" class="btn ghost full" id="mtresc" data-esc="1" style="margin-top:10px">🚶 I\'m walking away from this one</button>') +
+        '<button class="btn full" id="mtrok" style="margin-top:12px">' + (logged || all ? '✅ Done, back to my day' : open ? 'Close' : '🔒 Log something to close this') + '</button>' +
+        (logged || all || open ? '' : '<button type="button" class="btn ghost full" id="mtresc" data-esc="1" style="margin-top:10px">🚶 I\'m walking away from this one</button>') +
         '<div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">' + (X.ids && X.ids.length > 1 ? '<button class="btn ghost sm" id="mtrnx" style="flex:1 1 100%">⇄ My next goal (' + X.ids.length + ' goals)</button>' : '') + '<button class="btn ghost sm" id="mtrset" style="flex:1">😤 Tough love: ' + (c.tl.on && c.tl.ok ? (c.tl.soft ? 'soft' : 'on') : 'off') + '</button><button class="btn ghost sm" id="mtrtm" style="flex:1">⏰ ' + c.times.join(' · ') + '</button></div></div>';
       wire(o, D, k, X, function () { logged = 1; S[slot] = 'log'; draw() });
       // the big button saves every number typed or set with − / ＋, then closes (Sam, 16 Dec 2026)
       var pend = function () { return [].filter.call(o.querySelectorAll('[data-mtv]'), function (inp) { var r = X.M[+inp.getAttribute('data-mtv')]; return r && r.lg !== 'deal' && (+String(inp.value).replace(/[^\d.]/g, '') || 0) > 0 }) };
-      var lab = function () { var n = pend().length, b = o.querySelector('#mtrok'); if (!b) return; b.textContent = n ? '✓ Log ' + (n === 1 ? 'this number' : 'these ' + n + ' numbers') + ' & close' : logged || all ? '✅ Done, back to my day' : '🔒 Log something to close this' };
+      var lab = function () { var n = pend().length, b = o.querySelector('#mtrok'); if (!b) return; b.textContent = n ? '✓ Log ' + (n === 1 ? 'this number' : 'these ' + n + ' numbers') + ' & close' : logged || all ? '✅ Done, back to my day' : open ? 'Close' : '🔒 Log something to close this' };
       o.addEventListener('input', lab); o.addEventListener('mtrchg', lab); lab();
       o.querySelector('#mtrok').onclick = function () { var P = pend();
         if (P.length) { P.forEach(function (inp) { addLog(D, X, X.M[+inp.getAttribute('data-mtv')], +String(inp.value).replace(/[^\d.]/g, '') || 0) }); logged = 1; if (window.DIAL && DIAL.dock) try { DIAL.dock(D, k) } catch (e) {} if (window.FX && FX.tick) try { FX.tick() } catch (e) {} }
+        if (!logged && !all && open) { o.remove(); return }
         if (!logged && !all) { var b = this; b.animate && b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 260 }); b.textContent = '👆 Set a number with ＋ first'; setTimeout(lab, 1600); return }
         S[slot] = S[slot] || 'log'; if (k.save) k.save(); o.remove(); if (k.go && document.body.classList.contains('thome')) k.go('home') };
-      [].forEach.call(o.querySelectorAll('[data-esc]'), function (e1) { e1.onclick = function (e) { e.preventDefault(); S[slot] = 'esc'; c.miss = (+c.miss || 0) + 1; if (c.miss >= 5 && c.tl.on) c.tl.soft = 1; if (k.save) k.save(); o.remove(); escape(X, D) }; });   // ✕ at the top or the button at the bottom (Sam, 16 Dec 2026)
+      [].forEach.call(o.querySelectorAll('[data-esc]'), function (e1) { e1.onclick = function (e) { e.preventDefault(); if (open) { o.remove(); return }   // opened by me (a box or the goal): just close, no walk-off (Sam, 16 Dec 2026)
+        S[slot] = 'esc'; c.miss = (+c.miss || 0) + 1; if (c.miss >= 5 && c.tl.on) c.tl.soft = 1; if (k.save) k.save(); o.remove(); escape(X, D) }; });   // ✕ at the top or the button at the bottom (Sam, 16 Dec 2026)
       var e3 = o.querySelector('#mtrsay'); if (e3) e3.onclick = function (e) { e.stopPropagation(); said = 1; speak(CO.b) };
       var e2 = o.querySelector('#mtrsm'); if (e2) e2.onclick = function (e) { e.preventDefault(); o.remove(); k.go('plan') };
       var nx2 = o.querySelector('#mtrnx'); if (nx2) nx2.onclick = function () { var i = X.ids.indexOf(X.gid); window.__mtrSel = X.ids[(i + 1) % X.ids.length]; L = line(D, rows(D) || X); draw() };
