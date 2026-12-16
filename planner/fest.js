@@ -51,6 +51,32 @@
       'Happy Eid Al Etihad, {n}! 🇦🇪 Celebrating the UAE and everyone who builds their future here.',
       'Happy UAE National Day, {n}! Proud to grow with this country.'] }
   ];
+  // 💌 ready greetings members copy and send to their own contacts (Sam, 17 Dec 2026)
+  var SEND = {
+    xmas: ['Merry Christmas! 🎄 Wishing you and your family a warm, joyful Christmas and a wonderful year ahead. {me}',
+      'Merry Christmas and Happy New Year! Thank you for being part of my year. Wishing you health, happiness and success in the new year. Warm regards, {me}',
+      'Season\'s greetings! ✨ Wishing you a peaceful holiday and a happy, healthy new year. Best wishes, {me}'],
+    nye: ['Happy New Year in advance! 🎆 Thank you for your support this year. Wishing you a healthy and successful year ahead. {me}',
+      'As this year ends, thank you for being part of it. Wishing you and your family a bright new year! {me}'],
+    ny: ['Happy New Year! 🎆 Wishing you health, happiness and success in every plan this year. {me}',
+      'Happy New Year to you and your family! May this year bring you peace, growth and lots of good news. Warm wishes, {me}',
+      'New year, new chapter! 🥂 Thank you for your support. Wishing you a fantastic year ahead. {me}'],
+    ramadan: ['Ramadan Kareem! 🌙 Wishing you and your family a blessed and peaceful month. {me}',
+      'Ramadan Mubarak! May this holy month bring you peace, health and happiness. Warm regards, {me}'],
+    fitr: ['Eid Mubarak! 🌙 Wishing you and your family joy, peace and blessings. {me}',
+      'Eid Al Fitr Mubarak! May this Eid bring happiness to your home and success in everything you do. Warm wishes, {me}'],
+    adha: ['Eid Al Adha Mubarak! 🕌 Wishing you and your loved ones peace, joy and blessings. {me}',
+      'Eid Mubarak! May your home be full of happiness and your prayers be answered. Warm regards, {me}'],
+    cny: ['Happy Lunar New Year! 🧧 Wishing you luck, health and prosperity in the year ahead. {me}',
+      'Gong Xi Fa Cai! May the new year bring you wealth, happiness and good fortune. {me}'],
+    dashain: ['Happy Dashain! 🪁 Wishing you and your family blessings, success and prosperity. {me}',
+      'Bijaya Dashami ko hardik shubhakamana! 🙏 May this Dashain bring happiness and good health to your family. {me}'],
+    diwali: ['Happy Diwali! 🪔 May the festival of lights bring wealth, health and happiness to your home. {me}',
+      'Happy Tihar and Diwali! Wishing you and your family a bright and prosperous year ahead. {me}'],
+    uae: ['Happy Eid Al Etihad! 🇦🇪 Wishing you a proud and joyful UAE National Day. {me}',
+      'Happy UAE National Day! Celebrating this amazing country and everyone who calls it home. {me}']
+  };
+  function msgs(f) { var n = nm(); return (SEND[f.id] || []).map(function (t) { return t.replace(/\s*\{me\}\s*$/, n ? '\n' + n : '').replace(/\{me\}/g, n) }) }
   function range(f, y) { if (f.md) return [y + '-' + f.md[0], y + '-' + f.md[1]]; return f.y && f.y[y] }
   function today(D, d) { var t = td(d), y = +t.slice(0, 4), hit = null; F.forEach(function (f) { var r = range(f, y); if (!hit && r && t >= r[0] && t <= r[1]) hit = f }); if (hit && hit.onlyNoGoal && newGoal(D)) return null; return hit }
   // a goal set since Christmas counts as this year's resolution
@@ -63,19 +89,27 @@
       '<button type="button" id="festx" aria-label="Hide for today" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font:800 15px system-ui;cursor:pointer">✕</button>' +
       '<div style="font-size:40px;line-height:1">' + f.ic + '</div><div style="font:800 21px/1.2 Montserrat,system-ui;margin:8px 40px 6px 0;color:#FFE08A">' + esc(f.title) + (nm() ? ', ' + esc(nm()) : '') + '!</div>' +
       '<p style="margin:0;font-size:15px;line-height:1.45;color:#fff">' + esc(line(f)) + '</p>' +
-      (f.res ? '<button type="button" class="btn full" id="festgo" style="margin-top:12px">🎯 Set my New Year resolution</button>' : '') + '</div>');
+      (f.res ? '<button type="button" class="btn full" id="festgo" style="margin-top:12px">🎯 Set my New Year resolution</button>' : '') + '</div>' +
+      (msgs(f).length ? '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;padding:8px 2px">💌 Wish your family, friends &amp; clients: ' + msgs(f).length + ' ready messages</summary><p class="sub" style="font-size:12.5px;margin:4px 0 8px">Copy one, or open WhatsApp and pick who to send it to.</p>' +
+        msgs(f).map(function (t, i) { return '<div class="li" style="flex-direction:column;align-items:stretch;gap:6px"><span class="tx" style="white-space:pre-wrap;font-size:14px">' + esc(t) + '</span><div class="row" style="gap:6px"><button type="button" class="btn ghost sm" data-fcp="' + i + '" style="flex:1">📋 Copy</button><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t) + '" style="flex:1;text-align:center">WhatsApp</a></div></div>' }).join('') + '</details>' : ''));
     c.id = 'festc'; var br = document.getElementById('brief'), app = document.getElementById('app'), first = app && app.querySelector('.card:not(#festc)');   // right under the "Good morning" banner
     var put = function () { if (!document.body.contains(c) && c.__gone) return; var ph = document.querySelector('.ds-ph'), hero = ph && [].filter.call(ph.children, function (e) { return /Good (morning|afternoon|evening)|Wealth Path Planner/.test(e.innerText || '') })[0];
       if (ph) { if (ph.nextSibling !== c) ph.parentNode.insertBefore(c, ph.nextSibling); c.style.margin = '12px auto'; c.style.maxWidth = (ph.getBoundingClientRect().width || 9999) + 'px' } else if (first && first.parentNode && c.parentNode !== first.parentNode) first.parentNode.insertBefore(c, first) };
     put(); setTimeout(put, 300); setTimeout(put, 1200);
     c.querySelector('#festx').onclick = function () { try { localStorage.setItem(dk, '1') } catch (e) {} c.__gone = 1; c.remove() };
+    var M2 = msgs(f); [].forEach.call(c.querySelectorAll('[data-fcp]'), function (b) { b.onclick = function () { var t = M2[+b.getAttribute('data-fcp')], ok = function () { b.textContent = '✅ Copied'; setTimeout(function () { b.textContent = '📋 Copy' }, 1600) };
+      try { navigator.clipboard.writeText(t).then(ok, function () { fb(t); ok() }) } catch (e) { fb(t); ok() } } });
+    function fb(t) { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy') } catch (e) {} ta.remove() }
+    if (location.hash === '#fest-send') { var dt = c.querySelector('details'); if (dt) { dt.open = true; setTimeout(function () { dt.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, 500) } }
     var g = c.querySelector('#festgo'); if (g) g.onclick = function () { window.__gview = 'set'; k.go('plan') };
   }
   // 🔔 phone notifications: a greeting on each festival's first day at 09:30, and New Year resolution nudges on 31 Dec 18:00, 1 Jan 11:00 and 5 Jan 19:00
   function pushList(D) {
     var out = [], now = Date.now(), n = nm(), y = new Date().getFullYear(), hiN = n ? ', ' + n : '';
     var add = function (id, ds, tm, title, body) { var at = new Date(ds + 'T' + tm + ':00').getTime(); if (at > now + 60000 && at < now + 3 * 864e5) out.push({ id: 'fest_' + id + '_' + ds, at: at, title: title, body: body, tab: 'home' }) };
-    [y, y + 1].forEach(function (yy) { F.forEach(function (f) { var r = range(f, yy); if (!r || f.onlyNoGoal) return; add(f.id, r[0], '09:30', f.ic + ' ' + f.title + hiN + '!', line(f)) }) });
+    [y, y + 1].forEach(function (yy) { F.forEach(function (f) { var r = range(f, yy); if (!r || f.onlyNoGoal) return; add(f.id, r[0], '09:30', f.ic + ' ' + f.title + hiN + '!', line(f));
+      var day = f.id === 'xmas' ? yy + '-12-25' : f.id === 'nye' ? yy + '-12-31' : r[0];   // 💌 remind them to wish their people, messages ready to copy
+      if (SEND[f.id]) add(f.id + '_send', day, '11:30', '💌 Send your ' + f.title.replace(/^Merry /, '').replace(/^Your new year starts soon$/, 'New Year') + ' wishes', 'Wish your family, friends and clients. Ready messages inside: copy one or send it on WhatsApp in a tap.') }) });
     if (!newGoal(D)) { var ny = new Date().getMonth() === 0 ? y : y + 1;   // the coming (or current) January
       add('res1', (ny - 1) + '-12-31', '18:00', '🎯 One goal for ' + ny + '?', 'Before the fireworks' + hiN + ': set your New Year resolution. Tap to set it in 1 minute.');
       add('res2', ny + '-01-01', '11:00', '🎯 Your first goal of ' + ny, 'Start the year right' + hiN + ': set your New Year resolution and your first 3 steps.');
