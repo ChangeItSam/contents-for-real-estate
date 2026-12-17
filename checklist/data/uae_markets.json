@@ -1,0 +1,96 @@
+{
+  "updated": "2026-12-17",
+  "note": "Public market reports (indices, asking-price yields, short-term rental trackers). Dubai uses Dubai Land Department open data instead. A guide, not a valuation.",
+  "em": {
+    "dxb": { "n": "Dubai", "fee": 4, "feeNote": "4% DLD transfer fee", "reg": "Dubai Land Department (DLD): Oqood for off-plan, title deed at handover", "hh": "Holiday homes need a permit from Dubai's Department of Economy and Tourism (DET) and pay the Tourism Dirham per night", "dld": 1 },
+    "rak": {
+      "n": "Ras Al Khaimah", "fee": 2, "feeNote": "2% buyer registration fee (RAK Municipality; seller also pays 2%)",
+      "reg": "RAK Municipality, Real Estate Regulatory Administration (RERA RAK). Off-plan units go on the Interim Real Estate Register (Law No. 11 of 2021) and become a title deed at handover",
+      "hh": "Short-term lets in Ras Al Khaimah need a holiday-home licence from the RAK tourism authority (RAKTDA); check the current rules before listing",
+      "yoy": 9.3, "yoyNote": "ValuStrat RAK residential index, Q1 2026 (apartments +10.3%, villas +7.4%)", "yld": 5.3, "yldNote": "ValuStrat Q1 2026 average gross yield",
+      "str": { "adr": 1036, "occ": 35, "note": "AirDNA, 12 months to Sep 2026: 35% occupancy, USD 282 average nightly rate, all RAK listings" },
+      "more": "Wynn Al Marjan Island is expected to open in autumn 2027 (Cavendish Maxwell); 13,800 new homes are due by end-2028.",
+      "src": ["ValuStrat RAK Price Index Q1 2026", "Cavendish Maxwell RAK H1 2026", "Bayut RAK annual report 2025", "AirDNA Ras Al Khaimah, Sep 2026", "CBRE RAK H1 2026"],
+      "com": {
+        "al-mairid": { "n": "Al Mairid (Mira Coral Bay)", "note": "New waterfront district (Mira Coral Bay by Mira Developments, master developer Marjan). No published price index yet, so the RAK average is used.", "near": ["al-marjan", "rak-central", "al-hamra", "mina-al-arab"] },
+        "al-marjan": { "n": "Al Marjan Island", "yoy": 13.2, "yoyNote": "apartments, ValuStrat Q1 2026", "yld": 5.46, "yldNote": "Bayut 2025", "str": { "occ": 43, "note": "AirDNA Al Marjan, 12 months to Jul 2026" }, "near": ["al-hamra", "mina-al-arab", "al-mairid"] },
+        "al-hamra": { "n": "Al Hamra Village", "yoy": 8.1, "yoyNote": "apartments +8.1%, villas +9.1%, ValuStrat Q1 2026", "yld": 5.81, "yldNote": "Bayut 2025", "near": ["al-marjan", "mina-al-arab"] },
+        "mina-al-arab": { "n": "Mina Al Arab", "yoy": 8.0, "yoyNote": "apartments +8%, villas +5.9%, ValuStrat Q1 2026", "near": ["al-hamra", "al-marjan", "rak-central"] },
+        "rak-central": { "n": "RAK Central / Downtown", "note": "No community index published; RAK average used.", "near": ["al-mairid", "mina-al-arab", "dafan-al-nakheel"] },
+        "dafan-al-nakheel": { "n": "Dafan Al Nakheel", "yld": 7.09, "yldNote": "Bayut 2025", "near": ["rak-central", "al-mairid"] },
+        "hayat-island": { "n": "Hayat Island", "note": "No community index published; RAK average used.", "near": ["mina-al-arab", "al-hamra"] }
+      }
+    },
+    "auh": {
+      "n": "Abu Dhabi", "fee": 2, "feeNote": "2% registration fee on DARI (off-plan and ready)",
+      "reg": "Abu Dhabi Real Estate Centre (ADREC); sales registered on DARI / TAMM",
+      "hh": "Holiday homes need a DCT Abu Dhabi licence, and the licence number must show on every listing",
+      "yoy": 16.8, "yoyNote": "ValuStrat Abu Dhabi residential values, Q3 2026", "yld": 6.0, "yldNote": "typical 5–8% (Bayut / Engel & Völkers 2026)",
+      "str": { "note": "AirDNA average annual revenue about AED 70,400 for an Abu Dhabi short-term rental" },
+      "src": ["ValuStrat Abu Dhabi Q3 2026", "Bayut Abu Dhabi Q3 2026", "Knight Frank Abu Dhabi review 2026", "Cushman & Wakefield Q4 2025"],
+      "com": {
+        "al-reem": { "n": "Al Reem Island", "yoy": 22, "yoyNote": "apartments, ValuStrat Q3 2026", "yld": 6.99, "yldNote": "Bayut (luxury apartments)", "near": ["al-maryah", "saadiyat", "al-raha-beach"] },
+        "saadiyat": { "n": "Saadiyat Island", "yoy": 17, "yoyNote": "apartments +17%, villas +9.9%, ValuStrat Q3 2026", "yld": 4.3, "yldNote": "villas, Bayut Q3 2026", "near": ["al-reem", "yas", "al-maryah"] },
+        "yas": { "n": "Yas Island", "yoy": 18, "yoyNote": "apartments, Knight Frank (year to June 2026)", "yld": 7.22, "yldNote": "Bayut (luxury apartments)", "near": ["al-raha-beach", "saadiyat"] },
+        "al-raha-beach": { "n": "Al Raha Beach", "yoy": 25.7, "yoyNote": "Al Bandar +25.7%, Al Muneera +18.3%, Q3 2026", "yld": 5.72, "yldNote": "Bayut H1 2026", "near": ["yas", "al-reem"] },
+        "al-reef": { "n": "Al Reef", "yoy": 37, "yoyNote": "apartments, ValuStrat Q3 2026", "yld": 7.9, "yldNote": "Bayut Q3 2026", "near": ["al-raha-beach", "yas"] },
+        "al-maryah": { "n": "Al Maryah Island", "yld": 7.0, "yldNote": "Bayut Q3 2026", "near": ["al-reem", "saadiyat"] },
+        "masdar": { "n": "Masdar City", "near": ["al-raha-beach", "yas"] }
+      }
+    },
+    "shj": {
+      "n": "Sharjah", "fee": 2, "feeNote": "about 2% for a freehold buyer (Sharjah Real Estate Registration Department; guides quote 2–4%, so check the current fee)",
+      "reg": "Sharjah Real Estate Registration Department (SRERD)",
+      "hh": "Check the holiday-home licensing rules with Sharjah's tourism authority before listing",
+      "yoyNote": "No Sharjah price index is published; 4–6% growth expected for 2026 (market commentary)", "yld": 6.5, "yldNote": "Aljada 8.3%, Tilal City 5.85% (Bayut 2025)",
+      "src": ["Sharjah Real Estate Registration Department", "Savills Sharjah H1 2026", "Bayut Sharjah report 2025"],
+      "com": {
+        "aljada": { "n": "Aljada", "yld": 8.3, "yldNote": "Bayut 2025", "near": ["muwaileh", "tilal-city"] },
+        "tilal-city": { "n": "Tilal City", "yld": 5.85, "yldNote": "Bayut 2025", "near": ["aljada", "muwaileh"] },
+        "muwaileh": { "n": "Muwaileh", "near": ["aljada", "al-zahia"] },
+        "al-zahia": { "n": "Al Zahia", "near": ["muwaileh", "aljada"] },
+        "maryam-island": { "n": "Maryam Island", "near": ["al-khan"] },
+        "al-khan": { "n": "Al Khan", "near": ["maryam-island"] },
+        "masaar": { "n": "Masaar", "near": ["tilal-city", "al-zahia"] }
+      }
+    },
+    "ajm": {
+      "n": "Ajman", "fee": 3, "feeNote": "3% for a non-citizen buyer (minimum AED 3,000), Ajman Department of Land and Real Estate Regulation",
+      "reg": "Ajman Department of Land and Real Estate Regulation",
+      "hh": "Check the holiday-home licensing rules with Ajman's tourism authority before listing",
+      "yoyNote": "No Ajman price index is published", "yld": 7.5, "yldNote": "Garden City 9.27%, Ajman Downtown 7.9%, Emirates City 7.85% (Bayut 2025)",
+      "src": ["Bayut Ajman report 2025", "Ajman Department of Land and Real Estate Regulation"],
+      "com": {
+        "al-zorah": { "n": "Al Zorah", "near": ["ajman-downtown", "al-rashidiya"] },
+        "ajman-downtown": { "n": "Ajman Downtown", "yld": 7.9, "yldNote": "Bayut 2025", "near": ["al-rashidiya", "al-zorah"] },
+        "emirates-city": { "n": "Emirates City", "yld": 7.85, "yldNote": "Bayut 2025", "near": ["garden-city"] },
+        "garden-city": { "n": "Garden City", "yld": 9.27, "yldNote": "Bayut 2025", "near": ["emirates-city"] },
+        "al-rashidiya": { "n": "Al Rashidiya", "near": ["ajman-downtown"] },
+        "al-yasmeen": { "n": "Al Yasmeen", "near": ["al-zahya"] },
+        "al-zahya": { "n": "Al Zahya", "near": ["al-yasmeen"] }
+      }
+    },
+    "uaq": {
+      "n": "Umm Al Quwain", "feeNote": "Check the registration fee with the Umm Al Quwain land department (many plots are sold with the fee included)",
+      "reg": "Umm Al Quwain Municipality / land department", "hh": "Check the holiday-home licensing rules with Umm Al Quwain's tourism department before listing",
+      "yoyNote": "No Umm Al Quwain price index is published",
+      "src": ["Umm Al Quwain land department"],
+      "com": {
+        "al-salam-city": { "n": "Al Salam City / Basateen Al Serra" },
+        "uaq-marina": { "n": "UAQ Marina" },
+        "al-raas": { "n": "Al Raas" }
+      }
+    },
+    "fuj": {
+      "n": "Fujairah", "feeNote": "Check the registration fee with the Fujairah land department",
+      "reg": "Fujairah Municipality / land department", "hh": "Check the holiday-home licensing rules with Fujairah's tourism authority before listing",
+      "yoyNote": "No Fujairah price index is published",
+      "src": ["Fujairah land department"],
+      "com": { "dibba": { "n": "Dibba" }, "fujairah-city": { "n": "Fujairah City" } }
+    }
+  },
+  "projects": [
+    { "em": "rak", "com": "al-mairid", "n": "Richmond Residences, Mira Coral Bay", "dev": "Mira Developments", "master": "Marjan", "units": 293, "from": 550000, "pay": "50/50 (check your SPA)", "ho": "2029", "furnished": 1, "note": "Fully furnished, interiors by John Richmond; Mira Care warranty 5 years structure, 3 years furniture" },
+    { "em": "rak", "com": "al-mairid", "n": "Mira Coral Bay (other collections)", "dev": "Mira Developments", "master": "Marjan", "note": "Multi-branded waterfront community: 14 brands, private beach, yacht club, hotels" }
+  ]
+}

@@ -11,6 +11,7 @@
   var days = function (a, b) { return Math.round((D0(b) - D0(a)) / 864e5) };
   var addD = function (s, n) { var d = D0(s); d.setDate(d.getDate() + n); return ld(d) };
   var addM = function (s, m) { var d = D0(s); d.setMonth(d.getMonth() + m); return ld(d) };
+  var EMXr = function () { return root.EMX || (typeof window !== 'undefined' && window.EMX) || null };
   var fils = function (v) { return Math.round((+v || 0) * 100) }, aed = function (f) { return f / 100 };
 
   // ---------- lifecycle (spec §2): each stage has a status, dates and an audit history; never completed from an estimate ----------
@@ -18,12 +19,13 @@
     ['off', '🏗️', 'Off-plan, under construction'], ['notice', '📨', 'Handover notice received'], ['final', '💳', 'Final payment'],
     ['snag', '🔍', 'Inspection and snagging'], ['fix', '🛠️', 'Developer fixing defects'], ['keys', '🔑', 'Keys, title deed and utilities'],
     ['ready', '✨', 'Getting it ready to rent'], ['decide', '🤔', 'Choose: rent, live in, holiday home or sell'],
-    ['listed', '📣', 'Listed for rent'], ['leased', '👤', 'Tenanted'], ['live', '🏠', 'I live in it'], ['vacant', '🚪', 'Empty'],
+    ['listed', '📣', 'Listed for rent'], ['leased', '👤', 'Tenanted'], ['str', '🏖️', 'Holiday let (short-term)'], ['live', '🏠', 'I live in it'], ['vacant', '🚪', 'Empty'],
     ['moveout', '📦', 'Tenant moving out'], ['sale', '🏷️', 'For sale'], ['sold', '✅', 'Sold']];
   var SI = {}; STAGES.forEach(function (s, i) { SI[s[0]] = i });
   // the stage the existing record already implies (used until the owner sets one)
   function stageOf(a) {
     if (a.lc && a.lc.st && SI[a.lc.st] != null) return a.lc.st;
+    if (a.str && a.str.on && (a.kind || 'off') !== 'off') return 'str';   // holiday let (Sam, 17 Dec 2026)
     var k = a.kind || 'off';
     if (k === 'off') return a.ho ? 'keys' : 'off';
     if (k === 'rent') return a.rent && +a.rent.a && a.rent.end && a.rent.end >= ld() ? 'leased' : 'vacant';
@@ -65,10 +67,12 @@
     yr = String(yr || ld().slice(0, 4)); opts = opts || {};
     var R = a.rent, lease = R && +R.a ? R : null, got = 0, due = 0;
     rentDates(lease).forEach(function (x) { if (x.got && x.got.slice(0, 4) === yr) got += fils(x.v); if (x.d.slice(0, 4) === yr) due += fils(x.v) });
-    var annualRent = lease && a.kind === 'rent' ? fils(lease.a) : 0;
+    var annualRent = lease && a.kind === 'rent' ? fils(lease.a) : 0, strY = null;
+    if (a.str && a.str.on && EMXr()) { strY = EMXr().strYear(a, yr); if (!annualRent) annualRent = fils(strY.payout) }   // holiday let: bookings after platform/operator fees count as rent; its running costs as costs
     var op = 0, cap = 0, scPaid = 0; (a.mx || []).forEach(function (m) { if (m.by === 'ten' || String(m.d).slice(0, 4) !== yr) return; if (CAPEX[m.c]) cap += fils(m.v); else { op += fils(m.v); if (m.c === 'sc') scPaid += fils(m.v) } });
+    if (strY && annualRent === fils(strY.payout)) op += fils(strY.costs);
     var scEst = !scPaid && opts.sc ? fils(opts.sc) : 0;   // service charge estimate when none was recorded
-    var noi = annualRent - op - scEst, price = fils(a.op), allIn = price ? price + Math.round(price * 0.04) + fils(a.fees || 0) : 0, val = fils(a.v);
+    var noi = annualRent - op - scEst, price = fils(a.op), allIn = price ? price + Math.round(price * ((EMXr() ? EMXr().feePct(a) : 4) / 100)) + fils(a.fees || 0) : 0, val = fils(a.v);
     var y = function (num, base) { return base && annualRent ? Math.round(num / base * 10000) / 100 : null };   // no lease → no yield (not a negative one)
     return { yr: yr, rentAnnual: aed(annualRent), collected: aed(got), dueThisYear: aed(due), collectRate: due ? Math.round(got / due * 100) : null, opex: aed(op + scEst), opexEstimated: !!scEst, capex: aed(cap), noi: aed(noi),
       gross: { purchase: y(annualRent, price), allIn: y(annualRent, allIn), value: y(annualRent, val) }, net: { purchase: y(noi, price), allIn: y(noi, allIn), value: y(noi, val) },
