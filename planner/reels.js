@@ -401,9 +401,9 @@
         var ok = hit >= 0 && (i === 0 ? (hit <= c + 2 && !STOP[w0]) : (!STOP[w0] && hit <= c + 3) || near(ws[i - 1], hit - 3, hit - 1));
         if (ok) { c = hit + 1; miss = 0; continue }
         miss++;
-        if (miss >= 1 && i >= 2) {   // lost: did he skip ahead? only if 3 words in a row match exactly, within about 2 lines
-          var t3 = ws.slice(i - 2, i + 1); if (t3.every(function (x) { return STOP[x] })) continue;
-          for (var k = c; k < Math.min(toks.length - 2, c + 30); k++) if (same(toks[k], t3[0]) && same(toks[k + 1], t3[1]) && same(toks[k + 2], t3[2])) { c = k + 3; miss = 0; break }
+        if (i >= 1) {   // 2-word check (Sam, 17 Dec 2026: "confirm 2 words then move to the next one"): 2 words in a row that match the script ahead = he is there; jump and carry on
+          var p0 = ws[i - 1], p1 = w0; if (STOP[p0] && STOP[p1]) continue;
+          for (var k = c; k < Math.min(toks.length - 1, c + 80); k++) if (same(toks[k], p0) && same(toks[k + 1], p1)) { c = k + 2; miss = 0; break }
         }
       }
       return c;
