@@ -21,6 +21,7 @@
     M = D.money; ['tx', 'bills', 'subs', 'rem', 'pots'].forEach(function (x) { if (!Array.isArray(M[x])) M[x] = [] });
     if (!M.bud || typeof M.bud !== 'object') M.bud = {};
     try { M.tx.forEach(function (t) { if (t.im === 2 && t.c === 'Other' && !t.uo && t.n && t.n !== 'From bank message') { var g = guess(t.n); if (g && g !== 'Other') t.c = g } }) } catch (e) {}   // auto-sort old ones too (Sam, 17 Dec 2026)
+    try { autoTitles() } catch (e) {}
   }
   // ---- shared numbers ----
   function cats() { var c = (M.exp || []).map(function (x) { return x.n }), lim = td(-92); ['Food & groceries', 'Transport & fuel', 'Fun & eating out'].forEach(function (x) { if (c.indexOf(x) < 0) c.push(x) });
@@ -766,6 +767,17 @@
     [/cash withdrawal|\batm\b/i, 'Cash']];
   // the member's own category names win when they mean the same thing
   var SYN = { 'Food & groceries': /grocer|food|supermarket|kitchen/i, 'Fun & eating out': /eat|dining|restaurant|takeaway|fun|entertain|going out/i, 'Transport & fuel': /transport|car|fuel|petrol|taxi|travel to work|commute/i, 'Bills & phone': /bill|utilit|phone|mobile|internet|dewa/i, 'Rent / housing': /rent|housing|home|house/i, 'Money sent home': /home|family|remit|sent/i, 'School & kids': /school|kid|child|education/i, 'Subscriptions': /subscri|stream|apps?\b/i, 'Health & personal care': /health|medic|pharm|gym|personal|care|beauty/i, 'Shopping': /shop|clothes|clothing|online/i, 'Travel': /travel|holiday|trip|flight/i, 'Insurance': /insur/i, 'Government & fees': /gov|visa|fees?\b|fine/i, 'Bank fees': /bank|fee|charge/i, 'Cash': /cash/i };
+  // a payee that keeps coming back (3+ times in ~3 months) and that no title fits gets its own title (Sam, 17 Dec 2026)
+  function autoTitles() {
+    var lim = td(-92), G = {};
+    M.tx.forEach(function (t) { if (t.im !== 2 || t.c !== 'Other' || t.uo || !t.n || t.n === 'From bank message' || (t.d || '') < lim) return; var key = vkey(t.n); if (!key || key.length < 3) return; (G[key] = G[key] || []).push(t) });
+    var made = [];
+    Object.keys(G).forEach(function (key) { var L = G[key]; if (L.length < 3) return;
+      var nm = String(L[0].n).replace(/^↗️\s*transfer to\s*/i, 'To ').replace(/[^A-Za-z0-9&' ]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ').toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase() });
+      if (!nm || nm.length < 3) return; if (nm === 'Other') nm = 'Other payee';
+      L.forEach(function (t) { t.c = nm; t.at = 1 }); M.vmap = M.vmap || {}; M.vmap[key] = nm; made.push(nm + ' (' + L.length + ')') });
+    if (made.length) { M.autoT = (M.autoT || []).concat(made).slice(-20); setTimeout(function () { try { toast('🗂️ New expense title made for repeat payments: ' + made.join(', ')) } catch (e) {} }, 1500) }
+  }
   function vkey(n) { return String(n || '').toLowerCase().replace(/^↗️\s*transfer to\s*/, 'to ').replace(/[^a-z& ]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ') }
   function learn(n, c) { var key = vkey(n); if (!key || key.length < 3 || !c) return; M.vmap = M.vmap || {}; if (c === 'Other') delete M.vmap[key]; else M.vmap[key] = c; var ks = Object.keys(M.vmap); if (ks.length > 400) delete M.vmap[ks[0]] }
   function ownCat(std) { var C = cats(); if (C.indexOf(std) >= 0) return std; var re = SYN[std]; var m = re ? C.filter(function (c) { return c !== 'Other' && re.test(c) })[0] : null; return m || std }
