@@ -327,7 +327,7 @@
   var LIPO = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], LIPI = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
 
   function prompter(r, s, cam, save) {
-    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
+    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.v4) { set.v4 = 1; set.wps = Math.min(5, Math.max(3.8, set.wps)); set.speed = Math.min(160, Math.max(75, set.speed || 55)) } if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
     if (!set.cd) set.cd = 3; if (set.beep == null) set.beep = 1; if (set.trim == null) set.trim = 1; if (!set.fx) set.fx = 'off'; if (set.fxs == null) set.fxs = 70; if (!set.who) set.who = 'off';
     var hooks = (s.hooks || []).filter(function (x) { return String(x).trim() }), part = 0; // 0 = full script, 1.. = hook n
     var partText = function () { return part ? hooks[part - 1] : s.text || '' };
@@ -396,15 +396,14 @@
     var align = function (from, ws) {
       var c = from, miss = 0;
       for (var i = 0; i < ws.length; i++) {
-        var w0 = ws[i], hit = -1, look = STOP[w0] ? 0 : 2;
+        var w0 = ws[i], hit = -1, look = STOP[w0] ? 1 : 5;   // faster (Sam, 17 Dec 2026: "it's very slow, it's stuck")
         for (var j = c; j <= Math.min(toks.length - 1, c + look); j++) if (same(toks[j], w0)) { hit = j; break }
-        var ok = hit >= 0 && (i === 0 ? (hit === c && !STOP[w0]) :
-          near(ws[i - 1], hit - 2, hit - 1) && (i < 2 || near(ws[i - 2], hit - 3, hit - 1)));
+        var ok = hit >= 0 && (i === 0 ? (hit <= c + 2 && !STOP[w0]) : (!STOP[w0] && hit <= c + 3) || near(ws[i - 1], hit - 3, hit - 1));
         if (ok) { c = hit + 1; miss = 0; continue }
         miss++;
-        if (miss >= 2 && i >= 2) {   // lost: did he skip ahead? only if 3 words in a row match exactly, within about 2 lines
+        if (miss >= 1 && i >= 2) {   // lost: did he skip ahead? only if 3 words in a row match exactly, within about 2 lines
           var t3 = ws.slice(i - 2, i + 1); if (t3.every(function (x) { return STOP[x] })) continue;
-          for (var k = c; k < Math.min(toks.length - 2, c + 24); k++) if (toks[k] === t3[0] && toks[k + 1] === t3[1] && toks[k + 2] === t3[2]) { c = k + 3; miss = 0; break }
+          for (var k = c; k < Math.min(toks.length - 2, c + 30); k++) if (same(toks[k], t3[0]) && same(toks[k + 1], t3[1]) && same(toks[k + 2], t3[2])) { c = k + 3; miss = 0; break }
         }
       }
       return c;
@@ -442,12 +441,12 @@
       else {
         flushQ();
         if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
-        var deaf = set.mode === 'words' && srOn && performance.now() - Math.max(lastSR, window.__srFirst || 0) > 2500;   // recognition silent while he talks (Sam, 10 Dec 2026)
+        var deaf = set.mode === 'words' && srOn && performance.now() - Math.max(lastSR, window.__srFirst || 0) > 1200;   // recognition silent while he talks (Sam, 10 Dec 2026)
         if (deaf && tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)); if (performance.now() - (window.__srKick || 0) > 6000) { window.__srKick = performance.now(); stopSR(); startSR() } }
-        else if (set.mode === 'words' && srOn && tk && performance.now() - lastSR > 300) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 2); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
+        else if (set.mode === 'words' && srOn && tk && performance.now() - lastSR > 150) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 6); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1 + (cur ? 3 : 0), sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
-        if (!dg) y += (ty - y) * Math.min(1, dt * 12);
+        if (!dg) y += (ty - y) * Math.min(1, dt * 16);
       }
       if (y < 0) y = 0; if (!dg) t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
       if (rec) $('.tprec span').textContent = Math.floor((Date.now() - t0) / 60000) + ':' + pad(Math.floor((Date.now() - t0) / 1000) % 60);
