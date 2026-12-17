@@ -225,7 +225,7 @@
         p.work = v('obw') || (/Student|Housewife|Freelancer|Business owner|Retired|Looking for work|Farmer/.test(role) ? role : ''); p.role = role; p.ind = v('obi'); p.exp = ex === '' ? null : +ex; p.city = v('obc'); p.home = v('obh'); p.pay = v('obp'); p.at = new Date().toISOString().slice(0, 10);
         if (D.plan && !D.plan.proSet) delete D.plan.pro;   // Goals re-decides: agents get the agent setup, everyone else their own numbers
         var ep0 = EP; EP = false; k.save(); if (window.FX && FX.tick) FX.tick(); if (ep0 && window.FX && FX.win) FX.win('Profile saved ✅', role); k.go('home');
-        if (!D.starter && !String(D.goal && D.goal.text || '').trim() && !(D.goals || []).length && window.STARTER) setTimeout(function () { STARTER.run(D, k, role, function () { k.go('plan') }) }, 400);   // 🎯 starter goals right after the profession (Sam, 17 Dec 2026)
+        if (window.SETUP && !SETUP.finished(D)) setTimeout(function () { var ow = document.getElementById('setupn'); if (ow) ow.remove(); SETUP.run(D, k, 'profile') }, 400);   // 🧭 straight into the setup questionnaire after the profile (Sam, 17 Dec 2026)
       };
       c.querySelector('#obsk').onclick = function (e) { e.preventDefault(); if (EP) { EP = false; k.go('home'); return } p.skip = 1; k.save(); k.go('home') };
     } else if (st === 2) {
