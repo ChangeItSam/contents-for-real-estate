@@ -402,7 +402,7 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=29"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=29"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
-<script src="/planner/ba-engine.js?v=4"></script><script src="/planner/ba-app.js?v=8"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/dial.js?v=61"></script><script src="/planner/meter.js?v=33"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=2"></script><script src="/planner/setup.js?v=2"></script>
+<script src="/planner/ba-engine.js?v=4"></script><script src="/planner/ba-app.js?v=8"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=1"></script><script src="/planner/dial.js?v=61"></script><script src="/planner/meter.js?v=33"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=2"></script><script src="/planner/setup.js?v=2"></script>
 <script src="/planner/cele.js?v=6"></script>
 <script src="/planner/money.js?v=56"></script>
 <script src="/planner/co.js?v=3" defer></script>
@@ -943,15 +943,9 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
       [].forEach.call(sb2.querySelectorAll('[data-ps]'),function(b){b.onclick=function(){D.ui.v_prop=b.getAttribute('data-ps');save();go('port')}});
       var head=by[V][0]&&by[V][0].classList.contains('msum')?[by[V][0]]:[],rest=by[V].slice(head.length);
       head.forEach(function(c){c.style.display='none'});if(pv0==='land')by[V]=[sb2].concat(head,rest);
-      else if(pv0==='brok'&&window.BAH){by[V]=[sb2,BAH.summary(D,{save:save,go:go,name:S&&S.name})];rest.forEach(function(c){c.style.display='none'})}
-      else if(pv0==='mgr'){var cm=document.createElement('section');cm.className='card';   /* 🧭 Manager Command Centre (Sam, 17 Dec 2026): screens approved as a preview; live team data comes with team linking */
-        cm.innerHTML='<div class="h2">🧭 Manager Command Centre</div><p class="sub">For managers and team leaders. See your team\'s leads by L1–L8 stage, overdue follow-ups, EOIs and bookings, deals, and commission from forecast to received, and who needs help today.</p>'+
-          '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+['🏠 Command Centre','🚨 Interventions','📝 EOI & Booking','✅ Deals','💰 Commission','👥 Team'].map(function(t){return '<span class="btn ghost sm" style="cursor:default">'+t+'</span>'}).join('')+'</div>'+
-          '<p class="sub" style="font-size:12.5px">🔒 Agents join with your team code and tap Accept. You see client name and stage only, never their phone or email, and never an agent\'s personal goals or spending.</p>'+
-          '<p class="sub" style="font-size:12.5px">🚧 Being built. Live team data switches on with team linking.</p>'+
-          (S&&S.admin?'<a class="btn full" href="https://claude.ai/artifact/GjsZFGtBVWEgcisZLeQ8qD" target="_blank" rel="noopener">👀 Open the preview (only you)</a>':'');
-        by[V]=[sb2,cm];rest.forEach(function(c){c.style.display='none'})}
-      else if(pv0==='dev'&&window.BAH&&window.DVH){by[V]=[sb2,DVH.summary(D,{save:save,go:go,name:S&&S.name,t:S&&S.t})];rest.forEach(function(c){c.style.display='none'})}
+      else if(pv0==='brok'&&window.BAH){by[V]=[sb2,BAH.summary(D,{save:save,go:go,name:S&&S.name})];if(window.TEAM)by[V].push(TEAM.agentCard(D,{t:S&&S.t,save:save},'broker'));rest.forEach(function(c){c.style.display='none'})}
+      else if(pv0==='mgr'&&window.TEAM){by[V]=[sb2,TEAM.mgrCard(D,{t:S&&S.t,save:save,go:go})];rest.forEach(function(c){c.style.display='none'})}   /* 🧭 Manager Command Centre (Sam, 17 Dec 2026) */
+      else if(pv0==='dev'&&window.BAH&&window.DVH){by[V]=[sb2,DVH.summary(D,{save:save,go:go,name:S&&S.name,t:S&&S.t})];if(window.TEAM)by[V].push(TEAM.agentCard(D,{t:S&&S.t,save:save},'dev'));rest.forEach(function(c){c.style.display='none'})}
       else{var cs=document.createElement('section');cs.className='card';
         cs.innerHTML=pv0==='dev'?'<div class="h2">🏗️ Developer agent</div><p class="sub">Your deals from the lead manager to closing, then handed to customer service and property management.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+['🧲 Leads','🤝 Meetings','📄 Proposals','📝 Bookings','✍️ SPA signed','🏛️ Oqood · closed','🎧 Customer service','🔑 Property management'].map(function(t){return '<span class="btn ghost sm" style="cursor:default">'+t+'</span>'}).join('')+'</div><p class="sub" style="font-size:12.5px">🚧 Being built. The tools for each step come next.</p>'
           :'<div class="h2">🤝 Broker / Agent</div><p class="sub">Your own Broker / Agent hub is coming, built like the Landlord Hub.</p><p class="sub" style="font-size:12.5px">🚧 Being built.</p>';
@@ -1107,7 +1101,8 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     homeOrder();
     if(window.METER)try{METER.home(D,{card:card,save:save,go:go})}catch(e){}   // ⏳ today's must-do meters, in the middle of Home (Sam, 14 Dec 2026)
     if(window.FEST)try{FEST.home(D,{card:card,save:save,go:go})}catch(e){}
-    if(window.SETUP)try{SETUP.home(D,{card:card,save:save,go:go})}catch(e){}   // 🧭 finish your setup: card + pop-up each open (Sam, 17 Dec 2026)   // 🎄 festival greetings & New Year resolution on top of Home (Sam, 17 Dec 2026)
+    if(window.SETUP)try{SETUP.home(D,{card:card,save:save,go:go})}catch(e){}
+    if(window.TEAM)try{TEAM.home(D,{card:card,save:save,go:go,t:S&&S.t})}catch(e){}   // 👥 manager requests + team summary sync (Sam, 17 Dec 2026)   // 🧭 finish your setup: card + pop-up each open (Sam, 17 Dec 2026)   // 🎄 festival greetings & New Year resolution on top of Home (Sam, 17 Dec 2026)
     // 🧭 How each part moves you to your Ultimate Goal: the last thing on Home (Sam, 13 Dec 2026)
     whyLoad(function(){if(tab!=='home')return;var A=$('app'),ow=$('hwhy');if(ow)ow.remove();var wc=card('');wc.id='hwhy';wc.style.gridColumn='1/-1';PLWHY.home(wc,{go:go});setTimeout(function(){var w=$('hwhy');if(w&&w.parentNode&&w.nextElementSibling)w.parentNode.appendChild(w)},700)});
   }

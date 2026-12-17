@@ -19,6 +19,7 @@ export default {
     // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
     if (p === "/api/pl/acct") return acApi(request, env, ctx);
     if (p === "/api/pl/push") return pushApi(request, env, url);
+    if (p === "/api/pl/team") return teamApi(request, env);   // 🧭 Manager Command Centre teams
     if (p === "/api/pl/co") return coApi(request, env);   // company packages   // push notifications to all members   // Planner logins, loads and saves (D1)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
@@ -908,7 +909,7 @@ async function pushApi(request, env, url) {
     if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
     const tk = String(b.t), a = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(tk).first(), em = a ? a.em : "", now = Date.now();
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 80).filter(x => x && +x.at > now - 60000 && +x.at < now + 3 * 864e5 && x.id && x.title);
-    await db.prepare("DELETE FROM pushq WHERE t = ?1 AND sent = 0").bind(tk).run();
+    await db.prepare("DELETE FROM pushq WHERE t = ?1 AND sent = 0 AND id NOT LIKE 'tm%'").bind(tk).run();   // keep manager requests (team) queued
     for (const x of items) await db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)")
       .bind(tk, em, cut(x.id, 80), Math.round(+x.at), cut(x.title, 80), cut(x.body || "", 200), /^[a-z]{2,8}$/.test(x.tab || "") ? x.tab : "notif").run();
     await db.prepare("DELETE FROM pushq WHERE sent = 1 AND at < ?1").bind(now - 3 * 864e5).run();
@@ -1097,5 +1098,132 @@ async function coApi(request, env) {
     for (const m of String(b.mgr || "").split(/[\s,;]+/).map(acMail).filter(Boolean)) { await db.prepare("INSERT OR IGNORE INTO co_mgr (em, co) VALUES (?1, ?2)").bind(m, id).run(); const lg = await db.prepare("SELECT hash FROM co_login WHERE em = ?1").bind(m).first(); if (!lg || !lg.hash) await coCode(db, m); }
     return J({ ok: true, id });
   }
+  return J({ ok: false, err: "bad" }, 400);
+}
+
+// ---------- 🧭 Manager Command Centre: teams (Sam, 17 Dec 2026; his unified blueprint, Part III) ----------
+// A manager makes a team and shares its code; an agent sees exactly what is shared and taps Accept, and can leave any time.
+// Each agent's Planner sends a limited summary of their Lead to Deal work: client NAME and stage only (never phone or email),
+// follow-ups, EOIs, deals and commission status. Personal goals, spending and wealth never leave the agent's phone.
+// Managers can request updates, assign follow-ups, coach and escalate; every action is kept (audit). Managers can't mark money paid.
+let tmReady = false;
+async function tmInit(db) {
+  if (tmReady) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS team (id TEXT PRIMARY KEY, name TEXT, owner TEXT, oname TEXT, code TEXT UNIQUE, cfg TEXT, at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS team_mem (mid TEXT PRIMARY KEY, team TEXT, t TEXT, name TEXT, role TEXT, test INTEGER DEFAULT 0, snap TEXT, snap_at TEXT, at TEXT, UNIQUE (team, t))"),
+    db.prepare("CREATE INDEX IF NOT EXISTS team_mem_t ON team_mem (t)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS team_act (id INTEGER PRIMARY KEY AUTOINCREMENT, team TEXT, mid TEXT, kind TEXT, text TEXT, ref TEXT, due TEXT, st TEXT DEFAULT 'open', note TEXT, at TEXT, upd TEXT)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS team_act_mid ON team_act (mid, st)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS team_log (id INTEGER PRIMARY KEY AUTOINCREMENT, team TEXT, who TEXT, what TEXT, at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS pushq (t TEXT, em TEXT, id TEXT, at INTEGER, title TEXT, body TEXT, tab TEXT, sent INTEGER DEFAULT 0, PRIMARY KEY (t, id, at))")
+  ]);
+  tmReady = true;
+}
+const tmId = (n) => { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(n)); let s = ""; for (const x of r) s += A[x % A.length]; return s; };
+const tmJ = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+async function teamApi(request, env) {
+  if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
+  const db = env.DB; await plInit(db); await acInit(db); await tmInit(db); globalThis.__acdb = db;
+  let b = {}; try { b = await request.json(); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
+  const t = acTok(b.t); if (!t) return J({ ok: false, err: "auth" }, 403);
+  const me = await db.prepare("SELECT t, em, name FROM acct WHERE t = ?1").bind(t).first();
+  if (!me) return J({ ok: false, err: "auth" }, 403);
+  const now = new Date().toISOString(), myName = cut(me.name || String(me.em || "").split("@")[0] || "Member", 60);
+  const log = (team, what) => db.prepare("INSERT INTO team_log (team, who, what, at) VALUES (?1, ?2, ?3, ?4)").bind(team, myName, cut(what, 300), now).run();
+  const own = async (id) => { const tm = await db.prepare("SELECT * FROM team WHERE id = ?1").bind(cut(id, 20)).first(); if (!tm) return null; if (tm.owner === t) return tm; return null; };
+  const a = b.act;
+  if (a === "mine") {
+    const T = await db.prepare("SELECT id, name, code, at, (SELECT COUNT(*) FROM team_mem m WHERE m.team = team.id) AS n FROM team WHERE owner = ?1 ORDER BY at").bind(t).all();
+    const M = await db.prepare("SELECT m.mid, m.team, m.role, m.snap_at, tm.name, tm.oname FROM team_mem m JOIN team tm ON tm.id = m.team WHERE m.t = ?1").bind(t).all();
+    return J({ ok: true, teams: T.results || [], member: M.results || [], admin: await plIsAdmin(t) });
+  }
+  if (a === "create") {
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM team WHERE owner = ?1").bind(t).first(); if (n.n >= 5) return J({ ok: false, err: "max" });
+    const id = "T" + tmId(9), code = tmId(4) + "-" + tmId(4), name = cut(b.name, 60) || myName + "'s team";
+    await db.prepare("INSERT INTO team (id, name, owner, oname, code, cfg, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)").bind(id, name, t, myName, code, "{}", now).run();
+    await log(id, "Team created");
+    return J({ ok: true, team: { id, name, code, n: 0 } });
+  }
+  if (a === "peek") {
+    const tm = await db.prepare("SELECT id, name, oname FROM team WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first();
+    return J(tm ? { ok: true, name: tm.name, oname: tm.oname } : { ok: false, err: "nf" });
+  }
+  if (a === "join") {
+    const tm = await db.prepare("SELECT * FROM team WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first(); if (!tm) return J({ ok: false, err: "nf" });
+    if (tm.owner === t) return J({ ok: false, err: "self" });
+    const have = await db.prepare("SELECT mid, team FROM team_mem WHERE t = ?1").bind(t).first(); if (have && have.team !== tm.id) return J({ ok: false, err: "already" });
+    const c = await db.prepare("SELECT COUNT(*) AS n FROM team_mem WHERE team = ?1").bind(tm.id).first(); if (c.n >= 300) return J({ ok: false, err: "full" });
+    const mid = have ? have.mid : "M" + tmId(10), role = b.role === "dev" ? "dev" : "broker";
+    await db.prepare("INSERT INTO team_mem (mid, team, t, name, role, test, at) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6) ON CONFLICT(mid) DO UPDATE SET role = excluded.role, name = excluded.name").bind(mid, tm.id, t, myName, role, now).run();
+    await log(tm.id, myName + " joined (accepted what is shared)");
+    return J({ ok: true, mid, team: { id: tm.id, name: tm.name, oname: tm.oname } });
+  }
+  if (a === "leave") {
+    const m = await db.prepare("SELECT mid, team FROM team_mem WHERE t = ?1").bind(t).first(); if (!m) return J({ ok: true });
+    await db.batch([db.prepare("DELETE FROM team_mem WHERE mid = ?1").bind(m.mid), db.prepare("UPDATE team_act SET st = 'closed', upd = ?2 WHERE mid = ?1 AND st IN ('open','ack')").bind(m.mid, now)]);
+    await log(m.team, myName + " left the team; their shared summary was deleted");
+    return J({ ok: true });
+  }
+  if (a === "snap") {   // the agent's own summary, made on their phone
+    const m = await db.prepare("SELECT mid FROM team_mem WHERE t = ?1").bind(t).first(); if (!m) return J({ ok: false, err: "nf" });
+    const s = JSON.stringify(b.snap || {}); if (s.length > 250000) return J({ ok: false, err: "big" });
+    await db.prepare("UPDATE team_mem SET snap = ?2, snap_at = ?3, name = ?4 WHERE mid = ?1").bind(m.mid, s, now, myName).run();
+    return J({ ok: true, at: now });
+  }
+  if (a === "inbox") {   // what the manager asked this agent
+    const m = await db.prepare("SELECT m.mid, tm.name, tm.oname FROM team_mem m JOIN team tm ON tm.id = m.team WHERE m.t = ?1").bind(t).first(); if (!m) return J({ ok: true, items: [] });
+    const L = await db.prepare("SELECT id, kind, text, ref, due, st, note, at FROM team_act WHERE mid = ?1 AND kind != 'dismiss' AND st IN ('open','ack') ORDER BY id DESC LIMIT 50").bind(m.mid).all();
+    return J({ ok: true, items: L.results || [], team: m.name, oname: m.oname });
+  }
+  if (a === "actset") {
+    const x = await db.prepare("SELECT a.*, m.t AS mt, tm.owner FROM team_act a LEFT JOIN team_mem m ON m.mid = a.mid JOIN team tm ON tm.id = a.team WHERE a.id = ?1").bind(+b.id || 0).first();
+    if (!x) return J({ ok: false, err: "nf" });
+    const st = String(b.st || ""), isMgr = x.owner === t, isAgent = x.mt === t;
+    if (!((isMgr && /^(done|dismissed|open)$/.test(st)) || (isAgent && /^(ack|done)$/.test(st)))) return J({ ok: false, err: "auth" }, 403);
+    await db.prepare("UPDATE team_act SET st = ?2, note = ?3, upd = ?4 WHERE id = ?1").bind(x.id, st, cut(b.note, 500) || x.note || "", now).run();
+    await log(x.team, myName + " set request #" + x.id + " to " + st);
+    return J({ ok: true });
+  }
+  // ----- manager only from here -----
+  const tm = await own(b.team); if (!tm) return J({ ok: false, err: "auth" }, 403);
+  if (a === "board") {
+    const M = await db.prepare("SELECT mid, name, role, test, snap, snap_at, at FROM team_mem WHERE team = ?1 ORDER BY name LIMIT 300").bind(tm.id).all();
+    const A = await db.prepare("SELECT id, mid, kind, text, ref, due, st, note, at, upd FROM team_act WHERE team = ?1 ORDER BY id DESC LIMIT 500").bind(tm.id).all();
+    const G = await db.prepare("SELECT who, what, at FROM team_log WHERE team = ?1 ORDER BY id DESC LIMIT 60").bind(tm.id).all();
+    return J({ ok: true, team: { id: tm.id, name: tm.name, code: tm.code, cfg: tmJ(tm.cfg) || {} }, members: (M.results || []).map(m => ({ mid: m.mid, name: m.name, role: m.role, test: m.test, at: m.at, snap_at: m.snap_at, snap: tmJ(m.snap) })), acts: A.results || [], log: G.results || [], admin: await plIsAdmin(t) });
+  }
+  if (a === "act") {   // request update · assign follow-up · coaching · escalate · finance task · dismiss an alert
+    const kind = String(b.kind || ""); if (!/^(upd|task|coach|esc|fin|dismiss)$/.test(kind)) return J({ ok: false, err: "bad" });
+    let m = null; if (b.mid) { m = await db.prepare("SELECT mid, t, test, name FROM team_mem WHERE mid = ?1 AND team = ?2").bind(cut(b.mid, 20), tm.id).first(); if (!m) return J({ ok: false, err: "nf" }); }
+    const r = await db.prepare("INSERT INTO team_act (team, mid, kind, text, ref, due, st, at, upd) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)").bind(tm.id, m ? m.mid : "", kind, cut(b.text, 600), cut(b.ref, 120), cut(b.due, 10), kind === "dismiss" ? "dismissed" : "open", now).run();
+    const id = r.meta && r.meta.last_row_id;
+    if (m && !m.test && kind !== "dismiss" && kind !== "fin") {   // the agent hears about it on their phone (their manager's words, no client contact details)
+      const T = { upd: "📝 Your manager asks for an update", task: "⏰ New follow-up from your manager", coach: "🎯 Coaching from your manager", esc: "🚨 Your manager escalated a case" }[kind];
+      try { await db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES (?1, '', ?2, ?3, ?4, ?5, 'port', 0)").bind(m.t, "tm" + id, Date.now(), T, cut(b.text, 160)).run(); } catch (e) {}
+    }
+    await log(tm.id, ({ upd: "Requested an update", task: "Assigned a follow-up", coach: "Booked coaching", esc: "Escalated", fin: "Raised a finance task", dismiss: "Dismissed an alert" })[kind] + (m ? " from " + m.name : "") + (b.text ? ": " + cut(b.text, 80) : ""));
+    return J({ ok: true, id });
+  }
+  if (a === "cfg") {
+    const c = JSON.stringify(b.cfg || {}); if (c.length > 20000) return J({ ok: false, err: "big" });
+    await db.prepare("UPDATE team SET cfg = ?2, name = ?3 WHERE id = ?1").bind(tm.id, c, cut(b.name, 60) || tm.name).run();
+    await log(tm.id, "Changed team settings / targets");
+    return J({ ok: true });
+  }
+  if (a === "remove") {
+    const m = await db.prepare("SELECT mid, name FROM team_mem WHERE mid = ?1 AND team = ?2").bind(cut(b.mid, 20), tm.id).first(); if (!m) return J({ ok: false, err: "nf" });
+    await db.batch([db.prepare("DELETE FROM team_mem WHERE mid = ?1").bind(m.mid), db.prepare("UPDATE team_act SET st = 'closed', upd = ?2 WHERE mid = ?1 AND st IN ('open','ack')").bind(m.mid, now)]);
+    await log(tm.id, "Removed " + m.name + " (reason: " + (cut(b.why, 120) || "none given") + ")");
+    return J({ ok: true });
+  }
+  if (a === "newcode") { const code = tmId(4) + "-" + tmId(4); await db.prepare("UPDATE team SET code = ?2 WHERE id = ?1").bind(tm.id, code).run(); await log(tm.id, "Made a new team code (the old one stops working)"); return J({ ok: true, code }); }
+  if (a === "testadd" || a === "testclear") {   // 🧪 sample agents + dummy leads so a manager can see every chart before adding real agents; marked SAMPLE, removable in one tap (Sam, 17 Dec 2026)
+    if (a === "testclear") { await db.batch([db.prepare("DELETE FROM team_act WHERE mid IN (SELECT mid FROM team_mem WHERE team = ?1 AND test = 1)").bind(tm.id), db.prepare("DELETE FROM team_mem WHERE team = ?1 AND test = 1").bind(tm.id)]); await log(tm.id, "Removed the sample data"); return J({ ok: true }); }
+    const have = await db.prepare("SELECT COUNT(*) AS n FROM team_mem WHERE team = ?1 AND test = 1").bind(tm.id).first(); const L = (Array.isArray(b.agents) ? b.agents : []).slice(0, Math.max(0, 60 - (have.n || 0))); let n = 0;
+    for (const x of L) { const s = JSON.stringify(x.snap || {}); if (s.length > 250000) continue; await db.prepare("INSERT INTO team_mem (mid, team, t, name, role, test, snap, snap_at, at) VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?7, ?7)").bind("M" + tmId(10), tm.id, "test-" + tmId(16), cut(x.name, 60), x.role === "dev" ? "dev" : "broker", s, cut(x.at, 30) || now).run(); n++; }
+    await log(tm.id, "Added " + n + " sample agents"); return J({ ok: true, n });
+  }
+  if (a === "del") { await db.batch([db.prepare("DELETE FROM team_act WHERE team = ?1").bind(tm.id), db.prepare("DELETE FROM team_mem WHERE team = ?1").bind(tm.id), db.prepare("DELETE FROM team WHERE id = ?1").bind(tm.id)]); return J({ ok: true }); }
   return J({ ok: false, err: "bad" }, 400);
 }
