@@ -255,7 +255,7 @@ html[data-th=sapphire],html[data-th=sapphire] body{background:radial-gradient(12
 <style>/* menu labels easy to read, all the same size; Settings no longer looks selected (Sam, 10 Dec 2026) */
 .tabs button,#tabs2 .tbme{font-size:12px!important;color:#c9d6ea!important;font-weight:700!important}
 html.fs2 .tabs button,html.fs2 #tabs2 .tbme{font-size:13px!important}
-html.fs3 .tabs button,html.fs3 #tabs2 .tbme{font-size:14px!important}
+html.fs3 .tabs button,html.fs3 #tabs2 .tbme{font-size:14px!important}@media (max-width:430px){html #tabs.tabs>button{flex:1 1 0!important;min-width:0!important;padding-left:1px!important;padding-right:1px!important;white-space:nowrap!important;font-size:clamp(9px,3vw,12px)!important;letter-spacing:-.01em}html.fs2 #tabs.tabs>button,html.fs3 #tabs.tabs>button{font-size:clamp(9px,3.1vw,13px)!important}}
 .tabs button.on,#tabs2 .tbme.on{color:#ffd23f!important;font-weight:800!important}
 #tabs2 .tbme{flex:1 1 0!important;padding:4px 0!important;margin-right:0!important}
 #tabs2 .tbme span{font-size:22px}
@@ -1814,7 +1814,8 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
     if(window.FEST&&FEST.pushList)try{FEST.pushList(D).forEach(function(x){L.push(x)})}catch(e){}
     L.sort(function(a,b){return a.at-b.at});L=L.slice(0,80);var sig=JSON.stringify(L);if(!force&&sig===ld('pl_pq')&&Date.now()-(+ld('pl_pqat')||0)<6*36e5)return;
     fetch('/api/pl/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'plan',t:S.t,items:L})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){sv('pl_pq',sig);sv('pl_pqat',String(Date.now()));window.__pushDev=j.devices}}).catch(function(){})}catch(e){}}
-  window.PLPUSHPLAN=pushPlan;window.PLFIRST=function(){try{return String((S&&S.name)||'').trim().split(/\s+/)[0]}catch(e){return ''}};   // first name for SamAI's check-ins
+  window.PLPUSHPLAN=pushPlan;window.PLTOPFIT=function(){try{var t=document.getElementById('tabs');if(!t||innerWidth>430)return;var B=[].filter.call(t.children,function(b){return b.offsetParent});B.forEach(function(b){b.style.removeProperty('font-size')});var fs=parseFloat(getComputedStyle(B[0]||t).fontSize)||12,n=0;while(n++<8&&B.some(function(b){return b.scrollWidth>b.clientWidth+1})&&fs>8){fs-=.5;B.forEach(function(b){b.style.setProperty('font-size',fs+'px','important')})}}catch(e){}};addEventListener('resize',function(){PLTOPFIT()});setTimeout(PLTOPFIT,300);setTimeout(PLTOPFIT,1500);   // every top tab fits on small iPhones (Sam, 17 Dec 2026)
+  window.PLFIRST=function(){try{return String((S&&S.name)||'').trim().split(/\s+/)[0]}catch(e){return ''}};   // first name for SamAI's check-ins
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')pushPlan();else if(D&&S&&S.t&&window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')})});
   setInterval(function(){pushPlan()},15*60000);
   // ⏰ the 3 daily check-ins: a pop-up when a check-in time has passed and today's targets aren't logged (Sam, 14 Dec 2026)
