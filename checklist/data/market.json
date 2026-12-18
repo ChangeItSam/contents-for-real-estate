@@ -37,16 +37,6 @@
    "tags": "mbr city meydan horizon"
   },
   {
-   "name": "Samana Downtown Jebel Ali 1",
-   "dev": "Samana",
-   "area": "Down Town Jabal Ali",
-   "near": "Expo City",
-   "ll": [
-    24.95452,
-    55.07783
-   ]
-  },
-  {
    "name": "The Grounds by Aldar",
    "dev": "Aldar",
    "area": "Silicon Oasis",
@@ -59,40 +49,6 @@
    "tags": "aldar dubai holding greenwoods dso dubai silicon oasis academic city al ain road e66 e311 townhouses villas vitality community",
    "added": "2026-12-07",
    "src": "PSI blog, 1 Dec 2026 (launch appointments open; Phase 1: 1,081 homes, 3-4BR townhouses, twin & standalone villas, between DSO and Academic City); OffPlan Insider, updated 1 Dec 2026 (new launch; formerly called Greenwoods); Metropolitan, read 7 Dec 2026"
-  },
-  {
-   "name": "Palm Jebel Ali Frond F Beach & Coral Collections",
-   "dev": "Nakheel",
-   "area": "Palm Jabal Ali",
-   "comm": "Palm Jebel Ali, Frond F",
-   "near": "Palm Jebel Ali",
-   "ll": [
-    24.9876,
-    55.02201
-   ],
-   "tags": "pja palm jebel ali beachfront villas frond f beach collection coral collection",
-   "added": "2026-11-17",
-   "src": "Dubai Media Office, 20 Aug 2026"
-  },
-  {
-   "name": "Sorrento",
-   "dev": "Damac",
-   "area": "DAMAC Lagoons",
-   "comm": "DAMAC Lagoons",
-   "near": "DAMAC Hills",
-   "tags": "damac lagoons dubailand lagoon views",
-   "added": "2026-11-17",
-   "src": "Property Finder (booking 15 Jul 2026); Metropolitan, 22 Oct 2026"
-  },
-  {
-   "name": "Soréi by Zoya",
-   "dev": "Zoya",
-   "area": "Madinat Al Mataar",
-   "comm": "Dubai South",
-   "near": "Al Maktoum International Airport",
-   "tags": "sorei dubai south dwc",
-   "added": "2026-11-17",
-   "src": "ezre.ae new launches, 12 Nov 2026"
   },
   {
    "name": "Cellista by Zoya",
@@ -171,30 +127,6 @@
    "src": "Property Finder (sales start 1 Sep 2026)"
   },
   {
-   "name": "VIBE by Arsenal East",
-   "dev": "Arsenal East",
-   "area": "Jumeirah Garden City",
-   "comm": "Jumeirah Garden City, Al Satwa",
-   "near": "Sheikh Zayed Road",
-   "ll": [
-    25.2224,
-    55.2725
-   ],
-   "tags": "satwa jgc",
-   "added": "2026-11-17",
-   "src": "Gulf News, 22 Oct 2026"
-  },
-  {
-   "name": "Samana Greenfield 2",
-   "dev": "Samana",
-   "area": "International City Phase 3",
-   "comm": "Warsan / International City",
-   "near": "Dragon Mart",
-   "tags": "warsan international city",
-   "added": "2026-11-17",
-   "src": "ME Construction News, 19 Aug 2026"
-  },
-  {
    "name": "Verso by Reportage",
    "dev": "Reportage",
    "area": "Ras Al Khor Industrial First",
@@ -239,19 +171,6 @@
    "tags": "lincoln star residence v jebel ali hills saih shuaib",
    "added": "2026-11-19",
    "src": "ezre.ae new launches (listed 24 Oct 2026); dxboffplan.com (Jebel Ali Hills, handover Q2 2029), read 19 Nov 2026"
-  },
-  {
-   "name": "Business Park 2",
-   "dev": "Samana",
-   "area": "Majan",
-   "comm": "Majan",
-   "ll": [
-    25.0929,
-    55.3185
-   ],
-   "tags": "samana business park majan dubailand commercial offices",
-   "added": "2026-11-20",
-   "src": "ezre.ae new launches (listed 19 Nov 2026; on sale, handover Q3 2028), read 20 Nov 2026; DLD record not found"
   },
   {
    "name": "Parkside Apartments",
@@ -394,14 +313,6 @@
    "src": "The National, 11 Nov 2026 & TradeArabia, 11 Nov 2026 (Dubai South signs with Cheval Collection; 95 branded residences + 98 serviced apartments; sales expected to start 2027, opening 2030)"
   },
   {
-   "name": "Faro at The Heights",
-   "dev": "Emaar",
-   "comm": "The Heights Country Club & Wellness",
-   "tags": "emaar the heights country club villas faro",
-   "added": "2026-11-27",
-   "src": "Property Finder Dubai new projects page (read 27 Nov 2026): from AED 6.7M, delivery Q2 2030"
-  },
-  {
    "name": "Virella at The Valley",
    "dev": "Emaar",
    "area": "The Valley",
@@ -450,18 +361,6 @@
    "tags": "aldar the wilds dubailand mansions moringa",
    "added": "2026-11-27",
    "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 26 Nov 2026, read 27 Nov 2026): listed 5 Nov 2026, from AED 38.5M, handover Q3 2029"
-  },
-  {
-   "name": "Elire Managed by Lux",
-   "dev": "Qube",
-   "area": "Business Bay",
-   "ll": [
-    25.17946,
-    55.26837
-   ],
-   "tags": "qube development business bay lux elire branded",
-   "added": "2026-11-27",
-   "src": "FHI Global Dubai new projects list (fhiglobal.ae, updated 26 Nov 2026, read 27 Nov 2026): listed 13 Nov 2026, from AED 2.8M, handover Q4 2028"
   },
   {
    "name": "Orvessa Residences",
@@ -554,6 +453,48 @@
    "tags": "palm springs phase 2 aliso townhouses jebel ali hessyan nakheel 3 4 bedroom",
    "added": "2026-12-17",
    "src": "Gulf News and TradeArabia, 15 Dec 2026 (Nakheel announced phase 2: 3- and 4-bed Aliso townhouses; location pin approximate, as Palm Springs entry)"
+  },
+  {
+   "name": "Rove Home The Greens",
+   "dev": "IRTH",
+   "area": "The Greens",
+   "comm": "The Greens, Emirates Living",
+   "near": "Dubai Internet City Metro Station",
+   "ll": [
+    25.09286,
+    55.17062
+   ],
+   "tags": "rove hotels irth greens tecom emirates living internet city managed living furnished",
+   "added": "2026-12-18",
+   "src": "IRTH & Rove press release (MENAFN / TTN, 17 Dec 2026): 201 furnished 1- and 2-bed apartments, handover anticipated Dec 2029; no DLD number issued per TruHauz, 6 Dec 2026 (approximate pin: The Greens)"
+  },
+  {
+   "name": "Cheval Residences Sakura Gardens",
+   "dev": "HRE Development",
+   "area": "Falcon City",
+   "comm": "Sakura Gardens, Falcon City of Wonders",
+   "near": "Falcon City of Wonders",
+   "ll": [
+    25.09959,
+    55.33942
+   ],
+   "tags": "cheval collection branded residences sakura gardens falconcity dubailand hre",
+   "added": "2026-12-18",
+   "src": "HRE Development / Cheval Collection press release (Zawya, Dec 2026; Hospitality Net, 14 Dec 2026): 302 branded residences within Sakura Gardens; DLD record not found under this name (approximate pin: Falcon City)"
+  },
+  {
+   "name": "Acacia Residences",
+   "dev": "ZaZEN Properties",
+   "area": "Dubai South Residential District",
+   "comm": "Dubai South",
+   "near": "Al Maktoum International Airport",
+   "ll": [
+    24.94354,
+    55.2199
+   ],
+   "tags": "zazen dubai south dwc acacia",
+   "added": "2026-12-18",
+   "src": "IndexBox citing TradeArabia, 17 Dec 2026 (construction contract LOI signed; handover scheduled Q2 2028); DLD record not found (approximate pin: Dubai South)"
   }
  ]
 }
