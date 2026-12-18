@@ -1283,7 +1283,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
     var c=card(h);
     $('pm').onclick=function(){cm=m?[y,m-1]:[y-1,11];go('cal')};$('nm').onclick=function(){cm=m<11?[y,m+1]:[y+1,0];go('cal')};
     [].forEach.call(c.querySelectorAll('[data-d]'),function(b){b.onclick=function(){csel=b.getAttribute('data-d');go('cal')}});
-    var ev=D.cal.filter(function(e){return occurs(e,csel)}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+    var ev=D.cal.filter(function(e){return occurs(e,csel)&&!e.hid}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
     var e2=card('<div class="h2">'+new Date(csel).toDateString()+'</div>'+(ev.length?ev.map(function(e){var dn=e.rep?(e.dl||{})[csel]:e.done;return '<div class="li"><button class="ck'+(dn?' on':'')+'" data-c="'+e.id+'">'+(dn?'✓':'')+'</button><span class="tx">'+(e.time?'<small>'+esc(e.time)+(e.rep?' · '+(e.rep==='d'?'every day':'every week'):'')+'</small>':(e.rep?'<small>'+(e.rep==='d'?'every day':'every week')+'</small>':''))+esc(e.title)+'</span><button class="x" data-i="'+e.id+'" title="Add to phone calendar">🔔</button><button class="x" data-x="'+e.id+'">✕</button></div>'}).join(''):'<p class="sub">Nothing on this day yet.</p>')+
       '<label class="lbl">Add a task or step</label><input class="in" id="et" placeholder="e.g. Visit 2 show homes in Dubai South"><div class="grid2"><input class="in" id="eh" type="time"><select class="sel" id="er"><option value="">Once</option><option value="d">Every day</option><option value="w">Every week</option></select></div><button class="btn full" id="ea">+ Add</button>'+
       '<p class="sub" style="margin-top:8px;font-size:12px">🔔 adds the reminder to your phone\'s calendar.</p>');
@@ -1292,18 +1292,23 @@ html.lt .hauth .ha-up{color:#8A6A10}
     [].forEach.call(e2.querySelectorAll('[data-x]'),function(b){b.onclick=function(){D.cal=D.cal.filter(function(x){return x.id!==b.getAttribute('data-x')});save();go('cal')}});
     [].forEach.call(e2.querySelectorAll('[data-i]'),function(b){b.onclick=function(){ics(D.cal.filter(function(x){return x.id===b.getAttribute('data-i')})[0])}});
     // 🕘 past reminders (Sam, 18 Dec 2026): one-off reminders from before today, folded away, with one button to clear them all
-    var PST=D.cal.filter(function(e){return !e.rep&&e.date&&e.date<td}).sort(function(a,b){return a.date<b.date?1:-1});
+    var PST=D.cal.filter(function(e){return !e.rep&&!e.hid&&e.date&&e.date<td}).sort(function(a,b){return a.date<b.date?1:-1});
     if(PST.length){var pc=card('<details><summary class="h2" style="cursor:pointer;margin:0;font-size:17px">🕘 Past reminders ('+PST.length+')</summary><p class="sub" style="margin:6px 0">One-time reminders from before today. Repeating ones stay.</p>'+
       PST.map(function(e){return '<div class="li"><span class="tx"><small>'+esc(e.date)+(e.time?' · '+esc(e.time):'')+(e.done?' · ✓ done':'')+'</small>'+esc(e.title)+'</span><button class="x" data-px="'+e.id+'">✕</button></div>'}).join('')+'</details>'+
       '<button class="btn ghost full" id="pclr" style="margin-top:10px">🗑 Remove all past reminders ('+PST.length+')</button>');
-      $('pclr').onclick=function(){if(!confirm('Remove all '+PST.length+' past one-time reminders? Repeating reminders and today\'s stay.'))return;D.cal=D.cal.filter(function(e){return e.rep||!e.date||e.date>=td});save();if(window.FX&&FX.toast)FX.toast('🗑 Past reminders removed');go('cal')};
-      [].forEach.call(pc.querySelectorAll('[data-px]'),function(b){b.onclick=function(){D.cal=D.cal.filter(function(x){return x.id!==b.getAttribute('data-px')});save();go('cal')}})}
+      $('pclr').onclick=function(){if(!confirm('Remove all '+PST.length+' past one-time reminders from your calendar? Repeating reminders and today\'s stay. Your weekly stats and 6-month review still count the ones you completed.'))return;PST.forEach(function(e){e.hid=1});save();if(window.FX&&FX.toast)FX.toast('🗑 Past reminders removed');go('cal')};
+      [].forEach.call(pc.querySelectorAll('[data-px]'),function(b){b.onclick=function(){D.cal.forEach(function(x){if(x.id===b.getAttribute('data-px'))x.hid=1});save();go('cal')}})}
   }
   // 📋 long lists everywhere show 3, then "Show N more" (Sam, 18 Dec 2026). Opened lists stay open while you use the app.
   (function(){var OPEN={},busy=0,css=document.createElement('style');css.textContent='.tc{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tc-b{display:inline-block;background:none;border:0;padding:0 0 6px;margin-top:-2px;color:#C9A227;font:800 13px Montserrat,sans-serif;cursor:pointer}.lc-h{display:none!important}.lc-btn{display:block;width:100%;margin:6px 0 2px;background:none;border:1px dashed rgba(201,162,39,.55);border-radius:12px;padding:8px;color:#C9A227;font:800 13px Montserrat,sans-serif;cursor:pointer}';document.head.appendChild(css);
     var keyOf=function(p){var c=p.closest('.card,.msheet,.ob-wel')||p,h=c.querySelector('.h2,h2,summary');return (h?h.textContent.trim().slice(0,40):'')+'|'+[].indexOf.call(c.querySelectorAll('*'),p)};
-    var run=function(){if(busy)return;busy=1;try{var seen=[];[].forEach.call(document.querySelectorAll('.li'),function(li){var p=li.parentElement;if(!p||seen.indexOf(p)>=0||p.closest('[data-noclamp],#gdial,#demobar'))return;seen.push(p)});
-      seen.forEach(function(p){var L=[].filter.call(p.children,function(x){return x.classList.contains('li')});var old=[].filter.call(p.children,function(x){return x.classList.contains('lc-btn')});
+    // any run of repeated items in a column (.li rows, tips, rows of the same kind): not tile grids, button rows or form rows
+    var itemsOf=function(p){var cs=getComputedStyle(p);if(cs.display==='grid'||cs.display==='inline-grid'||(/flex/.test(cs.display)&&!/column/.test(cs.flexDirection)))return null;
+      var G={};[].forEach.call(p.children,function(x){if(x.tagName!=='DIV'||!x.className||typeof x.className!=='string'||/lc-|pt-row|gd-/.test(x.className))return;var k=x.className.trim().split(/\s+/)[0];(G[k]=G[k]||[]).push(x)});
+      var best=null;Object.keys(G).forEach(function(k){if(G[k].length>=4&&(!best||G[k].length>best.length))best=G[k]});
+      if(!best||best.some(function(x){return x.querySelector('input,select,textarea')}))return null;return best};
+    var run=function(){if(busy)return;busy=1;try{var seen=[];[].forEach.call(document.querySelectorAll('#app div[class],.msheet div[class],.ob-wel div[class]'),function(el){var p=el.parentElement;if(!p||seen.indexOf(p)>=0||p.closest('[data-noclamp],#gdial,#gdpanel,#demobar'))return;seen.push(p)});
+      seen.forEach(function(p){var L=itemsOf(p);if(!L){if(p.hasAttribute('data-lc'))return;var c0=[].filter.call(p.children,function(x){return x.classList.contains('li')});if(c0.length<4)return;L=c0}var old=[].filter.call(p.children,function(x){return x.classList.contains('lc-btn')});
         if(p.getAttribute('data-lc')===String(L.length)&&old.length<=1)return;old.forEach(function(b){b.remove()});L.forEach(function(x){x.classList.remove('lc-h')});p.setAttribute('data-lc',String(L.length));
         if(L.length<=3)return;var k=keyOf(p);if(OPEN[k])return;
         L.slice(3).forEach(function(x){x.classList.add('lc-h')});var b=document.createElement('button');b.type='button';b.className='lc-btn';b.textContent='Show '+(L.length-3)+' more ▾';
