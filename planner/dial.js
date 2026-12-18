@@ -341,16 +341,21 @@
     won(D, k, R);
   }
   // the same dial in full, at the end of every page, just before the footer
+  var OPENP = false;
   function panel(D, k) {
     var R = calc(D); if (!R) return null; css();
     var c = R.c, eq = R.mode === 'comm' && !R.pmode ? '<div style="font:900 17px Montserrat,system-ui;color:#F3DC97">🏆 ' + A(R.T) + ' <small style="font-weight:700;color:#AFC0D8">by ' + R.end.toLocaleString('en-US', { month: 'short', year: 'numeric' }) + '</small></div><div style="color:#AFC0D8;margin-bottom:6px">= ' + A(R.need.mAmt) + ' a month · 1 deal ≈ ' + A(c.avg) + '</div>' +
       '📅 Each month: <b style="font-size:16px;color:#4DA3FF">' + R.need.dM + ' deal' + (R.need.dM > 1 ? 's' : '') + '</b><br>🗓️ Each week: <b style="font-size:16px;color:#3CE6D2">' + R.need.mW + ' meeting' + (R.need.mW > 1 ? 's' : '') + '</b> <small>(' + R.need.mM + ' a month · ' + c.mpd + ' meetings = 1 deal)</small><br>📞 Each day: <b style="font-size:16px;color:#7CF29C">' + R.need.cD + ' calls</b> <small>(' + R.need.cW + ' a week · ' + c.cpm + ' calls = 1 meeting)</small>'
       : '🏆 <b>' + esc(R.rows[0].t) + '</b><br>' + R.rows.slice(1).map(function (r) { return r.ic + ' ' + esc(r.lab) + ': <b>' + (R.mode === 'amt' ? esc(r.show) : r.show) + '</b>' }).join('<br>');
-    var el = k.card('<div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">⌚ My goal dial</div><span style="display:flex;gap:6px"><button class="btn ghost sm" data-gdp2>📏 My parameters</button><button class="btn ghost sm" data-gdset2>⚙️ My numbers</button></span></div><p class="sub notranslate" style="color:#fff;font-weight:800">' + esc(GT(R.g)) + '</p>' +
+    var el = k.card('<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0;white-space:nowrap">⌚ My goal dial</div><span style="display:flex;gap:6px"><button class="btn ghost sm" data-gdp2>📏 My parameters</button><button class="btn ghost sm" data-gdset2>⚙️ My numbers</button></span></div><p class="sub notranslate" style="color:#fff;font-weight:800">' + esc(GT(R.g)) + '</p>' +
       (R.started ? '' : '<p class="sub" style="color:#3ce6d2">🚀 Counting starts ' + new Date(R.st + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' }) + '. Use the ' + R.startsIn + ' days before to build your pipeline.</p>') +
-      '<div class="gd-grid">' + watch(R, 170) + '<div class="gd-eq">' + eq + '</div></div><div style="margin-top:10px">' + rowsHTML(R, true) + '</div>' +
-      '<p class="sub" style="font-size:12px">' + (R.mode === 'comm' ? 'Fills up by itself: deals from Goals → My EOIs & deals, meetings and calls from Log today\'s numbers (calls = conversations had).' : 'Fills up by itself from where this goal is counted.') + ' When this goal is reached, the next one takes its place.</p>');
+      // the ring in the centre; the numbers fold under "Show details" (Sam, 18 Dec 2026)
+      '<div style="display:flex;justify-content:center;margin:8px 0 4px">' + watch(R, 190) + '</div>' +
+      '<button type="button" class="btn ghost full sm" data-gdmore style="margin-top:6px">' + (OPENP ? 'Hide details ▴' : 'Show details ▾') + '</button>' +
+      '<div data-gddet' + (OPENP ? '' : ' hidden') + '><div class="gd-eq" style="margin-top:10px">' + eq + '</div><div style="margin-top:10px">' + rowsHTML(R, true) + '</div>' +
+      '<p class="sub" style="font-size:12px">' + (R.mode === 'comm' ? 'Fills up by itself: deals from Goals → My EOIs & deals, meetings and calls from Log today\'s numbers (calls = conversations had).' : 'Fills up by itself from where this goal is counted.') + ' When this goal is reached, the next one takes its place.</p></div>');
     el.classList.add('gd-card'); el.id = 'gdpanel';
+    el.querySelector('[data-gdmore]').onclick = function () { OPENP = !OPENP; var d = el.querySelector('[data-gddet]'); d.hidden = !OPENP; this.textContent = OPENP ? 'Hide details ▴' : 'Show details ▾' };
     el.querySelector('[data-gdset2]').onclick = function () { setup(D, k) };
     el.querySelector('[data-gdp2]').onclick = function () { openParams(D, k, R) };
     return el;
