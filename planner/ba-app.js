@@ -491,7 +491,7 @@
     // helpers: run binding code after the screen is drawn
     // 🔖 lead reference (Sam, 15 Dec 2026): no phone needed; every lead has a reference made here or copied from WhatsApp / another CRM, so both sides can be matched
     // 🔖 Lead Ref by where the lead came from (Sam, 17 Dec 2026): WhatsApp WA0001 · Email EM0001 · Personal referral PR0001 · Company lead CL0001 · Manual: the agent types their own. No phone or email fields.
-    var LRT = [['WA', 'WhatsApp', 'WhatsApp'], ['EM', 'Email', 'Email'], ['PR', 'Personal referral', 'Referral'], ['CL', 'Company lead', 'Company lead'], ['MN', 'Manual', 'Manual entry']];
+    var LRT = [['WA', 'WhatsApp', 'WhatsApp'], ['EM', 'Email', 'Email'], ['PR', 'Personal referral', 'Referral'], ['RF', 'Referral', 'Referral'], ['CL', 'Company lead', 'Company lead'], ['HL', 'Hot lead (company)', 'Company lead'], ['CLR', 'Company lead · repeat-buyer referral', 'Referral'], ['CLB', 'Company lead · repeat buyer', 'Company lead'], ['MN', 'Manual', 'Manual entry']];
     var RSRC = LRT.map(function (z) { return z[1] }).concat(['This app (auto)', 'Other CRM', 'Project / developer', 'Property portal', 'Other']);
     function nextRef(px) { var mx = 0, re = new RegExp('^' + px + '(\\d{3,})$', 'i'); C.opps.forEach(function (o) { var m = String(refOf(o)).match(re); if (m) mx = Math.max(mx, +m[1]) }); return px + String(mx + 1).padStart(4, '0') }
     function refOf(o) { return (o && o.xref && o.xref.no) || (o && o.id) || '' }
