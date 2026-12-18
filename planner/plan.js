@@ -409,6 +409,11 @@
       L.slice(1).forEach(function (d) { ['ef', 'ep'].forEach(function (f) { if (d.cv && d.cv[f]) { keep.cv = keep.cv || {}; keep.cv[f] = keep.cv[f] || d.cv[f] } }); ['dev', 'proj', 'beds', 'unit', 'cn', 'cdp', 'csh', 'c3', 'c3p', 'comm', 'due'].forEach(function (f) { if ((keep[f] == null || keep[f] === '') && d[f] != null && d[f] !== '') keep[f] = d[f] }); if (!+keep.price && +d.price) keep.price = d.price;
         p.deals.splice(p.deals.indexOf(d), 1); n++ }) });
     return n }
+  // every quick-side deal books its lead in Lead to Deal; an EOI moved back un-books it, so both sides show the same EOIs and deals (Sam, 18 Dec 2026)
+  function crmSync(D, p) { if (!D.crm || !D.crm.opps) return; var by = {}, bkd = {}, now = new Date().toISOString(); D.crm.opps.forEach(function (o) { by[o.id] = o });
+    p.deals.forEach(function (d) { if (d.t === 'deal' && !d.crm && d.eoi) { var x = p.deals.filter(function (z) { return z.id === d.eoi })[0]; if (x && x.crm) d.crm = x.crm } if (d.t === 'deal' && d.crm && by[d.crm] && d.st !== 'lost') bkd[d.crm] = d });
+    Object.keys(bkd).forEach(function (id) { var o = by[id], d = bkd[id], c = o.close = o.close || {}; if (!c.bk) { c.bk = { paid: 1, form: 1, amt: +d.bk || 0, d: d.date, pipe: 1 }; (o.hist = o.hist || []).push({ d: now, ev: 'Booked', why: 'Booking form signed + booking amount paid (deal pipeline)' }) } if (o.eoi && o.eoi.st !== 'allocated') o.eoi.st = 'allocated'; if (!o.dpid) o.dpid = d.id; if (d.cf && !o.deal) dealConfirmSync(D, d) });
+    D.crm.opps.forEach(function (o) { var c = o.close; if (c && c.bk && c.bk.pipe && !bkd[o.id]) { delete c.bk; if (c.spa && c.spa.pipe) delete c.spa; if (o.deal && o.deal.pipe) { o.deal = null; o.life = 'active' } if (o.stg > 5) o.stg = 5; if (o.eoi && o.eoi.st === 'allocated') o.eoi.st = 'submitted' } }) }
   function autoLink(D, p) { var n = dedupe(D, p); p.deals.filter(function (d) { return d.t === 'deal' && !d.eoi && !d.cf && !d.noEoi }).forEach(function (d) { var c = eoiFor(p, d); if (c.length === 1 && p.deals.filter(function (z) { return z.t === 'deal' && !z.eoi && z !== d && eoiFor(p, z).indexOf(c[0]) >= 0 }).length === 0) { linkDeal(D, p, d, c[0]); n++ } }); return n }
   // a deal confirmed (or un-confirmed) on the quick side → the same lead in Lead to Deal (Sam, 18 Dec 2026)
   function dealConfirmSync(D, x, undo) { var lo = x.crm && D.crm ? (D.crm.opps || []).filter(function (q) { return q.id === x.crm })[0] : null; if (!lo) return; var c = lo.close = lo.close || {}, now = new Date().toISOString();
@@ -797,7 +802,7 @@
     c.querySelector('#oia').onclick = function () { var n = c.querySelector('#oin').value.trim(); if (!n) return; o.ideas.push({ ic: '💡', n: n, d: '', pr: '' }); done() };
     var dt = c.querySelector('details'); dt.open = !!window.__olopen; dt.ontoggle = function () { window.__olopen = dt.open ? 1 : 0 };
   }
-  window.PLAN = { sync: function (D) { try { autoLink(D, init(D)) } catch (e) {} }, render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
+  window.PLAN = { sync: function (D) { var p; try { p = init(D); autoLink(D, p) } catch (e) {} try { if (p) crmSync(D, p) } catch (e) {} }, render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
     rcv: function (D, x, amt, when) { init(D); rcvComm(D, x, amt, when) }, undoPart: function (D, x) { init(D); undoPart(D, x) }, setPending: function (D, x) { setPending(D, x) },   // used by Lead to Deal (Sam, 15 Dec 2026)
     commCard: commCard, dealsCard: dealsCard, pipe: pipe, dealMonths: function (D) { return dMonths(init(D).deals.filter(function (x) { return x.t === 'deal' })) }, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
 })();
