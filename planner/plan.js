@@ -184,15 +184,15 @@
     if (cv.spa) { if (!c.spa) { c.spa = { dp: 1, spa: 1, d: cv.spa, pipe: 1 }; h.push({ d: now, ev: 'SPASigned', why: 'Ticked in the deal pipeline' }) } }
     else if (c.spa && c.spa.pipe) delete c.spa;
     o.up = dkey() }
-  function lrxMake(D, x, code) {
+  function lrxMake(D, x, code, opt) { opt = opt || {};
     var B = window.BAE; if (!B) return null; var C = B.init(D), z = LRX.filter(function (r) { return r[0] === code })[0]; if (!z) return null;
     var nm = x.proj || x.dev || 'EOI', ref = lrxNext(C, code), d0 = x.date || dkey(), back = function (n) { var t = new Date(d0 + 'T10:00:00'); t.setDate(t.getDate() - n); return t };
-    var c = B.addClient(C, { n: 'Client · ' + nm, src: z[2] }), o = B.addOpp(C, c.id, { src: z[2] });
-    o.xref = { no: ref, src: z[1] }; o.lrt = code; o.at = dkey(back(21)); o.up = dkey(); o.lrx = 1;
+    var c = B.addClient(C, { n: opt.name || ('Client · ' + nm), src: z[2] }), o = B.addOpp(C, c.id, { src: z[2] });
+    o.xref = { no: ref, src: z[1] }; o.lrt = code; o.at = opt.sample ? dkey(back(21)) : d0; o.up = dkey(); o.lrx = 1;
     var bud = +x.price || 0, why = { CL: 'company lead', CLR: 'referral from one of my repeat buyers (company lead)', CLB: 'repeat buyer (company lead)', HL: 'hot company lead', PR: 'personal referral', RF: 'referral', WA: 'WhatsApp enquiry', EM: 'email enquiry' }[code];
-    o.req = { budget: bud, purpose: 'Investment', fin: 'Cash / payment plan', time: 'Now (launch)', loc: nm, beds: x.beds || '', dec: 'Client' };
+    o.req = opt.sample ? { budget: bud, purpose: 'Investment', fin: 'Cash / payment plan', time: 'Now (launch)', loc: nm, beds: x.beds || '', dec: 'Client' } : { budget: bud, loc: nm, beds: x.beds || '' };
     o.q = { budget: 'yes', fin: 'yes', time: 'yes', eng: 'yes', auth: 'yes', match: 'yes' };
-    o.props = [{ dev: x.dev || '', proj: x.proj || '', unit: '', type: 'Apartment', price: bud, beds: x.beds || '', avail: true, src: 'Developer sales', ver: dkey(back(10)), fb: 'Liked the layout and the payment plan' }];
+    o.props = [{ dev: x.dev || '', proj: x.proj || '', type: 'Apartment', price: bud, beds: x.beds || '', avail: true, src: 'Developer sales', ver: dkey(back(10)), unit: x.unit || '', fb: opt.sample ? 'Liked the layout and the payment plan' : '' }];
     o.proposals = [{ id: B.uid('P-'), v: 1, pi: 0, name: nm, price: bud, plan: 'Developer payment plan', st: 'accepted', at: dkey(back(3)), log: [] }];
     var S = B.STAGES, N = [
       [21, 'L1', 'Lead captured: ' + why + ', interested in ' + nm + '.', 'msg'],
@@ -202,61 +202,123 @@
       [3, 'D5', 'Proposal sent with the price, payment plan and expected rent. Client accepted.', 'reached'],
       [0, 'E6', 'EOI' + (+x.amt ? ' of AED ' + Math.round(x.amt).toLocaleString('en-US') : '') + ' paid. Next: booking form, booking amount and SPA (tracked in the EOI pipeline).', 'reached']];
     o.hist = []; o.acts = [];
-    N.forEach(function (r, i) { var t = back(r[0]).toISOString(), note = '🧪 Sample note: ' + r[2];
-      o.hist.push(i ? { d: t, ev: 'SalesStageChanged', fr: S[i - 1][0], to: r[1], why: r[2] } : { d: t, ev: 'LeadCreated', to: 'L1', why: z[1] });
-      o.acts.push({ d: t, type: r[3] === 'meet' ? 'meet' : r[3] === 'msg' ? 'wa' : 'call', out: r[3], note: note }) });
+    N.forEach(function (r, i) { var t = (opt.sample ? back(r[0]) : back(0)).toISOString(), note = '🧪 Sample note: ' + r[2];
+      o.hist.push(i ? { d: t, ev: 'SalesStageChanged', fr: S[i - 1][0], to: r[1], why: opt.sample ? r[2] : 'EOI logged in the deal pipeline' } : { d: t, ev: 'LeadCreated', to: 'L1', why: z[1] });
+      if (opt.sample) o.acts.push({ d: t, type: r[3] === 'meet' ? 'meet' : r[3] === 'msg' ? 'wa' : 'call', out: r[3], note: note }) });
     o.hist.push({ d: back(0).toISOString(), ev: 'EOISubmitted', why: nm });
     o.stg = 5; o.eoi = { pid: x.id, st: 'submitted', amt: +x.amt || 0, proj: nm, at: d0 }; x.crm = o.id; lrxSync(D, x);
     var due = dkey(new Date(Date.now() + 2 * 864e5)); o.next = { act: 'EOI: check booking form, booking amount and SPA with ' + (x.dev || 'the developer'), due: due, time: '' }; try { B.task(C, o.id, 'eoi', due, o.next.act, '') } catch (e) {}
     return o }
-  function pipe(D, k, tab) {
-    var p = init(D), o = document.createElement('div'); o.className = 'ob-wel'; tab = tab || 'eoi';
-    var STG = [['bf', '✍️ Booking form signed'], ['bp', '💳 Booking amount paid'], ['spa', '📜 SPA signed']];
+  function pipe(D, k, tab, opt) {
+    // 🤝 the quick side (Sam, 18 Dec 2026): ＋ Add EOI (lead source → Lead Ref, same lead in Lead to Deal) · 📝 EOIs: EOI form signed → EOI amount paid →
+    // booking form signed → booking amount paid → convert · 🤝 Deals: booking + down payment logged, commission expected · SPA signed + full down payment paid
+    // = deal confirmed → 🏁 Past deals, where only the commission is tracked
+    var p = init(D), o = document.createElement('div'); o.className = 'ob-wel'; tab = tab || 'eoi'; opt = opt || {};
+    var STG = [['ef', '📝 EOI form signed'], ['ep', '💵 EOI amount paid'], ['bf', '✍️ Booking form signed'], ['bp', '💳 Booking amount paid']];
+    var DST = [['spa', '📜 SPA signed'], ['dp', '💰 Full down payment paid']];
     var open = function (x) { return x.t === 'eoi' && (!x.st || x.st === 'submitted') };
+    var conf = function (x) { return x.t === 'deal' && (x.cf || (!x.ds && x.rcv)) };
+    var adding = !!opt.add, cvx = null;
+    var lref = function (x) { return lrxLinked(D, x) ? ((D.crm.opps.filter(function (q) { return q.id === x.crm })[0] || {}).xref || {}).no || '' : '' };
+    var chip = function (x) { var r = lref(x); return r ? ' <span style="font-size:11px;padding:2px 7px;border-radius:9px;background:rgba(255,210,63,.18);white-space:nowrap">🔖 ' + esc(r) + '</span>' : '' };
+    var lbl = function (t, inner) { return '<label style="flex:1;min-width:0;display:block"><small class="sub">' + t + '</small>' + inner + '</label>' };
     var draw = function () {
       var E = p.deals.filter(open).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) }),
-        A = p.deals.filter(function (x) { return x.t === 'deal' && !x.rcv }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) }),
-        P = p.deals.filter(function (x) { return x.t === 'deal' && x.rcv }).sort(function (a, b) { return String(b.rcv).localeCompare(String(a.rcv)) });
-      var nm = function (x) { return '<b>' + esc(x.proj || x.dev || (x.t === 'eoi' ? 'EOI' : 'Deal')) + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') };
+        A = p.deals.filter(function (x) { return x.t === 'deal' && !conf(x) }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) }),
+        P = p.deals.filter(conf).sort(function (a, b) { return (left(b) > 0) - (left(a) > 0) || String(b.cf || b.date).localeCompare(String(a.cf || a.date)) });
+      var nm = function (x) { return '<b>' + esc(x.proj || x.dev || (x.t === 'eoi' ? 'EOI' : 'Deal')) + '</b>' + (x.dev && x.proj ? ' · ' + esc(x.dev) : '') + (x.beds ? ' · ' + esc(x.beds) : '') + (x.cn ? ' · ' + esc(x.cn) : '') };
       var T = function (id, lab, n) { return '<button type="button" class="btn ' + (tab === id ? '' : 'ghost ') + 'sm" data-pt="' + id + '" style="flex:1;padding:8px 4px">' + lab + ' <b>' + n + '</b></button>' };
       var h = '<div style="text-align:left;max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:2;background:inherit"><h2 style="margin:0">🤝 My deal pipeline</h2><button type="button" class="btn ghost sm" data-px style="flex:none">✕</button></div>' +
         '<div class="row" style="gap:6px;margin:8px 0">' + T('eoi', '📝 EOIs', E.length) + T('deal', '🤝 Deals', A.length) + T('past', '🏁 Past', P.length) + '</div>';
-      if (tab === 'eoi') h += '<p class="sub">Tick each step as it happens. When the SPA is signed, convert it: it moves to 🤝 Deals.</p>' + (E.length ? E.map(function (x) { var cv = x.cv || {}, n = STG.filter(function (s2) { return cv[s2[0]] }).length;
-          return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + nm(x) + (lrxLinked(D, x) ? ' <span style="font-size:11px;padding:2px 7px;border-radius:9px;background:rgba(255,210,63,.18)">🔖 ' + esc(((D.crm.opps.filter(function (q) { return q.id === x.crm })[0] || {}).xref || {}).no || 'linked') + '</span>' : '') + '<br><small class="sub">EOI ' + esc(x.date) + ' · ⏳ ' + ageDays(x.date) + ' days' + (+x.price ? ' · price AED ' + fmt(x.price) : '') + (+x.amt ? ' · EOI paid AED ' + fmt(x.amt) : '') + ' · <b>' + n + '/3 steps</b></small></span>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:6px;width:100%">' + STG.map(function (s2) { return '<button type="button" class="btn ' + (cv[s2[0]] ? '' : 'ghost ') + 'sm" data-pcv="' + x.id + '|' + s2[0] + '" style="flex:1 1 30%;padding:7px 4px;font-size:12.5px">' + (cv[s2[0]] ? '✅ ' : '') + s2[1].replace(/^\S+ /, cv[s2[0]] ? '' : s2[1].split(' ')[0] + ' ') + (cv[s2[0]] ? '<br><small>' + esc(cv[s2[0]]) + '</small>' : '') + '</button>' }).join('') + '</div>' +
-            '<div class="row" style="gap:6px;width:100%"><button type="button" class="btn ' + (n === 3 ? '' : 'ghost ') + 'sm" data-pcd="' + x.id + '" style="flex:2">' + (n === 3 ? '✅ Deal done: record it' : '🤝 Convert to deal') + '</button><button type="button" class="btn ghost sm" data-pcl="' + x.id + '" style="flex:1">❌ Didn\'t go ahead</button></div></div>' }).join('') : '<p class="sub">No open EOIs.</p>') +
+      if (tab === 'eoi') {
+        h += adding ? '<div class="li" style="flex-direction:column;align-items:stretch;gap:6px"><b>＋ Add an EOI</b><small class="sub">It gets a Lead Ref from where the lead came from, and the same lead appears in Lead to Deal.</small>' +
+          '<div class="row" style="gap:6px">' + lbl('Lead from', '<select class="sel" id="pa_lr">' + LRX.map(function (r) { return '<option value="' + r[0] + '">' + r[0] + ' · ' + r[1] + '</option>' }).join('') + '</select>') + lbl('Client name (optional)', '<input class="in" id="pa_cn" placeholder="e.g. Mr Ahmed">') + '</div>' +
+          '<div class="row" style="gap:6px">' + lbl('Developer', '<input class="in" id="pa_dv" placeholder="e.g. Mira">') + lbl('Project', '<input class="in" id="pa_pj" placeholder="e.g. Coral Bay">') + '</div>' +
+          '<div class="row" style="gap:6px">' + lbl('Unit type', '<select class="sel" id="pa_bd"><option value="">Choose</option>' + BEDS.map(function (b) { return '<option>' + b + '</option>' }).join('') + '</select>') + lbl('Unit no. (optional)', '<input class="in" id="pa_un" placeholder="e.g. B-1204">') + '</div>' +
+          '<div class="row" style="gap:6px">' + lbl('Unit price (AED)', '<input class="in" id="pa_pr" inputmode="numeric" placeholder="e.g. 600000">') + lbl('EOI amount (AED)', '<input class="in" id="pa_am" inputmode="numeric" placeholder="e.g. 50000">') + '</div>' +
+          '<div class="row" style="gap:6px">' + lbl('EOI date', '<input class="in" id="pa_dt" type="date" value="' + dkey() + '">') + '<span style="flex:1"></span></div>' +
+          '<div class="row" style="gap:6px"><button type="button" class="btn sm" id="pa_go" style="flex:2">Save EOI</button><button type="button" class="btn ghost sm" id="pa_x" style="flex:1">Cancel</button></div></div>'
+          : '<button type="button" class="btn sm full" data-padd>＋ Add an EOI</button>';
+        h += '<p class="sub">Tick each step as it happens. When the booking form is signed and the booking amount is paid, convert it to a deal.</p>' + (E.length ? E.map(function (x) { var cv = x.cv || {}, n = STG.filter(function (s2) { return cv[s2[0]] }).length, ok = cv.bf && cv.bp;
+          return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + nm(x) + chip(x) + '<br><small class="sub">EOI ' + esc(x.date) + ' · ⏳ ' + Math.max(0, ageDays(x.date)) + ' days' + (+x.price ? ' · price AED ' + fmt(x.price) : '') + (+x.amt ? ' · EOI AED ' + fmt(x.amt) : '') + ' · <b>' + n + '/4 steps</b></small></span>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%">' + STG.map(function (s2) { return '<button type="button" class="btn ' + (cv[s2[0]] ? '' : 'ghost ') + 'sm" data-pcv="' + x.id + '|' + s2[0] + '" style="padding:7px 4px;font-size:12.5px">' + (cv[s2[0]] ? '✅ ' + s2[1].replace(/^\S+ /, '') + '<br><small>' + esc(cv[s2[0]]) + '</small>' : s2[1]) + '</button>' }).join('') + '</div>' +
+            (cvx === x.id ? '<div style="width:100%;display:flex;flex-direction:column;gap:6px;border:1px solid rgba(243,220,151,.45);border-radius:12px;padding:10px"><b>🤝 Convert to a deal</b>' +
+              '<div class="row" style="gap:6px">' + lbl('Booking amount (AED)', '<input class="in" id="cv_bk" inputmode="numeric" value="' + (+x.bk || '') + '" placeholder="e.g. 37000">') + lbl('Down payment %', '<input class="in" id="cv_dp" inputmode="decimal" value="' + (+x.dpp || 10) + '">') + '</div>' +
+              '<div class="row" style="gap:6px">' + lbl('Property price (AED)', '<input class="in" id="cv_pr" inputmode="numeric" value="' + (+x.price || '') + '">') + lbl('Commission %', '<input class="in" id="cv_cr" inputmode="decimal" value="2">') + '</div>' +
+              '<div class="row" style="gap:6px">' + lbl('My commission (AED)', '<input class="in" id="cv_cm" inputmode="numeric">') + lbl('Expected by', '<input class="in" id="cv_du" type="date" value="' + (function () { var d = new Date(); d.setDate(d.getDate() + 90); return dkey(d) })() + '">') + '</div>' +
+              '<small class="sub" id="cv_sum"></small><div class="row" style="gap:6px"><button type="button" class="btn sm" id="cv_go" style="flex:2">✅ Save as a deal</button><button type="button" class="btn ghost sm" id="cv_x" style="flex:1">Cancel</button></div></div>'
+            : '<div class="row" style="gap:6px;width:100%"><button type="button" class="btn ' + (ok ? '' : 'ghost ') + 'sm" data-pcd="' + x.id + '" style="flex:2">🤝 Convert to deal</button><button type="button" class="btn ghost sm" data-pcl="' + x.id + '" style="flex:1">❌ Didn\'t go ahead</button></div>') + '</div>' }).join('') : '<p class="sub">No open EOIs.</p>') +
         (function () { var U = E.filter(function (x) { return !lrxLinked(D, x) }), used = {}; if (!U.length || !window.BAE) return '';
           return '<div class="li" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:8px"><b>🔖 Link ' + U.length + ' EOI' + (U.length > 1 ? 's' : '') + ' to Lead to Deal</b><small class="sub">Pick where each lead came from. Each gets a Lead Ref (e.g. CLB0001), stages L1 Locate → E6 Execute ticked, and a sample note for each stage that you can edit.</small>' +
             U.map(function (x) { var g = lrxGuess(x, used); return '<label style="display:flex;gap:6px;align-items:center"><span style="flex:1;min-width:0;font-size:13px">' + nm(x) + '</span><select class="sel" data-plx="' + x.id + '" style="flex:0 0 52%;min-width:0;font-size:12.5px"><option value="">Lead from…</option>' + LRX.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === g ? ' selected' : '') + '>' + r[0] + ' · ' + r[1] + '</option>' }).join('') + '</select></label>' }).join('') +
             '<button type="button" class="btn sm full" data-plxgo>🔖 Create Lead Refs & tick the stages</button></div>' })() +
-        '<button type="button" class="btn ghost sm full" data-pcen style="margin-top:8px">📝 Open Lead to Deal: EOIs, deals & logs ›</button>';
+        '<button type="button" class="btn ghost sm full" data-pcen style="margin-top:8px">📝 Open Lead to Deal: EOIs, deals & logs ›</button>' }
       if (tab === 'deal') { var tc = A.reduce(function (t, x) { return t + left(x) }, 0);
-        h += '<p class="sub">Add the commission and when it should be released. When it is paid, tap 💰: part payments are fine. Fully paid deals move to 🏁 Past.' + (tc ? ' <b style="color:#ffd23f">AED ' + fmt(tc) + ' still to come.</b>' : '') + '</p>' + (A.length ? A.map(function (x) { var pd = paid(x);
-          return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + nm(x) + '<br><small class="sub">Deal ' + esc(x.date) + (+x.amt ? ' · AED ' + fmt(x.amt) : '') + (pd ? ' · received AED ' + fmt(pd) : '') + '</small></span>' +
-            '<div class="row" style="gap:6px;width:100%"><label style="flex:1;min-width:0"><small class="sub">Commission (AED)</small><input class="in" inputmode="numeric" data-pcc="' + x.id + '" value="' + (+x.comm || '') + '" placeholder="e.g. 25000"></label><label style="flex:1;min-width:0"><small class="sub">Release date</small><input class="in" type="date" data-pdu="' + x.id + '" value="' + esc(x.due || '') + '"></label></div>' +
-            '<div class="row" style="gap:6px;width:100%"><input class="in" inputmode="numeric" data-pra="' + x.id + '" value="' + (left(x) || '') + '" placeholder="Amount received" style="flex:1;min-width:0"><button type="button" class="btn sm" data-prc="' + x.id + '" style="flex:none">💰 Received</button></div></div>' }).join('') : '<p class="sub">No deals waiting for commission.</p>') }
-      if (tab === 'past') h += '<p class="sub">Deals with the commission fully received.</p>' + (P.length ? P.map(function (x) { return '<div class="li"><span class="tx">' + nm(x) + '<br><small class="sub">Deal ' + esc(x.date) + ' · commission received ' + esc(x.rcv) + '</small></span><b style="color:#3ce6d2">AED ' + fmt(paid(x) || +x.comm || 0) + '</b></div>' }).join('') : '<p class="sub">None yet.</p>');
+        h += '<p class="sub">Booked deals. Log the booking amount, down payment and commission. When the SPA is signed and the full down payment is paid, the deal is confirmed and moves to 🏁 Past.' + (tc ? ' <b style="color:#ffd23f">AED ' + fmt(tc) + ' commission expected.</b>' : '') + '</p>' + (A.length ? A.map(function (x) { var ds = x.ds || {}, dpa = +x.amt && +x.dpp ? Math.round(x.amt * x.dpp / 100) : 0;
+          return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + nm(x) + chip(x) + '<br><small class="sub">Booked ' + esc(x.date) + (+x.amt ? ' · price AED ' + fmt(x.amt) : '') + (+x.bk ? ' · booking AED ' + fmt(x.bk) : '') + (dpa ? ' · down payment ' + x.dpp + '% = AED ' + fmt(dpa) : '') + '</small></span>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%">' + DST.map(function (s2) { return '<button type="button" class="btn ' + (ds[s2[0]] ? '' : 'ghost ') + 'sm" data-pds="' + x.id + '|' + s2[0] + '" style="padding:7px 4px;font-size:12.5px">' + (ds[s2[0]] ? '✅ ' + s2[1].replace(/^\S+ /, '') + '<br><small>' + esc(ds[s2[0]]) + '</small>' : s2[1]) + '</button>' }).join('') + '</div>' +
+            '<div class="row" style="gap:6px;width:100%">' + lbl('Booking (AED)', '<input class="in" inputmode="numeric" data-pbk="' + x.id + '" value="' + (+x.bk || '') + '" placeholder="e.g. 37000">') + lbl('Down payment %', '<input class="in" inputmode="decimal" data-pdp="' + x.id + '" value="' + (+x.dpp || '') + '" placeholder="10">') + '</div>' +
+            '<div class="row" style="gap:6px;width:100%">' + lbl('Commission (AED)', '<input class="in" inputmode="numeric" data-pcc="' + x.id + '" value="' + (+x.comm || '') + '" placeholder="e.g. 25000">') + lbl('Expected by', '<input class="in" type="date" data-pdu="' + x.id + '" value="' + esc(x.due || '') + '">') + '</div></div>' }).join('') : '<p class="sub">No booked deals waiting for the SPA.</p>') }
+      if (tab === 'past') h += '<p class="sub">Confirmed deals (SPA signed, full down payment paid). Track the commission here: part payments are fine.</p>' + (P.length ? P.map(function (x) { var lf = left(x), pd = paid(x);
+          return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx">' + nm(x) + chip(x) + '<br><small class="sub">Confirmed ' + esc(x.cf || x.date) + (+x.comm ? ' · commission AED ' + fmt(x.comm) : '') + (x.due && lf ? ' · expected by ' + esc(x.due) : '') + (pd ? ' · received AED ' + fmt(pd) : '') + '</small></span>' +
+            (lf > 0 || !+x.comm ? '<div class="row" style="gap:6px;width:100%">' + (+x.comm ? '' : lbl('Commission (AED)', '<input class="in" inputmode="numeric" data-pcc="' + x.id + '" placeholder="e.g. 25000">')) + '<input class="in" inputmode="numeric" data-pra="' + x.id + '" value="' + (lf || '') + '" placeholder="Amount received" style="flex:1;min-width:0"><button type="button" class="btn sm" data-prc="' + x.id + '" style="flex:none">💰 Received</button></div>' + (x.ds ? '<button type="button" class="btn ghost sm" data-pun="' + x.id + '" style="font-size:12px">↩ Not confirmed yet</button>' : '')
+              : '<b style="color:#3ce6d2;width:100%">✅ Commission AED ' + fmt(pd || +x.comm) + ' received' + (x.rcv ? ' · ' + esc(x.rcv) : '') + '</b>') + '</div>' }).join('') : '<p class="sub">None yet.</p>');
       h += '<button type="button" class="btn ghost full" data-px style="margin-top:10px">Close</button></div>';
       o.innerHTML = h; bind() };
     var sv = function () { try { k.save() } catch (e) {} }, by = function (id) { return p.deals.filter(function (x) { return x.id === id })[0] }, Q = function (sel, f) { [].forEach.call(o.querySelectorAll(sel), f) };
+    var num = function (v) { return Math.max(0, +String(v || '').replace(/[^\d.]/g, '') || 0) };
+    var tst = function (t) { try { var tt = document.createElement('div'); tt.textContent = t; tt.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#ffd23f;padding:10px 14px;border-radius:12px;z-index:100000;font-size:13px;max-width:90vw'; document.body.appendChild(tt); setTimeout(function () { tt.remove() }, 3500) } catch (e) {} };
     var close = function () { o.remove(); try { k.go(k.cur || 'money') } catch (e) {} };
     var bind = function () {
-      Q('[data-px]', function (b) { b.onclick = close }); Q('[data-pt]', function (b) { b.onclick = function () { tab = b.getAttribute('data-pt'); draw() } });
+      Q('[data-px]', function (b) { b.onclick = close }); Q('[data-pt]', function (b) { b.onclick = function () { tab = b.getAttribute('data-pt'); cvx = null; draw() } });
+      Q('[data-padd]', function (b) { b.onclick = function () { adding = true; draw() } });
+      var g = function (id) { var e = o.querySelector('#' + id); return e ? String(e.value || '').trim() : '' };
+      if (o.querySelector('#pa_x')) o.querySelector('#pa_x').onclick = function () { adding = false; draw() };
+      if (o.querySelector('#pa_go')) o.querySelector('#pa_go').onclick = function () {
+        if (!g('pa_pj') && !g('pa_dv')) { alert('Add the developer or project, please.'); return }
+        var d = g('pa_dt') || dkey(), rec = { id: 'x' + Date.now().toString(36), t: 'eoi', date: d, dev: g('pa_dv'), proj: g('pa_pj'), beds: g('pa_bd'), unit: g('pa_un'), amt: num(g('pa_am')), price: num(g('pa_pr')), cn: g('pa_cn'), cv: {} };
+        p.deals.push(rec); p.log = p.log || {}; var DL = p.log[d] = p.log[d] || {}; DL.eoi = (DL.eoi || 0) + 1;
+        var lo = lrxMake(D, rec, g('pa_lr'), { name: rec.cn }); if (window.CELE) try { CELE.add(D, { t: 'eoi', proj: rec.proj, dev: rec.dev, beds: rec.beds, comm: 0, amt: rec.amt }) } catch (e) {}
+        adding = false; sv(); draw(); tst('📝 EOI saved' + (lo ? ' · 🔖 ' + lo.xref.no + ' in Lead to Deal' : '')) };
       Q('[data-pcv]', function (b) { b.onclick = function () { var a = b.getAttribute('data-pcv').split('|'), x = by(a[0]); if (!x) return; x.cv = x.cv || {}; if (x.cv[a[1]]) delete x.cv[a[1]]; else x.cv[a[1]] = dkey(); lrxSync(D, x); sv(); draw() } });
-      Q('[data-pcl]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-pcl')); if (!x) return; x.st = 'lost'; x.lost = dkey(); sv(); draw() } });
-      Q('[data-pcd]', function (b) { b.onclick = function () { window.__eoi2deal = b.getAttribute('data-pcd'); o.remove(); k.go('plan') } });
+      Q('[data-pcl]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-pcl')); if (!x || !confirm('Mark this EOI as not going ahead?')) return; x.st = 'lost'; x.lost = dkey(); var lo = lrxLinked(D, x) ? D.crm.opps.filter(function (q) { return q.id === x.crm })[0] : null; if (lo && lo.eoi) { lo.eoi.st = 'cancelled'; (lo.hist = lo.hist || []).push({ d: new Date().toISOString(), ev: 'EOIStatus', why: 'Did not go ahead (deal pipeline)' }) } sv(); draw() } });
+      Q('[data-pcd]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-pcd')), cv = (x && x.cv) || {}; if (!x) return; if (!(cv.bf && cv.bp) && !confirm('The booking form and booking amount are not ticked yet. Convert to a deal anyway?')) return; cvx = x.id; draw();
+        var cm = o.querySelector('#cv_cm'), cr = o.querySelector('#cv_cr'), pr = o.querySelector('#cv_pr'), bk = o.querySelector('#cv_bk'), dp = o.querySelector('#cv_dp'), sum = o.querySelector('#cv_sum'), man = false;
+        var calc = function () { if (!man) cm.value = Math.round(num(pr.value) * num(cr.value) / 100) || ''; var dpa = Math.round(num(pr.value) * num(dp.value) / 100); sum.textContent = (dpa ? 'Down payment ' + num(dp.value) + '% = AED ' + fmt(dpa) + (num(bk.value) ? ' (AED ' + fmt(Math.max(0, dpa - num(bk.value))) + ' still to pay after the booking)' : '') : '') };
+        [pr, cr, bk, dp].forEach(function (e) { e.oninput = calc }); cm.oninput = function () { man = true }; calc(); cm.scrollIntoView({ block: 'center' });
+        o.querySelector('#cv_x').onclick = function () { cvx = null; draw() };
+        o.querySelector('#cv_go').onclick = function () { var d = dkey(), rec = { id: 'x' + Date.now().toString(36), t: 'deal', date: d, dev: x.dev, proj: x.proj, beds: x.beds, unit: x.unit, cn: x.cn, amt: num(pr.value), comm: num(cm.value), bk: num(bk.value), dpp: num(dp.value), due: g('cv_du'), eoi: x.id, ds: {} };
+          if (x.crm) rec.crm = x.crm; x.st = 'won'; x.won = d; x.cv = x.cv || {}; x.cv.bf = x.cv.bf || d; x.cv.bp = x.cv.bp || d;
+          var lo = lrxLinked(D, x) ? D.crm.opps.filter(function (q) { return q.id === x.crm })[0] : null, dup = lo && lo.close && lo.close.logged;
+          p.deals.push(rec); if (!dup) { var DL = p.log[d] = p.log[d] || {}; DL.deals = (DL.deals || 0) + 1 } setPending(D, rec);
+          if (lo) { var c = lo.close = lo.close || {}; c.bk = { paid: 1, form: 1, amt: rec.bk, d: x.cv.bp, pipe: 1 }; c.logged = c.logged || d; if (lo.eoi) lo.eoi.st = 'allocated'; lo.dpid = rec.id; (lo.hist = lo.hist || []).push({ d: new Date().toISOString(), ev: 'Booked', why: 'Converted to a deal in the deal pipeline' + (rec.bk ? ' · booking AED ' + fmt(rec.bk) : '') }) }
+          if (window.CELE) try { CELE.add(D, { t: 'deal', proj: rec.proj, dev: rec.dev, beds: rec.beds, comm: rec.comm, amt: rec.amt }) } catch (e) {}
+          cvx = null; tab = 'deal'; sv(); draw(); tst('🤝 Moved to Deals · tick SPA and full down payment to confirm it') } } });
+      Q('[data-pds]', function (b) { b.onclick = function () { var a = b.getAttribute('data-pds').split('|'), x = by(a[0]); if (!x) return; var ds = x.ds = x.ds || {}; if (ds[a[1]]) delete ds[a[1]]; else ds[a[1]] = dkey();
+        if (ds.spa && ds.dp) { x.cf = dkey(); dealConfirmSync(D, x); sv(); tab = 'past'; draw(); tst('✅ Deal confirmed · moved to 🏁 Past deals. Track the commission there.'); return } sv(); draw() } });
+      Q('[data-pun]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-pun')); if (!x) return; delete x.cf; if (x.ds) delete x.ds.dp; dealConfirmSync(D, x, true); sv(); tab = 'deal'; draw() } });
       Q('[data-plxgo]', function (b) { b.onclick = function () { var sel = [].slice.call(o.querySelectorAll('[data-plx]')), made = [], miss = 0;
-        sel.forEach(function (e) { var x = by(e.getAttribute('data-plx')); if (!x) return; if (!e.value) { miss++; return } var lo = lrxMake(D, x, e.value); if (lo) made.push(lo.xref.no) });
-        if (!made.length) { alert('Pick where each lead came from first.'); return } sv(); draw(); try { var tt = document.createElement('div'); tt.textContent = '🔖 ' + made.join(', ') + ' created in Lead to Deal' + (miss ? ' · ' + miss + ' still to pick' : ''); tt.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#ffd23f;padding:10px 14px;border-radius:12px;z-index:100000;font-size:13px;max-width:90vw'; document.body.appendChild(tt); setTimeout(function () { tt.remove() }, 3500) } catch (e) {} } });
+        sel.forEach(function (e) { var x = by(e.getAttribute('data-plx')); if (!x) return; if (!e.value) { miss++; return } var lo = lrxMake(D, x, e.value, { sample: 1 }); if (lo) made.push(lo.xref.no) });
+        if (!made.length) { alert('Pick where each lead came from first.'); return } sv(); draw(); tst('🔖 ' + made.join(', ') + ' created in Lead to Deal' + (miss ? ' · ' + miss + ' still to pick' : '')) } });
       Q('[data-pcen]', function (b) { b.onclick = function () { o.remove(); if (window.BAH && BAH.open) { BAH.open(D, k, 'deals'); return }   // the main log centre (Sam, 18 Dec 2026)
-        k.go('plan'); setTimeout(function () { var e = document.getElementById('gp-log') || document.querySelector('[data-gn="eoi"]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 450) } });
-      Q('[data-pcc]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-pcc')); if (!x) return; x.comm = Math.max(0, +String(e.value).replace(/[^\d.]/g, '') || 0); if (x.rcv && paid(x) < x.comm) { delete x.rcv; x.rcvAmt = paid(x) } setPending(D, x); sv(); draw() } });
+        k.go('plan') } });
+      Q('[data-pcc]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-pcc')); if (!x) return; x.comm = num(e.value); if (x.rcv && paid(x) < x.comm) { delete x.rcv; x.rcvAmt = paid(x) } setPending(D, x); sv(); draw() } });
+      Q('[data-pbk]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-pbk')); if (!x) return; x.bk = num(e.value); sv(); draw() } });
+      Q('[data-pdp]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-pdp')); if (!x) return; x.dpp = num(e.value); sv(); draw() } });
       Q('[data-pdu]', function (e) { e.onchange = function () { var x = by(e.getAttribute('data-pdu')); if (!x) return; if (e.value) x.due = e.value; else delete x.due; sv() } });
-      Q('[data-prc]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-prc')); if (!x) return; var inp = o.querySelector('[data-pra="' + x.id + '"]'), amt = +String(inp && inp.value || '').replace(/[^\d.]/g, '') || 0; if (!amt) { if (inp) { inp.focus(); inp.style.borderColor = '#ff5d7a' } return } rcvComm(D, x, amt); sv(); if (x.rcv) tab = 'past'; draw() } });
+      Q('[data-prc]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-prc')); if (!x) return; var inp = o.querySelector('[data-pra="' + x.id + '"]'), amt = num(inp && inp.value); if (!amt) { if (inp) { inp.focus(); inp.style.borderColor = '#ff5d7a' } return } rcvComm(D, x, amt); sv(); draw() } });
     };
     draw(); document.body.appendChild(o); o.onclick = function (e) { if (e.target === o) close() };
     var esck = function (e) { if (e.key === 'Escape' && document.body.contains(o)) { close(); removeEventListener('keydown', esck) } }; addEventListener('keydown', esck);
   }
+  // a deal confirmed (or un-confirmed) on the quick side → the same lead in Lead to Deal (Sam, 18 Dec 2026)
+  function dealConfirmSync(D, x, undo) { var lo = x.crm && D.crm ? (D.crm.opps || []).filter(function (q) { return q.id === x.crm })[0] : null; if (!lo) return; var c = lo.close = lo.close || {}, now = new Date().toISOString();
+    if (undo) { if (lo.deal && lo.deal.pipe) { lo.deal = null; lo.life = 'active'; if (lo.stg > 5) lo.stg = 5 } if (c.spa && c.spa.pipe) delete c.spa; return }
+    c.spa = { dp: 1, spa: 1, d: x.cf, pipe: 1 }; if (!c.bk) c.bk = { paid: 1, form: 1, amt: +x.bk || 0, d: x.date, pipe: 1 };
+    lo.deal = { st: 'confirmed', d: x.cf, price: +x.amt || 0, rate: +x.amt ? +x.comm / x.amt * 100 : 0, share: 100, ref: x.id, refAmt: 0, exp: 0, tax: 0, due: x.due || '', pid: x.id, parts: [], pipe: 1 }; lo.life = 'won'; if (lo.stg < 6) lo.stg = 6; lo.up = x.cf;
+    (lo.hist = lo.hist || []).push({ d: now, ev: 'DealConfirmed', why: 'SPA signed and full down payment paid (deal pipeline)' });
+    (D.crm.tasks || []).forEach(function (t) { if (t.oid === lo.id && t.st === 'open' && t.kind !== 'comm') { t.st = 'done'; t.end = x.cf } }) }
+
   var MON = function (k) { return new Date(k + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) };
   // the Commission meter card on Money
   function commCard(D, k) {
@@ -504,7 +566,8 @@
       };
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
-    [].forEach.call(document.querySelectorAll('[data-gn]'), function (b) { b.onclick = function () { form(b.getAttribute('data-gn')) } });
+    [].forEach.call(document.querySelectorAll('[data-gn]'), function (b) { b.onclick = function () { var t = b.getAttribute('data-gn'); if (t === 'eoi') { pipe(D, k, 'eoi', { add: 1 }); return }   // one EOI form: lead source + Lead Ref (Sam, 18 Dec 2026)
+      form(t) } });
     var byId = function (id) { return p.deals.filter(function (x) { return x.id === id })[0] };
     [].forEach.call(document.querySelectorAll('[data-gde]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-gde')); if (x) form(x.t === 'deal' ? 'deal' : 'eoi', null, x) } });
     [].forEach.call(document.querySelectorAll('[data-fw]'), function (b) { b.onclick = function () { var x = byId(b.getAttribute('data-fw')); form('deal', x) } });
