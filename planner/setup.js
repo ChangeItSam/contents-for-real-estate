@@ -112,6 +112,7 @@
     if (!shownThisOpen) { shownThisOpen = true; var tries = 0, tw = setInterval(function () { if (finished(D) || ++tries > 60) { clearInterval(tw); return } if (document.querySelector('.ob-wel')) return; clearInterval(tw); nudge(D, k) }, 2000) }   // waits until no other pop-up (e.g. the check-in) is open
   }
   function nudge(D, k) {
+    if (window.PLDEMO) return;   // not in the try-it-first sample data
     var o = document.createElement('div'); o.className = 'ob-wel'; o.id = 'setupn'; var n = nm();
     o.innerHTML = '<div style="text-align:center"><div style="font-size:44px">🧭</div><h2 style="margin:6px 0">' + (n ? esc(n) + ', l' : 'L') + 'et\'s finish your setup</h2><p>A few quick questions and I\'ll set your goals, your money, your future and your portfolio for you.</p><button class="btn full" data-nn>✅ Let\'s do it</button><button class="btn ghost full" data-nl style="margin-top:8px">Later</button></div>';
     o.querySelector('[data-nn]').onclick = function () { o.remove(); run(D, k, 'nudge') };
