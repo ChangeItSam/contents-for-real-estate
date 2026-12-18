@@ -11,7 +11,70 @@
   var EOI_WORDS = ['That\'s a real step toward your next deal. 💪', 'EOIs turn into deals. Follow up in 3 days. 🔁', 'Momentum! One more name on the path to your number. 🚀', 'Great work. Deals are made one EOI at a time. 🏗️'];
 
   function list(D) { D.cele = D.cele || []; if (D.cele.length > 60) D.cele.splice(0, D.cele.length - 60); return D.cele }
-  function add(D, c) { c.at = new Date().toISOString(); list(D).push(c); return c }
+  function add(D, c) { c.at = new Date().toISOString(); list(D).push(c); if (c.t === 'deal' || c.t === 'eoi') setTimeout(function () { surprise(D, c.t, 1) }, 700); return c }
+
+  // ---------- 🎉 surprise celebration (Sam, 18 Dec 2026) ----------
+  // a big zoom-in "You did it!" card that zooms out, poppers and a cheer. At the win itself, then 2-3 times through the day while the app is in use.
+  // 2+ deals in a day: the staircase to the trophy, with how much closer the goal is.
+  var SND = {}, lastAct = Date.now();
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { addEventListener(ev, function () { lastAct = Date.now(); if (ev === 'pointerdown' || ev === 'touchstart' || ev === 'keydown') unlock() }, { passive: true, capture: true }) });
+  function unlock() { try { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; SND.c = SND.c || new A(); if (SND.c.state === 'suspended') SND.c.resume() } catch (e) {} }
+  function sndOn() { try { return localStorage.getItem('pl_csnd') !== '0' } catch (e) { return true } }
+  function cheer(big) {
+    if (!sndOn()) return; try { unlock(); var c = SND.c; if (!c) return; var t0 = c.currentTime + 0.05, sr = c.sampleRate, dur = big ? 2.8 : 1.8, n = Math.floor(sr * dur), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
+      for (var k = 0, K = big ? 420 : 240; k < K; k++) { var pos = Math.floor(Math.pow(Math.random(), 0.7) * (n - 900)), amp = 0.35 + Math.random() * 0.5; for (var j = 0; j < 700; j++) d[pos + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / 90) }   // applause: many short hand claps
+      var src = c.createBufferSource(); src.buffer = buf; var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.6; var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.55, t0 + 0.25); g.gain.setValueAtTime(0.55, t0 + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t0);
+      (big ? [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5]).forEach(function (f, i) {   // a short fanfare on top
+        var o = c.createOscillator(), og = c.createGain(), ts = t0 + i * (big ? 0.13 : 0.11); o.type = 'triangle'; o.frequency.value = f;
+        og.gain.setValueAtTime(0.0001, ts); og.gain.exponentialRampToValueAtTime(0.22, ts + 0.02); og.gain.exponentialRampToValueAtTime(0.0001, ts + (i === (big ? 6 : 3) ? 0.9 : 0.22)); o.connect(og); og.connect(c.destination); o.start(ts); o.stop(ts + 1) });
+    } catch (e) {}
+  }
+  function burstOnce(n) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;z-index:100060;pointer-events:none'; document.body.appendChild(cv);
+    var W = cv.width = innerWidth, H = cv.height = innerHeight, g = cv.getContext('2d'), C = ['#ffd23f', '#F3DC97', '#ffffff', '#5aa0ff', '#3ce6d2'], P = [];
+    [[0.15, 0.95], [0.85, 0.95], [0.5, 0.45]].forEach(function (o, q) { for (var i = 0; i < n; i++) { var a = q === 2 ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (q ? -1 : 1) * (0.15 + Math.random() * 0.5), v = (q === 2 ? 3 : 9) + Math.random() * 7; P.push({ x: W * o[0], y: H * o[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, s: (Math.random() - .5) * .3, w: 5 + Math.random() * 7, h: 3 + Math.random() * 5, c: C[i % C.length], life: 1 }) } });
+    var t0 = performance.now(); (function fr(t) { g.clearRect(0, 0, W, H); P = P.filter(function (p) { p.vy += 0.18; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.s; p.life -= 0.006; return p.y < H + 30 && p.life > 0 });
+      P.forEach(function (p) { g.save(); g.globalAlpha = Math.min(1, p.life * 1.4); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore() });
+      if (P.length && t - t0 < 6000) requestAnimationFrame(fr); else cv.remove() })(t0);
+  }
+  var WIN1 = [['YOU DID IT! 🏆', 'A deal closed. That\'s you, delivering.'], ['WELL DONE! 🎉', 'Booked and signed. Your hard work paid off.'], ['DEAL! 🤝', 'One more family helped, one more step to your dream.'], ['CHAMPION! 💪', 'This is what consistency looks like.']];
+  var WINE = [['EOI IN! 📝', 'A milestone: one step from a deal. Keep the follow-up tight.'], ['NICE MOVE! 🚀', 'EOIs turn into deals. You\'re on the way.']];
+  function todayDeals(D) { var t = day(); return list(D).filter(function (c) { return c.t === 'deal' && day(c.at) === t }) }
+  function goalLine(D) { try { var P = window.PLAN && PLAN.deals ? PLAN.deals(D) : null, tg = +((D.plan || {}).target) || 0; if (P && tg && P.comm > 0) { var pc = Math.min(100, Math.round(P.comm / tg * 100)); return { pc: pc, txt: 'AED ' + fmt(P.comm) + ' of your AED ' + fmt(tg) + ' goal this year: <b>' + pc + '%</b> of the way up' } }
+      if (P && P.st) return { pc: 0, txt: '<b>' + P.st.n + ' deals</b> this year so far' } } catch (e) {} return { pc: 0, txt: '' } }
+  function surprise(D, kind, atWin) {
+    if (!D || document.getElementById('cesurp')) return; css2();
+    var n = todayDeals(D).length, multi = kind === 'deal' && n >= 2, w = kind === 'eoi' ? WINE[(Math.random() * WINE.length) | 0] : multi ? [n + ' DEALS TODAY! 🔥', 'You\'re climbing fast. Look how close the top is now.'] : WIN1[(Math.random() * WIN1.length) | 0];
+    var gl = goalLine(D), dur = multi ? 7000 : kind === 'eoi' ? 4200 : 5200, o = document.createElement('div'); o.id = 'cesurp'; o.setAttribute('role', 'alert');
+    var stairs = '';
+    if (multi) { var lv = Math.max(1, Math.min(5, Math.ceil((gl.pc || n * 15) / 20)));
+      stairs = '<svg viewBox="0 0 240 150" width="240" height="150" style="display:block;margin:10px auto 0" aria-hidden="true">' + [0, 1, 2, 3, 4].map(function (i) { return '<rect x="' + (10 + i * 42) + '" y="' + (128 - (i + 1) * 22) + '" width="42" height="' + ((i + 1) * 22) + '" rx="3" fill="' + (i < lv ? '#ffd23f' : 'rgba(255,255,255,.18)') + '" style="animation:cestep .35s ' + (0.25 + i * 0.3) + 's both"/>' }).join('') +
+        '<text x="215" y="18" font-size="30" text-anchor="middle" style="animation:cecup 1s ' + (0.4 + lv * 0.3) + 's both">🏆</text><circle r="9" fill="#3ce6d2" stroke="#fff" stroke-width="2"><animateMotion dur="' + (0.3 * lv + 0.4) + 's" begin="0.3s" fill="freeze" path="M 31 ' + (128 - 0) + ' ' + [0, 1, 2, 3, 4].slice(0, lv).map(function (i) { return 'L ' + (31 + i * 42) + ' ' + (128 - (i + 1) * 22 - 9) }).join(' ') + '"/></circle></svg>' }
+    o.innerHTML = '<div class="ces-card' + (multi ? ' big' : '') + '" style="animation-duration:' + dur + 'ms"><div class="ces-t">' + w[0] + '</div><div class="ces-s">' + w[1] + '</div>' + stairs +
+      (kind === 'deal' && gl.txt ? '<div class="ces-g">' + (multi ? '🪜 ' : '🎯 ') + gl.txt + '</div>' : '') + (multi ? '<div class="ces-g">This is a big milestone. Every step brings your dream and your promises closer. 🌟</div>' : '') +
+      '<button type="button" class="ces-m" aria-label="Sound on or off">' + (sndOn() ? '🔊' : '🔇') + '</button></div>';
+    document.body.appendChild(o); burstOnce(multi ? 90 : kind === 'eoi' ? 35 : 60); cheer(multi || (kind === 'deal' && atWin));
+    var end = function () { if (o.parentNode) o.remove() }, tm = setTimeout(end, dur + 50);
+    o.onclick = function (e) { if (e.target.closest('.ces-m')) { try { localStorage.setItem('pl_csnd', sndOn() ? '0' : '1') } catch (er) {} e.target.textContent = sndOn() ? '🔊' : '🔇'; return } clearTimeout(tm); end() };
+    if (kind === 'deal') { var st = popState(); st.n++; st.last = Date.now(); popSave(st) }
+  }
+  function popState() { var t = day(); try { var s = JSON.parse(localStorage.getItem('pl_cpop') || '{}'); if (s.d === t) return s } catch (e) {} return { d: t, n: 0, last: 0 } }
+  function popSave(s) { try { localStorage.setItem('pl_cpop', JSON.stringify(s)) } catch (e) {} }
+  var tick = 0;
+  function startTick(D) { SND.D = D; if (tick) return; tick = setInterval(function () { var D2 = SND.D; if (!D2 || document.hidden || Date.now() - lastAct > 45000) return; if (!todayDeals(D2).length) return; var st = popState(), cap = todayDeals(D2).length >= 2 ? 4 : 3;
+      if (st.n < cap && Date.now() - st.last > 70 * 60000 && !document.getElementById('cesurp')) surprise(D2, 'deal', 0) }, 60000) }
+  function css2() { if (document.getElementById('cesurpcss')) return; var st = document.createElement('style'); st.id = 'cesurpcss';
+    st.textContent = '#cesurp{position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(11,31,58,.55),rgba(3,8,20,.8));animation:cesbg .4s both;padding:18px}' +
+      '.ces-card{position:relative;max-width:420px;width:100%;text-align:center;padding:26px 20px 22px;border-radius:26px;background:linear-gradient(160deg,#13305a,#0b1f3a 60%);border:2px solid #ffd23f;box-shadow:0 0 60px rgba(255,210,63,.45),0 20px 60px rgba(0,0,0,.6);color:#fff;font-family:Montserrat,system-ui,sans-serif;animation-name:ceszoom;animation-timing-function:ease;animation-fill-mode:both}' +
+      '.ces-t{font:900 clamp(30px,9vw,46px)/1.05 Montserrat,system-ui,sans-serif;color:#ffd23f;text-shadow:0 4px 24px rgba(255,210,63,.55);letter-spacing:.5px}.ces-s{font-weight:700;font-size:16px;margin-top:10px;line-height:1.4}.ces-g{margin-top:10px;font-size:13.5px;line-height:1.45;color:#dfe8ff}.ces-g b{color:#ffd23f}' +
+      '.ces-m{position:absolute;top:8px;right:10px;background:none;border:0;font-size:18px;cursor:pointer;opacity:.8}' +
+      '@keyframes ceszoom{0%{transform:scale(.15);opacity:0}12%{transform:scale(1.15);opacity:1}20%{transform:scale(.97)}26%{transform:scale(1)}86%{transform:scale(1);opacity:1}100%{transform:scale(2.4);opacity:0}}' +
+      '@keyframes cesbg{from{opacity:0}to{opacity:1}}@keyframes cestep{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}@keyframes cecup{0%{opacity:0;transform:scale(.2)}60%{opacity:1;transform:scale(1.4)}100%{transform:scale(1)}}' +
+      '@media (prefers-reduced-motion:reduce){.ces-card{animation-name:cesbg}}';
+    document.head.appendChild(st) }
 
   // ---------- background poppers (behind the page, all day) ----------
   var raf = 0, P = [];
@@ -92,7 +155,7 @@
     var today = day(), now = Date.now(), C = list(D);
     var fresh = milestones(D); if (fresh.length) { if (k && k.save) k.save(); if (window.FX) FX.win(fresh[0].msg, fresh[0].sub) }
     var todays = C.filter(function (c) { return day(c.at) === today && (c.t === 'deal' || c.t === 'goal') });
-    poppers(todays.length > 0);
+    poppers(todays.length > 0 || C.some(function (c) { return c.t === 'eoi' && now - new Date(c.at) < 36e5 })); startTick(D);
     // banner on Home (and Goals) for today's deals and goals
     var app = document.getElementById('app');
     if (app && todays.length && k && (k.tab === 'home' || k.tab === 'plan')) {
@@ -153,5 +216,5 @@
     var ref = app.querySelectorAll('section.card')[k.tab === 'future' ? 1 : 0]; if (ref) app.insertBefore(sec, ref); else app.appendChild(sec);
     sec.querySelector('#mcv').onclick = function () { if (window.SAMSAY) SAMSAY({ tag: c.tag, h: c.h, L: c.L.concat(c.A.map(function (x) { return ['', x] })) }) };
   }
-  window.CELE = { add: add, run: run, impact: impact, month: monthCard };
+  window.CELE = { add: add, run: run, impact: impact, month: monthCard, surprise: surprise };
 })();
