@@ -409,7 +409,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/gq.js?v=5"></script><script src="/planner/onb.js?v=112"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=30"></script><script src="/planner/path2.js?v=7"></script>
-<script src="/planner/gplan.js?v=41"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=4"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
+<script src="/planner/gplan.js?v=41"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=4"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=5"></script>
 <script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=15"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=2"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=68"></script><script src="/planner/meter.js?v=34"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/tour.js?v=5"></script>
 <script src="/planner/cele.js?v=9"></script>
 <script src="/planner/money.js?v=57"></script>
@@ -962,6 +962,8 @@ html.lt .hauth .ha-up{color:#8A6A10}
       else if(V==='owe')SB=sm('⚠️ What I owe · summary',F2(owe),DB.length?DB.length+' debt'+(DB.length===1?'':'s')+' left to pay':'no debts 🎉',owe?'#ff7a8a':'#3ce6d2',[st2(F2(emi),'paid a month','#ffd23f'),st2(own?Math.round(owe/own*100)+'%':'0%','of what you own')]);
       else if(V==='goals')SB=sm('🎯 My goals · summary',String(gls.length),'goals in progress','#ffd23f',[st2(String(gd),'achieved 🏆','#3ce6d2'),st2(F2(AS.filter(function(x){return x.gfund}).reduce(function(t,x){return t+(+x.v||0)},0)),'set aside for goals')]);
       /* In vs out: the Moment of Truth card already opens with its own totals (Sam, 15 Dec 2026) */
+      if(SB&&V==='goals'){var ST=SB.querySelectorAll('.stat'),tap=function(e,f,t){if(!e)return;e.style.cursor='pointer';e.setAttribute('role','button');e.title=t;e.insertAdjacentHTML('beforeend','<small style="display:block;font-size:10.5px;color:#ffd23f;margin-top:2px">'+t+' ›</small>');e.onclick=f};   // each number opens what it counts (Sam, 19 Dec 2026)
+        tap(ST[0],function(){window.__gview='mine';go('plan')},'Open my goals');tap(ST[1],function(){window.__gview='done';go('plan')},'See them');tap(ST[2],function(){if(window.GFUND&&GFUND.hub)GFUND.hub(D,{save:save,go:go,card:card})},'Fund my goals')}
       if(SB)by[V].unshift(SB)}catch(e){}}
     // 🏠 Properties has three groups: Landlords · Brokers/Agents · Developer agent (Sam, 15 Dec 2026)
     if(name==='port'&&V==='prop'){var PS=[['land','🏢','Landlord'],['brok','🤝','Broker / Agent'],['dev','🏗️','Developer agent'],['mgr','🧭','Manager']],pv0=D.ui.v_prop||'land';

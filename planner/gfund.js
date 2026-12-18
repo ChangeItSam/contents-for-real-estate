@@ -92,5 +92,18 @@
       var keys = Object.keys(SN); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(function (x) { delete SN[x] });
       if (items.length) { if (k.save) k.save(); ask(D, k, items) } } catch (e) {}
   }
-  window.GFUND = { setup: setup, line: line, check: check, acct: acct, monthly: monthly };
+  // 🏦 one place: my savings accounts and each money goal's own account, to move money into goals (Sam, 19 Dec 2026)
+  function hub(D, k) {
+    var G = (D.goal && String(D.goal.text || '').trim() && !D.goal.done ? [D.goal] : []).concat((D.goals || []).filter(function (g) { return !g.done && !g.health && !g.fam })).filter(function (g) { return (g.unit || 'AED') === 'AED' && +g.amt > 0 && !(window.GQ && GQ.kind && GQ.kind(g) === 'earn' && !g.fund) });   // commission goals are earned, not set aside
+    var B = banks(D), tb = B.reduce(function (t, a) { return t + (+a.v || 0) }, 0), tg = assets(D).filter(function (a) { return a.gfund }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
+    var o = sheet('<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🏦 Money for my goals</h2><button class="btn ghost sm" data-hx>✕</button></div>' +
+      '<div class="grid2" style="margin:10px 0"><div class="stat" style="text-align:center;padding:10px"><b style="color:#3ce6d2;font-size:18px">' + A(tb) + '</b><small style="display:block;font-size:11px">in my savings accounts</small></div><div class="stat" style="text-align:center;padding:10px"><b style="color:#ffd23f;font-size:18px">' + A(tg) + '</b><small style="display:block;font-size:11px">set aside for goals</small></div></div>' +
+      '<div class="lbl">🐷 My savings accounts</div>' + (B.length ? B.map(function (a) { return '<div class="pt-row"><span>' + esc(a.n) + '</span><b>' + A(a.v) + '</b></div>' }).join('') : '<p class="sub" style="font-size:12.5px">No bank or savings account yet. Add one in Portfolio › I own.</p>') +
+      '<div class="lbl" style="margin-top:12px">🎯 My goals and their accounts</div>' + (G.length ? G.map(function (g, i) { var ac = acct(D, g), v = ac ? +ac.v || 0 : 0, pc = Math.min(100, Math.round(v / g.amt * 100));
+        return '<div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div style="display:flex;justify-content:space-between;gap:8px"><b class="notranslate" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(g.text) + '</b><b style="color:#ffd23f;white-space:nowrap">' + pc + '%</b></div><small class="sub">' + (ac ? '🏦 ' + esc(ac.n) + ': ' + A(v) + ' of ' + A(g.amt) : 'No account yet · target ' + A(g.amt)) + (g.fund ? ' · ' + A(monthly(D, g)) + ' a month' : '') + '</small><div style="height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin:5px 0"><i style="display:block;height:100%;width:' + pc + '%;background:#ffd23f;border-radius:4px"></i></div><button class="btn ' + (ac ? 'ghost ' : '') + 'sm full" data-hg="' + i + '">' + (ac ? '💰 Move money / change sources' : '💰 Open its account and fund it') + '</button></div>' }).join('') : '<p class="sub" style="font-size:12.5px">No money goals yet.</p>') +
+      '<p class="sub" style="font-size:11.5px;margin-top:8px">Moving money takes it out of a savings account and into the goal\'s account, so your net worth stays the same.</p>');
+    o.querySelector('[data-hx]').onclick = function () { o.remove() };
+    [].forEach.call(o.querySelectorAll('[data-hg]'), function (b) { b.onclick = function () { var g = G[+b.getAttribute('data-hg')]; o.remove(); setup(D, k, g, function () { try { k.save() } catch (e) {} hub(D, k) }) } });
+    return o }
+  window.GFUND = { hub: hub, setup: setup, line: line, check: check, acct: acct, monthly: monthly };
 })();
