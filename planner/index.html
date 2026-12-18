@@ -412,7 +412,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/gplan.js?v=41"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
 <script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=15"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=2"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=64"></script><script src="/planner/meter.js?v=33"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=2"></script><script src="/planner/setup.js?v=2"></script>
 <script src="/planner/cele.js?v=7"></script>
-<script src="/planner/money.js?v=56"></script>
+<script src="/planner/money.js?v=57"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -1606,7 +1606,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
       $('ivadd').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},200)};
       $('ivall').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port')};
       c2.__sec='inv';mine.push(c2);return c2})();
-    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['soa','acct','auto','spend','sort','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['soa','acct','buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
+    var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['soa','acct','auto','spend','sort','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['soa','acct','flow','house','buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY){mk.S=S;mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]))}
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
     by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /main income/i.test(h)?0:/Bonus|Commission &/i.test(h)?1:/ommission|deal/i.test(h)?2:/Income/.test(h)&&!/online/i.test(h)?3:/online|side income|earn/i.test(h)?4:5};return r(a)-r(b)});

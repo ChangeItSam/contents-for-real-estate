@@ -19,7 +19,8 @@ export default {
     // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
     if (p === "/api/pl/acct") return acApi(request, env, ctx);
     if (p === "/api/pl/push") return pushApi(request, env, url);
-    if (p === "/api/pl/team") return teamApi(request, env);   // 🧭 Manager Command Centre teams
+    if (p === "/api/pl/team") return teamApi(request, env);
+    if (p === "/api/pl/hh") return hhApi(request, env);   // 👫 household: share the money view with a partner   // 🧭 Manager Command Centre teams
     if (p === "/api/pl/co") return coApi(request, env);   // company packages   // push notifications to all members   // Planner logins, loads and saves (D1)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
@@ -1097,6 +1098,71 @@ async function coApi(request, env) {
     }
     for (const m of String(b.mgr || "").split(/[\s,;]+/).map(acMail).filter(Boolean)) { await db.prepare("INSERT OR IGNORE INTO co_mgr (em, co) VALUES (?1, ?2)").bind(m, id).run(); const lg = await db.prepare("SELECT hash FROM co_login WHERE em = ?1").bind(m).first(); if (!lg || !lg.hash) await coCode(db, m); }
     return J({ ok: true, id });
+  }
+  return J({ ok: false, err: "bad" }, 400);
+}
+
+// ---------- 👫 Household: two members share their money view (Sam, 18 Dec 2026: "like Monarch") ----------
+// One member makes an invite code; the partner sees exactly what is shared and taps Accept. Each phone sends only the summary its owner
+// chose to share (spending by category, budgets, bills, optionally net worth). Either one can stop sharing at any time: both summaries
+// are deleted at once. Nobody else, Sam included, sees them in the app.
+let hhReady = false;
+async function hhInit(db) {
+  if (hhReady) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS hh (id TEXT PRIMARY KEY, a TEXT, an TEXT, b TEXT, bn TEXT, code TEXT UNIQUE, at TEXT)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS hh_a ON hh (a)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS hh_b ON hh (b)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS hh_snap (t TEXT PRIMARY KEY, hh TEXT, snap TEXT, at TEXT)")
+  ]);
+  hhReady = true;
+}
+async function hhApi(request, env) {
+  if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
+  const db = env.DB; await plInit(db); await acInit(db); await hhInit(db); globalThis.__acdb = db;
+  let b = {}; try { b = await request.json(); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
+  const t = acTok(b.t); if (!t) return J({ ok: false, err: "auth" }, 403);
+  const me = await db.prepare("SELECT t, em, name FROM acct WHERE t = ?1").bind(t).first();
+  if (!me) return J({ ok: false, err: "auth" }, 403);
+  const now = new Date().toISOString(), myName = cut(me.name || String(me.em || "").split("@")[0] || "Member", 60);
+  const mine = () => db.prepare("SELECT * FROM hh WHERE a = ?1 OR b = ?1").bind(t).first();
+  const a = b.act;
+  if (a === "mine") {
+    const h = await mine(); if (!h) return J({ ok: true, hh: null });
+    const partner = h.a === t ? h.b : h.a, pn = h.a === t ? h.bn : h.an;
+    const mys = await db.prepare("SELECT at FROM hh_snap WHERE t = ?1").bind(t).first();
+    let ps = null; if (partner) { const r = await db.prepare("SELECT snap, at FROM hh_snap WHERE t = ?1 AND hh = ?2").bind(partner, h.id).first(); if (r) ps = { snap: tmJ(r.snap), at: r.at }; }
+    return J({ ok: true, hh: { id: h.id, on: !!(h.a && h.b), code: h.a === t && !h.b ? h.code : null, pn: pn || null, mine: mys ? mys.at : null, partner: ps } });
+  }
+  if (a === "invite") {
+    const h = await mine(); if (h && h.a && h.b) return J({ ok: false, err: "already" });
+    if (h) return J({ ok: true, code: h.code });
+    const id = "H" + tmId(10), code = tmId(4) + "-" + tmId(4);
+    await db.prepare("INSERT INTO hh (id, a, an, b, bn, code, at) VALUES (?1, ?2, ?3, NULL, NULL, ?4, ?5)").bind(id, t, myName, code, now).run();
+    return J({ ok: true, code });
+  }
+  if (a === "peek") {
+    const h = await db.prepare("SELECT an, b FROM hh WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first();
+    return J(h && !h.b ? { ok: true, name: h.an } : { ok: false, err: "nf" });
+  }
+  if (a === "join") {
+    const h = await db.prepare("SELECT * FROM hh WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first(); if (!h || h.b) return J({ ok: false, err: "nf" });
+    if (h.a === t) return J({ ok: false, err: "self" });
+    const have = await mine(); if (have && have.a && have.b) return J({ ok: false, err: "already" });
+    if (have) await db.batch([db.prepare("DELETE FROM hh WHERE id = ?1").bind(have.id), db.prepare("DELETE FROM hh_snap WHERE hh = ?1").bind(have.id)]);   // their own unused invite goes
+    await db.prepare("UPDATE hh SET b = ?2, bn = ?3, code = ?4 WHERE id = ?1").bind(h.id, t, myName, "X" + tmId(11)).run();
+    return J({ ok: true, pn: h.an });
+  }
+  if (a === "snap") {
+    const h = await mine(); if (!h || !(h.a && h.b)) return J({ ok: false, err: "nf" });
+    const s = JSON.stringify(b.snap || {}); if (s.length > 120000) return J({ ok: false, err: "big" });
+    await db.prepare("INSERT INTO hh_snap (t, hh, snap, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(t) DO UPDATE SET hh = excluded.hh, snap = excluded.snap, at = excluded.at").bind(t, h.id, s, now).run();
+    return J({ ok: true, at: now });
+  }
+  if (a === "leave") {   // either partner stops: the link and both shared summaries are deleted
+    const h = await mine(); if (!h) return J({ ok: true });
+    await db.batch([db.prepare("DELETE FROM hh WHERE id = ?1").bind(h.id), db.prepare("DELETE FROM hh_snap WHERE hh = ?1").bind(h.id), db.prepare("DELETE FROM hh_snap WHERE t = ?1").bind(t)]);
+    return J({ ok: true });
   }
   return J({ ok: false, err: "bad" }, 400);
 }
