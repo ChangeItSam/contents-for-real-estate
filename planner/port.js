@@ -380,6 +380,7 @@
       '<div style="flex:1;min-width:170px">' + L.map(function (x, i) { var pc = x.v / tot * 100; return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><i style="width:11px;height:11px;border-radius:3px;background:' + C[i % 8] + ';flex:none"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff">' + x.ic + ' ' + esc(x.n) + '</span><b style="color:' + C[i % 8] + '">' + (pc >= 10 ? Math.round(pc) : pc.toFixed(1)) + '%</b><small style="color:#9FB2CF;width:46px;text-align:right">' + fmtK(x.v) + '</small></div>' }).join('') + '</div></div>';
   }
   function sums(p) {
+    p = p || {}; p.assets = p.assets || []; p.debts = p.debts || [];   // a brand-new member has no portfolio yet
     var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += +x.v || 0; wr += (+x.v || 0) * (+x.r || 0); if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
     var d = p.debts.reduce(function (s, x) { return s + (debtNow(x) || 0) }, 0);
     return { a: a, d: d, nw: a - d, liq: l, r: a ? wr / a : 5, gain: gain };

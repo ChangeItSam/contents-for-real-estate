@@ -119,5 +119,5 @@
     o.querySelector('[data-nl]').onclick = function () { o.remove() };
     document.body.appendChild(o);
   }
-  window.SETUP = { run: run, home: home, finished: finished, left: left };
+  window.SETUP = { run: run, home: home, finished: finished, left: left, ult: ult };
 })();

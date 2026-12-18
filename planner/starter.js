@@ -73,5 +73,16 @@
     };
     draw(); document.body.appendChild(o);
   }
-  window.STARTER = { run: run, kind: kind };
+  // sample goals for the "how it works" tour (Sam, 18 Dec 2026): the same 4 goals a member gets, with typical answers for the job
+  function sample(D, kd) { var P = K[kd] || K.other, A = {}; P.q.forEach(function (q) { A[q[0]] = q[2] === '' ? 0 : q[2] }); var G = P.amt, PR = P.p(G, A);
+    var mk = function (y, mult) { return { id: 'gs' + y, typeSet: 1, type: y === 1 ? P.type : 'per', text: (y === 1 ? 'Earn AED ' + fm(G) + ' ' + P.what + ' in 12 months' : 'Reach AED ' + fm(G * mult) + ' ' + (y >= 5 ? 'in wealth' : P.what) + ' in ' + y + ' years'), hz: y, by: by(y), year: +by(y).slice(0, 4), amt: G * mult, unit: 'AED', at: td(), starter: kd,
+      pm: { params: PR.map(function (r) { return { ic: r[0], n: r[1], of: r[2], per: r[3], u: r[4] } }) } } };
+    // the Goal Meter shows a year in progress: earnings so far this year (sample only, never saved)
+    var now = new Date(), yy = now.getFullYear(), agent = kd === 'broker' || kd === 'sales', mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], dl = [];
+    if (agent) [['JVC 1BR', 2], ['Dubai Hills 2BR', 5], ['Business Bay studio', 8], ['Marina 2BR', 10]].forEach(function (x) { if (x[1] <= now.getMonth() + 1) dl.push({ t: 'deal', proj: x[0], comm: Math.round(G / 6), amt: Math.round(G / 6 / 0.02), date: yy + '-' + ('0' + x[1]).slice(-2) + '-15' }) });
+    else for (var mi = 0; mi < now.getMonth(); mi++) dl.push({ t: 'deal', proj: 'Pay · ' + mon[mi], comm: Math.round(G / 12), amt: 0, date: yy + '-' + ('0' + (mi + 1)).slice(-2) + '-28' });
+    D.plan = { pro: agent ? 'realestate' : 'general', proSet: 1, set: 1, target: G, perDeal: agent ? Math.round(G / 6) : Math.round(G / 12), deals: dl, log: {} };
+    D.goal = mk(1, 1); D.goal.id = 'main'; D.goals = YRS.slice(1).map(function (y) { return mk(y[0], y[1]) }); D.starter = { kd: kd, at: td(), g: G, all: 1 };
+    try { if (window.GPLAN && GPLAN.autoPlan) GPLAN.autoPlan(D, D.goal, null, 'steady', '09:00') } catch (e) {} return D }
+  window.STARTER = { run: run, kind: kind, sample: sample };
 })();
