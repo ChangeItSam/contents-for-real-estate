@@ -100,7 +100,10 @@
   function rgSet(el, fresh) { var on = rgShown(); if (fresh) { el.classList.add('rg-now'); el.classList.toggle('rg-out', !on); el.offsetWidth; el.classList.remove('rg-now') } else if (on === el.classList.contains('rg-out')) { el.classList.toggle('rg-in', on); el.classList.toggle('rg-out', !on) }
     if (!RGT) RGT = setInterval(function () { var r = document.querySelector('#gdial .gd-ring'); if (r) rgSet(r, false) }, 1000) }
   // a goal with a first stage (Sam, 19 Dec 2026): the goal ring fills toward stage 1, then toward the whole number; the plan still works out the whole number
-  function calc(D) { var R = calc0(D); try { var g = R && R.g, t = g && g.stg, r0 = R && R.rows && R.rows[0];
+  function calc(D) { var R = null; try { R = calc0(D) } catch (e) { R = null }
+    // the goal meter never disappears: if this week's goal can't be worked out, it shows the main goal (Sam, 19 Dec 2026)
+    if (!R && D && D.goal && String(D.goal.text || '').trim() && D.dial) { var sv = [D.dial.gid, D.dial.pin]; D.dial.gid = 'main'; D.dial.pin = 1; try { R = calc0(D) } catch (e) { R = null } D.dial.gid = sv[0]; D.dial.pin = sv[1]; if (R) R.gid = 'main' }
+    try { var g = R && R.g, t = g && g.stg, r0 = R && R.rows && R.rows[0];
       if (t && +t.amt > 0 && +g.amt > +t.amt && r0 && r0.k === 'goal' && r0.v != null) { var s = +t.amt, got = +r0.v || 0, nm = t.n ? ' · ' + esc(String(t.n).slice(0, 40)) : '';
         R.stg = { amt: s, n: t.n || '', done: got >= s };
         if (got < s) { r0.of = s; r0.pct = Math.min(100, Math.round(got / s * 100)); r0.show = '🪜 Stage 1' + nm + ': ' + A(got) + ' of ' + A(s) + ' · then ' + A(+g.amt - s) + ' more' }
