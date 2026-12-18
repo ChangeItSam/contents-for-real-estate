@@ -802,7 +802,9 @@
     c.querySelector('#oia').onclick = function () { var n = c.querySelector('#oin').value.trim(); if (!n) return; o.ideas.push({ ic: '💡', n: n, d: '', pr: '' }); done() };
     var dt = c.querySelector('details'); dt.open = !!window.__olopen; dt.ontoggle = function () { window.__olopen = dt.open ? 1 : 0 };
   }
-  window.PLAN = { sync: function (D) { var p; try { p = init(D); autoLink(D, p) } catch (e) {} try { if (p) crmSync(D, p) } catch (e) {} }, render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
+  window.PLAN = { lrxLink: function (D, id, code) { var p = init(D), r = p.deals.filter(function (z) { return z.id === id })[0]; if (!r) return null; var x0 = r.eoi ? p.deals.filter(function (z) { return z.id === r.eoi })[0] : null, o;
+    if (x0 && !lrxLinked(D, x0)) { o = lrxMake(D, x0, code, { name: r.cn || x0.cn }) } else { o = lrxMake(D, { id: r.id, proj: r.proj, dev: r.dev, beds: r.beds, unit: r.unit, price: +r.amt || 0, amt: 0, date: r.date }, code, { name: r.cn }) }
+    if (o) { r.crm = o.id; if (x0 && !x0.crm) x0.crm = o.id; try { crmSync(D, p) } catch (e) {} } return o }, sync: function (D) { var p; try { p = init(D); autoLink(D, p) } catch (e) {} try { if (p) crmSync(D, p) } catch (e) {} }, render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
     rcv: function (D, x, amt, when) { init(D); rcvComm(D, x, amt, when) }, undoPart: function (D, x) { init(D); undoPart(D, x) }, setPending: function (D, x) { setPending(D, x) },   // used by Lead to Deal (Sam, 15 Dec 2026)
     commCard: commCard, dealsCard: dealsCard, pipe: pipe, dealMonths: function (D) { return dMonths(init(D).deals.filter(function (x) { return x.t === 'deal' })) }, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue } } };
 })();
