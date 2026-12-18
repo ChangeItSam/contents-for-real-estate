@@ -336,5 +336,5 @@
         var cc = coach(D, X, i, dd > 0), st = strip(X, dd > 0); out.push({ id: 'mtr_' + i + '_' + ds, at: at, title: cc.t, body: cc.b + '\n' + st.t, tab: 'home' }) }) }
     return out;
   }
-  window.METER = { home: home, check: check, pop: pop, pushList: pushList, setup: setup, strip: function (D) { var X = rows(D); return X ? strip(X) : null } };
+  window.METER = { rows: rows, home: home, check: check, pop: pop, pushList: pushList, setup: setup, strip: function (D) { var X = rows(D); return X ? strip(X) : null } };
 })();

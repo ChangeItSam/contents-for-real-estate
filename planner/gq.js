@@ -61,5 +61,49 @@
       '<details style="margin-top:4px"><summary style="cursor:pointer;color:#ffd23f;font-weight:800;font-size:13px">Show how it splits ▾</summary><p class="sub" style="font-size:12.5px;margin:4px 0 2px">Goal 1 is filled first, then the next. Change the order with ▲ ▼ on each goal.</p>' + rows +
       (W.F.known ? '<small class="sub" style="display:block;margin-top:6px">' + (W.left > 0 ? '💚 ' + K(W.left) + ' a month left over' : '🔴 Every dirham is taken: move a date or a goal down') + '</small>' : '') +
       (eNeed > 0 ? '<small class="sub" style="display:block;margin-top:4px">💼 Earning goals: bring in about ' + K(eNeed) + ' a month in commission or income. That fills this pot.</small>' : '') + '</details></div>' }
-  window.GQ = { kind: kind, free: free, waterfall: waterfall, check: check, checkHTML: checkHTML, flowHTML: flowHTML, monthsLeft: monthsLeft };
+  // ---------- 4: one-tap templates, filled from the member's own numbers ----------
+  function templates(D) { var F = free(D), c = commAvg(D), y = new Date().getFullYear(), mo = new Date().getMonth(), dbt = 0, ym = function (m) { return ymAdd(m) };
+    try { if (window.PORT && PORT.money && D.port) dbt = +PORT.money(D).D || 0 } catch (e) {}
+    var cy = mo >= 9 ? y + 1 : y, cAmt = c.avg > 0 ? Math.round(c.avg * 12 * 1.2 / 10000) * 10000 : 300000;
+    return [
+      { id: 'comm', ic: '💼', n: 'Commission year', tp: 'pro', u: 'AED', text: 'Earn AED ' + cAmt.toLocaleString('en-US') + ' commission in ' + cy, amt: cAmt, by: cy + '-12' },
+      { id: 'dep', ic: '🏠', n: 'Property deposit', tp: 'per', u: 'AED', text: 'Save a property deposit (20% + 4% DLD on AED 1M)', amt: 240000, by: ym(36) },
+      { id: 'debt', ic: '🔓', n: 'Debt-free', tp: 'per', u: 'AED', text: 'Pay off all my debts', amt: Math.round(dbt) || '', by: ym(24) },
+      { id: 'cush', ic: '🛟', n: 'Emergency fund', tp: 'per', u: 'AED', text: 'Emergency fund: 6 months of my costs', amt: F.out > 0 ? Math.round(F.out * 6 / 1000) * 1000 : '', by: ym(12) },
+      { id: 'deg', ic: '🎓', n: 'Degree', tp: 'pro', u: 'levels', text: 'Get my degree', amt: '', by: ym(36) }] }
+  // ---------- 5: two goals that overlap (one inside the other, or the same goal twice) ----------
+  function overlaps(D) { var L = list(D).filter(function (g) { return (g.unit || 'AED') === 'AED' && +g.amt > 0 }), out = [], yr = function (g) { return String(g.by || g.year || '').slice(0, 4) };
+    L.forEach(function (a) { L.forEach(function (b) { if (a === b || a.stg || b.stg) return; if (yr(a) === yr(b) && a.type === b.type && kind(a) === kind(b) && +b.amt < +a.amt && !out.some(function (o) { return o.s.id === b.id })) out.push({ big: a, s: b }) }) });
+    return out }
+  function nmOf(r) { var n = r.nm || r.u; if (n) return String(n); var L = { deal: 'Deals', meet: 'Meetings', q: 'Calls', fp: 'Steps' }; if (L[r.lg]) return L[r.lg]; var t = String(r.lab || r.t || ''); return t.replace(/^Each (day|week|month|working day):\s*[\d.,]+\s*/i, '') || 'Steps' }
+  // ---------- 6: the one next step for Home ----------
+  function nextStep(D) { var X = null; try { X = window.METER && METER.rows ? METER.rows(D) : null } catch (e) {} if (!X || !X.M || !X.M.length) return null;
+    var f = (D.wk && D.wk.focus) || '', P = X.M.filter(function (r) { return r.of > 0 && (+r.v || 0) < r.of && !r.opt }), O = { d: 0, w: 1, m: 2 };
+    P.sort(function (a, b) { var fa = f && nmOf(a) === f ? -1 : 0, fb = f && nmOf(b) === f ? -1 : 0; return fa - fb || (O[a.k] || 0) - (O[b.k] || 0) });
+    var r = P[0], g = (!X.noDial && X.R && X.R.g) || X.g || D.goal || {}; if (!r) return { done: 1, g: g };
+    var left = Math.ceil(r.of - (+r.v || 0)), w = r.k === 'd' ? 'today' : r.k === 'w' ? 'this week' : 'this month';
+    return { g: g, r: r, txt: (r.ic || '👉') + ' ' + left + ' more ' + (left === 1 ? nmOf(r).toLowerCase().replace(/s$/, '') : nmOf(r).toLowerCase()) + ' ' + w, focus: f && nmOf(r) === f } }
+  // ---------- 7: the 1-minute Sunday check-in ----------
+  function wkKey() { var d = new Date(); d.setHours(12); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10) }   // this week's Sunday
+  function weekly(D, k, force) {
+    var W = D.wk = D.wk || {}, key = wkKey(); if (!force && (W.last === key || document.querySelector('.ob-wel'))) return false;
+    var X = null; try { X = window.METER && METER.rows ? METER.rows(D) : null } catch (e) {} if (!X || !X.M || !X.M.length) return false;
+    var g = (!X.noDial && X.R && X.R.g) || X.g || D.goal || {}, r0 = X.R && X.R.rows && X.R.rows[0], pc = null; try { pc = window.GPLAN && GPLAN.pace ? GPLAN.pace(g, D) : null } catch (e) {}
+    var o = document.createElement('div'); o.className = 'ob-wel'; o.id = 'gqwk';
+    var tile = function (r) { var p = r.of ? Math.min(100, Math.round((+r.v || 0) / r.of * 100)) : 0; return '<div style="flex:1 1 30%;min-width:92px;padding:8px;border-radius:12px;background:rgba(255,255,255,.06);text-align:center"><div style="font-size:18px">' + (r.ic || '•') + '</div><b style="color:#fff">' + (+r.v || 0) + ' / ' + r.of + '</b><div class="sub" style="font-size:11.5px">' + esc(nmOf(r)) + ' · ' + (r.k === 'd' ? 'today' : r.k === 'w' ? 'week' : 'month') + '</div><div style="height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:4px"><i style="display:block;height:100%;width:' + p + '%;background:#3ce6d2;border-radius:3px"></i></div></div>' };
+    o.innerHTML = '<div style="text-align:left;max-width:440px;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🗓️ My week, in 1 minute</h2><button class="btn ghost sm" data-wx aria-label="Close">✕</button></div>' +
+      '<p class="sub" style="margin:6px 0"><b style="color:#fff">' + esc(String(g.text || 'My goal').slice(0, 90)) + '</b><br>' + (r0 && r0.show ? r0.show : '') + '</p>' +
+      (pc ? '<div style="font-weight:900;margin:4px 0 8px;color:' + (pc.ok ? '#3ce6d2' : '#ffb347') + '">' + (pc.ok ? '✅ On track' : '⚠️ Behind: a strong week catches it up') + '</div>' : '') +
+      '<div class="lbl">My 5 numbers</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">' + X.M.slice(0, 5).map(tile).join('') + '</div>' +
+      '<button class="btn ghost sm full" data-wlog>✍️ Log anything I missed</button>' +
+      '<div class="lbl" style="margin-top:12px">Next week, my focus is…</div><div class="ob-ch" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + X.M.slice(0, 5).map(function (r, i) { var n = nmOf(r); return '<button type="button" data-wf="' + i + '"' + (W.focus === n ? ' class="on"' : '') + '>' + (r.ic || '') + ' ' + esc(n) + '</button>' }).join('') + '</div>' +
+      '<button class="btn full" data-wok style="margin-top:8px">Done ✓ See you next Sunday</button></div>';
+    document.body.appendChild(o);
+    var close = function (ok) { W.last = key; if (ok) W.done = (W.done || 0) + 1; try { k.save() } catch (e) {} o.remove(); if (ok && window.FX && FX.toast) FX.toast(W.focus ? '🎯 Next week: ' + W.focus + ' first' : 'Week reviewed ✓') };
+    o.querySelector('[data-wx]').onclick = function () { close(0) }; o.querySelector('[data-wok]').onclick = function () { close(1); try { k.go('home') } catch (e) {} };
+    [].forEach.call(o.querySelectorAll('[data-wf]'), function (b) { b.onclick = function () { var r = X.M[+b.getAttribute('data-wf')]; W.focus = nmOf(r); [].forEach.call(o.querySelectorAll('[data-wf]'), function (x) { x.classList.toggle('on', x === b) }) } });
+    o.querySelector('[data-wlog]').onclick = function () { W.last = key; o.remove(); try { METER.pop(D, k, 0, null, 1) } catch (e) {} };
+    return true }
+  function weeklyDue(D) { var d = new Date(); return d.getDay() === 0 || (D.wk && D.wk.last && D.wk.last < wkKey()) || !(D.wk && D.wk.last) && d.getDay() === 0 }
+  window.GQ = { templates: templates, overlaps: overlaps, nextStep: nextStep, weekly: weekly, weeklyDue: weeklyDue, commAvg: commAvg, kind: kind, free: free, waterfall: waterfall, check: check, checkHTML: checkHTML, flowHTML: flowHTML, monthsLeft: monthsLeft };
 })();

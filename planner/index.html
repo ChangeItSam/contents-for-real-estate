@@ -406,11 +406,11 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/family2.js?v=1"></script>
 <script src="/planner/learn.js?v=8"></script>
 <script src="/planner/plan.js?v=46"></script>
-<script src="/planner/gq.js?v=2"></script><script src="/planner/onb.js?v=106"></script>
+<script src="/planner/gq.js?v=5"></script><script src="/planner/onb.js?v=107"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=30"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=41"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=2"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=3"></script>
-<script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=15"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=2"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=67"></script><script src="/planner/meter.js?v=33"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/tour.js?v=4"></script>
+<script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=15"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=2"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=67"></script><script src="/planner/meter.js?v=34"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/tour.js?v=4"></script>
 <script src="/planner/cele.js?v=9"></script>
 <script src="/planner/money.js?v=57"></script>
 <script src="/planner/co.js?v=3" defer></script>
@@ -1084,6 +1084,10 @@ html.lt .hauth .ha-up{color:#8A6A10}
     var rl=D.routine.log[td]||[], rd=rl.length, rt=D.routine.items.length;
     var first=(S.name||'').split(' ')[0];
     briefCard();
+    // 👉 one next step for today, and the 1-minute Sunday check-in (Sam, 19 Dec 2026)
+    try{if(window.GQ&&!EMB&&!window.PLTOURON&&!window.PLDEMO){var NS=GQ.nextStep(D);if(NS){var nsc=card('<div class="h2" style="margin:0 0 4px">👉 Next step</div>'+(NS.done?'<p class="sub" style="margin:0">✅ All done for now on <b>'+esc(String(NS.g.text||'your goal').slice(0,60))+'</b>. Nice work.</p>':'<div style="font:900 20px Montserrat,system-ui;color:#fff;margin:2px 0">'+esc(NS.txt)+'</div><p class="sub" style="margin:0 0 8px">'+(NS.focus?'🎯 Your focus this week · ':'')+'for <b>'+esc(String(NS.g.text||'your goal').slice(0,60))+'</b></p><div class="row" style="gap:6px"><button class="btn sm" style="flex:1" id="nslog">✍️ Log it</button><button class="btn ghost sm" style="flex:1" id="nswk">🗓️ My week</button></div>'));nsc.setAttribute('data-noclamp','');nsc.setAttribute('data-calm','0');
+      var nl=nsc.querySelector('#nslog');if(nl)nl.onclick=function(){try{METER.pop(D,{card:card,save:save,go:go},0,null,1)}catch(e){}};var nw=nsc.querySelector('#nswk');if(nw)nw.onclick=function(){GQ.weekly(D,{card:card,save:save,go:go},1)}}
+      if(GQ.weeklyDue(D))setTimeout(function(){if(window.PLTAB==='home'&&!document.querySelector('.ob-wel,.msheet'))GQ.weekly(D,{card:card,save:save,go:go})},2500)}}catch(e){}
     installCard();
     if(window.ONB)ONB.card(D,{card:card,save:save,go:go,S:S});
     if(window.ONB&&ONB.why)ONB.why(D,{card:card,save:save});
