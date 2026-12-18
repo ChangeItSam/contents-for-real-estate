@@ -177,6 +177,13 @@
   function lrxGuess(x, used) { var n = String((x.proj || '') + ' ' + (x.dev || '')).toLowerCase();
     if (/palm\s*spring/.test(n)) return 'CL'; if (/lilac/.test(n)) return 'RF';
     if (/coral/.test(n)) { used.coral = (used.coral || 0) + 1; return used.coral === 1 ? 'WA' : 'PR' } return '' }
+  // pipeline ticks → the linked lead's closing stages in Lead to Deal (Sam, 18 Dec 2026)
+  function lrxSync(D, x) { if (!lrxLinked(D, x)) return; var o = D.crm.opps.filter(function (q) { return q.id === x.crm })[0], cv = x.cv || {}, c = o.close = o.close || {}, now = new Date().toISOString(), h = o.hist = o.hist || [];
+    if (cv.bf && cv.bp) { if (!c.bk) { c.bk = { paid: 1, form: 1, amt: 0, d: cv.bp > cv.bf ? cv.bp : cv.bf, pipe: 1 }; h.push({ d: now, ev: 'Booked', why: 'Booking form signed and booking amount paid (ticked in the deal pipeline)' }) } }
+    else if (c.bk && c.bk.pipe) delete c.bk;
+    if (cv.spa) { if (!c.spa) { c.spa = { dp: 1, spa: 1, d: cv.spa, pipe: 1 }; h.push({ d: now, ev: 'SPASigned', why: 'Ticked in the deal pipeline' }) } }
+    else if (c.spa && c.spa.pipe) delete c.spa;
+    o.up = dkey() }
   function lrxMake(D, x, code) {
     var B = window.BAE; if (!B) return null; var C = B.init(D), z = LRX.filter(function (r) { return r[0] === code })[0]; if (!z) return null;
     var nm = x.proj || x.dev || 'EOI', ref = lrxNext(C, code), d0 = x.date || dkey(), back = function (n) { var t = new Date(d0 + 'T10:00:00'); t.setDate(t.getDate() - n); return t };
@@ -199,7 +206,7 @@
       o.hist.push(i ? { d: t, ev: 'SalesStageChanged', fr: S[i - 1][0], to: r[1], why: r[2] } : { d: t, ev: 'LeadCreated', to: 'L1', why: z[1] });
       o.acts.push({ d: t, type: r[3] === 'meet' ? 'meet' : r[3] === 'msg' ? 'wa' : 'call', out: r[3], note: note }) });
     o.hist.push({ d: back(0).toISOString(), ev: 'EOISubmitted', why: nm });
-    o.stg = 5; o.eoi = { pid: x.id, st: 'submitted', amt: +x.amt || 0, proj: nm, at: d0 }; x.crm = o.id;
+    o.stg = 5; o.eoi = { pid: x.id, st: 'submitted', amt: +x.amt || 0, proj: nm, at: d0 }; x.crm = o.id; lrxSync(D, x);
     var due = dkey(new Date(Date.now() + 2 * 864e5)); o.next = { act: 'EOI: check booking form, booking amount and SPA with ' + (x.dev || 'the developer'), due: due, time: '' }; try { B.task(C, o.id, 'eoi', due, o.next.act, '') } catch (e) {}
     return o }
   function pipe(D, k, tab) {
@@ -235,9 +242,10 @@
     var close = function () { o.remove(); try { k.go(k.cur || 'money') } catch (e) {} };
     var bind = function () {
       Q('[data-px]', function (b) { b.onclick = close }); Q('[data-pt]', function (b) { b.onclick = function () { tab = b.getAttribute('data-pt'); draw() } });
-      Q('[data-pcv]', function (b) { b.onclick = function () { var a = b.getAttribute('data-pcv').split('|'), x = by(a[0]); if (!x) return; x.cv = x.cv || {}; if (x.cv[a[1]]) delete x.cv[a[1]]; else x.cv[a[1]] = dkey(); sv(); draw() } });
+      Q('[data-pcv]', function (b) { b.onclick = function () { var a = b.getAttribute('data-pcv').split('|'), x = by(a[0]); if (!x) return; x.cv = x.cv || {}; if (x.cv[a[1]]) delete x.cv[a[1]]; else x.cv[a[1]] = dkey(); lrxSync(D, x); sv(); draw() } });
       Q('[data-pcl]', function (b) { b.onclick = function () { var x = by(b.getAttribute('data-pcl')); if (!x) return; x.st = 'lost'; x.lost = dkey(); sv(); draw() } });
-      Q('[data-pcd]', function (b) { b.onclick = function () { window.__eoi2deal = b.getAttribute('data-pcd'); o.remove(); k.go('plan') } });
+      Q('[data-pcd]', function (b) { b.onclick = function () { var lx = by(b.getAttribute('data-pcd')); if (lx && lrxLinked(D, lx) && window.BAH && BAH.open) { o.remove(); BAH.open(D, k, { t: 'leads', oid: lx.crm, pt: 'dl' }); return }   // linked lead: confirm the deal in Lead to Deal (one record, commission included)
+        window.__eoi2deal = b.getAttribute('data-pcd'); o.remove(); k.go('plan') } });
       Q('[data-plxgo]', function (b) { b.onclick = function () { var sel = [].slice.call(o.querySelectorAll('[data-plx]')), made = [], miss = 0;
         sel.forEach(function (e) { var x = by(e.getAttribute('data-plx')); if (!x) return; if (!e.value) { miss++; return } var lo = lrxMake(D, x, e.value); if (lo) made.push(lo.xref.no) });
         if (!made.length) { alert('Pick where each lead came from first.'); return } sv(); draw(); try { var tt = document.createElement('div'); tt.textContent = '🔖 ' + made.join(', ') + ' created in Lead to Deal' + (miss ? ' · ' + miss + ' still to pick' : ''); tt.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#ffd23f;padding:10px 14px;border-radius:12px;z-index:100000;font-size:13px;max-width:90vw'; document.body.appendChild(tt); setTimeout(function () { tt.remove() }, 3500) } catch (e) {} } });
