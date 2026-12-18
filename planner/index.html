@@ -1300,14 +1300,23 @@ html.lt .hauth .ha-up{color:#8A6A10}
       [].forEach.call(pc.querySelectorAll('[data-px]'),function(b){b.onclick=function(){D.cal=D.cal.filter(function(x){return x.id!==b.getAttribute('data-px')});save();go('cal')}})}
   }
   // 📋 long lists everywhere show 3, then "Show N more" (Sam, 18 Dec 2026). Opened lists stay open while you use the app.
-  (function(){var OPEN={},busy=0,css=document.createElement('style');css.textContent='.lc-h{display:none!important}.lc-btn{display:block;width:100%;margin:6px 0 2px;background:none;border:1px dashed rgba(201,162,39,.55);border-radius:12px;padding:8px;color:#C9A227;font:800 13px Montserrat,sans-serif;cursor:pointer}';document.head.appendChild(css);
+  (function(){var OPEN={},busy=0,css=document.createElement('style');css.textContent='.tc{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tc-b{display:inline-block;background:none;border:0;padding:0 0 6px;margin-top:-2px;color:#C9A227;font:800 13px Montserrat,sans-serif;cursor:pointer}.lc-h{display:none!important}.lc-btn{display:block;width:100%;margin:6px 0 2px;background:none;border:1px dashed rgba(201,162,39,.55);border-radius:12px;padding:8px;color:#C9A227;font:800 13px Montserrat,sans-serif;cursor:pointer}';document.head.appendChild(css);
     var keyOf=function(p){var c=p.closest('.card,.msheet,.ob-wel')||p,h=c.querySelector('.h2,h2,summary');return (h?h.textContent.trim().slice(0,40):'')+'|'+[].indexOf.call(c.querySelectorAll('*'),p)};
     var run=function(){if(busy)return;busy=1;try{var seen=[];[].forEach.call(document.querySelectorAll('.li'),function(li){var p=li.parentElement;if(!p||seen.indexOf(p)>=0||p.closest('[data-noclamp],#gdial,#demobar'))return;seen.push(p)});
       seen.forEach(function(p){var L=[].filter.call(p.children,function(x){return x.classList.contains('li')});var old=[].filter.call(p.children,function(x){return x.classList.contains('lc-btn')});
         if(p.getAttribute('data-lc')===String(L.length)&&old.length<=1)return;old.forEach(function(b){b.remove()});L.forEach(function(x){x.classList.remove('lc-h')});p.setAttribute('data-lc',String(L.length));
         if(L.length<=3)return;var k=keyOf(p);if(OPEN[k])return;
         L.slice(3).forEach(function(x){x.classList.add('lc-h')});var b=document.createElement('button');b.type='button';b.className='lc-btn';b.textContent='Show '+(L.length-3)+' more ▾';
-        L[L.length-1].after(b);b.onclick=function(e){e.stopPropagation();OPEN[k]=1;L.forEach(function(x){x.classList.remove('lc-h')});b.remove()}})}catch(e){}busy=0};
+        L[L.length-1].after(b);b.onclick=function(e){e.stopPropagation();OPEN[k]=1;L.forEach(function(x){x.classList.remove('lc-h')});b.remove()}});
+      // ✂️ long explanations: 2 lines, then "More ›" (Sam, 18 Dec 2026)
+      [].forEach.call(document.querySelectorAll('#app p,.msheet p'),function(p){if(p.hasAttribute('data-tc')||!p.offsetParent)return;
+        if(p.closest('[data-noclamp],#gdial')||p.querySelector('input,select,textarea,button')){p.setAttribute('data-tc','0');return}
+        var tx=p.textContent.trim();if(tx.length<150){p.setAttribute('data-tc','0');return}
+        var lh=parseFloat(getComputedStyle(p).lineHeight)||20;if(p.scrollHeight<=lh*3+4){p.setAttribute('data-tc','0');return}
+        var key='t|'+tx.slice(0,60);p.setAttribute('data-tc','1');if(OPEN[key])return;p.classList.add('tc');
+        var b=document.createElement('button');b.type='button';b.className='tc-b';b.textContent='More ›';p.after(b);
+        b.onclick=function(e){e.stopPropagation();var o=p.classList.toggle('tc');OPEN[key]=!o;b.textContent=o?'More ›':'‹ Less'}});
+    }catch(e){}busy=0};
     var t=0;new MutationObserver(function(){clearTimeout(t);t=setTimeout(run,60)}).observe(document.documentElement,{childList:true,subtree:true});})();
   // ---------- money ----------
   // currency: pick one; optionally convert every saved amount once at today's rate
