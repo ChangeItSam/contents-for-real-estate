@@ -32,6 +32,12 @@
     return { c: c, id: cur.id, g: cur.g };
   }
   function useDeals(D, g) { var P = D.plan || {}; if (!(+g.amt > 0)) return false; if (g.src && !/^(in|comm|deals)$/.test(g.src)) return false; return isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals))) }
+  // goals add up (Sam, 18 Dec 2026): a money goal that follows an earlier commission goal is the next step on the same ladder:
+  // its target is the earlier goals plus its own, and every deal's commission since the first of them counts towards it
+  function chainOf(D, id, g) { if ((g.unit || 'AED') !== 'AED' || !(+g.amt > 0)) return null; var me = due(g);
+    var L = (D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).concat(D.goals || []).filter(function (z) { return z.id !== id && !z.auto && !z.health && !z.fam && +z.amt > 0 && (z.unit || 'AED') === 'AED' && useDeals(D, z) && due(z) <= me });
+    if (!L.length) return null; var st0 = ''; L.forEach(function (z) { var s1 = String(z.from || z.at || '').slice(0, 7); if (/^\d{4}-\d{2}$/.test(s1) && (!st0 || s1 < st0)) st0 = s1 });
+    return { add: L.reduce(function (t, z) { return t + (+z.amt) }, 0), st: st0, n: L.length } }
   function startOf(D, g) {
     var c = D.dial, key = c.gid + '|' + (g.by || g.year), sm = c.sm = c.sm || {}, d = due(g), now = new Date();
     if (c.start && c.gstart) { sm[c.gstart] = c.start; delete c.start; delete c.gstart }   // older single start → per goal
@@ -94,9 +100,10 @@
   function rgSet(el, fresh) { var on = rgShown(); if (fresh) { el.classList.add('rg-now'); el.classList.toggle('rg-out', !on); el.offsetWidth; el.classList.remove('rg-now') } else if (on === el.classList.contains('rg-out')) { el.classList.toggle('rg-in', on); el.classList.toggle('rg-out', !on) }
     if (!RGT) RGT = setInterval(function () { var r = document.querySelector('#gdial .gd-ring'); if (r) rgSet(r, false) }, 1000) }
   function calc(D) {
-    var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), s0 = new Date(st + '-01T00:00:00'), now = new Date();
+    var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), CH = chainOf(D, x.id, g); if (CH) { T += CH.add; if (CH.st && CH.st < st) st = CH.st }
+    var s0 = new Date(st + '-01T00:00:00'), now = new Date();
     var days = Math.max(1, Math.round((end - s0) / 864e5) + 1), months = Math.max(1, (end.getFullYear() - s0.getFullYear()) * 12 + end.getMonth() - s0.getMonth() + 1), weeks = days / 7, wdays = days * c.wd / 7;
-    var ym = td().slice(0, 7), wk = wkKey(), today = td(), P = D.plan || {}, started = now >= s0, R = { D: D, g: g, gid: x.id, c: c, T: T, st: st, end: end, started: started, startsIn: Math.ceil((s0 - now) / 864e5) };
+    var ym = td().slice(0, 7), wk = wkKey(), today = td(), P = D.plan || {}, started = now >= s0, R = { D: D, g: g, gid: x.id, c: c, T: T, st: st, end: end, started: started, startsIn: Math.ceil((s0 - now) / 864e5), chainAdd: CH ? CH.add : 0, chainN: CH ? CH.n : 0 };
     if (!(T > 0) && (g.lad || g.pm)) {   // a goal in levels or measured by its 5 parameters (Sam, 14 Dec 2026)
       var LD = g.lad, Lv = LD && LD.levels || [], dn = Lv.filter(function (l) { return l.done }).length, nx = Lv.filter(function (l) { return !l.done })[0];
       var MS = []; try { MS = window.LVL ? LVL.meters(D).filter(function (m) { return m.gid === x.id }) : [] } catch (e) {}
@@ -116,7 +123,7 @@
       R.rows.forEach(function (r) { r.pct = r.of && r.v != null ? Math.min(100, Math.round(r.v / r.of * 100)) : null });
       return R;
     }
-    var reDeal = useDeals(D, g);   // money goals for agents: broken into deals, meetings and calls (Sam, 7 Dec 2026)
+    var reDeal = useDeals(D, g) || !!CH;   // money goals for agents: broken into deals, meetings and calls (Sam, 7 Dec 2026)
     if (window.FLOWP && g.chain && !g.chain.auto && g.chain.L && g.chain.L.length > 1) {   // the person's own goal flow (📐 My flow)
       var F = FLOWP.calc(D, g), S2 = F.rows, top = S2[0], mid = S2.length > 2 ? S2[1] : null, last = S2[S2.length - 1], isM = F.isM, fu = function (n) { return isM ? A(n) : f(n) };
       var pend2 = function (r) { var need = Math.ceil(r.need - 1e-9), l = Math.max(0, need - r.done); return f(r.done) + ' done · ' + (l ? '<b class="gd-pend">' + l + ' ' + esc(String(r.n).toLowerCase()) + ' pending</b>' : '✅ done') };
@@ -277,13 +284,13 @@
       return '<div class="gd-mb" data-gdg="' + G.k + '" title="Tap to log these" style="cursor:pointer;box-shadow:inset 0 -2px 0 ' + (lf ? '#FFB547' : '#3ce67a') + '"><small>' + ic + '</small><strong style="color:' + (lf ? '#F3C448' : '#3ce67a') + '">' + L2.map(function (x) { return x.ic + f(x.v) }).join(' ') + '</strong><em' + (lf ? '' : ' style="color:#AFC0D8"') + '>' + (lf ? 'of ' + L2.map(function (x) { return f(x.of) }).join(' · ') : '✅ all done') + '</em></div>' };
     // ☀️ DAY as one wide tile: 🌅 1st half 📞 calls · 💬 SMS/WhatsApp/email, 🌇 2nd half 🔁 follow-ups · 🤝 referrals (Sam, 16 Dec 2026)
     var DAYB = '';
-    if (R.pmode && HV.length) { var ct = function (r) { var n = String((r.nm || '') + ' ' + (r.u || '')).toLowerCase(); return /follow/.test(n) ? 'fu' : /referr/.test(n) ? 'ref' : /call/.test(n) ? 'call' : /whats|sms|e-?mail|message|text|\bwa\b/.test(n) ? 'msg' : '' };
+    if (HV.length) { var ct = function (r) { var n = String((r.nm || '') + ' ' + (r.u || '') + ' ' + (r.lab || '')).toLowerCase();   /* every goal gets the same meter as Sam's first goal (18 Dec 2026) */ return /follow/.test(n) ? 'fu' : /referr/.test(n) ? 'ref' : /call/.test(n) ? 'call' : /whats|sms|e-?mail|message|text|\bwa\b/.test(n) ? 'msg' : '' };
       var dayR = R.rows.map(function (r, i) { return { r: r, i: i } }).filter(function (x) { return x.i && x.r.k === 'd' && x.r.v != null && ct(x.r) });
-      if (dayR.length) { var HS = (D.dial && D.dial.hv) || { h1: {}, h2: {} }, nowH = new Date().getHours() < 13 ? 1 : 2, used = {};
+      if (dayR.length || HV.length) { var HS = (D.dial && D.dial.hv) || { h1: {}, h2: {} }, nowH = new Date().getHours() < 13 ? 1 : 2, used = {};
         var cell = function (c, ic) { var x = dayR.filter(function (y) { return ct(y.r) === c })[0]; if (x) used[x.i] = 1; var v = x ? x.r.v : (+(HS.h1 || {})[c] || 0) + (+(HS.h2 || {})[c] || 0), of = x ? x.r.of : 0, done = of && v >= of;
           return '<span class="gd-dc"' + (x ? ' data-gdq="' + x.i + '"' : '') + '><i>' + ic + '</i><b style="color:' + (done ? '#3ce67a' : x ? x.r.col : '#F3C448') + '">' + f(v) + (of ? '/' + f(of) : '') + '</b></span>' };
         var callX = dayR.filter(function (y) { return ct(y.r) === 'call' })[0]; if (callX) delete used[callX.i];
-        var hvT = function (x, lab, items, cap) { var v = 0, of = 0; items.forEach(function (c) { var y = dayR.filter(function (z) { return ct(z.r) === c })[0]; if (y) { v += +y.r.v || 0; of += +y.r.of || 0 } else v += (+(HS.h1 || {})[c] || 0) + (+(HS.h2 || {})[c] || 0) });
+        var hvT = function (x, lab, items, cap) { var v = 0, of = 0, hit = 0, HVt = HV.filter(function (h) { return h.half === x })[0]; items.forEach(function (c) { var y = dayR.filter(function (z) { return ct(z.r) === c })[0]; if (y) { hit = 1; v += +y.r.v || 0; of += +y.r.of || 0 } }); if (!hit) { if (!HVt) return ''; v = +HVt.v || 0; of = +HVt.of || 0 }
           return '<div class="gd-mb gd-hv' + (nowH === x ? ' now' : '') + '" data-gdh="' + x + '" style="cursor:pointer"><small>' + lab + '</small><strong style="color:' + (of && v >= of ? '#3ce67a' : x === 1 ? '#1E40AF' : '#6D28D9') + '">' + f(v) + (of ? ' / ' + f(of) : '') + '</strong><em>' + cap + '</em></div>' };
         DAYB = hvT(1, '🌅 1st half', ['msg'], 'WA/SMS/Email') + hvT(2, '🌇 2nd half', ['fu', 'ref'], 'Follow & Ref');
         var G2 = GRP.filter(function (G) { return G.g ? G.k !== 'd' : !used[G.i] && !(callX && G.i === callX.i) }); if (callX) G2.push({ i: callX.i }); GRP = G2; HV = [] } }
@@ -298,7 +305,7 @@
       // the goal tab: % done / the AED target, e.g. "25% / 100K" (Sam, 16 Dec 2026)
       var kf = function (n) { n = +n || 0; return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : f(n) }, aed = 0, cnt = g0.of && g0.of <= 1000 && !(String(R.g.unit || 'AED') === 'AED' && R.T > 1000);
       var aT = +((D.dial || {}).aedT || {})[R.gid] || 0;   // the goal amount Sam typed wins (16 Dec 2026)
-      if (aT) aed = aT; else if (String(R.g.unit || 'AED') === 'AED' && R.T > 0) aed = R.T; else if (cnt) { var dls = ((D.plan || {}).deals || []).filter(function (d2) { return d2.t === 'deal' && +d2.comm > 0 }), per = +(R.c && R.c.avg) || (dls.length ? dls.reduce(function (t, d2) { return t + (+d2.comm) }, 0) / dls.length : 0); aed = per * g0.of }
+      if (aT) aed = aT + (R.chainAdd || 0); else if (String(R.g.unit || 'AED') === 'AED' && R.T > 0) aed = R.T; else if (cnt) { var dls = ((D.plan || {}).deals || []).filter(function (d2) { return d2.t === 'deal' && +d2.comm > 0 }), per = +(R.c && R.c.avg) || (dls.length ? dls.reduce(function (t, d2) { return t + (+d2.comm) }, 0) / dls.length : 0); aed = per * g0.of }
       // real commission entered on a deal counts at its real amount; deals without one count at "1 deal ≈ AED" (Sam, 16 Dec 2026)
       if (aed && cnt) { var st0 = String(R.st || '') + '-01', en0 = R.end ? ld(R.end) : '9999', mine2 = ((D.plan || {}).deals || []).filter(function (d2) { return d2.t === 'deal' && d2.date >= st0 && d2.date <= en0 }), withC = mine2.filter(function (d2) { return +d2.comm > 0 }), per2 = aed / g0.of,
           earned = withC.reduce(function (t, d2) { return t + (+d2.comm) }, 0) + Math.max(0, (+g0.v || 0) - withC.length) * per2; pc = Math.max(0, Math.floor(earned / aed * 100)) }
