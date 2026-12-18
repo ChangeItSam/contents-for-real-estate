@@ -385,6 +385,36 @@
         '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-bst="approved">✅ Approve fix</button><button class="btn ghost sm" data-bst="need-info">❓ Need info</button><button class="btn ghost sm" data-bst="idea">💡 Idea</button><button class="btn ghost sm" data-bst="declined">✖ Decline</button>' + (x.st && x.st !== 'open' ? '<button class="btn ghost sm" data-bst="open">↺ Undo</button>' : '') + '</div></div>' };
       return '<div class="lbl" id="adbugs" style="margin-top:12px;color:' + (W.length ? '#ff8a80' : 'inherit') + '">🐞 Problem reports' + (W.length ? ': ' + W.length + ' waiting for your approval' : '') + '</div><p class="sub" style="font-size:12px">Nothing is changed in the app until you approve it. Approved reports are fixed that night between 00:00 and 02:00 Dubai, checked for Google Play and privacy rules first. Declined ones are left as they are; the member sees the status and your note.</p>' +
         W.map(row).join('') + (O.length ? '<details style="margin-top:6px"><summary class="sub">Already reviewed (' + O.length + ')</summary>' + O.map(row).join('') + '</details>' : '') };
+    // 📈 investor numbers: the figures a buyer or investor asks for (Sam, 18 Dec 2026). Counts and percentages only.
+    try { (function () {
+      var mc = k.card('<div class="h2">📈 Investor numbers</div><p class="sub">Loading…</p>');
+      jget('metrics?t=' + encodeURIComponent(t)).then(function (m) {
+        if (!m || !m.ok) { mc.innerHTML = '<div class="h2">📈 Investor numbers</div><p class="sub">Couldn\'t load. Try again in a minute.</p>'; return }
+        var pc = function (x) { return x && x.pct != null ? x.pct + '%' : '—' }, sub = function (x) { return x && x.base ? x.back + ' of ' + x.base : 'not enough members yet' };
+        var S = m.signups || [], smx = Math.max.apply(null, S.map(function (x) { return x.n }).concat([1])), sTot = S.reduce(function (a2, x) { return a2 + x.n }, 0);
+        var FN = { home: 'Home', goals: 'Goals', money: 'Money', port: 'Portfolio', cal: 'Calendar', apps: 'Apps', path: 'Path', future: 'Future', health: 'Health', family: 'Family', studio: 'Studio', school: 'School', set: 'Settings', ba: 'Lead to Deal', astro: 'Astrology', tut: 'Tutorial' }, fnm = function (x) { return FN[x] || (x.charAt(0).toUpperCase() + x.slice(1)) };
+        var F = Object.keys(m.feat || {}).sort(function (x, y) { return m.feat[y] - m.feat[x] }).slice(0, 10);
+        var P = Object.keys(m.plat || {}).sort(function (x, y) { return m.plat[y] - m.plat[x] });
+        var Dd = m.daily || [], dmx = Math.max.apply(null, Dd.map(function (x) { return x.n }).concat([1]));
+        var bars = function (L, val, mx, lab) { return '<div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin:6px 0 2px">' + L.map(function (x) { var v = val(x); return '<div title="' + esc(lab(x) + ': ' + v) + '" style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><small style="font-size:9px;color:#9fb3d1">' + (v || '') + '</small><i style="display:block;width:100%;height:' + Math.max(2, v / mx * 70) + 'px;border-radius:3px 3px 0 0;background:#ffd23f"></i></div>' }).join('') + '</div>' };
+        var nice2 = function (d) { var x = new Date(d + 'T12:00:00'); return x.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][x.getMonth()] };
+        mc.innerHTML = '<div class="h2">📈 Investor numbers</div><p class="sub">The numbers a buyer or investor asks for. Counts only: no names, money or personal details.</p>' +
+          '<div class="gmg"><div class="gm">👥 ' + m.total + '<small>members so far</small></div><div class="gm">🟢 ' + m.dau + '<small>used it today</small></div><div class="gm">📅 ' + m.wau + '<small>weekly users</small></div><div class="gm">🗓️ ' + m.mau + '<small>monthly users</small></div></div>' +
+          '<div class="gmg"><div class="gm">🔁 ' + (m.stick != null ? m.stick + '%' : '—') + '<small>of monthly users came this week</small></div><div class="gm">⏱️ ' + m.minsPerWau + ' min<small>a week per weekly user</small></div></div>' +
+          '<div class="lbl" style="margin-top:12px">Come back rate</div>' +
+          '<div class="pt-row"><span>After 1 day<br><small class="sub">' + sub(m.ret.d1) + '</small></span><b style="color:#ffd23f">' + pc(m.ret.d1) + '</b></div>' +
+          '<div class="pt-row"><span>After 7 days<br><small class="sub">' + sub(m.ret.d7) + '</small></span><b style="color:#ffd23f">' + pc(m.ret.d7) + '</b></div>' +
+          '<div class="pt-row"><span>After 30 days<br><small class="sub">' + sub(m.ret.d30) + ' · finance apps average about 4–5%</small></span><b style="color:#ffd23f">' + pc(m.ret.d30) + '</b></div>' +
+          '<div class="lbl" style="margin-top:12px">New members a week · ' + sTot + ' in 12 weeks</div>' + bars(S, function (x) { return x.n }, smx, function (x) { return 'Week of ' + nice2(x.w) }) +
+          '<div class="row" style="justify-content:space-between;font-size:10.5px;color:#9fb3d1"><span>' + (S[0] ? nice2(S[0].w) : '') + '</span><span>this week</span></div>' +
+          '<div class="lbl" style="margin-top:12px">People using it each day · last 30 days</div>' + bars(Dd, function (x) { return x.n }, dmx, function (x) { return nice2(x.d) }) +
+          '<div class="lbl" style="margin-top:12px">What monthly users open</div>' + (F.length ? F.map(function (f2) { return '<div style="margin:5px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>' + esc(f2) + '</span><b>' + m.feat[f2] + '%</b></div><div style="height:7px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden"><i style="display:block;height:100%;width:' + Math.min(100, m.feat[f2]) + '%;background:#4d9fff"></i></div></div>' }).join('') : '<p class="sub">Not enough use yet.</p>') +
+          '<div class="lbl" style="margin-top:12px">Devices</div><p class="sub">' + P.map(function (x) { return esc(x) + ': ' + m.plat[x] }).join(' · ') + '</p>' +
+          '<button class="btn full" id="mcp" style="margin-top:10px">📋 Copy for my pitch</button><p class="sub" id="mcpm" style="font-size:12px"></p>';
+        var txt = 'Wealth Path Planner, ' + nice2(m.at.slice(0, 10)) + ' ' + m.at.slice(0, 4) + ':\n• ' + m.total + ' members, ' + sTot + ' joined in the last 12 weeks\n• ' + m.mau + ' monthly users, ' + m.wau + ' weekly users, ' + m.dau + ' today\n• ' + (m.stick != null ? m.stick + '% of monthly users come back each week\n• ' : '') + m.minsPerWau + ' minutes a week per weekly user\n• Come back after 7 days: ' + pc(m.ret.d7) + '; after 30 days: ' + pc(m.ret.d30) + ' (finance apps average about 4–5%)\n• Most used: ' + F.slice(0, 5).map(function (f2) { return fnm(f2) + ' ' + m.feat[f2] + '%' }).join(', ');
+        mc.querySelector('#mcp').onclick = function () { try { navigator.clipboard.writeText(txt); mc.querySelector('#mcpm').textContent = '✅ Copied. Paste it into your slides or WhatsApp.' } catch (e) { mc.querySelector('#mcpm').textContent = txt } };
+      });
+    })() } catch (e) {}
     jget('usage?t=' + encodeURIComponent(t)).then(function (a) {
       if (!a || !a.ok) { c.innerHTML = '<div class="h2">📊 App usage</div><p class="sub">Couldn\'t load. Try again in a minute.</p>'; return }
       // 🏆 most engaged members and the donation ask (Sam, 8 Dec 2026)

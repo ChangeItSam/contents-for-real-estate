@@ -279,6 +279,36 @@ async function plApi(request, env, url) {
     ]);
     return J({ ok: true });
   }
+  // 📈 investor numbers (Sam only, 18 Dec 2026): counts and percentages only, no names, no money, no personal data
+  if (route === "metrics") {
+    if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+    const dd = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+    const [U, A] = await db.batch([
+      db.prepare("SELECT em, first, last, days, secs, plat FROM users"),
+      db.prepare("SELECT em, day, secs, tabs FROM usage WHERE day >= ?1").bind(dd(120))
+    ]);
+    const users = U.results || [], act = A.results || [], byEm = {};
+    for (const r of act) (byEm[r.em] = byEm[r.em] || []).push(r);
+    const dset = (n) => { const s = new Set(); const lim = dd(n - 1); for (const r of act) if (r.day >= lim) s.add(r.em); return s; };
+    const dau = dset(1).size, wau = dset(7).size, mau = dset(30).size;
+    // sign-ups per week, last 12 weeks (week starting Monday)
+    const wk = (d) => { const x = new Date(String(d).slice(0, 10) + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+    const W = {}; for (let i = 11; i >= 0; i--) W[wk(dd(i * 7))] = 0;
+    for (const u of users) { const k = u.first ? wk(u.first) : null; if (k && k in W) W[k]++; }
+    // retention: of people who started at least N days ago, how many came back on day N or later (rolling)
+    const ret = (n) => { let base = 0, back = 0; for (const u of users) { if (!u.first) continue; const f = String(u.first).slice(0, 10); if (f > dd(n)) continue; base++;
+      const d0 = new Date(f + "T12:00:00Z"); d0.setUTCDate(d0.getUTCDate() + n); const lim = d0.toISOString().slice(0, 10);
+      if ((u.last && String(u.last).slice(0, 10) >= lim)) back++; } return { base, back, pct: base ? Math.round(back / base * 100) : null }; };
+    // minutes per weekly user, and which features monthly users open
+    const lim7 = dd(6), lim30 = dd(29); let s7 = 0; const feat = {}, fu = {};
+    for (const r of act) { if (r.day >= lim7) s7 += r.secs || 0; if (r.day >= lim30) for (const t of String(r.tabs || "").split(",").map(x => x.trim()).filter(x => x && x !== "admin")) { (fu[t] = fu[t] || new Set()).add(r.em); } }
+    for (const t in fu) feat[t] = Math.round(fu[t].size / (mau || 1) * 100);
+    const plat = {}; for (const u of users) { const p = u.plat || "unknown"; plat[p] = (plat[p] || 0) + 1; }
+    const daily = []; for (let i = 29; i >= 0; i--) { const d = dd(i); let n = 0; for (const em in byEm) if (byEm[em].some(r => r.day === d)) n++; daily.push({ d, n }); }
+    return J({ ok: true, at: new Date().toISOString(), total: users.length, dau, wau, mau, stick: mau ? Math.round(wau / mau * 100) : null,
+      minsPerWau: wau ? Math.round(s7 / 60 / wau) : 0, signups: Object.keys(W).map(k => ({ w: k, n: W[k] })),
+      ret: { d1: ret(1), d7: ret(7), d30: ret(30) }, feat, plat, daily });
+  }
   // who is using the Planner (Sam only)
   if (route === "usage") {
     if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
