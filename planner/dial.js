@@ -35,7 +35,7 @@
   // goals add up (Sam, 18 Dec 2026): a money goal that follows an earlier commission goal is the next step on the same ladder:
   // its target is the earlier goals plus its own, and every deal's commission since the first of them counts towards it
   function chainOf(D, id, g) { if ((g.unit || 'AED') !== 'AED' || !(+g.amt > 0)) return null; var me = due(g);
-    var L = (D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).concat(D.goals || []).filter(function (z) { return z.id !== id && !z.auto && !z.health && !z.fam && +z.amt > 0 && (z.unit || 'AED') === 'AED' && useDeals(D, z) && due(z) <= me });
+    var L = (D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).concat(D.goals || []).filter(function (z) { return z.id !== id && !(g.stg && +z.amt <= +g.amt && String(z.by || z.year || '').slice(0, 4) === String(g.by || g.year || '').slice(0, 4)) && !z.auto && !z.health && !z.fam && +z.amt > 0 && (z.unit || 'AED') === 'AED' && useDeals(D, z) && due(z) <= me });
     if (!L.length) return null; var st0 = ''; L.forEach(function (z) { var s1 = String(z.from || z.at || '').slice(0, 7); if (/^\d{4}-\d{2}$/.test(s1) && (!st0 || s1 < st0)) st0 = s1 });
     return { add: L.reduce(function (t, z) { return t + (+z.amt) }, 0), st: st0, n: L.length } }
   function startOf(D, g) {
@@ -99,7 +99,13 @@
   function rgShown() { var P = window.PLRG || [300000, 360000], t = Date.now() - RG0 - 600; return t >= 0 && t % P[1] < P[0] }
   function rgSet(el, fresh) { var on = rgShown(); if (fresh) { el.classList.add('rg-now'); el.classList.toggle('rg-out', !on); el.offsetWidth; el.classList.remove('rg-now') } else if (on === el.classList.contains('rg-out')) { el.classList.toggle('rg-in', on); el.classList.toggle('rg-out', !on) }
     if (!RGT) RGT = setInterval(function () { var r = document.querySelector('#gdial .gd-ring'); if (r) rgSet(r, false) }, 1000) }
-  function calc(D) {
+  // a goal with a first stage (Sam, 19 Dec 2026): the goal ring fills toward stage 1, then toward the whole number; the plan still works out the whole number
+  function calc(D) { var R = calc0(D); try { var g = R && R.g, t = g && g.stg, r0 = R && R.rows && R.rows[0];
+      if (t && +t.amt > 0 && +g.amt > +t.amt && r0 && r0.k === 'goal' && r0.v != null) { var s = +t.amt, got = +r0.v || 0, nm = t.n ? ' · ' + esc(String(t.n).slice(0, 40)) : '';
+        R.stg = { amt: s, n: t.n || '', done: got >= s };
+        if (got < s) { r0.of = s; r0.pct = Math.min(100, Math.round(got / s * 100)); r0.show = '🪜 Stage 1' + nm + ': ' + A(got) + ' of ' + A(s) + ' · then ' + A(+g.amt - s) + ' more' }
+        else r0.show = '✅ Stage 1 done · ' + A(got) + ' of ' + A(+g.amt) + ' · ' + A(Math.max(0, +g.amt - got)) + ' to go' } } catch (e) {} return R }
+  function calc0(D) {
     var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), CH = chainOf(D, x.id, g); if (CH) { T += CH.add; if (CH.st && CH.st < st) st = CH.st }
     var s0 = new Date(st + '-01T00:00:00'), now = new Date();
     var days = Math.max(1, Math.round((end - s0) / 864e5) + 1), months = Math.max(1, (end.getFullYear() - s0.getFullYear()) * 12 + end.getMonth() - s0.getMonth() + 1), weeks = days / 7, wdays = days * c.wd / 7;
@@ -311,6 +317,7 @@
       var kf = function (n) { n = +n || 0; return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : f(n) }, aed = 0, cnt = g0.of && g0.of <= 1000 && !(String(R.g.unit || 'AED') === 'AED' && R.T > 1000);
       var aT = +((D.dial || {}).aedT || {})[R.gid] || 0;   // the goal amount Sam typed wins (16 Dec 2026)
       if (aT) aed = aT + (R.chainAdd || 0); else if (String(R.g.unit || 'AED') === 'AED' && R.T > 0) aed = R.T; else if (cnt) { var dls = ((D.plan || {}).deals || []).filter(function (d2) { return d2.t === 'deal' && +d2.comm > 0 }), per = +(R.c && R.c.avg) || (dls.length ? dls.reduce(function (t, d2) { return t + (+d2.comm) }, 0) / dls.length : 0); aed = per * g0.of }
+      if (R.stg && !R.stg.done && aed > R.stg.amt) aed = R.stg.amt;   // stage 1 first (Sam, 19 Dec 2026)
       // real commission entered on a deal counts at its real amount; deals without one count at "1 deal ≈ AED" (Sam, 16 Dec 2026)
       if (aed && cnt) { var st0 = String(R.st || '') + '-01', en0 = R.end ? ld(R.end) : '9999', mine2 = ((D.plan || {}).deals || []).filter(function (d2) { return d2.t === 'deal' && d2.date >= st0 && d2.date <= en0 }), withC = mine2.filter(function (d2) { return +d2.comm > 0 }), per2 = aed / g0.of,
           earned = withC.reduce(function (t, d2) { return t + (+d2.comm) }, 0) + Math.max(0, (+g0.v || 0) - withC.length) * per2; pc = Math.max(0, Math.floor(earned / aed * 100)) }

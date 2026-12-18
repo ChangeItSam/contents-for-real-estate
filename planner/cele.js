@@ -129,6 +129,7 @@
     var hit = function (id, msg, sub) { if (seen[id]) return; seen[id] = day(); out.push(add(D, { t: 'goal', msg: msg, sub: sub })) };
     try {
       if (window.PLAN && PLAN.deals && D.plan) { var P = PLAN.deals(D), tg = +D.plan.target || 0; if (tg && P.comm >= tg) hit('comm' + new Date().getFullYear(), 'Yearly goal reached! 🏆', 'AED ' + fmt(P.comm) + ' commission this year') }
+      try { if (window.DIAL && DIAL.calc) { var RS = DIAL.calc(D); if (RS && RS.stg && RS.stg.done) hit('stg:' + RS.gid + ':' + RS.stg.amt, 'Stage 1 done! 🪜', (RS.stg.n ? RS.stg.n + ' · ' : '') + 'AED ' + fmt(RS.stg.amt) + '. Now the last stretch.') } } catch (e) {}
       if (window.PORT && PORT.money && D.port) {
         var m = PORT.money(D), S = D.port.set || {}, cash = m.cash + m.pend;
         (S.goals || []).forEach(function (g) { if (+g.amt > 0 && cash >= +g.amt) hit('g:' + g.n + ':' + g.amt, 'Goal funded! 🎯', g.n + ': AED ' + fmt(g.amt)) });
