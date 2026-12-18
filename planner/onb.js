@@ -442,6 +442,28 @@
       ['🤝', 'Volunteer', 'Volunteer 20 hours this year', 'hours', 'per', ''],
       ['📜', 'Make my will', 'Make my will and protect my family', '', 'per', ''],
       ['👨‍🏫', 'Mentor someone', 'Mentor 3 people this year', 'people', 'pro', '']]]];
+  // example answers for each kind of goal; work examples follow the member's job (Sam, 19 Dec 2026)
+  function goalEx(cat, D, tp) {
+    var role = String(((D && D.prof) || {}).role || '').toLowerCase(), job = /broker|agent|realtor|real ?estate|propert/.test(role) ? 'agent' : /manager|head|lead|director/.test(role) ? 'mgr' : /nurse|doctor|medic|health|care/.test(role) ? 'nurse' : /teach|tutor|lectur|school/.test(role) ? 'teach' : /business|owner|shop|salon|restaurant|trade|founder/.test(role) ? 'biz' : /sales|account exec|business develop/.test(role) ? 'sales' : 'gen';
+    var W = {
+      agent: ['Commission', 'Earn AED 600,000 commission by Dec 2027', '600000', 'Close 2 off-plan deals a month', '24 deals · AED 600,000 commission', '20 calls a day, 2 meetings a week', 'my handover payment and my family', 'Track calls, meetings and deals every day'],
+      mgr: ['Team', 'My team hits AED 2M in sales by December', '2000000', 'Lead my team to AED 2M in sales', 'AED 2M sales · 3 new hires trained', 'weekly 1-to-1s and a Monday pipeline review', 'promotion to head of department', 'Measure the team number, not just your own'],
+      nurse: ['Career', 'Become a charge nurse by next year', '', 'Get promoted to charge nurse', 'promotion letter · 2 certificates done', '3 study hours a week, on my days off', 'more responsibility and a better salary', 'Certificates and shifts are your 5 parameters'],
+      teach: ['Career', 'Finish my teaching licence by June', '', 'Get my full teaching licence', 'licence issued · all modules passed', '2 evenings a week for the course', 'a better school and pay grade', 'Break it into modules and exam dates'],
+      biz: ['Business', 'Grow my shop to AED 80,000 a month in sales', '80000', 'Reach AED 80,000 monthly sales', 'AED 80,000 sales a month · 300 regular customers', '1 promotion a week and Instagram posts daily', 'to open a second branch', 'Track customers, average spend and repeat visits'],
+      sales: ['Sales', 'Hit AED 1M in sales this year', '1000000', 'Close AED 1M in sales this year', 'AED 1M closed · 40 new clients', '30 calls a day, 5 demos a week', 'my bonus and the next promotion', 'Count calls, meetings and closes'],
+      gen: ['Career', 'Get promoted to senior by next year', '', 'Get promoted to a senior role', 'new title · 1 certificate · a pay rise', '1 course a quarter and 1 big project', 'a better salary for my family', 'Promotions work best as levels: skills, projects, review']
+    }[job];
+    var E = {
+      health: ['Health', 'Lose 6 kg by June', '6', 'Lose 6 kg in a healthy way', 'weight on my scale · waist size', '4 workouts a week and 8,000 steps a day', 'more energy for my family and work', 'Good parameters: workouts, steps, water, sleep, meals cooked at home'],
+      money: ['Money', 'Save AED 30,000 emergency fund by December', '30000', 'Build an emergency fund', 'AED 30,000 in a separate account', 'AED 2,500 a month on payday', 'peace of mind if income drops', 'Put it in its own account so it isn\'t spent'],
+      prop: ['Property', 'Save AED 200,000 deposit by 2028', '200000', 'Buy my first investment property', 'deposit + 4% DLD saved', 'AED 6,000 a month + part of every bonus', 'rent paying me, not me paying rent', 'Off-plan needs only the booking amount first'],
+      family: ['Family', '1 family day every week this year', '52', 'Spend real time with my family', '52 family days · 2 trips', 'Fridays with no phone', 'my kids remember time, not gifts', 'Count days, calls home and trips'],
+      learn: ['Learning', 'Read 12 books this year', '12', 'Read one book a month', '12 books finished', '20 pages every night before bed', 'to think and earn better', 'Small daily habit, one number to count'],
+      life: ['Lifestyle', 'Holiday in Japan by April', '15000', 'Take my family to Japan', 'AED 15,000 saved · tickets booked', 'AED 1,500 a month into a trip pot', 'a reward for a hard year', 'Save first, book when the pot is full'],
+      give: ['Giving', 'Give AED 10,000 to my village school', '10000', 'Help my village school', 'AED 10,000 given · 1 visit', 'AED 800 a month', 'to give back where I started', 'Pick one cause and a yearly amount']
+    }[cat] || (tp === 'pro' || cat === 'work' ? W : null);
+    return E ? { n: E[0], g: E[1], a: E[2] || 'leave empty for a level goal', s: E[3], m: E[4], av: E[5], r: E[6], tip: E[7] } : null }
   function gcatOf(g) { if (g.cat) return g.cat; var t = String(g.text || ''), O = ['prop', 'work', 'health', 'family', 'learn', 'life', 'give', 'money']; for (var i = 0; i < O.length; i++) { var c = GCATS.filter(function (x) { return x[0] === O[i] })[0]; if (c[3].test(t)) return c[0] } return g.type === 'pro' ? 'work' : (g.unit && g.unit !== 'AED' ? 'learn' : 'money') }
   function cats(D, k) {
     css(); var all = [];
@@ -795,6 +817,15 @@
       [].forEach.call(box.querySelectorAll('[data-rca]'), function (b) { b.onclick = function () { m.querySelector('#nga').value = b.getAttribute('data-rca'); rcRun() } }) };
     ['#nga', '#ngy', '#ngt', '#ngu', '#ngsrc'].forEach(function (q) { var e = m.querySelector(q); if (e) { e.addEventListener('input', function () { setTimeout(rcRun, 0) }); e.addEventListener('change', function () { setTimeout(rcRun, 0) }) } });
     m.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-nqm],[data-nt],[data-gsg]')) setTimeout(rcRun, 60) }); setTimeout(rcRun, 80);
+    // examples that fit the goal being written: health goals get health answers, a nurse or a manager gets their own (Sam, 19 Dec 2026)
+    var exBox = document.createElement('div'); exBox.id = 'ngex'; exBox.className = 'sub'; exBox.style.cssText = 'font-size:12.5px;margin-top:4px;color:#E8CF8E'; var sgB = m.querySelector('#ngsug'); sgB.parentNode.insertBefore(exBox, sgB.nextSibling);
+    var exRun = function () { var t = m.querySelector('#ngt').value, cat = t.trim() ? gcatOf({ text: t, type: tp }) : (pre && pre.cat) || (tp === 'pro' ? 'work' : ''), X = goalEx(cat, D, tp); if (!X) { exBox.textContent = ''; return }
+      if (!t.trim()) m.querySelector('#ngt').placeholder = 'e.g. ' + X.g; m.querySelector('#nga').placeholder = 'e.g. ' + X.a;
+      [['#sm_s', X.s], ['#sm_m', X.m], ['#sm_a', X.av], ['#sm_r', X.r]].forEach(function (q) { var e = m.querySelector(q[0]); if (e) e.placeholder = 'e.g. ' + q[1] });
+      exBox.innerHTML = '💡 <b>' + esc(X.n) + ' example:</b> ' + esc(X.g) + ' · <i>' + esc(X.tip) + '</i>';
+      if (!uTouched && t.trim() && cat === 'health' && !m.querySelector('#nga').value) { var u2 = /\bkg\b|weight|lose|fat|kilo/i.test(t) ? 'kg' : /gym|workout|run|swim|yoga|exercise|session|train|walk/i.test(t) ? 'sessions' : /no sugar|smok|alcohol|in a row|streak|every day|daily/i.test(t) ? 'days' : ''; var U = m.querySelector('#ngu'); if (u2 && U.value !== u2) { U.value = u2; syncU() } } m.querySelector('#nga').placeholder = 'e.g. ' + X.a };
+    var exT = 0; m.querySelector('#ngt').addEventListener('input', function () { clearTimeout(exT); exT = setTimeout(exRun, 250) });
+    m.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-nt],[data-gsg],[data-ntp]')) setTimeout(exRun, 120) }); setTimeout(exRun, 60);
     m.querySelector('#ngt').addEventListener('input', function () { if (uTouched || !window.LVL) return; var lv = !!LVL.guess(this.value), u = m.querySelector('#ngu'); if (lv && u.value !== 'levels') { u.value = 'levels'; syncU() } else if (!lv && u.value === 'levels') { u.value = 'AED'; syncU() } });
     // 💡 suggestions while typing + 📏 5 parameters for every goal (Sam, 14 Dec 2026)
     var PB = null, pmTouched = false;
