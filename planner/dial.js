@@ -227,6 +227,7 @@
   }
   function quick(D, k, R, r) {
     if (!r || !r.lg) return;
+    if (r.lg === 'deal' && window.PLAN && PLAN.pipe) { PLAN.pipe(D, { save: k.save, go: k.go, cur: '__stay' }, 'deal', { pick: 1 }); return }   // the goal meter's Deal tile: which EOI or lead became a deal (Sam, 18 Dec 2026)
     if (r.lg === 'deal') { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
     if (r.lg === 'lv') { lvLog(D, k, R, r); return }
     if (r.lg === 'fp') { if (window.FLOWP) FLOWP.log(D, R.g, k, function () { k.save(); dock(D, k) }); return }
