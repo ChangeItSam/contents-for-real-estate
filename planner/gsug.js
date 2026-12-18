@@ -17,6 +17,7 @@
     save: ['🐷', 'Money saved', 5000, 'm', 'AED'], invest: ['📈', 'Money invested', 3000, 'm', 'AED'], debt: ['💳', 'Debt paid off', 3000, 'm', 'AED'], xinc: ['💵', 'Extra income earned', 2000, 'm', 'AED'],
     nospend: ['🚫', 'No-spend days', 10, 'm', 'days'], track: ['🧾', 'Days I log my spending', 25, 'm', 'days'], research: ['🔎', 'Market research hours', 2, 'w', 'hours'], view: ['🏠', 'Projects / properties viewed', 2, 'm', 'viewings'],
     gym: ['🏋️', 'Workouts', 4, 'w', 'sessions'], steps: ['🚶', 'Steps', 8000, 'd', 'steps'], meals: ['🥗', 'Home-cooked healthy meals', 10, 'w', 'meals'], sleep: ['😴', 'Hours of sleep', 7, 'd', 'hours'], weigh: ['⚖️', 'Weigh-ins', 1, 'w', 'weigh-ins'],
+    plan: ['🗺️', 'Trip planning sessions', 1, 'w', 'sessions'], volh: ['🙋', 'Volunteer hours', 4, 'm', 'hours'],
     run: ['🏃', 'Kilometres run', 20, 'w', 'km'], water: ['💧', 'Glasses of water', 8, 'd', 'glasses'], pages: ['📖', 'Pages read', 20, 'd', 'pages'], rsess: ['🪑', 'Reading sessions', 5, 'w', 'sessions'], notes: ['📝', 'Book notes written', 1, 'w', 'notes'],
     fam: ['👨‍👩‍👧', 'Family time', 6, 'w', 'hours'], home: ['📞', 'Calls home to parents', 3, 'w', 'calls'], date: ['❤️', 'Date nights', 2, 'm', 'dates'], kids: ['🧸', 'One-to-one time with the kids', 3, 'w', 'sessions'], trip: ['✈️', 'Holiday fund', 1500, 'm', 'AED'],
     lessons: ['🗣️', 'Language lessons', 3, 'w', 'lessons'], vocab: ['🔤', 'New words learned', 10, 'd', 'words'], reels: ['🎬', 'Reels / videos posted', 4, 'w', 'videos'], replies: ['💬', 'Comments and DMs answered', 20, 'd', 'replies'], collab: ['🤝', 'Collabs pitched', 2, 'm', 'pitches'],
@@ -79,6 +80,12 @@
     [/nurse|doctor|clinic|health|pharma/i, 'healthcare', ['Become a registered nurse', 'Become a licensed physician', 'Complete my MBA', 'Save AED 30,000 as my emergency fund']],
     [/teacher|tutor|professor|lecturer|education/i, 'education', ['Achieve Dr. in Real Estate (DBA)', 'Complete my MBA', 'Become Head of Sales', 'Publish my autobiography']],
     [/manager|director|head|lead/i, 'management', ['Become Sales Director', 'Become General Manager of a branch', 'Complete my MBA', 'Become CEO of my own company']]];
+  // when nothing typed matches a known goal, suggest by the kind of goal (Sam, 19 Dec 2026)
+  var CATP = { health: ['gym', 'steps', 'meals', 'sleep', 'water'], money: ['save', 'invest', 'debt', 'xinc', 'nospend'], prop: ['save', 'research', 'view', 'invest', 'xinc'], family: ['fam', 'home', 'kids', 'date', 'save'], learn: ['pages', 'rsess', 'notes', 'study', 'chapters'], life: ['trip', 'plan', 'save', 'nospend', 'xinc'], give: ['give', 'volh', 'save', 'xinc', 'wins'],
+    work_agent: ['calls', 'msgs', 'meet', 'deals', 'comm'], work_mgr: ['mentor', 'tasks', 'talks', 'net', 'skill'], work_biz: ['talks', 'clients', 'posts', 'bizh', 'xinc'], work: ['skill', 'tasks', 'mentor', 'net', 'wins'] };
+  function forCat(cat, D) { var role = String(((D || window.PLD || {}).prof || {}).role || '').toLowerCase(), k = cat;
+    if (cat === 'work') k = /broker|agent|realtor|real ?estate|propert|sales/.test(role) ? 'work_agent' : /manager|head|lead|director/.test(role) ? 'work_mgr' : /business|owner|shop|salon|restaurant|founder/.test(role) ? 'work_biz' : 'work';
+    return CATP[k] ? P(CATP[k], D) : null }
   function byT(t) { return S.filter(function (x) { return x[1] === t })[0] }
   function forProf(D) { var r = String(((D && D.prof) || {}).role || '') + ' ' + String(((D && D.prof) || {}).ind || ''); for (var i = 0; i < BYP.length; i++) if (BYP[i][0].test(r)) return { who: BYP[i][1], L: BYP[i][2].map(byT).filter(Boolean) }; return { who: '', L: ['Complete my MBA', 'Get promoted to Sales Manager', 'Save AED 30,000 as my emergency fund', 'Lose 8 kg in 6 months'].map(byT).filter(Boolean) } }
 
@@ -94,7 +101,7 @@
   var PER = { d: 'a day', w: 'a week', m: 'a month' }, KEYS = Object.keys(PD);
   function rows(L) {
     return L.map(function (p, i) { var known = KEYS.indexOf(p.id) >= 0;
-      return '<div class="gs-p"><span class="gs-i" data-gsi="' + i + '">' + esc(p.ic) + '</span><select class="sel" data-gss="' + i + '" aria-label="Parameter ' + (i + 1) + '">' + KEYS.map(function (k) { return '<option value="' + k + '"' + (k === p.id ? ' selected' : '') + '>' + PD[k][0] + ' ' + esc(PD[k][1]) + '</option>' }).join('') + '<option value="__o"' + (known ? '' : ' selected') + '>✍️ My own…</option></select>' +
+      return '<div class="gs-p"><span class="gs-i" data-gsi="' + i + '">' + esc(p.ic) + '</span><select class="sel" data-gss="' + i + '" aria-label="Parameter ' + (i + 1) + '"><option value="__o"' + (known ? '' : ' selected') + '>✍️ My own…</option>' + KEYS.map(function (k) { return '<option value="' + k + '"' + (k === p.id ? ' selected' : '') + '>' + PD[k][0] + ' ' + esc(PD[k][1]) + '</option>' }).join('') + '</select>' +
         '<input class="in" data-gsn="' + i + '" maxlength="40" value="' + esc(p.n) + '" placeholder="Name it, e.g. Site visits" style="' + (known ? 'display:none;' : '') + 'grid-column:2/4">' + (p.note ? '<small class="sub" style="grid-column:2/4;font-size:11px;margin:-2px 0 0">' + esc(p.note) + '</small>' : '') + '<input class="in" data-gst="' + i + '" inputmode="decimal" value="' + esc(p.of) + '" aria-label="Target"><select class="sel" data-gsp="' + i + '">' + ['d', 'w', 'm'].map(function (z) { return '<option value="' + z + '"' + (p.per === z ? ' selected' : '') + '>' + PER[z] + '</option>' }).join('') + '</select></div>' }).join('');
   }
   function css() { if (document.getElementById('gscss')) return; var s = document.createElement('style'); s.id = 'gscss';
@@ -107,7 +114,7 @@
     var draw = function () { el.innerHTML = rows(cur); bind() };
     var bind = function () { [].forEach.call(el.querySelectorAll('[data-gss]'), function (sl) { sl.onchange = function () { var i = +sl.getAttribute('data-gss'), own = sl.value === '__o', nm = el.querySelector('[data-gsn="' + i + '"]'); nm.style.display = own ? '' : 'none'; if (own) { cur[i] = { id: '__o', ic: '📌', n: '', of: cur[i].of, per: cur[i].per, u: 'times' }; nm.value = ''; nm.focus(); el.querySelector('[data-gsi="' + i + '"]').textContent = '📌'; return } var p = PD[sl.value]; cur[i] = { id: sl.value, ic: p[0], n: p[1], of: p[2], per: p[3], u: p[4] }; el.querySelector('[data-gsi="' + i + '"]').textContent = p[0]; el.querySelector('[data-gst="' + i + '"]').value = p[2]; el.querySelector('[data-gsp="' + i + '"]').value = p[3] } }) };
     draw();
-    return { set: function (L2) { cur = L2.slice(); draw() }, get: function () { return cur.map(function (p, i) { var n = el.querySelector('[data-gsn="' + i + '"]'), t = el.querySelector('[data-gst="' + i + '"]'), pp = el.querySelector('[data-gsp="' + i + '"]'); return { id: p.id, ic: p.ic, n: p.id === '__o' ? (n.value.trim() || 'My parameter') : p.n, of: +String(t.value).replace(/[^\d.]/g, '') || p.of, per: pp.value, u: p.u } }) } };
+    return { own: function (i) { if (i == null) i = cur.length - 1; var sl = el.querySelector('[data-gss="' + i + '"]'); if (!sl) return; sl.value = '__o'; sl.onchange(); sl.scrollIntoView({ block: 'center' }) }, set: function (L2) { cur = L2.slice(); draw() }, get: function () { return cur.map(function (p, i) { var n = el.querySelector('[data-gsn="' + i + '"]'), t = el.querySelector('[data-gst="' + i + '"]'), pp = el.querySelector('[data-gsp="' + i + '"]'); return { id: p.id, ic: p.ic, n: p.id === '__o' ? (n.value.trim() || 'My parameter') : p.n, of: +String(t.value).replace(/[^\d.]/g, '') || p.of, per: pp.value, u: p.u } }) } };
   }
-  window.GSUG = { match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc, forProf: forProf };
+  window.GSUG = { forCat: forCat, match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc, forProf: forProf };
 })();
