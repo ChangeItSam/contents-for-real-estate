@@ -175,7 +175,7 @@
       [].forEach.call(x.querySelectorAll('[data-nv]'), function (b) { var on = b.getAttribute('data-nv') === S.t; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); var n = b.querySelector('b.n'); if (n) n.remove(); if (b.getAttribute('data-nv') === 'alerts' && V.AL.length) b.insertAdjacentHTML('beforeend', '<b class="n">' + V.AL.length + '</b>') });
       var smp = sampleCount() ? '<div class="smp">🧪 <b>Sample data</b>: ' + sampleCount() + ' sample agents with dummy leads, so you can see how everything works. <button type="button" class="b2" data-clr style="min-height:30px;padding:4px 10px;margin-left:6px">Remove sample data</button></div>' : '';
       var h = S.mid ? agentView() : ({ home: home, alerts: alerts, eoi: eois, deals: deals, money: money, team: team })[S.t]();
-      Mn.innerHTML = smp + h; bind();
+      Mn.innerHTML = '<p class="sub" style="font-size:10.5px;line-height:1.4;text-align:center;margin:2px 6px 8px;opacity:.85">ℹ️ Only qualified testers can use this full service live. For others it may be chargeable soon.</p>' + smp + h; bind();   // Sam, 19 Dec 2026
     }
     var PL = { w: 'this week', m: 'this month', q: 'this quarter', y: 'this year' };
     function home() {
