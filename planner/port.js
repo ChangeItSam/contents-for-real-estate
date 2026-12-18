@@ -1309,7 +1309,7 @@
         '<p class="sub" style="margin-top:8px;font-size:12px">Connected: expenses and recurring income come from Money and In vs out (rent, dividends, interest). Debts are taken off your net worth (I own minus I owe), so loan payments aren\'t counted twice. My number is set in 🏁 My number.</p>';
     }
     h += '<button class="btn ' + ((S.pin || 'mile') === view ? 'ghost' : '') + ' full" id="ppin" style="margin-top:12px">' + ((S.pin || 'mile') === view ? '📌 This countdown is pinned' : '📌 Pin this countdown to my wheel') + '</button>';
-    h += '<p class="sub" style="margin-top:10px;font-size:12px">Projections are estimates for planning only, not financial advice. Returns are never guaranteed.</p>';
+    h += '<p class="sub" style="margin-top:10px;font-size:12px">Estimates only, not financial advice.</p>';
     var pc = card(h);
     [].forEach.call(pc.querySelectorAll('[data-pv]'), function (b) { b.onclick = function () { view = b.getAttribute('data-pv'); k.go(GT) } });
     var ptt = pc.querySelector('.pt-tabs'), pon = ptt && ptt.querySelector('.on'); if (ptt) { if (pon) ptt.scrollLeft = Math.max(0, pon.offsetLeft - ptt.offsetLeft - 40); if (window.HSCROLL) HSCROLL(ptt) }
@@ -1318,6 +1318,18 @@
     var pu = $('pult'); if (pu) pu.onclick = function () { S.target = phoneT(S).T; k.save(); if (window.FX) FX.win('Your ultimate number is set 🚀', 'AED ' + fmt(S.target)); k.go(GT) };
     var pn = $('ppin'); if (pn) pn.onclick = function () { S.pin = view; k.save(); k.go(GT); if (window.PLCD) PLCD() };
     var se = $('pse'); if (se) { se.oninput = function () { $('psev').textContent = 'AED ' + fmt(+se.value) }; se.onchange = function () { S.extra = +se.value; k.save(); k.go(GT) } }
+    // short by default (Sam, 18 Dec 2026): the date and the chart up front; the boxes to type in and the explanation one tap away
+    try { pc.setAttribute('data-noclamp', ''); var tabs = pc.querySelector('.pt-tabs'), mv = [];
+      var firstIn = pc.querySelector('label.lbl, input.in, input.pt-rg');
+      [].forEach.call(pc.querySelectorAll('label.lbl, input.in, input.pt-rg, p.sub'), function (e) { if (e.tagName === 'P' && !/average expected return/.test(e.textContent) && !(firstIn && (e.compareDocumentPosition(firstIn) & 4))) return; mv.push(e) });
+      mv.sort(function (x, y) { return x.compareDocumentPosition(y) & 4 ? -1 : 1 });
+      var res = pc.querySelector('.pt-date, .pt-row'), pinb = $('ppin');
+      if (mv.length > 1 && res && pinb) { var dd = document.createElement('div'), open = PJOPEN || !pc.querySelector('.pt-date');
+        dd.className = 'pj-ed'; dd.hidden = !open; mv.forEach(function (e) { dd.appendChild(e) });
+        var tb = document.createElement('button'); tb.className = 'btn ghost sm full'; tb.style.marginTop = '10px'; tb.textContent = open ? 'Hide my numbers ▴' : '✏️ Change my numbers ▾';
+        tb.onclick = function () { PJOPEN = dd.hidden; dd.hidden = !dd.hidden; tb.textContent = dd.hidden ? '✏️ Change my numbers ▾' : 'Hide my numbers ▴' };
+        pinb.parentNode.insertBefore(tb, pinb); pinb.parentNode.insertBefore(dd, pinb) } } catch (e) {}
   }
+  var PJOPEN = 0;
   window.PORT = { ocr: ocrShot, dreamCur: function (D) { var p = init(D), sm = sums(p), mn = money(p), S = p.set; return { nw: sm.nw, a: sm.a, liq: sm.liq, debt: sm.d, pas: mn.pas, mo: +S.monthly || 0, age: +S.age || 0, earned: +S.earned || 0, exp: +S.expenses || 0, propV: p.assets.filter(function (a) { return a.cat === 'prop' || a.cat === 'land' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0), debtPay: p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), rented: p.assets.filter(function (a) { return a.cat === 'prop' && ((+a.cin > 0) || (a.rent && +a.rent.a > 0)) }).length } }, pin: function (D, v) { return pinInfo(D, v) }, retireWith: function (D, x) { return retire(init(D), x) }, phoneLeft: function (D) { var p = init(D), T = phoneT(p.set).T; return T ? Math.max(0, T - sums(p).nw) : 0 }, cd: cdParts, ym: ym, render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) }, cin: cinOf };
 })();

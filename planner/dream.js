@@ -138,6 +138,7 @@
     return L.join(' ');
   }
   function collage(A) { var p = []; (A.want || []).forEach(function (k) { var w = WANT.filter(function (x) { return x[0] === k })[0]; if (w && p.indexOf(IMG + w[2] + '.jpg') < 0) p.push(IMG + w[2] + '.jpg') }); ['life_3', 'prop_5', 'money_3'].forEach(function (x) { if (p.length < 3 && p.indexOf(IMG + x + '.jpg') < 0) p.push(IMG + x + '.jpg') }); return p.slice(0, 3) }
+  var OPEN = 0;
   function card(D, k, cur, card0) {
     var S = D.port.set, A = S.dream || null, R = A ? calc(A, cur, S.target) : null, Dr = S.dreamDraft;
     if (Dr && Dr.A && !Dr.applied) { try { applyNow(D, Dr.A); if (+Dr.A.incomeNow && +Dr.A.spendNow && !S.dream) place(D, Dr.A, cur); Dr.applied = 1; k.save() } catch (e) {} }
@@ -149,13 +150,19 @@
     } else {
       var B = bars(A, R, cur, D), all = Math.round(B.reduce(function (t, x) { return t + x[3] }, 0) / B.length * 100);
       h += '<div class="dr-col">' + collage(A).map(function (u) { return '<img alt="" loading="lazy" src="' + u + '">' }).join('') + '</div><p style="font:700 14px/1.55 Montserrat,system-ui,sans-serif;color:#fff;margin:4px 0 8px">✨ ' + esc(story(A, R)) + '</p>' +
-        (R.ugOwn ? '<p class="sub">🏁 Your Ultimate Goal number: <b style="color:#ffd23f">' + esc(R.ugTxt) + '</b>' + (R.ugTxt.indexOf('AED ') === 0 ? '' : ' ≈ <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> at today\'s rate') + ', financially free by age ' + R.ret + '. Your dream life alone costs AED ' + fmt(R.L) + ' a month, which by the 25× rule needs AED ' + fmt(R.FIc) + '.</p>' : '<p class="sub">Your dream life costs <b style="color:#ffd23f">AED ' + fmt(R.L) + ' a month</b> (AED ' + fmt(R.L * 12) + ' a year). × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' for one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> to make work optional.</p>') +
+        '<!--UG-->' + (R.ugOwn ? '<p class="sub">🏁 Your Ultimate Goal number: <b style="color:#ffd23f">' + esc(R.ugTxt) + '</b>' + (R.ugTxt.indexOf('AED ') === 0 ? '' : ' ≈ <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> at today\'s rate') + ', financially free by age ' + R.ret + '. Your dream life alone costs AED ' + fmt(R.L) + ' a month, which by the 25× rule needs AED ' + fmt(R.FIc) + '.</p>' : '<p class="sub">Your dream life costs <b style="color:#ffd23f">AED ' + fmt(R.L) + ' a month</b> (AED ' + fmt(R.L * 12) + ' a year). × 25' + (R.oneoff ? ' + AED ' + K(R.oneoff) + ' for one-off dreams' : '') + ' = <b style="color:#ffd23f">AED ' + fmt(R.FI) + '</b> to make work optional.</p>') + '<!--/UG-->' +
         '<div class="ff-h" style="margin:8px 0"><b>🎯 My dream life goals</b><span style="font:900 22px Montserrat,system-ui;color:#3ce6d2">' + all + '%</span></div>' +
-        B.map(function (x) { var pc = Math.round(x[3] * 100); return '<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;font:800 13.5px Montserrat,system-ui,sans-serif;color:#fff"><span>' + x[0] + ' ' + esc(x[1]) + '</span><span style="color:' + x[4] + '">' + pc + '%</span></div><div style="height:12px;border-radius:7px;background:rgba(255,255,255,.08);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(pc ? 3 : 0, pc) + '%;background:linear-gradient(90deg,' + x[4] + '66,' + x[4] + ');border-radius:7px"></i></div><small style="color:#9FB2CF;font-size:12px">' + esc(x[2]) + '</small></div>' }).join('') +
+        B.map(function (x, bi) { var pc = Math.round(x[3] * 100); return (bi === 3 ? '<!--MORE-->' : '') + '<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;font:800 13.5px Montserrat,system-ui,sans-serif;color:#fff"><span>' + x[0] + ' ' + esc(x[1]) + '</span><span style="color:' + x[4] + '">' + pc + '%</span></div><div style="height:12px;border-radius:7px;background:rgba(255,255,255,.08);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(pc ? 3 : 0, pc) + '%;background:linear-gradient(90deg,' + x[4] + '66,' + x[4] + ');border-radius:7px"></i></div><small style="color:#9FB2CF;font-size:12px">' + esc(x[2]) + '</small></div>' }).join('') +
         '<details style="margin-top:8px"><summary style="cursor:pointer;color:#ffd23f;font-weight:800">🧾 Where AED ' + fmt(R.L) + ' a month goes</summary>' + Object.keys(R.mo).filter(function (q) { return R.mo[q] > 0 }).map(function (q) { return '<div class="pt-row"><span>' + q + '</span><b>AED ' + fmt(R.mo[q]) + '</b></div>' }).join('') + '</details>' +
         '<div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" id="drgl" style="flex:1">➕ Add these to my goals</button><button class="btn ghost sm" id="drgo" style="flex:1">🔄 Update my answers</button></div>';
     }
-    var c = card0(h);
+    // short by default (Sam, 18 Dec 2026): pictures, the story, the score and the top 3 goals; the rest one tap away
+    if (A) { var ug = (h.match(/<!--UG-->([\s\S]*?)<!--\/UG-->/) || [, ''])[1]; h = h.replace(/<!--UG-->[\s\S]*?<!--\/UG-->/, '');
+      var cut = h.indexOf('<!--MORE-->'); if (cut < 0) cut = h.indexOf('<details style="margin-top:8px">');
+      var nMore = Math.max(0, B.length - 3);
+      if (cut > 0) h = h.slice(0, cut) + '<button class="btn ghost sm full dr-mb" style="margin-top:6px">' + (OPEN ? 'Show less ▴' : (nMore ? 'Show ' + nMore + ' more ▾' : 'Show my numbers ▾')) + '</button><div class="dr-more"' + (OPEN ? '' : ' hidden') + '>' + ug + h.slice(cut).replace('<!--MORE-->', '') + '</div>' }
+    var c = card0(h); c.setAttribute('data-noclamp', '');
+    var mb = c.querySelector('.dr-mb'); if (mb) mb.onclick = function () { OPEN = !OPEN; var m = c.querySelector('.dr-more'); m.hidden = !OPEN; mb.textContent = OPEN ? 'Show less ▴' : (nMore ? 'Show ' + nMore + ' more ▾' : 'Show my numbers ▾') };
     c.querySelector('#drgo').onclick = function () { test(D, k, cur) };
     var gl = c.querySelector('#drgl'); if (gl) gl.onclick = function () {
       S.goals = S.goals || []; var have = S.goals.map(function (g) { return g.n }), by = function (y) { return (Y0 + y) + '-12' }, add = [];
