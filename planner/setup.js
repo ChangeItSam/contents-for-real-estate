@@ -100,13 +100,13 @@
   // ---------- reminders: a card on Home, and a pop-up each time the app opens ----------
   var shownThisOpen = false;
   function home(D, k) {
-    var old = document.getElementById('setupc'); if (old) old.remove(); if (finished(D)) return;
+    [].forEach.call(document.querySelectorAll('#setupc'), function (x) { x.remove() }); if (finished(D)) return;
     var s = auto(D), L = s.mode ? order(D) : null, dn = L ? L.filter(function (x) { return s.done[x] }).length : 0;
     var c = k.card('<div style="display:flex;gap:12px;align-items:center"><div style="font-size:38px">🧭</div><div style="flex:1"><div class="h2" style="margin:0">Finish your setup' + (nm() ? ', ' + esc(nm()) : '') + '</div><p class="sub" style="margin:4px 0 0">' + (L ? dn + ' of ' + L.length + ' done. ' : '') + 'Answer a few questions so I can set your goals, your money, your future and your portfolio.</p></div></div>' +
       (L ? '<div style="height:7px;border-radius:6px;background:rgba(150,130,90,.2);overflow:hidden;margin:10px 0 0"><div style="height:100%;width:' + Math.round(dn / L.length * 100) + '%;background:#F3C448"></div></div>' : '') +
       '<button class="btn full" id="setupgo" style="margin-top:10px">' + (dn ? 'Continue my setup ›' : 'Start my setup ›') + '</button>');
     c.id = 'setupc'; var ph = document.querySelector('.ds-ph'), fc = document.getElementById('festc'), at = fc || ph;
-    var put = function () { var a2 = document.getElementById('festc') || document.querySelector('.ds-ph'); if (a2 && a2.parentNode && a2.nextSibling !== c) { a2.parentNode.insertBefore(c, a2.nextSibling); c.style.margin = '12px auto'; c.style.maxWidth = (a2.getBoundingClientRect().width || 9999) + 'px' } };
+    var put = function () { if (!c.isConnected) return; [].forEach.call(document.querySelectorAll('#setupc'), function (x) { if (x !== c) x.remove() }); var a2 = document.getElementById('festc') || document.querySelector('.ds-ph'); if (a2 && a2.parentNode && a2.nextSibling !== c) { a2.parentNode.insertBefore(c, a2.nextSibling); c.style.margin = '12px auto'; c.style.maxWidth = (a2.getBoundingClientRect().width || 9999) + 'px' } };
     put(); setTimeout(put, 350); setTimeout(put, 1300);
     c.querySelector('#setupgo').onclick = function () { run(D, k, 'home') };
     if (!shownThisOpen) { shownThisOpen = true; var tries = 0, tw = setInterval(function () { if (finished(D) || ++tries > 60) { clearInterval(tw); return } if (document.querySelector('.ob-wel')) return; clearInterval(tw); nudge(D, k) }, 2000) }   // waits until no other pop-up (e.g. the check-in) is open
