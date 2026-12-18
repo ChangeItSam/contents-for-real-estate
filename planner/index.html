@@ -1291,7 +1291,24 @@ html.lt .hauth .ha-up{color:#8A6A10}
     [].forEach.call(e2.querySelectorAll('[data-c]'),function(b){b.onclick=function(){var e=D.cal.filter(function(x){return x.id===b.getAttribute('data-c')})[0];if(e.rep){e.dl=e.dl||{};e.dl[csel]=!e.dl[csel]}else e.done=!e.done;save();go('cal')}});
     [].forEach.call(e2.querySelectorAll('[data-x]'),function(b){b.onclick=function(){D.cal=D.cal.filter(function(x){return x.id!==b.getAttribute('data-x')});save();go('cal')}});
     [].forEach.call(e2.querySelectorAll('[data-i]'),function(b){b.onclick=function(){ics(D.cal.filter(function(x){return x.id===b.getAttribute('data-i')})[0])}});
+    // 🕘 past reminders (Sam, 18 Dec 2026): one-off reminders from before today, folded away, with one button to clear them all
+    var PST=D.cal.filter(function(e){return !e.rep&&e.date&&e.date<td}).sort(function(a,b){return a.date<b.date?1:-1});
+    if(PST.length){var pc=card('<details><summary class="h2" style="cursor:pointer;margin:0;font-size:17px">🕘 Past reminders ('+PST.length+')</summary><p class="sub" style="margin:6px 0">One-time reminders from before today. Repeating ones stay.</p>'+
+      PST.map(function(e){return '<div class="li"><span class="tx"><small>'+esc(e.date)+(e.time?' · '+esc(e.time):'')+(e.done?' · ✓ done':'')+'</small>'+esc(e.title)+'</span><button class="x" data-px="'+e.id+'">✕</button></div>'}).join('')+'</details>'+
+      '<button class="btn ghost full" id="pclr" style="margin-top:10px">🗑 Remove all past reminders ('+PST.length+')</button>');
+      $('pclr').onclick=function(){if(!confirm('Remove all '+PST.length+' past one-time reminders? Repeating reminders and today\'s stay.'))return;D.cal=D.cal.filter(function(e){return e.rep||!e.date||e.date>=td});save();if(window.FX&&FX.toast)FX.toast('🗑 Past reminders removed');go('cal')};
+      [].forEach.call(pc.querySelectorAll('[data-px]'),function(b){b.onclick=function(){D.cal=D.cal.filter(function(x){return x.id!==b.getAttribute('data-px')});save();go('cal')}})}
   }
+  // 📋 long lists everywhere show 3, then "Show N more" (Sam, 18 Dec 2026). Opened lists stay open while you use the app.
+  (function(){var OPEN={},busy=0,css=document.createElement('style');css.textContent='.lc-h{display:none!important}.lc-btn{display:block;width:100%;margin:6px 0 2px;background:none;border:1px dashed rgba(201,162,39,.55);border-radius:12px;padding:8px;color:#C9A227;font:800 13px Montserrat,sans-serif;cursor:pointer}';document.head.appendChild(css);
+    var keyOf=function(p){var c=p.closest('.card,.msheet,.ob-wel')||p,h=c.querySelector('.h2,h2,summary');return (h?h.textContent.trim().slice(0,40):'')+'|'+[].indexOf.call(c.querySelectorAll('*'),p)};
+    var run=function(){if(busy)return;busy=1;try{var seen=[];[].forEach.call(document.querySelectorAll('.li'),function(li){var p=li.parentElement;if(!p||seen.indexOf(p)>=0||p.closest('[data-noclamp],#gdial,#demobar'))return;seen.push(p)});
+      seen.forEach(function(p){var L=[].filter.call(p.children,function(x){return x.classList.contains('li')});var old=[].filter.call(p.children,function(x){return x.classList.contains('lc-btn')});
+        if(p.getAttribute('data-lc')===String(L.length)&&old.length<=1)return;old.forEach(function(b){b.remove()});L.forEach(function(x){x.classList.remove('lc-h')});p.setAttribute('data-lc',String(L.length));
+        if(L.length<=3)return;var k=keyOf(p);if(OPEN[k])return;
+        L.slice(3).forEach(function(x){x.classList.add('lc-h')});var b=document.createElement('button');b.type='button';b.className='lc-btn';b.textContent='Show '+(L.length-3)+' more ▾';
+        L[L.length-1].after(b);b.onclick=function(e){e.stopPropagation();OPEN[k]=1;L.forEach(function(x){x.classList.remove('lc-h')});b.remove()}})}catch(e){}busy=0};
+    var t=0;new MutationObserver(function(){clearTimeout(t);t=setTimeout(run,60)}).observe(document.documentElement,{childList:true,subtree:true});})();
   // ---------- money ----------
   // currency: pick one; optionally convert every saved amount once at today's rate
   // currency: pick one; optionally convert every saved amount once at today's rate. Every conversion is logged so it can be undone.
