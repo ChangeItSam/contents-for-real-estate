@@ -166,8 +166,9 @@
   function chip(tab) {
     if (!SEC[tab] || window.PLTOURON) return; var A = document.getElementById('app'); if (!A || A.querySelector('.tr-chip')) return; css();
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tr-chip'; b.setAttribute('data-nolt', ''); b.textContent = '🎓 How ' + SEC[tab].name + ' works';
-    b.style.cssText = 'display:block;margin:6px auto 2px;border:1px solid #D4AF37;background:#0E1F3D;color:#F3DC97;border-radius:999px;padding:6px 14px;font:800 12.5px Montserrat,system-ui,sans-serif;cursor:pointer';
-    b.onclick = function () { intro(tab, false) }; A.insertBefore(b, A.firstChild);
+    // at the bottom of the section, quiet and still: added at the top it pushed the whole page down after it had drawn, so the screen jumped (Sam, 19 Dec 2026)
+    b.style.cssText = 'display:block;margin:18px auto 8px;border:1px solid rgba(212,175,55,.6);background:transparent;color:inherit;opacity:.85;border-radius:999px;padding:6px 14px;font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;grid-column:1/-1;animation:none;transition:none';
+    b.onclick = function () { intro(tab, false) }; A.appendChild(b);
   }
   window.TOUR = { maybe: maybe, chip: chip, intro: intro, start: start, sample: sample, SEC: SEC };
 })();
