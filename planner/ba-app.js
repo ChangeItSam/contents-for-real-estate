@@ -105,7 +105,7 @@
     [].forEach.call(x.querySelectorAll('[data-nv]'), function (b) { b.onclick = function () { S.t = b.getAttribute('data-nv'); S.oid = null; draw() } });
     x.querySelector('[data-new]').onclick = function () { newLead() };
     // 🔑 access note (Sam, 18 Dec 2026): open to everyone for now; later full access is for Play Store testers (lifetime) and paid members (access code)
-    var ACC = 'ℹ️ Free for everyone for now. Later, the full lead management system is for Play Store testers (lifetime access) and members with an access code (monthly).';
+    var ACC = 'ℹ️ Only qualified testers can use this full service live. For others it may be chargeable soon.';   // Sam, 19 Dec 2026
     setTimeout(function () { try { var lk = 'pl_accn', ls = +(localStorage.getItem(lk) || 0); if (Date.now() - ls < 5 * 864e5) return; localStorage.setItem(lk, String(Date.now())); var e = document.createElement('div'); e.className = 'toast'; e.style.cssText = 'max-width:min(92vw,420px);white-space:normal;line-height:1.45;font-size:12.5px'; e.textContent = ACC; x.appendChild(e); setTimeout(function () { e.remove() }, 6500) } catch (er) {} }, 1200);
     var toast = function (t) { var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; x.appendChild(e); setTimeout(function () { e.remove() }, 2600) };
     var sheet = function (html, onBind) { var s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = '<div><div class="shx"><button type="button" class="shc" data-x aria-label="Close">✕</button></div>' + html + '<button type="button" class="b2 full" data-x style="margin-top:12px">Cancel</button></div>'; x.appendChild(s); s.onclick = function (e) { if (e.target === s) s.remove() };   // ✕ at the top and Cancel at the bottom of every pop-up (Sam, 15 Dec 2026)
@@ -134,7 +134,7 @@
       [].forEach.call(x.querySelectorAll('[data-nv]'), function (b) { var v = b.getAttribute('data-nv'); b.classList.toggle('on', v === S.t || (v === 'more' && NAV.map(function (n) { return n[0] }).indexOf(S.t) < 0)) });
       var SC = { dash: dash, leads: leads, pipe: pipe, tasks: tasks, meet: meets, comms: comms, deals: deals, goals: goals, stats: stats, coach: coach, care: care, tools: tools, flows: flows, set: settings, more: more }; if (DEV) DVH.screens(api(), SC);
       var h = S.oid ? profile(opp(S.oid)) : (SC[S.t] || SC.dash)();
-      M.innerHTML = '<div class="scr">' + h + '<p data-acc style="font-size:10.5px;line-height:1.5;color:var(--mu);text-align:center;margin:18px 6px 6px;opacity:.8">' + ACC + '</p></div>'; M.scrollTop = 0; bind(M);
+      M.innerHTML = '<div class="scr"><p data-acc0 style="font-size:10.5px;line-height:1.4;color:var(--mu);text-align:center;margin:2px 6px 8px;opacity:.85">' + ACC + '</p>' + h + '</div>'; M.scrollTop = 0; bind(M);
     }
     function bind(el) {
       // a deal from Income with no lead yet: pick its lead source → Lead Ref + lead, booked like the rest (Sam, 18 Dec 2026)
