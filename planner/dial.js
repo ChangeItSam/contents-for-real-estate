@@ -34,8 +34,10 @@
   function useDeals(D, g) { var P = D.plan || {}; if (!(+g.amt > 0)) return false; if (g.src && !/^(in|comm|deals)$/.test(g.src)) return false; return isComm(g) || ((g.unit || 'AED') === 'AED' && (P.pro === 'realestate' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')) || (D.prof || {}).pay === 'comm' || (D.dial && D.dial.deals))) }
   // goals add up (Sam, 18 Dec 2026): a money goal that follows an earlier commission goal is the next step on the same ladder:
   // its target is the earlier goals plus its own, and every deal's commission since the first of them counts towards it
+  // savings goals never add to a commission target; only earning goals chain (Sam, 19 Dec 2026, audit H5)
+  function earnG(z) { return window.GQ && GQ.kind ? GQ.kind(z) === 'earn' : isComm(z) }
   function chainOf(D, id, g) { if ((g.unit || 'AED') !== 'AED' || !(+g.amt > 0)) return null; var me = due(g);
-    var L = (D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).concat(D.goals || []).filter(function (z) { return z.id !== id && !(g.stg && +z.amt <= +g.amt && String(z.by || z.year || '').slice(0, 4) === String(g.by || g.year || '').slice(0, 4)) && !z.auto && !z.health && !z.fam && +z.amt > 0 && (z.unit || 'AED') === 'AED' && useDeals(D, z) && due(z) <= me });
+    var L = (D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).concat(D.goals || []).filter(function (z) { return z.id !== id && !(g.stg && +z.amt <= +g.amt && String(z.by || z.year || '').slice(0, 4) === String(g.by || g.year || '').slice(0, 4)) && !z.auto && !z.health && !z.fam && +z.amt > 0 && (z.unit || 'AED') === 'AED' && useDeals(D, z) && earnG(z) && due(z) <= me });
     if (!L.length) return null; var st0 = ''; L.forEach(function (z) { var s1 = String(z.from || z.at || '').slice(0, 7); if (/^\d{4}-\d{2}$/.test(s1) && (!st0 || s1 < st0)) st0 = s1 });
     return { add: L.reduce(function (t, z) { return t + (+z.amt) }, 0), st: st0, n: L.length } }
   function startOf(D, g) {

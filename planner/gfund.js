@@ -17,7 +17,7 @@
   function gid(D, g) { return g === D.goal ? 'main' : g.id }
   function acct(D, g) { var id = gid(D, g); return assets(D).filter(function (a) { return a.gfund === id })[0] || null }
   function goals(D) { return (D.goals || []).concat(D.goal && String(D.goal.text || '').trim() ? [D.goal] : []).filter(function (g) { return g && g.fund && !g.done }) }
-  function monthsLeft(g) { var b = String(g.by || ''), y = +b.slice(0, 4), m = +b.slice(5, 7) || 12; if (!y) return 12; var n = new Date(); return Math.max(1, (y - n.getFullYear()) * 12 + (m - n.getMonth() - 1)) }
+  function monthsLeft(g) { return window.PLM ? PLM.months(g) : 12 }   // one count everywhere (audit M3)
   function left(D, g) { var a = acct(D, g); return Math.max(0, (+g.amt || 0) - (a ? +a.v || 0 : 0)) }
   function monthly(D, g) { return left(D, g) / monthsLeft(g) }
   function thisMonth(g, k) { var ms = td().slice(0, 7); return ((g.fund.log || []).filter(function (l) { return l.k === k && String(l.d).slice(0, 7) === ms })).reduce(function (t, l) { return t + (+l.v || 0) }, 0) }

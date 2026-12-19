@@ -6,7 +6,7 @@
   var K = function (n) { n = Math.round(+n || 0); return n >= 1e6 ? 'AED ' + (Math.round(n / 1e5) / 10) + 'M' : n >= 1e4 ? 'AED ' + Math.round(n / 1e3) + 'K' : A(n) };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) };
   function due(g) { var b = String(g.by || g.year || ''); if (/^\d{4}-\d{2}$/.test(b)) return new Date(+b.slice(0, 4), +b.slice(5, 7), 0); if (/^\d{4}$/.test(b)) return new Date(+b, 11, 31); var d = new Date(); d.setFullYear(d.getFullYear() + 1); return d }
-  function monthsLeft(g) { var e = due(g), n = new Date(); return Math.max(1, (e.getFullYear() - n.getFullYear()) * 12 + e.getMonth() - n.getMonth() + 1) }
+  function monthsLeft(g) { return window.PLM ? PLM.months(g) : 12 }   // one count everywhere (audit M3)
   function ymAdd(m) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + m - 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) }
   function ymTxt(ym) { var d = new Date(ym + '-01T12:00:00'); return isNaN(d) ? ym : d.toLocaleString('en-US', { month: 'short', year: 'numeric' }) }
   // earn = money the member has to bring in (commission, sales, income); save = money set aside from what is left over
@@ -20,11 +20,8 @@
   function commAvg(D) { var P = D.plan || {}, now = new Date(), from = new Date(now.getFullYear() - 1, now.getMonth(), 1).toISOString().slice(0, 10);
     var L = (P.deals || []).filter(function (d) { return d.t === 'deal' && String(d.date || '') >= from && +d.comm > 0 }); return { avg: L.reduce(function (t, d) { return t + (+d.comm) }, 0) / 12, n: L.length, per: L.length ? L.reduce(function (t, d) { return t + (+d.comm) }, 0) / L.length : (+P.perDeal || 0) } }
   // free money a month: income minus costs and debt repayments (Portfolio numbers, else the Money tab)
-  function free(D) { var inc = 0, out = 0;
-    try { if (window.PORT && PORT.money && D.port) { var m = PORT.money(D); inc = +m.inc || 0; out = +m.out || 0 } } catch (e) {}
-    if (!inc && D.money) { var s = function (a) { return (a || []).reduce(function (t, x) { return t + (+x.v || +x.amt || 0) }, 0) }; inc = s(D.money.inc); out = s(D.money.exp) }
-    var c = commAvg(D), earned = +(((D.port || {}).set || {}).earned) || 0, addC = c.n && c.avg > 0 && !(earned > c.avg * 0.8) ? c.avg : 0;   // commission counts once: not when "earned" already holds it
-    return { inc: inc + addC, out: out, free: Math.max(0, inc + addC - out), comm: addC, known: inc > 0 } }
+  // free money a month: regular income only, rent counted once, no commission (Sam, 19 Dec 2026)
+  function free(D) { var F = window.PLM ? PLM.free(D) : { inc: 0, out: 0, free: 0, known: false }; return { inc: F.inc, out: F.out, free: F.free, comm: 0, known: F.known, sal: F.sal, pas: F.pas, exp: F.exp, debt: F.debt } }
   function list(D) { var L = []; if (D.goal && String(D.goal.text || '').trim()) L.push(Object.assign({ id: 'main' }, D.goal, { __o: D.goal })); (D.goals || []).forEach(function (g) { L.push(Object.assign({}, g, { __o: g })) }); return L.filter(function (g) { return !g.done && !g.health && !g.fam }) }
   // the waterfall: free money fills the saving goals in their order
   function waterfall(D, extra, skipId) {

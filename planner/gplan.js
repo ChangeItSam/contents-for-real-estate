@@ -186,7 +186,7 @@
     gen: { t: 'Goal', q: [['target', 'The number I want to reach', 'num', 'e.g. 12'], ['unit', 'Counted in', 'text', 'e.g. books, kg, courses'], ['now', 'Where I am today', 'num', '0']],
       st: function () { return ['Decide and write it down', 'First small win', 'Halfway', 'Final push', 'Done and celebrated'] } } };
   function mo(a, k) { return (+a[k] || 0) / (a.per === 'year' ? 12 : 1) }
-  function monthsLeft(g) { var d = due(g), n = new Date(); return Math.max(1, (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth() + 1) }
+  function monthsLeft(g) { return window.PLM ? PLM.months(g) : 12 }   // one count everywhere (audit M3)
   function calc(g, kd, a) {
     var L = [], set = null, fun = null, M = monthsLeft(g), w = 4.33, d = 26;
     var funnel = function (aedMo, avg, close, lpm, who) {
