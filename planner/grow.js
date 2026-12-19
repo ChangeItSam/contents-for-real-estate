@@ -320,7 +320,7 @@
   function uid(D) { var G = D.grow = D.grow || {}; if (!G.uid) { var a = '', ch = 'abcdefghijkmnpqrstuvwxyz23456789'; for (var i = 0; i < 16; i++) a += ch[Math.floor(Math.random() * ch.length)]; G.uid = a } return G.uid }
   function me() { return (window.PLAPI && PLAPI.me()) || {} }
   function jget(u) { return fetch(PLS + u, { cache: 'no-store' }).then(function (r) { return r.json() }).catch(function () { return null }) }
-  function jpost(u, o) { return fetch(PLS + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json() }).catch(function () { return null }) }
+  function jpost(u, o) { try { if (o && !o.t) { var ss = JSON.parse(localStorage.getItem('pl_s') || 'null'); if (ss && ss.t) o.t = ss.t } } catch (e) {} return fetch(PLS + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json() }).catch(function () { return null }) }
   function chSync(D, m, today) { var ch = ((D.grow || {}).ch || {})[m]; if (!ch) return; jpost('ch', { uid: uid(D), ym: m, cid: ch.id, days: Object.keys(ch.days || {}).length, today: today ? 1 : 0, last: Object.keys(ch.days || {}).sort().pop() || '', name: String(me().name || '').split(' ')[0] }) }
   function community(D, k, c, c2, C, m) {
     var G = D.grow, first = String(me().name || '').split(' ')[0];

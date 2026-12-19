@@ -206,6 +206,13 @@ function icsTidy(t) {
   return out;
 }
 
+// community writes need a signed-in member, and a buddy or challenge entry can only be changed by the member who made it (audit WPP-H2, 19 Dec 2026)
+let plOwnReady = false;
+async function plOwnInit(db) { if (plOwnReady) return; for (const tb of ["buddies", "challenge"]) { try { await db.prepare("ALTER TABLE " + tb + " ADD COLUMN own TEXT").run(); } catch (e) {} } plOwnReady = true; }
+async function plOwner(db, tb, where, binds, t) {   // true when this member may write the row
+  const h = await sha("o:" + t), r = await db.prepare("SELECT own FROM " + tb + " WHERE " + where).bind(...binds).first();
+  return { ok: !r || !r.own || r.own === h, h };
+}
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db); globalThis.__acdb = db;
@@ -219,8 +226,11 @@ async function plApi(request, env, url) {
     const ym = cut(url.searchParams.get("ym") || b.ym || today.slice(0, 7), 7);
     if (request.method === "POST") {
       if (!okId(b.uid)) return J({ ok: false, err: "id" }, 400);
+      if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
+      await plOwnInit(db); const ow = await plOwner(db, "challenge", "uid = ?1 AND ym = ?2", [b.uid, ym], b.t); if (!ow.ok) return J({ ok: false, err: "auth" }, 403);
       await db.prepare("INSERT INTO challenge (uid, ym, cid, days, last, name) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(uid, ym) DO UPDATE SET days = excluded.days, last = excluded.last, cid = excluded.cid, name = excluded.name")
         .bind(b.uid, ym, cut(b.cid, 20), Math.max(0, Math.min(31, +b.days || 0)), b.today ? today : cut(b.last, 10), cut(b.name, 20)).run();
+      await db.prepare("UPDATE challenge SET own = ?3 WHERE uid = ?1 AND ym = ?2").bind(b.uid, ym, ow.h).run();
     }
     const r = await db.prepare("SELECT COUNT(*) AS joined, SUM(CASE WHEN last = ?2 THEN 1 ELSE 0 END) AS today, SUM(CASE WHEN days >= 20 THEN 1 ELSE 0 END) AS done FROM challenge WHERE ym = ?1").bind(ym, today).first();
     return J({ ok: true, joined: r.joined || 0, today: r.today || 0, done: r.done || 0 });
@@ -235,6 +245,7 @@ async function plApi(request, env, url) {
         return J({ ok: true });
       }
       if (!okId(b.uid)) return J({ ok: false, err: "id" }, 400);
+      if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
       const text = cut(b.text, 200); if (text.length < 3) return J({ ok: false, err: "short" }, 400);
       const n = await db.prepare("SELECT COUNT(*) AS n FROM wins WHERE uid = ?1 AND at > ?2").bind(b.uid, new Date(Date.now() - 864e5).toISOString()).first();
       if ((n.n || 0) >= 3) return J({ ok: false, err: "limit" }, 429);
@@ -253,9 +264,12 @@ async function plApi(request, env, url) {
   if (route === "buddy") {
     if (request.method === "POST") {
       if (!okId(b.uid)) return J({ ok: false, err: "id" }, 400);
+      if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
+      await plOwnInit(db); const ow = await plOwner(db, "buddies", "uid = ?1", [b.uid], b.t); if (!ow.ok) return J({ ok: false, err: "auth" }, 403);
       if (b.off) { await db.prepare("DELETE FROM buddies WHERE uid = ?1").bind(b.uid).run(); return J({ ok: true }); }
       await db.prepare("INSERT INTO buddies (uid, name, lv, goal, job, em, at, wants) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(uid) DO UPDATE SET name = excluded.name, lv = excluded.lv, goal = excluded.goal, job = excluded.job, em = excluded.em, at = excluded.at, wants = COALESCE(excluded.wants, buddies.wants)")
         .bind(b.uid, cut(b.name, 20).split(" ")[0], Math.max(0, Math.min(7, +b.lv || 0)), cut(b.goal, 80), cut(b.job, 40), cut(b.em, 80), now, b.wants ? cut(b.wants, 40) : null).run();
+      await db.prepare("UPDATE buddies SET own = ?2 WHERE uid = ?1").bind(b.uid, ow.h).run();
       return J({ ok: true });
     }
     if (url.searchParams.get("all") === "1") {
@@ -390,6 +404,7 @@ async function plApi(request, env, url) {
     return J({ ok: true });
   }
   if (route === "report" && request.method === "POST") {
+    if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
     const by = cut(b.uid || b.em || "", 80), n = await db.prepare("SELECT COUNT(*) AS n FROM reports WHERE by = ?1 AND at > ?2").bind(by, new Date(Date.now() - 864e5).toISOString()).first();
     if ((n.n || 0) >= 20) return J({ ok: false, err: "limit" }, 429);
     await db.prepare("INSERT INTO reports (kind, ref, text, why, by, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(cut(b.kind, 20), cut(b.ref, 80), cut(b.text, 600), cut(b.why, 300), by, now).run();

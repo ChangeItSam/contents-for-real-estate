@@ -989,7 +989,11 @@ function plSignup(p) {
 function plAuth(p) {
   var a = p.a, f = plFindMail(p.email);
   if (a === 'pl_login') {
-    if (!f || !f.v[10] || agpHash(String(p.password || ''), String(f.v[11])) !== String(f.v[10])) return agpOut({ ok: false, err: 'login' });
+    // at most 8 wrong passwords per email in 15 minutes, here too: this address is public (audit WPP-H6, 19 Dec 2026)
+    var cc = CacheService.getScriptCache(), ck = 'plf:' + String(p.email || '').trim().toLowerCase(), nf = Number(cc.get(ck) || 0);
+    if (nf >= 8) return agpOut({ ok: false, err: 'login', wait: 1 });
+    if (!f || !f.v[10] || agpHash(String(p.password || ''), String(f.v[11])) !== String(f.v[10])) { cc.put(ck, String(nf + 1), 900); return agpOut({ ok: false, err: 'login' }); }
+    cc.remove(ck);
     if (!/yes/i.test(String(f.v[9]))) { plCode(f, 'verify'); return agpOut({ ok: false, need: 'verify' }); }
     return agpOut({ ok: true, s: plSession(f) });
   }
