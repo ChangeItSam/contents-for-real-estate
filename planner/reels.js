@@ -338,7 +338,8 @@
       '<div class="tpw"><div class="tpt" style="font-size:' + set.size + 'px"></div><div class="tpm"></div></div>' +
       '<button class="tppart"></button><div class="tpload" hidden></div>' +
       '<div class="tppan" data-p="fx" hidden><b>✨ Beauty</b><span>' + Object.keys(FXP).map(function (k) { return '<button data-fx="' + k + '">' + k.charAt(0).toUpperCase() + k.slice(1) + '</button>' }).join('') + '</span><label>Strength <input class="tpfxs" type="range" min="10" max="100" value="' + set.fxs + '"></label>' +
-        '<b>💄 Make-up touch-up</b><span><button data-who="off">Off</button><button data-who="woman">Woman</button><button data-who="man">Man</button></span><small>Woman: soft lip colour, light blush, brighter under-eyes. Man: brighter under-eyes, even skin.</small></div>' +
+        '<b>💄 Make-up touch-up</b><span><button data-who="off">Off</button><button data-who="woman">Woman</button><button data-who="man">Man</button></span><small>Woman: soft lip colour, light blush, brighter under-eyes. Man: brighter under-eyes, even skin.</small>' +
+        '<b>🔍 Skin check</b><span><button data-skin>✨ Check my skin</button></span><small>Reads your skin from the camera and suggests products and the best filter. General beauty tips, not medical advice. Nothing is saved or uploaded.</small></div>' +
       '<div class="tppan" data-p="bg" hidden><b>🖼️ Background</b><span class="tpbgl"></span><small>The background is saved with this script. Your own photos stay on this phone.</small><input type="file" accept="image/*" class="tpup" hidden></div>' +
       '<div class="tppan" data-p="more" hidden><b>⏱ Countdown</b><span><button data-cd="3">3 s</button><button data-cd="5">5 s</button><button data-cd="10">10 s</button><button data-beep>🔔 Beep</button></span>' +
         '<b>📐 Guides</b><span><button data-grid>Instagram safe zones + grid</button></span><b>✂️ Auto-trim</b><span><button data-trim>Cut the silence at the start and end</button></span></div>' +
@@ -591,6 +592,9 @@
     o.addEventListener('click', function (e) {
       var b = e.target.closest('button,i'); if (!b) return;
       if (b.hasAttribute('data-pp')) { var nm = b.getAttribute('data-pp'); [].forEach.call($$('.tppan'), function (p) { p.hidden = p.getAttribute('data-p') !== nm || !p.hidden }); return }
+      if (b.hasAttribute('data-skin')) { if (rec) return tip('Stop recording first.');   // ✨ skin check (Sam, 19 Dec 2026)
+        var vEl = $('.tpv'), go2 = function () { SKIN.run({ video: vEl, face: function () { return MP.face || mpLoad('face') }, tip: tip, apply: function (B) { set.fx = B.fx; set.fxs = B.fxs; var sl = $('.tpfxs'); if (sl) sl.value = B.fxs; labels(); pipe(); tip('✨ Filter set: ' + B.fx + ' at ' + B.fxs + '%') } }) };
+        if (window.SKIN) go2(); else { var sk = document.createElement('script'); sk.src = '/planner/skin.js?v=1'; sk.onload = go2; sk.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(sk) } return }
       if (b.hasAttribute('data-fx')) { if (rec) return tip('Stop recording first.'); set.fx = b.getAttribute('data-fx'); labels(); pipe() }
       else if (b.hasAttribute('data-who')) { if (rec) return tip('Stop recording first.'); set.who = b.getAttribute('data-who'); faceOk = 0; labels(); pipe() }
       else if (b.hasAttribute('data-cd')) { set.cd = +b.getAttribute('data-cd'); labels() }

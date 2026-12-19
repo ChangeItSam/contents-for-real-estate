@@ -403,6 +403,14 @@ async function plApi(request, env, url) {
       .concat([db.prepare("DELETE FROM buddies WHERE em = ?1").bind(em), db.prepare("INSERT INTO dels (em, name, at, done) VALUES (?1, ?2, ?3, NULL) ON CONFLICT(em) DO UPDATE SET at = excluded.at, done = NULL").bind(em, cut(b.name, 40), now)]));
     return J({ ok: true });
   }
+  // ✨ detailed skin analysis waiting list (Sam, 19 Dec 2026): members join; only Sam (admin) reads the list
+  if (route === "skinwait" && request.method === "POST") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS skinwait (em TEXT PRIMARY KEY, name TEXT, ph TEXT, skin TEXT, at TEXT)").run();
+    if (b.list) { if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403); const L = await db.prepare("SELECT em, name, ph, skin, at FROM skinwait ORDER BY at DESC LIMIT 500").all(); return J({ ok: true, L: L.results || [] }); }
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    await db.prepare("INSERT INTO skinwait (em, name, ph, skin, at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(em) DO UPDATE SET name = excluded.name, ph = excluded.ph, skin = excluded.skin, at = excluded.at").bind(em, cut(b.name, 60), cut(b.ph, 30), cut(b.skin, 200), now).run();
+    return J({ ok: true });
+  }
   if (route === "report" && request.method === "POST") {
     if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
     const by = cut(b.uid || b.em || "", 80), n = await db.prepare("SELECT COUNT(*) AS n FROM reports WHERE by = ?1 AND at > ?2").bind(by, new Date(Date.now() - 864e5).toISOString()).first();

@@ -496,6 +496,9 @@
       cu.classList.add('hlwarn', 'full'); cu.querySelector('#hlsa').onclick = function () { test(D, k, 0, ['now']) }; return;
     }
     ({ today: today, plan: planV, prog: progV, coach: coachV, prof: profV })[T](D, k, h, P, td, lg, save);
+    // ✨ skin check shortcut (Sam, 19 Dec 2026): free phone version, same as in the Reels Studio
+    var sc = k.card('<div class="h2">✨ Skin check</div><p class="sub">One selfie in daylight: your skin type, tone and undertone, with products and make-up that suit you. Read on this phone only. General beauty tips, not medical advice.</p><button class="btn" id="hlskin" style="width:100%">📸 Check my skin</button>');
+    sc.querySelector('#hlskin').onclick = function () { if (window.SKIN) return SKIN.open(); var s2 = document.createElement('script'); s2.src = '/planner/skin.js?v=1'; s2.onload = function () { SKIN.open() }; document.head.appendChild(s2) };
     k.card('<p class="sub" style="font-size:11.5px;margin:0">💡 Estimates use standard formulas (Mifflin-St Jeor) and general fitness guidance. Safety rules ' + esc(E().SAFETY_VERSION) + '. Not medical advice: check with your doctor if you have a health condition, are pregnant, or feel pain, dizziness or chest discomfort when exercising.</p>');
   }
 
