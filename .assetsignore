@@ -6,3 +6,4 @@ wrangler.jsonc
 .assetsignore
 *.py
 worker/
+planner/tests
