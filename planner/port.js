@@ -82,6 +82,7 @@
   }
   // the numbers behind the Home money meter and the goals section
   function money(p) {
+    p = p || {}; p.assets = p.assets || []; p.debts = p.debts || []; p.set = p.set || {};   // a brand-new member has no portfolio yet (audit, 19 Dec 2026)
     var S = p.set, Y0 = new Date().getFullYear(), cin = cinOf;
     var A = p.assets.reduce(function (t, a) { return t + (+a.v || 0) }, 0), Dt = p.debts.reduce(function (t, d) { return t + (debtNow(d) || 0) }, 0);
     var pas = p.assets.reduce(function (t, a) { return t + cin(a) }, 0), cash = p.assets.filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
