@@ -104,7 +104,10 @@
   // a goal with a first stage (Sam, 19 Dec 2026): the goal ring fills toward stage 1, then toward the whole number; the plan still works out the whole number
   function calc(D) { var R = null; try { R = calc0(D) } catch (e) { R = null }
     // the goal meter never disappears: if this week's goal can't be worked out, it shows the main goal (Sam, 19 Dec 2026)
-    if (!R && D && D.goal && String(D.goal.text || '').trim() && D.dial) { var sv = [D.dial.gid, D.dial.pin]; D.dial.gid = 'main'; D.dial.pin = 1; try { R = calc0(D) } catch (e) { R = null } D.dial.gid = sv[0]; D.dial.pin = sv[1]; if (R) R.gid = 'main' }
+    // and if the main goal can't be worked out either, the next goal that can (Sam, 19 Dec 2026: the meter was gone after reopening)
+    if (!R && D) { D.dial = D.dial || {}; var sv = [D.dial.gid, D.dial.pin], L = []; try { L = goals(D) } catch (e) {} if (D.goal && String(D.goal.text || '').trim() && !L.some(function (x) { return x.id === 'main' })) L.unshift({ id: 'main' });
+      for (var i = 0; i < L.length && !R; i++) { D.dial.gid = L[i].id; D.dial.pin = 1; try { R = calc0(D) } catch (e) { R = null } if (R) R.gid = L[i].id }
+      D.dial.gid = sv[0]; D.dial.pin = sv[1]; if (sv[0] === undefined) delete D.dial.gid; if (sv[1] === undefined) delete D.dial.pin }
     try { var g = R && R.g, t = g && g.stg, r0 = R && R.rows && R.rows[0];
       if (t && +t.amt > 0 && +g.amt > +t.amt && r0 && r0.k === 'goal' && r0.v != null) { var s = +t.amt, got = +r0.v || 0, nm = t.n ? ' · ' + esc(String(t.n).slice(0, 40)) : '';
         R.stg = { amt: s, n: t.n || '', done: got >= s };
