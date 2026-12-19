@@ -1,7 +1,7 @@
 // 📘 Goal-setting guide, made for phones (Sam, 19 Dec 2026): big words, one idea per card, real screens full width.
 // The page images of the PDF stay one tap away for computers ("Print version").
 (function () {
-  var IMG = function (n, cap) { return '<figure class="gdf"><img src="/planner/guide/s-' + n + '.jpg" alt="' + cap + '" loading="lazy"><figcaption>' + cap + '</figcaption></figure>' };
+  var IMG = function (n, cap) { return '<figure class="gdf"><img src="/planner/guide/s-' + (n < 10 ? '0' : '') + n + '.jpg" alt="' + cap + '" loading="lazy"><figcaption>' + cap + '</figcaption></figure>' };
   var STEP = function (n, t, b) { return '<div class="gds"><b class="gdn">' + n + '</b><div><h4>' + t + '</h4><p>' + b + '</p></div></div>' };
   var TIP = function (ic, t, b) { return '<div class="gdt"><b>' + ic + ' ' + t + '</b><p>' + b + '</p></div>' };
   var SEC = function (kick, h, body) { return '<section class="gdc"><div class="gdk">' + kick + '</div><h3>' + h + '</h3>' + body + '</section>' };
