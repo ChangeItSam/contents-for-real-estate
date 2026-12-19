@@ -505,7 +505,7 @@ async function plApi(request, env, url) {
     const uid = (await sha("u:" + t)).slice(0, 32);
     if (b.act === "mk") {
       const p4 = String(b.p4 || "").replace(/\D/g, "").slice(-4); if (p4.length !== 4) return J({ ok: false, err: "p4" }, 400);
-      const n = await db.prepare("SELECT COUNT(*) AS n FROM conf WHERE k LIKE ?1").bind("bui:" + uid + ":%").first(); if (n && n.n >= 300) return J({ ok: false, err: "many" }, 429);
+      const n = await db.prepare("SELECT COUNT(*) AS n FROM conf WHERE k >= ?1 AND k < ?1 || char(65535)").bind("bui:" + uid + ":").first(); if (n && n.n >= 300) return J({ ok: false, err: "many" }, 429);
       const k = rnd(24), id = rnd(6), salt = rnd(8), days = Math.min(14, Math.max(1, +b.days || 7)), exp = Date.now() + days * 864e5, kh = await sha(k);
       const L = { uid, id, rq: cut(b.rq, 30), ref: cut(b.ref, 40), bn: cut(b.bn, 40), proj: cut(b.proj, 60), exp, salt, p4h: await sha("p4:" + p4 + ":" + salt), tries: 0 };
       await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2)").bind("bul:" + kh, JSON.stringify(L)).run();
@@ -514,9 +514,9 @@ async function plApi(request, env, url) {
     }
     if (b.act === "revoke") { const id = cut(b.id, 20), r = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("bui:" + uid + ":" + id).first(); if (r) { let o = {}; try { o = JSON.parse(r.v); } catch (e) {} if (o.h) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bul:" + o.h).run(); await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bui:" + uid + ":" + id).run(); } return J({ ok: true }); }
     if (b.act === "ack") { for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 100)) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bur:" + uid + ":" + cut(id, 20)).run(); return J({ ok: true }); }
-    const I = await db.prepare("SELECT k, v FROM conf WHERE k LIKE ?1").bind("bui:" + uid + ":%").all(), live = [];   // tidy expired links
+    const I = await db.prepare("SELECT k, v FROM conf WHERE k >= ?1 AND k < ?1 || char(65535)").bind("bui:" + uid + ":").all(), live = [];   // tidy expired links
     for (const r of (I.results || [])) { let o = {}; try { o = JSON.parse(r.v); } catch (e) {} if (!o.exp || o.exp < Date.now() - 864e5) { if (o.h) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("bul:" + o.h).run(); await db.prepare("DELETE FROM conf WHERE k = ?1").bind(r.k).run(); } else live.push({ id: r.k.split(":").pop(), exp: o.exp }); }
-    const R = await db.prepare("SELECT v FROM conf WHERE k LIKE ?1").bind("bur:" + uid + ":%").all();
+    const R = await db.prepare("SELECT v FROM conf WHERE k >= ?1 AND k < ?1 || char(65535)").bind("bur:" + uid + ":").all();
     return J({ ok: true, links: live, items: (R.results || []).map(x => { try { return JSON.parse(x.v); } catch (e) { return null; } }).filter(Boolean) });
   }
   if (route === "spend") {
@@ -546,12 +546,12 @@ async function plApi(request, env, url) {
     }
     if (b.act === "del") {
       const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("spu:" + uid).first(); if (old) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("spk:" + old.v).run();
-      await db.prepare("DELETE FROM conf WHERE k = ?1 OR k LIKE ?2").bind("spu:" + uid, "spq:" + uid + ":%").run();
+      await db.prepare("DELETE FROM conf WHERE k = ?1 OR (k >= ?2 AND k < ?2 || char(65535))").bind("spu:" + uid, "spq:" + uid + ":").run();
       return J({ ok: true });
     }
     if (b.act === "ack") { for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 200)) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("spq:" + uid + ":" + cut(id, 30)).run(); return J({ ok: true }); }
     const on = !!(await db.prepare("SELECT 1 AS x FROM conf WHERE k = ?1").bind("spu:" + uid).first());
-    const r = await db.prepare("SELECT k, v FROM conf WHERE k LIKE ?1").bind("spq:" + uid + ":%").all();
+    const r = await db.prepare("SELECT k, v FROM conf WHERE k >= ?1 AND k < ?1 || char(65535)").bind("spq:" + uid + ":").all();
     return J({ ok: true, on, items: (r.results || []).map(x => { let o = {}; try { o = JSON.parse(x.v); } catch (e) {} o.id = x.k.split(":").pop(); return o; }) });
   }
   if (route === "steps") {
@@ -578,11 +578,11 @@ async function plApi(request, env, url) {
     }
     if (b.act === "del") {
       const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("stu:" + uid).first(); if (old) await db.prepare("DELETE FROM conf WHERE k = ?1").bind("stk:" + old.v).run();
-      await db.prepare("DELETE FROM conf WHERE k = ?1 OR k LIKE ?2").bind("stu:" + uid, "sts:" + uid + ":%").run();
+      await db.prepare("DELETE FROM conf WHERE k = ?1 OR (k >= ?2 AND k < ?2 || char(65535))").bind("stu:" + uid, "sts:" + uid + ":").run();
       return J({ ok: true });
     }
     const on = !!(await db.prepare("SELECT 1 AS x FROM conf WHERE k = ?1").bind("stu:" + uid).first());
-    const r = await db.prepare("SELECT k, v FROM conf WHERE k LIKE ?1").bind("sts:" + uid + ":%").all();
+    const r = await db.prepare("SELECT k, v FROM conf WHERE k >= ?1 AND k < ?1 || char(65535)").bind("sts:" + uid + ":").all();
     const since = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
     return J({ ok: true, on, days: (r.results || []).map(x => [x.k.slice(-10), +x.v || 0]).filter(x => x[0] >= since) });
   }
@@ -599,7 +599,7 @@ async function plApi(request, env, url) {
         return J({ ok: true, code: c });
       }
       if (b.act === "rmcode") { await db.prepare("DELETE FROM conf WHERE k = ?1").bind("ppc:" + cut(b.code, 20).toUpperCase()).run(); return J({ ok: true }); }
-      const r = await db.prepare("SELECT k, v FROM conf WHERE k LIKE 'ppc:%'").all();
+      const r = await db.prepare("SELECT k, v FROM conf WHERE k >= 'ppc:' AND k < 'ppc:' || char(65535)").all();
       return J({ ok: true, codes: (r.results || []).map(x => { let v = {}; try { v = JSON.parse(x.v); } catch (e) {} return { code: x.k.slice(4), n: v.n || "", at: v.at || "", em: v.em || "", used: v.used || "" }; }).sort((x, y) => String(y.at).localeCompare(String(x.at))) });
     }
     if (b.act === "redeem") {
@@ -616,7 +616,7 @@ async function plApi(request, env, url) {
     }
     if (b.act === "set" || b.act === "get" || b.act === "list") {
       if (!adm) return J({ ok: false, err: "auth" }, 403);
-      if (b.act === "list") { const r = await db.prepare("SELECT k FROM conf WHERE k LIKE 'pp:%'").all(); return J({ ok: true, ems: (r.results || []).map(x => x.k.slice(3)) }); }
+      if (b.act === "list") { const r = await db.prepare("SELECT k FROM conf WHERE k >= 'pp:' AND k < 'pp:' || char(65535)").all(); return J({ ok: true, ems: (r.results || []).map(x => x.k.slice(3)) }); }
       const em = acMail(b.em); if (!em) return J({ ok: false, err: "em" }, 400);
       if (b.act === "set") {
         if (b.on) await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("pp:" + em, now).run();
@@ -738,7 +738,7 @@ const acTok = t => { t = String(t || ""); return /^[a-z0-9]{20,80}$/i.test(t) ? 
 const acAt = d => { try { return +JSON.parse(d)._at || 0 } catch (e) { return 0 } };
 // 🔐 members' financial data is encrypted at rest in D1 with the PL_ENC_KEY secret (Sam, 19 Dec 2026). Until that secret
 // exists everything keeps working unencrypted; old rows are encrypted on their next save. AES-GCM, a fresh IV each time.
-let AC_ENV = null, acKeyP = null, acKeySrc = "";
+let AC_ENV = null, acKeyP = null, acKeySrc = "", AC_ENCDONE = 0;
 const AC_LITE_CUT = Date.UTC(2026, 11, 19, 8, 0);   // sheet copies made before this still hold full data
 function acKey() { const s = AC_ENV && AC_ENV.PL_ENC_KEY; if (!s) return null; if (acKeySrc !== s) { acKeySrc = s; acKeyP = crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s))).then(h => crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"])); } return acKeyP; }
 async function acEnc(d) { if (!d) return d; const k = await acKey(); if (!k) return d; const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(d))); return "enc1:" + b64u(cat(iv, ct)); }
@@ -788,8 +788,8 @@ async function acSync(env) {   // cron: anything not yet copied to the sheet
   const L = await db.prepare("SELECT t, d, lvl, stage, goal, sum, upd FROM acct WHERE (dirty = 1 AND upd < ?1) OR (d IS NOT NULL AND d != '' AND sync_at < ?2) ORDER BY upd LIMIT 25").bind(Date.now() - 60000, AC_LITE_CUT).all();
   for (const r of (L.results || [])) { try { await acPush(db, r); } catch (e) {} }
   // encrypt records saved before the key existed, 25 a run; skips any row changed meanwhile (Sam, 19 Dec 2026)
-  if (env.PL_ENC_KEY) {
-    const P = await db.prepare("SELECT t, d FROM acct WHERE d IS NOT NULL AND d != '' AND d NOT LIKE 'enc1:%' LIMIT 25").all();
+  if (env.PL_ENC_KEY && !(AC_ENCDONE && Date.now() - AC_ENCDONE < 864e5)) {   // once everything is encrypted, check again only once a day (audit M7)
+    const P = await db.prepare("SELECT t, d FROM acct WHERE d IS NOT NULL AND d != '' AND d NOT LIKE 'enc1:%' LIMIT 25").all(); if (!(P.results || []).length) AC_ENCDONE = Date.now();
     for (const r of (P.results || [])) { try { await db.prepare("UPDATE acct SET d = ?1 WHERE t = ?2 AND d = ?3").bind(await acEnc(r.d), r.t, r.d).run(); } catch (e) {} }
   }
 }
