@@ -28,5 +28,9 @@
   }
   function goalYM(g) { var b = String((g && (g.by || g.year)) || ''); if (/^\d{4}-\d{2}/.test(b)) return [+b.slice(0, 4), +b.slice(5, 7)]; if (/^\d{4}$/.test(b)) return [+b, 12]; return null }
   function months(g) { var e = goalYM(g), n = new Date(); if (!e) return 12; return Math.max(1, (e[0] - n.getFullYear()) * 12 + (e[1] - 1 - n.getMonth())) }
-  window.PLM = { split: split, free: free, months: months, pasLine: pasLine };
+  // inflation for cash and savings only (Sam, 19 Dec 2026): 3% a year unless the member changes it
+  function infl(D) { var S = ((D && D.port) || {}).set || {}; return S.infl != null && S.infl !== '' ? Math.max(0, +S.infl || 0) : 3 }
+  function fut(amt, yrs, D) { return Math.round((+amt || 0) * Math.pow(1 + infl(D) / 100, Math.max(0, yrs))) }
+  function real(amt, yrs, D) { return Math.round((+amt || 0) / Math.pow(1 + infl(D) / 100, Math.max(0, yrs))) }
+  window.PLM = { split: split, free: free, months: months, pasLine: pasLine, infl: infl, fut: fut, real: real };
 })();
