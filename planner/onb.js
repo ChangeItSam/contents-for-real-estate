@@ -849,9 +849,9 @@
         var pfS = m.querySelector('#ngprof'); if (pfS) { pfS.value = (gEd && gEd.prof) || GSUG.guess(D, (ed && ed.text) || (pre && pre.text) || '');
           // whatever fills the 5 rows (typing, suggestions, the measure) keeps to this profession's parameters
           var pbSet0 = PB.set; PB.set = function (L) { var ks = GSUG.keysOf(pfS.value); if (ks) { GSUG.only(ks); var seen = {}, keep = (L || []).filter(function (p) { var ok = (ks.indexOf(p.id) >= 0 || p.id === '__o') && !seen[p.id]; seen[p.id] = 1; return ok }), add = (GSUG.starter(pfS.value, D, wzCtx()) || []).filter(function (p) { return !seen[p.id] }); L = keep.concat(add).slice(0, 5) } pbSet0(L) };
-          GSUG.only(GSUG.keysOf(pfS.value));
+          GSUG.only(GSUG.keysOf(pfS.value)); var shr = function () { if (GSUG.loadShared) GSUG.loadShared(pfS.value, function () { GSUG.only(GSUG.keysOf(pfS.value)); try { PB.set(PB.get()) } catch (e) {} }) }; shr();
           if (!B0) { var st0 = GSUG.starter(pfS.value, D, wzCtx()); if (st0) PB.set(st0) } else PB.set(PB.get());
-          pfS.onchange = function () { GSUG.only(GSUG.keysOf(pfS.value)); var st1 = GSUG.starter(pfS.value, D, wzCtx()); if (st1) PB.set(st1); pmTouched = true; wzRun() } }
+          pfS.onchange = function () { shr(); GSUG.only(GSUG.keysOf(pfS.value)); var st1 = GSUG.starter(pfS.value, D, wzCtx()); if (st1) PB.set(st1); pmTouched = true; wzRun() } }
         wzB.onclick = wzRun; if (!B0) wzRun(); else wzSum(PB.get()) }
       m.querySelector('#ngpm').addEventListener('change', function () { pmTouched = true });
       m.querySelector('#ngpmr').onclick = function () { var t0 = m.querySelector('#ngt').value, mt = GSUG.match(t0, tp)[0], cat = t0.trim() ? gcatOf({ text: t0, type: tp }) : (pre && pre.cat) || (tp === 'pro' ? 'work' : 'money'), MS = GSUG.match(t0, tp), C0 = [].concat(MS.slice(0, 3).map(function (x) { return GSUG.P(x[4]) }), [(GSUG.forCat && GSUG.forCat(cat, D)) || null, GSUG.defaults(tp || 'per', m.querySelector('#ngu').value)]).filter(function (x) { return x && x.length }),
@@ -896,7 +896,7 @@
       if (tg && m.querySelector('#ngsa')) { var sa = +String(m.querySelector('#ngsa').value).replace(/[^\d.]/g, '') || 0; if (sa > 0 && a > sa && un !== 'levels') tg.stg = { amt: sa, n: m.querySelector('#ngsn').value.trim().slice(0, 80) }; else delete tg.stg }
       if (tg && m.__smart) tg.smart = m.__smart;
       if (PB && !pmTouched && window.GSUG) { var mt9 = GSUG.match(t, tp)[0]; if (mt9) PB.set(GSUG.P(mt9[4])) }
-      if (tg && PB) { var PL = PB.get().map(function (p) { return { ic: p.ic, n: p.n, of: p.of, per: p.per, u: p.u } }); if (tg.lad) tg.lad.params = PL; else tg.pm = { params: PL, log: (tg.pm && tg.pm.log) || [] } } if (tg && m.querySelector('#ngprof')) tg.prof = m.querySelector('#ngprof').value; if (tg && m.__lk) tg.lk = m.__lk;   // their S-M-A-R-T answers, used for coaching and reminders
+      if (tg && PB) { var PL = PB.get().map(function (p) { return { ic: p.ic, n: p.n, of: p.of, per: p.per, u: p.u } }); if (tg.lad) tg.lad.params = PL; else tg.pm = { params: PL, log: (tg.pm && tg.pm.log) || [] } } if (tg && m.querySelector('#ngprof')) { tg.prof = m.querySelector('#ngprof').value; try { if (GSUG.share) GSUG.share(tg.prof, PL) } catch (e) {} } if (tg && m.__lk) tg.lk = m.__lk;   // their S-M-A-R-T answers, used for coaching and reminders
       if (tg) { if (srcV === 'debt') { tg.loan = +String(m.querySelector('#ngln').value).replace(/[^\d.]/g, '') || undefined; tg.emi = +String(m.querySelector('#ngemi').value).replace(/[^\d.]/g, '') || undefined; tg.loanTaken = m.querySelector('#nglt').checked ? 1 : 0 } else { delete tg.loan; delete tg.emi; delete tg.loanTaken } }
       var hrv = m.querySelector('#nghr').value || '07:00', nrem = 0;
       var isLv = !!(tg && window.LVL && (tg.lad || LVL.isLevel(tg)));   // career/study goals get their own ladder instead of sales-style steps (Sam, 14 Dec 2026)

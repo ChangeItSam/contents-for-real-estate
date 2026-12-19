@@ -171,7 +171,7 @@
     var G = function () { return GRPS.filter(function (x) { return x.k === st.g })[0] };
     var draw = function () { ctx = ctxF() || ctx; var h = '<div style="padding:12px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.06);margin:8px 0">';
       if (step === 0) { h += '<b style="font-size:15px">1 · What is this goal about?</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">' + GRPS.map(function (g) { return chip(g.k, g.ic + ' ' + esc(g.n), st.g === g.k, 'data-wzg') }).join('') + '</div>' }
-      else { var g = G(), per = ['m', 'w', 'd'][step - 1], L = g[per] || [], nm = { m: '📅 2 · Each MONTH, what moves this goal?', w: '🗓️ 3 · Each WEEK, what do you need to do?', d: '☀️ 4 · Each DAY, what do you need to do?' }[per];
+      else { var g = G(), per = ['m', 'w', 'd'][step - 1], L = (g[per] || []).concat(extra(g.k, per)), nm = { m: '📅 2 · Each MONTH, what moves this goal?', w: '🗓️ 3 · Each WEEK, what do you need to do?', d: '☀️ 4 · Each DAY, what do you need to do?' }[per];
         if (!L.length) { step++; if (step > 3) return finish(); return draw() }
         h += (ctx && ctx.prof ? '' : '<small class="sub" style="display:block;margin-bottom:4px">' + g.ic + ' ' + esc(g.n) + ' · <a href="#" data-wzb style="color:#F3C448">change</a></small>') + '<b style="font-size:15px">' + nm + '</b><p class="sub" style="font-size:12px;margin:2px 0 6px">Pick 1 or 2. The number is worked out from your goal; change it if you like.</p><div style="display:flex;flex-direction:column;gap:6px">' +
           L.map(function (id) { var f = fill(id, D, ctx), on = st[per].indexOf(id) >= 0; return chip(id, PD[id][0] + ' ' + esc(PD[id][1]) + ' <small style="font-weight:600;opacity:.8">· ' + (PD[id][4] === 'AED' ? 'AED ' + f.of.toLocaleString('en-US') : f.of.toLocaleString('en-US') + ' ' + PD[id][4]) + ' a ' + ({ m: 'month', w: 'week', d: 'day' })[per] + '</small>', on, 'data-wzp') }).join('') + '</div>' +
@@ -185,9 +185,17 @@
       [].forEach.call(el.querySelectorAll('[data-wzp]'), function (b) { b.onclick = function () { var per = ['m', 'w', 'd'][step - 1], id = b.getAttribute('data-wzp'), a = st[per], i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2) a.shift(); a.push(id) } draw() } });
       var n = el.querySelector('[data-wzn]'); if (n) n.onclick = function () { step++; if (step > 3) return finish(); draw() };
       var bk = el.querySelector('[data-wzb]'); if (bk) bk.onclick = function (e) { e.preventDefault(); step = 0; draw() } };
-    st.g = (ctx && ctx.prof) || guess(D, (ctx && ctx.text) || ''); if (ctx && ctx.prof) step = 1; draw();
+    st.g = (ctx && ctx.prof) || guess(D, (ctx && ctx.text) || ''); if (ctx && ctx.prof) step = 1; draw(); window.__wzRedraw = function () { if (document.body.contains(el) && step > 0 && step < 4) draw() };
     return { redraw: draw } }
-  function keysOf(k) { var g = GRPS.filter(function (x) { return x.k === k })[0]; return g ? [].concat(g.m, g.w, g.d) : null }
+  // 🧩 parameters other members of this profession added (Sam, 19 Dec 2026): offered to everyone, only 5 are kept per goal
+  var EXTRA = {}, LOADED = {};
+  function extra(k, per) { return (EXTRA[k] || []).filter(function (id) { return !per || PD[id][3] === per }) }
+  function loadShared(k, cb) { if (!k || LOADED[k]) { if (cb) cb(); return } LOADED[k] = 1;
+    fetch('/api/pl/params?prof=' + encodeURIComponent(k)).then(function (r) { return r.json() }).then(function (j) { (j && j.L || []).forEach(function (x) { var id = 'x_' + x.k; if (!PD[id]) { PD[id] = [x.ic || '✍️', x.n, +x.of || 1, x.per || 'w', x.u || 'times']; KEYS.push(id) } EXTRA[k] = EXTRA[k] || []; if (EXTRA[k].indexOf(id) < 0) EXTRA[k].push(id) }); if (cb) cb(); if (window.__wzRedraw) try { window.__wzRedraw() } catch (e) {} }).catch(function () { LOADED[k] = 0; if (cb) cb() }) }
+  function share(k, L) { var t = ''; try { t = JSON.parse(localStorage.getItem('pl_s') || '{}').t || '' } catch (e) {} if (!t || !k) return;
+    (L || []).filter(function (p) { return p.id === '__o' && String(p.n || '').trim().length >= 3 && p.n !== 'My parameter' }).forEach(function (p) {
+      fetch('/api/pl/params', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, prof: k, n: p.n, ic: p.ic, per: p.per, u: p.u, of: p.of }) }).then(function () { LOADED[k] = 0 }).catch(function () {}) }) }
+  function keysOf(k) { var g = GRPS.filter(function (x) { return x.k === k })[0]; return g ? [].concat(g.m, g.w, g.d, extra(k)) : null }
   function starter(k, D, ctx) { var g = GRPS.filter(function (x) { return x.k === k })[0]; if (!g) return null; var L = [].concat(g.m.slice(0, 2), g.w.slice(0, 2), g.d.slice(0, 1)); if (L.length < 5) L = [].concat(g.m, g.w, g.d).slice(0, 5); return L.map(function (id) { return fill(id, D, ctx || {}) }) }
-  window.GSUG = { wizard: wizard, groups: GRPS, guess: guess, keysOf: keysOf, starter: starter, only: function (L) { ONLY = L }, forCat: forCat, match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc, forProf: forProf };
+  window.GSUG = { wizard: wizard, groups: GRPS, guess: guess, keysOf: keysOf, loadShared: loadShared, share: share, starter: starter, only: function (L) { ONLY = L }, forCat: forCat, match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc, forProf: forProf };
 })();

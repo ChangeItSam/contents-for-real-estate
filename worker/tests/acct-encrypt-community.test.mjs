@@ -48,6 +48,11 @@ await post('/api/pl/acct',{a:'pl_load',t:TOK2},1);
   [a,b]=await post('/api/pl/acct',{a:'pl_arc_get',t:'zzzzzzzzzzzzzzzzzzzzzzzz9',yr:'2023'},1); out('unknown login refused',b.err==='auth'); }
 // L3: company login doesn't reveal which emails are managers
 { let [a,b]=await post('/api/pl/co',{act:'mlogin',em:'nobody@x.com',pw:'whatever1'}); out('unknown company email gets the same answer as a wrong password',b.err==='login',JSON.stringify(b)); }
+// shared parameters
+{ let [a,b]=await post('/api/pl/params',{t:TOK2,prof:'beauty',n:'Bridal bookings',ic:'👰',per:'m',u:'bookings',of:4}); out('own parameter shared',b.ok,JSON.stringify(b));
+  [a,b]=await post('/api/pl/params',{t:TOK2,prof:'beauty',n:'Call me on 0501234567',per:'w'}); out('phone numbers refused',b.err==='name');
+  [a,b]=await post('/api/pl/params',{prof:'beauty',n:'Spam'}); out('needs a login',a===403);
+  let r=await mf.dispatchFetch('http://localhost/api/pl/params?prof=beauty'); let j=await r.json(); out('others see it',j.L.some(x=>x.n==='Bridal bookings'&&x.per==='m'),JSON.stringify(j).slice(0,120)); }
 // H1: logins expire and renew
 const salt='s1';const k=await import('crypto');
 await db.prepare("UPDATE acct SET iss=?2 WHERE t=?1").bind(TOK,Date.now()-91*864e5).run();

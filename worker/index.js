@@ -251,6 +251,22 @@ async function plApi(request, env, url) {
     return J({ ok: true, joined: r.joined || 0, today: r.today || 0, done: r.done || 0 });
   }
   // wins wall: members post, Sam approves, everyone sees approved wins (first name only)
+  // 🧩 shared goal parameters (Sam, 19 Dec 2026): a member's own parameter becomes an option for everyone in that profession; names only, never who added it
+  if (route === "params") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS pparam (prof TEXT, k TEXT, n TEXT, ic TEXT, per TEXT, u TEXT, of REAL, cnt INTEGER DEFAULT 0, hide INTEGER DEFAULT 0, at TEXT, PRIMARY KEY (prof, k))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS pparam_by (prof TEXT, k TEXT, own TEXT, PRIMARY KEY (prof, k, own))").run();
+    if (request.method !== "POST") { const pf = String(url.searchParams.get("prof") || "").slice(0, 20); const L = await db.prepare("SELECT k, n, ic, per, u, of, cnt FROM pparam WHERE prof = ?1 AND hide = 0 ORDER BY cnt DESC, at DESC LIMIT 40").bind(pf).all(); return new Response(JSON.stringify({ ok: true, L: L.results || [] }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=120" } }); }
+    if (!(await plValid(b.t))) return J({ ok: false, err: "auth" }, 403);
+    const pf = String(b.prof || "").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 20); if (!pf) return J({ ok: false, err: "prof" });
+    if (b.hide) { if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403); await db.prepare("UPDATE pparam SET hide = 1 WHERE prof = ?1 AND k = ?2").bind(pf, String(b.k || "").slice(0, 60)).run(); return J({ ok: true }); }
+    let n = String(b.n || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (n.length < 3 || /https?:|www\.|@|\d{5,}|<|>/i.test(n)) return J({ ok: false, err: "name" });   // no links, emails, phone numbers or markup
+    const k = n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60); if (!k) return J({ ok: false, err: "name" });
+    const per = /^[dwm]$/.test(b.per) ? b.per : "w", u = String(b.u || "").replace(/[<>]/g, "").slice(0, 20) || "times", ic = String(b.ic || "✍️").slice(0, 4), of = Math.max(0, Math.min(1e7, +b.of || 1));
+    const own = await sha("o:" + b.t); const nw = await db.prepare("INSERT OR IGNORE INTO pparam_by (prof, k, own) VALUES (?1, ?2, ?3)").bind(pf, k, own).run();
+    await db.prepare("INSERT INTO pparam (prof, k, n, ic, per, u, of, cnt, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, ?8) ON CONFLICT(prof, k) DO UPDATE SET cnt = cnt + ?9").bind(pf, k, n, ic, per, u, of, now, nw.meta && nw.meta.changes ? 1 : 0).run();
+    return J({ ok: true, k });
+  }
   if (route === "wins") {
     if (request.method === "POST") {
       if (b.act === "approve" || b.act === "delete") {
