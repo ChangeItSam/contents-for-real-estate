@@ -754,6 +754,13 @@ async function acApi(request, env, ctx) {
   AC_ENV = env; const db = env.DB; await acInit(db); if (env.PL_API_TEST) globalThis.__plapi = env.PL_API_TEST;   // local load tests only
   let p = {}; try { const ct = request.headers.get("content-type") || ""; p = ct.includes("json") ? await request.json() : Object.fromEntries(new URLSearchParams(await request.text())); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
   const a = String(p.a || ""), now = Date.now(), bg = f => { try { ctx && ctx.waitUntil ? ctx.waitUntil(f) : f.catch(() => {}); } catch (e) {} };
+  // is encryption switched on? only yes/no and counts, never the key or anyone's data (Sam, 19 Dec 2026)
+  if (a === "pl_encst") {
+    const on = !!env.PL_ENC_KEY; let rt = false;
+    if (on) { try { rt = (await acDec(await acEnc("check"))) === "check"; } catch (e) {} }
+    const c = await db.prepare("SELECT SUM(CASE WHEN d LIKE 'enc1:%' THEN 1 ELSE 0 END) AS enc, SUM(CASE WHEN d IS NOT NULL AND d != '' AND d NOT LIKE 'enc1:%' THEN 1 ELSE 0 END) AS plain FROM acct").first();
+    return J({ ok: true, on, works: rt, encrypted: +(c && c.enc) || 0, notYet: +(c && c.plain) || 0 });
+  }
   // tiny check every 30 s: has my data changed on the server?
   if (a === "pl_ver") {
     const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" });
