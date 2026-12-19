@@ -811,12 +811,14 @@ async function acApi(request, env, ctx) {
     const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); if ((await acAlive(db, t)) === false) return J({ ok: false, err: "expired" });
     const d = String(p.d || ""); if (d.length > AC_MAXD) return J({ ok: false, err: "big" });
     try { JSON.parse(d || "{}"); } catch (e) { return J({ ok: false, err: "json" }); }
-    let r = await db.prepare("SELECT t, sync_at FROM acct WHERE t = ?1").bind(t).first();
-    if (!r) { const j = await acSheet({ a: "pl_load", t }); if (!(j && j.ok && j.s)) return J({ ok: false, err: "auth" }); await acStore(db, j.s); r = { t, sync_at: 0 }; }
+    let r = await db.prepare("SELECT t, sync_at, at FROM acct WHERE t = ?1").bind(t).first();
+    if (!r) { const j = await acSheet({ a: "pl_load", t }); if (!(j && j.ok && j.s)) return J({ ok: false, err: "auth" }); await acStore(db, j.s); r = await db.prepare("SELECT t, sync_at, at FROM acct WHERE t = ?1").bind(t).first() || { t, sync_at: 0, at: 0 }; }
+    // the server's clock stamps every save (audit M6): a phone with a wrong date can't make old data look newer. Always later than the last save.
+    const sat = Math.max(now, (+r.at || 0) + 1); let dd = d; try { const o = JSON.parse(d || "{}"); if (o && typeof o === "object" && !Array.isArray(o)) { o._at = sat; dd = JSON.stringify(o); } } catch (e) {}
     await db.prepare("UPDATE acct SET d = ?2, at = ?3, lvl = ?4, stage = ?5, goal = ?6, sum = ?7, dirty = 1, upd = ?8 WHERE t = ?1")
-      .bind(t, await acEnc(d), acAt(d), cut(p.level, 80), cut(p.stage, 80), cut(p.goal, 300), cut(p.sum, 300), now).run();
-    if (now - (+r.sync_at || 0) > AC_SYNC_MS || /"deleted"\s*:\s*true/.test(d)) bg(acPush(db, { t, d: d, lvl: cut(p.level, 80), stage: cut(p.stage, 80), goal: cut(p.goal, 300), sum: cut(p.sum, 300), upd: now }));
-    return J({ ok: true, at: new Date(now + 4 * 3600e3).toISOString().slice(0, 16).replace("T", " ") });
+      .bind(t, await acEnc(dd), sat, cut(p.level, 80), cut(p.stage, 80), cut(p.goal, 300), cut(p.sum, 300), now).run();
+    if (now - (+r.sync_at || 0) > AC_SYNC_MS || /"deleted"\s*:\s*true/.test(d)) bg(acPush(db, { t, d: dd, lvl: cut(p.level, 80), stage: cut(p.stage, 80), goal: cut(p.goal, 300), sum: cut(p.sum, 300), upd: now }));
+    return J({ ok: true, sat, at: new Date(now + 4 * 3600e3).toISOString().slice(0, 16).replace("T", " ") });
   }
   if (a === "pl_login") {
     const em = acMail(p.email), pw = String(p.password || ""); if (!em || !pw) return J({ ok: false, err: "login" });

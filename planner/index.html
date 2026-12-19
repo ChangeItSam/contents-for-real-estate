@@ -701,6 +701,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
         D._at=Date.now();window.__sent=D._at;sv('pl_d',D);var sent=JSON.stringify(D);window.__pend=sent;
         return post({a:'pl_save',t:S.t,d:sent,level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:D.goal.text,sum:summary()}) }).then(function(j){ if(j===null)return;
         if(j&&j.ok&&window.__pend){window.__baseD=window.__pend}
+        if(j&&j.ok&&+j.sat>0){if(D&&+D._at===+window.__sent){D._at=+j.sat;sv('pl_d',D)}window.__sent=+j.sat}   /* the server's time, not this phone's (audit M6) */
         if(j&&j.ok){dirty=0;window.__base=Math.max(+window.__base||0,+window.__sent||0);$('sv').textContent='Saved ✓';jsv('✓ Saved')} else if(j&&j.err==='auth'){logout()} else {$('sv').textContent='Not saved, retrying…';jsv('Not saved yet, retrying…')}
       }).catch(function(){$('sv').textContent='Offline · saved on this phone';jsv('Offline · saved on this device, will sync later')});
     },1200);

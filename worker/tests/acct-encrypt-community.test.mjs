@@ -33,6 +33,13 @@ await post('/api/pl/acct',{a:'pl_load',t:TOK2},1);
 [st,j]=await post('/api/pl/ch',{uid:'abcdefghijkm2345',ym:'2026-12',days:30,t:TOK2}); out("challenge: another member can't overwrite",st===403,String(st));
 [st,j]=await post('/api/pl/wins',{uid:'abcdefghijkm2345',text:'Closed a deal'}); out('win without login refused',st===403);
 [st,j]=await post('/api/pl/report',{kind:'buddy',ref:'x',why:'spam'}); out('report without login refused',st===403);
+// M6: the server's clock stamps saves
+{ const fut=JSON.stringify({v:1,_at:Date.now()+400*864e5,goal:{text:'Phone with a wrong date'}});
+  let [s1,a1]=await post('/api/pl/acct',{a:'pl_save',t:TOK2,d:fut},1);
+  let [s2,a2]=await post('/api/pl/acct',{a:'pl_save',t:TOK2,d:JSON.stringify({v:1,_at:5,goal:{text:'Newer edit'}})},1);
+  out('save returns the server time, not the phone date',a1.ok&&Math.abs(a1.sat-Date.now())<6e4,String(a1.sat));
+  out('a later save is always newer',a2.ok&&a2.sat>a1.sat);
+  let [s3,a3]=await post('/api/pl/acct',{a:'pl_load',t:TOK2},1); out('loaded copy carries the server time',a3.ok&&a3.s.d._at===a2.sat&&a3.s.d.goal.text==='Newer edit'); }
 // H1: logins expire and renew
 const salt='s1';const k=await import('crypto');
 await db.prepare("UPDATE acct SET iss=?2 WHERE t=?1").bind(TOK,Date.now()-91*864e5).run();
