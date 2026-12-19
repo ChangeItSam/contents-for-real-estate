@@ -40,6 +40,12 @@ await post('/api/pl/acct',{a:'pl_load',t:TOK2},1);
   out('save returns the server time, not the phone date',a1.ok&&Math.abs(a1.sat-Date.now())<6e4,String(a1.sat));
   out('a later save is always newer',a2.ok&&a2.sat>a1.sat);
   let [s3,a3]=await post('/api/pl/acct',{a:'pl_load',t:TOK2},1); out('loaded copy carries the server time',a3.ok&&a3.s.d._at===a2.sat&&a3.s.d.goal.text==='Newer edit'); }
+// yearly archive
+{ let [a,b]=await post('/api/pl/acct',{a:'pl_arc_put',t:TOK2,yr:'2023',d:JSON.stringify({tx:[{d:'2023-03-02',v:50,c:'Food'}]})},1); out('archive saved',b.ok);
+  let row=await db.prepare('SELECT d FROM acct_arc WHERE t=?1 AND yr=?2').bind(TOK2,'2023').first(); out('archive encrypted',String(row.d).startsWith('enc1:')&&!row.d.includes('Food'));
+  [a,b]=await post('/api/pl/acct',{a:'pl_arc_get',t:TOK2,yr:'2023'},1); out('archive loads back',b.ok&&b.d.tx[0].v===50);
+  [a,b]=await post('/api/pl/acct',{a:'pl_arc_get',t:TOK,yr:'2023'},1); out("another member can't read it",!(b.ok&&b.d),JSON.stringify(b).slice(0,40));
+  [a,b]=await post('/api/pl/acct',{a:'pl_arc_get',t:'zzzzzzzzzzzzzzzzzzzzzzzz9',yr:'2023'},1); out('unknown login refused',b.err==='auth'); }
 // H1: logins expire and renew
 const salt='s1';const k=await import('crypto');
 await db.prepare("UPDATE acct SET iss=?2 WHERE t=?1").bind(TOK,Date.now()-91*864e5).run();

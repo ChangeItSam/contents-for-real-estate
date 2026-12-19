@@ -720,7 +720,7 @@ async function acMove(db, o, n) {
   if (!o || !n || o === n) return;
   const has = await db.prepare("SELECT t FROM acct WHERE t = ?1").bind(n).first();
   const q = [has ? db.prepare("DELETE FROM acct WHERE t = ?1").bind(o) : db.prepare("UPDATE acct SET t = ?2, iss = ?3 WHERE t = ?1").bind(o, n, Date.now())];
-  for (const tb of ["co_mem", "hh_snap", "pushq", "pushsub", "team_mem"]) q.push(db.prepare("UPDATE " + tb + " SET t = ?2 WHERE t = ?1").bind(o, n));
+  for (const tb of ["co_mem", "hh_snap", "pushq", "pushsub", "team_mem", "acct_arc"]) q.push(db.prepare("UPDATE " + tb + " SET t = ?2 WHERE t = ?1").bind(o, n));
   for (const s0 of q) { try { await s0.run(); } catch (e) {} }
   const oo = await sha("o:" + o), on = await sha("o:" + n);
   for (const tb of ["buddies", "challenge"]) { try { await db.prepare("UPDATE " + tb + " SET own = ?2 WHERE own = ?1").bind(oo, on).run(); } catch (e) {} }
@@ -830,6 +830,17 @@ async function acApi(request, env, ctx) {
       .bind(t, await acEnc(dd), sat, cut(p.level, 80), cut(p.stage, 80), cut(p.goal, 300), cut(p.sum, 300), now).run();
     if (now - (+r.sync_at || 0) > AC_SYNC_MS || /"deleted"\s*:\s*true/.test(d)) bg(acPush(db, { t, d: dd, lvl: cut(p.level, 80), stage: cut(p.stage, 80), goal: cut(p.goal, 300), sum: cut(p.sum, 300), upd: now }));
     return J({ ok: true, sat, at: new Date(now + 4 * 3600e3).toISOString().slice(0, 16).replace("T", " ") });
+  }
+  // 📦 yearly archive (Sam, 19 Dec 2026): old years' transactions move out of the everyday data so it never hits the size limit; encrypted like the rest
+  if (a === "pl_arc_put" || a === "pl_arc_get" || a === "pl_arc_list") {
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); const al = await acAlive(db, t); if (al === false) return J({ ok: false, err: "expired" }); if (!al) return J({ ok: false, err: "auth" });
+    await db.prepare("CREATE TABLE IF NOT EXISTS acct_arc (t TEXT, yr TEXT, d TEXT, at INTEGER, PRIMARY KEY (t, yr))").run();
+    if (a === "pl_arc_list") { const L = await db.prepare("SELECT yr, length(d) AS n, at FROM acct_arc WHERE t = ?1 ORDER BY yr").bind(t).all(); return J({ ok: true, L: L.results || [] }); }
+    const yr = String(p.yr || ""); if (!/^(19|20)\d\d$/.test(yr)) return J({ ok: false, err: "yr" });
+    if (a === "pl_arc_get") { const r = await db.prepare("SELECT d, at FROM acct_arc WHERE t = ?1 AND yr = ?2").bind(t, yr).first(); if (!r) return J({ ok: true, d: null }); let d0; try { d0 = JSON.parse(await acDec(r.d)); } catch (e) { return J({ ok: false, err: "enc" }, 503); } return J({ ok: true, d: d0, at: r.at }); }
+    const d = String(p.d || ""); if (d.length > 1500000) return J({ ok: false, err: "big" }); try { JSON.parse(d); } catch (e) { return J({ ok: false, err: "json" }); }
+    await db.prepare("INSERT INTO acct_arc (t, yr, d, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(t, yr) DO UPDATE SET d = excluded.d, at = excluded.at").bind(t, yr, await acEnc(d), now).run();
+    return J({ ok: true });
   }
   if (a === "pl_login") {
     const em = acMail(p.email), pw = String(p.password || ""); if (!em || !pw) return J({ ok: false, err: "login" });

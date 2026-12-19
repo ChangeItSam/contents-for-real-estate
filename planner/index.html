@@ -406,13 +406,13 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/family2.js?v=1"></script>
 <script src="/planner/learn.js?v=8"></script>
 <script src="/planner/plan.js?v=46"></script>
-<script src="/planner/mrules.js?v=2"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=112"></script>
+<script src="/planner/arc.js?v=1"></script><script src="/planner/mrules.js?v=2"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=112"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=32"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=42"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=4"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=7"></script>
 <script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=16"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=3"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=69"></script><script src="/planner/meter.js?v=34"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/guide.js?v=2"></script><script src="/planner/tour.js?v=5"></script>
 <script src="/planner/cele.js?v=9"></script>
-<script src="/planner/money.js?v=57"></script>
+<script src="/planner/money.js?v=58"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -428,7 +428,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   function postGS(d){return fetch(API,{method:'POST',body:new URLSearchParams(d)}).then(function(r){return r.json()})}
   // logins, loads and saves go to Cloudflare first (handles hundreds of members at once); the Google Sheet is the fallback (Sam, 10 Dec 2026)
-  var CFA={pl_login:1,pl_load:1,pl_save:1,pl_verify:1,pl_reset:1,pl_ver:1,pl_signup:1};
+  var CFA={pl_login:1,pl_load:1,pl_save:1,pl_verify:1,pl_reset:1,pl_ver:1,pl_signup:1,pl_arc_put:1,pl_arc_get:1,pl_arc_list:1};
   // 🔐 logins renew every 90 days (30 for admins), audit H1: when the server says "expired", keep this phone's latest data and ask for the password once
   function plExp(why){if(window.__plexp||!S||!S.t)return;window.__plexp=1;try{if(D)sv('pl_dexp',{em:S.em,d:D})}catch(e){}try{logout()}catch(e){}setTimeout(function(){window.__plexp=0;auth('in',[why==='auth'?'🔐 This device was logged out ("Log out all devices" or a new login). Please log in again: all your data is kept.':'🔐 For your safety, logins renew every 90 days. Please log in again: all your data is kept.',1])},60)}
   function post(d){ var ck=function(j){if(j&&d.a!=='pl_login'&&(j.err==='expired'||(j.err==='auth'&&S&&S.t&&d.t===S.t&&/^pl_(load|save|ver)$/.test(d.a))))plExp(j.err);return j};   // a login token that no longer exists (logged out everywhere) logs this device out too if(!CFA[d.a]) return postGS(d).then(ck);
@@ -1943,7 +1943,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')pushPlan();else if(D&&S&&S.t&&window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')})});
   setInterval(function(){pushPlan()},15*60000);
   // ⏰ the 3 daily check-ins: a pop-up when a check-in time has passed and today's targets aren't logged (Sam, 14 Dec 2026)
-  function mtrCheck(){if(window.CUSH&&D&&S&&S.t)CUSH.check(D,{card:card,save:save,go:go});if(window.GFUND&&D&&S&&S.t)GFUND.check(D,{card:card,save:save,go:go});if(window.METER&&D&&S&&S.t)METER.check(D,{card:card,save:save,go:go})}
+  function mtrCheck(){if(window.PLARC&&D&&S&&S.t)PLARC.run(D,{save:save});if(window.CUSH&&D&&S&&S.t)CUSH.check(D,{card:card,save:save,go:go});if(window.GFUND&&D&&S&&S.t)GFUND.check(D,{card:card,save:save,go:go});if(window.METER&&D&&S&&S.t)METER.check(D,{card:card,save:save,go:go})}
   setInterval(mtrCheck,60000);setTimeout(mtrCheck,6000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(mtrCheck,1500)});
   function pushSub(force){try{if(!S||!S.t||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;
     var last=+localStorage.getItem('pl_push_at')||0;if(!force&&Date.now()-last<7*864e5)return;
