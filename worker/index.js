@@ -748,6 +748,11 @@ async function acSync(env) {   // cron: anything not yet copied to the sheet
   // also replace every older full copy in the sheet with the login-only copy, 25 members a run (Sam, 19 Dec 2026)
   const L = await db.prepare("SELECT t, d, lvl, stage, goal, sum, upd FROM acct WHERE (dirty = 1 AND upd < ?1) OR (d IS NOT NULL AND d != '' AND sync_at < ?2) ORDER BY upd LIMIT 25").bind(Date.now() - 60000, AC_LITE_CUT).all();
   for (const r of (L.results || [])) { try { await acPush(db, r); } catch (e) {} }
+  // encrypt records saved before the key existed, 25 a run; skips any row changed meanwhile (Sam, 19 Dec 2026)
+  if (env.PL_ENC_KEY) {
+    const P = await db.prepare("SELECT t, d FROM acct WHERE d IS NOT NULL AND d != '' AND d NOT LIKE 'enc1:%' LIMIT 25").all();
+    for (const r of (P.results || [])) { try { await db.prepare("UPDATE acct SET d = ?1 WHERE t = ?2 AND d = ?3").bind(await acEnc(r.d), r.t, r.d).run(); } catch (e) {} }
+  }
 }
 async function acApi(request, env, ctx) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
