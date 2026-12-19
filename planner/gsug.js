@@ -99,9 +99,10 @@
   function byT(t) { return S.filter(function (x) { return x[1] === t })[0] }
   function defaults(tp, unit) { if (unit === 'levels') return P(byT('Achieve Dr. in Real Estate (DBA)')[4]); if (tp === 'pro') return P(unit === 'AED' ? byT('Earn AED 600,000 commission by December 2027')[4] : byT('Close 24 deals this year')[4]); return P(unit === 'kg' ? byT('Lose 8 kg in 6 months')[4] : byT('Save AED 5,000 every month this year')[4]) }
   var PER = { d: 'a day', w: 'a week', m: 'a month' }, KEYS = Object.keys(PD);
+  var ONLY = null;   // the dropdowns show only this goal's kind of parameters (Sam, 19 Dec 2026)
   function rows(L) {
     return L.map(function (p, i) { var known = KEYS.indexOf(p.id) >= 0;
-      return '<div class="gs-p"><span class="gs-i" data-gsi="' + i + '">' + esc(p.ic) + '</span><select class="sel" data-gss="' + i + '" aria-label="Parameter ' + (i + 1) + '"><option value="__o"' + (known ? '' : ' selected') + '>✍️ My own…</option>' + KEYS.map(function (k) { return '<option value="' + k + '"' + (k === p.id ? ' selected' : '') + '>' + PD[k][0] + ' ' + esc(PD[k][1]) + '</option>' }).join('') + '</select>' +
+      return '<div class="gs-p"><span class="gs-i" data-gsi="' + i + '">' + esc(p.ic) + '</span><select class="sel" data-gss="' + i + '" aria-label="Parameter ' + (i + 1) + '"><option value="__o"' + (known ? '' : ' selected') + '>✍️ My own…</option>' + (ONLY ? KEYS.filter(function (k) { return ONLY.indexOf(k) >= 0 || k === p.id }) : KEYS).map(function (k) { return '<option value="' + k + '"' + (k === p.id ? ' selected' : '') + '>' + PD[k][0] + ' ' + esc(PD[k][1]) + '</option>' }).join('') + '</select>' +
         '<input class="in" data-gsn="' + i + '" maxlength="40" value="' + esc(p.n) + '" placeholder="Name it, e.g. Site visits" style="' + (known ? 'display:none;' : '') + 'grid-column:2/4">' + (p.note ? '<small class="sub" style="grid-column:2/4;font-size:11px;margin:-2px 0 0">' + esc(p.note) + '</small>' : '') + '<input class="in" data-gst="' + i + '" inputmode="decimal" value="' + esc(p.of) + '" aria-label="Target"><select class="sel" data-gsp="' + i + '">' + ['d', 'w', 'm'].map(function (z) { return '<option value="' + z + '"' + (p.per === z ? ' selected' : '') + '>' + PER[z] + '</option>' }).join('') + '</select></div>' }).join('');
   }
   function css() { if (document.getElementById('gscss')) return; var s = document.createElement('style'); s.id = 'gscss';
@@ -116,5 +117,49 @@
     draw();
     return { own: function (i) { if (i == null) i = cur.length - 1; var sl = el.querySelector('[data-gss="' + i + '"]'); if (!sl) return; sl.value = '__o'; sl.onchange(); sl.scrollIntoView({ block: 'center' }) }, set: function (L2) { cur = L2.slice(); draw() }, get: function () { return cur.map(function (p, i) { var n = el.querySelector('[data-gsn="' + i + '"]'), t = el.querySelector('[data-gst="' + i + '"]'), pp = el.querySelector('[data-gsp="' + i + '"]'); return { id: p.id, ic: p.ic, n: p.id === '__o' ? (n.value.trim() || 'My parameter') : p.n, of: +String(t.value).replace(/[^\d.]/g, '') || p.of, per: pp.value, u: p.u } }) } };
   }
-  window.GSUG = { forCat: forCat, match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc, forProf: forProf };
+  // 🧭 guided parameters (Sam, 19 Dec 2026): what is this goal about → what moves it each month → each week → each day.
+  // Only parameters of that kind are offered; numbers are filled in from the goal (a broker's deals from the amount ÷ average commission).
+  var GRPS = [
+    { k: 'broker', ic: '🏢', n: 'Real estate broker work', re: /broker|agent|realtor|real ?estate|propert|leasing/i, m: ['deals', 'comm', 'clients', 'view'], w: ['meet', 'leads', 'props', 'refs', 'posts'], d: ['calls', 'msgs', 'follow', 'replies'] },
+    { k: 'sales', ic: '💼', n: 'Sales or business work', re: /sales|business|account manager|owner|founder/i, m: ['deals', 'clients', 'comm', 'startf'], w: ['leads', 'talks', 'props', 'posts', 'net'], d: ['calls', 'msgs', 'follow'] },
+    { k: 'money', ic: '💰', n: 'Saving, property or debt', m: ['save', 'invest', 'debt', 'xinc', 'nospend', 'track'], w: ['research'], d: [] , mv: ['view'] },
+    { k: 'study', ic: '🎓', n: 'Study, exam or degree', m: ['assign', 'mock', 'sup', 'fees'], w: ['study', 'lect', 'revise', 'chapters', 'papers', 'words'], d: ['practice', 'pages'] },
+    { k: 'career', ic: '🪜', n: 'Promotion or career step', m: ['deals', 'comm', 'mentor'], w: ['skill', 'wins', 'net', 'tasks'], d: ['calls'] },
+    { k: 'health', ic: '💪', n: 'Health and fitness', m: [], w: ['gym', 'run', 'meals', 'weigh'], d: ['steps', 'sleep', 'water', 'med'] },
+    { k: 'family', ic: '👨‍👩‍👧', n: 'Family and life', m: ['date', 'trip', 'give', 'volh'], w: ['fam', 'home', 'kids', 'jour'], d: ['med'] },
+    { k: 'content', ic: '🎬', n: 'Content and social media', m: ['collab'], w: ['reels', 'posts', 'rec'], d: ['replies'] }];
+  function avgC(D) { var ds = (((D || {}).plan || {}).deals || []).filter(function (x) { return x.t === 'deal' && +x.comm > 0 }); return ds.length ? Math.round(ds.reduce(function (t, x) { return t + +x.comm }, 0) / ds.length) : 50000 }
+  function guess(D, text) { var t = String(text || ''), role = String(((D || {}).prof || {}).role || '') + ' ' + String(((D || {}).plan || {}).pro || '');
+    if (/save|saving|down ?payment|deposit|debt|loan|invest|emergency/i.test(t) && !/commission|deal|earn/i.test(t) && !/broker|real ?estate|agent/i.test(role)) return 'money';
+    if (/gym|weight|run|fit|health|sleep/i.test(t)) return 'health'; if (/degree|exam|study|mba|dba|doctor|course|certif/i.test(t)) return 'study'; if (/family|kids|wife|parents|trip/i.test(t)) return 'family';
+    for (var i = 0; i < GRPS.length; i++) if (GRPS[i].re && GRPS[i].re.test(role)) return GRPS[i].k; return 'money' }
+  // what the numbers should be: ctx = { amt, months }
+  function fill(id, D, ctx) { var p = PD[id], of = p[2], mo = Math.max(1, +ctx.months || 12), amt = +ctx.amt || 0, dM = amt ? Math.max(1, Math.ceil(amt / avgC(D) / mo * 10) / 10) : 0;
+    if (id === 'deals' && dM) of = Math.max(1, Math.ceil(dM)); if (id === 'comm' && amt) of = Math.ceil(amt / mo / 1000) * 1000; if ((id === 'save' || id === 'invest') && amt) of = Math.ceil(amt / mo / 500) * 500;
+    if (id === 'meet' && dM) of = Math.max(1, Math.ceil(dM * 4 * 12 / 52)); if (id === 'calls' && dM) of = Math.max(5, Math.ceil(dM * 4 * 60 / 24)); if (id === 'msgs' && dM) of = Math.max(10, Math.ceil(dM * 4 * 60 / 24 * 1.5)); if (id === 'follow' && dM) of = Math.max(5, Math.ceil(dM * 4 * 3 / 4));
+    if (id === 'leads' && dM) of = Math.max(2, Math.ceil(dM * 10 * 12 / 52));
+    return { id: id, ic: p[0], n: p[1], of: of, per: p[3], u: p[4] } }
+  function wizard(el, D, ctxF, done) {
+    css(); var st = { g: null, m: [], w: [], d: [] }, ctx = ctxF() || {}, step = 0;
+    var chip = function (k, lab, on, attr) { return '<button type="button" ' + attr + '="' + k + '" class="' + (on ? 'on' : '') + '" style="text-align:left;padding:10px 12px;border-radius:12px;border:1px solid ' + (on ? '#D4AF37' : 'rgba(255,255,255,.18)') + ';background:' + (on ? 'rgba(212,175,55,.18)' : 'transparent') + ';color:inherit;font:700 14px Montserrat,system-ui;width:100%">' + lab + '</button>' };
+    var G = function () { return GRPS.filter(function (x) { return x.k === st.g })[0] };
+    var draw = function () { ctx = ctxF() || ctx; var h = '<div style="padding:12px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.06);margin:8px 0">';
+      if (step === 0) { h += '<b style="font-size:15px">1 · What is this goal about?</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">' + GRPS.map(function (g) { return chip(g.k, g.ic + ' ' + esc(g.n), st.g === g.k, 'data-wzg') }).join('') + '</div>' }
+      else { var g = G(), per = ['m', 'w', 'd'][step - 1], L = g[per] || [], nm = { m: '📅 2 · Each MONTH, what moves this goal?', w: '🗓️ 3 · Each WEEK, what do you need to do?', d: '☀️ 4 · Each DAY, what do you need to do?' }[per];
+        if (!L.length) { step++; if (step > 3) return finish(); return draw() }
+        h += '<small class="sub" style="display:block;margin-bottom:4px">' + g.ic + ' ' + esc(g.n) + ' · <a href="#" data-wzb style="color:#F3C448">change</a></small><b style="font-size:15px">' + nm + '</b><p class="sub" style="font-size:12px;margin:2px 0 6px">Pick 1 or 2. The number is worked out from your goal; change it if you like.</p><div style="display:flex;flex-direction:column;gap:6px">' +
+          L.map(function (id) { var f = fill(id, D, ctx), on = st[per].indexOf(id) >= 0; return chip(id, PD[id][0] + ' ' + esc(PD[id][1]) + ' <small style="font-weight:600;opacity:.8">· ' + (PD[id][4] === 'AED' ? 'AED ' + f.of.toLocaleString('en-US') : f.of.toLocaleString('en-US') + ' ' + PD[id][4]) + ' a ' + ({ m: 'month', w: 'week', d: 'day' })[per] + '</small>', on, 'data-wzp') }).join('') + '</div>' +
+          (id0 = (per === 'm' && g.k === 'broker' && +ctx.amt ? '<p class="sub" style="font-size:12px;margin:8px 0 0">🤝 ' + (+ctx.amt).toLocaleString('en-US') + ' ÷ your average commission of AED ' + avgC(D).toLocaleString('en-US') + ' = about ' + Math.ceil(+ctx.amt / avgC(D)) + ' deals over ' + (ctx.months || 12) + ' months.</p>' : '')) +
+          '<button type="button" class="btn sm full" data-wzn style="margin-top:10px"' + (st[per].length ? '' : ' disabled') + '>' + (step < 3 ? 'Next ›' : '✅ Set my parameters') + '</button>' }
+      el.innerHTML = h + '</div>'; bind() };
+    var id0 = '';
+    var finish = function () { var L = [].concat(st.m, st.w, st.d).slice(0, 5).map(function (id) { return fill(id, D, ctx) }); var g = G(); ONLY = g ? [].concat(g.m, g.w, g.d, g.mv || []) : null; el.innerHTML = ''; done(L, g) };
+    var bind = function () {
+      [].forEach.call(el.querySelectorAll('[data-wzg]'), function (b) { b.onclick = function () { st.g = b.getAttribute('data-wzg'); st.m = []; st.w = []; st.d = []; step = 1; draw() } });
+      [].forEach.call(el.querySelectorAll('[data-wzp]'), function (b) { b.onclick = function () { var per = ['m', 'w', 'd'][step - 1], id = b.getAttribute('data-wzp'), a = st[per], i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2) a.shift(); a.push(id) } draw() } });
+      var n = el.querySelector('[data-wzn]'); if (n) n.onclick = function () { step++; if (step > 3) return finish(); draw() };
+      var bk = el.querySelector('[data-wzb]'); if (bk) bk.onclick = function (e) { e.preventDefault(); step = 0; draw() } };
+    st.g = guess(D, (ctx && ctx.text) || ''); draw();
+    return { redraw: draw } }
+  window.GSUG = { wizard: wizard, groups: GRPS, only: function (L) { ONLY = L }, forCat: forCat, match: match, P: P, defaults: defaults, block: block, css: css, PD: PD, esc: esc, forProf: forProf };
 })();
