@@ -17,6 +17,7 @@ export default {
     const p = url.pathname;
     // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
     // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
+    if (p === "/api/pl/sig") return plSig(env, url);   // tiny "is there a new version?" answer instead of the whole 430 KB page (audit M4)
     if (p === "/api/pl/acct") return acApi(request, env, ctx);
     if (p === "/api/pl/push") return pushApi(request, env, url);
     if (p === "/api/pl/team") return teamApi(request, env);
@@ -212,6 +213,16 @@ async function plOwnInit(db) { if (plOwnReady) return; for (const tb of ["buddie
 async function plOwner(db, tb, where, binds, t) {   // true when this member may write the row
   const h = await sha("o:" + t), r = await db.prepare("SELECT own FROM " + tb + " WHERE " + where).bind(...binds).first();
   return { ok: !r || !r.own || r.own === h, h };
+}
+let PLSIG_C = null;
+async function plSig(env, url) {
+  if (!PLSIG_C || Date.now() - PLSIG_C.at > 30000) {
+    let r = await env.ASSETS.fetch(new Request(url.origin + "/planner/")); if (r.status >= 300 && r.status < 400 && r.headers.get("location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("location"), url.origin).toString()));
+    if (!r.ok) return new Response(JSON.stringify({ ok: false }), { status: 502, headers: { "content-type": "application/json" } }); const t = await r.text();
+    const m = t.match(/(?:src|href)="[^"?]+\.(?:js|css)\?v=\d+"/g) || [];
+    PLSIG_C = { at: Date.now(), b: JSON.stringify({ ok: true, sig: m.join(" "), h: (await sha("pg:" + t)).slice(0, 16) }) };
+  }
+  return new Response(PLSIG_C.b, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
