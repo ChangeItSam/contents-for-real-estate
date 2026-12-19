@@ -430,8 +430,8 @@ html.lt .hauth .ha-up{color:#8A6A10}
   // logins, loads and saves go to Cloudflare first (handles hundreds of members at once); the Google Sheet is the fallback (Sam, 10 Dec 2026)
   var CFA={pl_login:1,pl_load:1,pl_save:1,pl_verify:1,pl_reset:1,pl_ver:1,pl_signup:1};
   // 🔐 logins renew every 90 days (30 for admins), audit H1: when the server says "expired", keep this phone's latest data and ask for the password once
-  function plExp(){if(window.__plexp||!S||!S.t)return;window.__plexp=1;try{if(D)sv('pl_dexp',{em:S.em,d:D})}catch(e){}try{logout()}catch(e){}setTimeout(function(){window.__plexp=0;auth('in',['🔐 For your safety, logins renew every 90 days. Please log in again: all your data is kept.',1])},60)}
-  function post(d){ var ck=function(j){if(j&&j.err==='expired'&&d.a!=='pl_login')plExp();return j}; if(!CFA[d.a]) return postGS(d).then(ck);
+  function plExp(why){if(window.__plexp||!S||!S.t)return;window.__plexp=1;try{if(D)sv('pl_dexp',{em:S.em,d:D})}catch(e){}try{logout()}catch(e){}setTimeout(function(){window.__plexp=0;auth('in',[why==='auth'?'🔐 This device was logged out ("Log out all devices" or a new login). Please log in again: all your data is kept.':'🔐 For your safety, logins renew every 90 days. Please log in again: all your data is kept.',1])},60)}
+  function post(d){ var ck=function(j){if(j&&d.a!=='pl_login'&&(j.err==='expired'||(j.err==='auth'&&S&&S.t&&d.t===S.t&&/^pl_(load|save|ver)$/.test(d.a))))plExp(j.err);return j};   // a login token that no longer exists (logged out everywhere) logs this device out too if(!CFA[d.a]) return postGS(d).then(ck);
     return fetch('/api/pl/acct',{method:'POST',body:new URLSearchParams(d)}).then(function(r){if(!r.ok&&r.status>=500)throw new Error('cf');return r.json()})
       .catch(function(e){ if(d.a==='pl_ver') return {ok:false}; return postGS(d) }).then(ck) }
   // 🚪 log out all devices: a new login token after the password, every other phone or computer must log in again
