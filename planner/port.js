@@ -384,7 +384,8 @@
     p = p || {}; p.assets = p.assets || []; p.debts = p.debts || [];   // a brand-new member has no portfolio yet
     var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += +x.v || 0; wr += (+x.v || 0) * (+x.r || 0); if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
     var d = p.debts.reduce(function (s, x) { return s + (debtNow(x) || 0) }, 0);
-    return { a: a, d: d, nw: a - d, liq: l, r: a ? wr / a : 5, gain: gain };
+    var dl = p.debts.map(function (x) { return { b: debtNow(x) || 0, i: (+x.rate || 0) / 1200, pay: x.cat === 'card' ? 0 : (+x.pay || 0) } }).filter(function (x) { return x.b > 0 });
+    return { a: a, d: d, nw: a - d, liq: l, r: a ? wr / a : 5, gain: gain, dl: dl };
   }
   function snap(p, k) {
     var s = sums(p), td = new Date().toISOString().slice(0, 10), last = p.snaps[p.snaps.length - 1];
@@ -394,8 +395,16 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function ym(m) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + m); return MON[d.getMonth()] + ' ' + d.getFullYear() }
   function away(m) { var y = Math.floor(m / 12), r = m % 12; return '~' + (y ? y + ' year' + (y > 1 ? 's' : '') : '') + (y && r ? ' ' : '') + (r ? r + ' month' + (r > 1 ? 's' : '') : '') + ' away' }
-  function grow(v0, c, r, months) { var out = [v0], v = v0, m = r / 100 / 12; for (var i = 0; i < months; i++) { v = v * (1 + m) + c; out.push(v) } return out }
-  function until(v0, c, r, goal) { var v = v0, m = r / 100 / 12; for (var i = 0; i < 1200; i++) { if (v >= goal) return i; v = v * (1 + m) + c } return -1 }
+  function grow(v0, c, r, months) { v0 = +v0 || 0; c = +c || 0; r = +r || 0; var out = [v0], v = v0, m = r / 100 / 12; for (var i = 0; i < months; i++) { v = v * (1 + m) + c; out.push(v) } return out }
+  // net worth over time (audit M2, 19 Dec 2026): assets grow at their return with the monthly saving; each loan shrinks by its own payment and interest,
+  // and a paid-off loan's payment then goes to savings. Card balances stay as they are.
+  function nwPath(s, c, months, stop) { c = +c || 0; var A = +s.a || 0, m = (+s.r || 0) / 1200, L = (s.dl || []).map(function (x) { return { b: x.b, i: x.i, pay: x.pay } }), out = [];
+    var D0 = function () { return L.reduce(function (t, x) { return t + x.b }, 0) }; out.push(A - D0()); if (stop && out[0] >= stop) return { out: out, n: 0 };
+    for (var k = 1; k <= months; k++) { var fr = 0; L.forEach(function (x) { if (x.b <= 0) { fr += x.pay; return } if (x.pay > 0) { x.b = x.b * (1 + x.i) - x.pay; if (x.b <= 0) { fr += -x.b; x.b = 0 } } }); A = A * (1 + m) + c + fr; var nw = A - D0(); out.push(nw); if (stop && nw >= stop) return { out: out, n: k } }
+    return { out: out, n: -1 } }
+  function nwUntil(s, c, goal) { if (!(isFinite(+goal))) return -1; var r = nwPath(s, c, 1200, +goal); return r.n }
+  function nwGrow(s, c, months) { return nwPath(s, c, Math.max(0, months | 0)).out }
+  function until(v0, c, r, goal) { v0 = +v0 || 0; c = +c || 0; r = +r || 0; goal = +goal; if (!isFinite(goal)) return -1; var v = v0, m = r / 100 / 12; for (var i = 0; i < 1200; i++) { if (v >= goal) return i; v = v * (1 + m) + c } return -1 }
 
   // ---------- countdowns: each projection as a date (Sam, 5 Dec 2026: Future section + countdown on the wheel) ----------
   var PV = { mile: ['🏁', 'My number'], dep: ['🏠', 'Property deposit'], dbl: ['✖️2', 'Double my net worth'], plan: ['🎯', 'My goal'], debt: ['🔓', 'Debt-free'], fire: ['🏖️', 'My retirement goal'], phone: ['📱', 'Phone-number goal'], fun: ['🌪️', 'My wealth funnel'] };
@@ -411,21 +420,21 @@
     var S = p.set, s = sums(p); s.nw += +xtra || 0; var mn = money(p), mo = +S.monthly || 0, y = (S.yld == null ? 6 : +S.yld) / 100;
     var out = Math.max(0, mn.out - (mn.ovr || 0) - p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0)), pas = mn.pas, T = +S.target > 0 ? +S.target : out * 12 * 25;
     var m1 = pas >= out ? 0 : (mo * y > 0 ? Math.ceil((out - pas) / (mo * y / 12)) : -1); if (m1 > 1200) m1 = -1;
-    var m2 = until(s.nw, mo, s.r, T);
-    if (!(+S.target > 0) && m2 > 0 && window.PLM) { var Ti = Math.round(T * Math.pow(1 + PLM.infl({ port: p }) / 100, m2 / 12)); var m3 = until(s.nw, mo, s.r, Ti); if (m3 > 0) { T = Ti; m2 = m3 } }   // freedom number in future money (3% inflation)
+    var m2 = nwUntil(s, mo, T);
+    if (!(+S.target > 0) && m2 > 0 && window.PLM) { var Ti = Math.round(T * Math.pow(1 + PLM.infl({ port: p }) / 100, m2 / 12)); var m3 = nwUntil(s, mo, Ti); if (m3 > 0) { T = Ti; m2 = m3 } }   // freedom number in future money (3% inflation)
     var m = (m1 < 0 || m2 < 0) ? -1 : Math.max(m1, m2);
     return { out: out, pas: pas, T: T, nw: s.nw, m1: m1, m2: m2, m: m, y: y * 100, tset: +S.target > 0, p1: out ? Math.min(1, pas / out) : 1, p2: T ? Math.max(0, Math.min(1, s.nw / T)) : 0 };
   }
   function pinInfo(D, v) {
     var p = init(D), S = p.set, s = sums(p), m = -1, pct = 0, mo = +S.monthly || 0;
     v = v || S.pin || 'mile';
-    if (v === 'mile') { if (+S.target > 0) { m = until(s.nw, mo, s.r, S.target); pct = s.nw / S.target } }
+    if (v === 'mile') { if (+S.target > 0) { m = nwUntil(s, mo, S.target); pct = s.nw / S.target } }
     else if (v === 'dep') { var need = S.price * S.dep / 100 + S.price * 0.04; m = until(s.liq, mo, 2, need); pct = need ? s.liq / need : 0 }
-    else if (v === 'dbl') { if (s.nw > 0) { m = until(s.nw, mo, s.r, s.nw * 2); pct = 0.5 } }
+    else if (v === 'dbl') { if (s.nw > 0) { m = nwUntil(s, mo, s.nw * 2); pct = 0.5 } }
     else if (v === 'plan') { var gy = (D.goal && +D.goal.year) || new Date().getFullYear() + 3; m = Math.max(0, (gy - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())); pct = S.target ? s.nw / S.target : 0 }
     else if (v === 'debt') { var tb = s.d, pays = p.debts.reduce(function (a, d) { return a + d.pay }, 0), wr = tb ? p.debts.reduce(function (a, d) { return a + d.bal * d.rate }, 0) / tb : 0; if (tb) { m = payoff(tb, wr, pays + (S.extra || 0)).n; var b0 = p.debts.reduce(function (a, d) { return a + (d.base || d.bal) }, 0); pct = b0 ? 1 - tb / b0 : 0 } else { m = 0; pct = 1 } }
     else if (v === 'fire') { var rt = retire(p); m = rt.m; pct = Math.min(rt.p1, rt.p2) }
-    else if (v === 'phone') { var T = phoneT(S).T; if (T) { m = until(s.nw, mo, s.r, T); pct = s.nw / T } }
+    else if (v === 'phone') { var T = phoneT(S).T; if (T) { m = nwUntil(s, mo, T); pct = s.nw / T } }
     else if (v === 'fun') { var fs = fnSim(D, p); m = fs.hit; pct = fs.T ? s.nw / fs.T : 0 }
     var when = null; if (m >= 0) { when = new Date(); when.setHours(0, 0, 0, 0); when.setDate(1); when.setMonth(when.getMonth() + m) }
     return { v: v, ic: PV[v][0], name: PV[v][1], m: m, when: when, pct: Math.max(0, Math.min(1, pct || 0)) };
@@ -878,7 +887,7 @@
     [].forEach.call(ac.querySelectorAll('[data-gg]'), function (e) { e.onclick = function () { var a = p.assets[+e.getAttribute('data-gg')]; ASK('⚖️ Gold in “' + a.n + '”', [{ l: 'Total grams', t: 'number' }, { l: 'Purity (karat)', v: '22', o: ['24', '22', '21', '18'] }], function (v) { var g = parseFloat(v[0]); if (!(g > 0)) return; if (!a.op && a.v) a.op = a.v; a.gold = { g: g, k: v[1] }; put() }) } });
     [].forEach.call(ac.querySelectorAll('[data-ax]'), function (e) { e.onclick = function () { var a = p.assets[+e.getAttribute('data-ax')]; if (!a || !CHK('Remove', a.n, a.v)) return; p.assets.splice(+e.getAttribute('data-ax'), 1); put() } });
     // 3 · debts
-    var dh = '<div class="h2">⚠️ What I owe</div>' + p.debts.map(function (d, i) { var cd = d.cat === 'card'; return '<div class="li"><span class="tx">' + esc(d.n) + '<br><small class="sub">' + (cd ? d.rate + '%' + (d.c4 ? ' · card ••' + esc(d.c4) : '') + (+d.lim ? ' · limit ' + fmt(d.lim) : '') + ' · ' + (d.sms ? '<span style="color:#3ce6d2">updated from bank SMS ' + esc(d.sms) + '</span>' : 'changes only when you spend or pay') : d.rate + '% · pays ' + fmt(d.pay) + '/mo') + (!cd && d.pay && /^(car|loan|mort)$/.test(d.cat || '') ? ' · goes down by itself every month' + (d.bal > 0 && d.pay > d.bal * (d.rate || 0) / 1200 ? ', paid off in about ' + Math.ceil(Math.log(d.pay / (d.pay - d.bal * (d.rate || 0) / 1200)) / Math.log(1 + (d.rate || 0) / 1200) || d.bal / d.pay) + ' months' : '') : '') + '</small></span><input class="in" style="width:110px;margin:0" type="number" data-dv="' + i + '" value="' + d.bal + '" aria-label="Balance of ' + esc(d.n) + '"><button class="x" data-dpy="' + i + '" aria-label="I made a payment on ' + esc(d.n) + '" title="I made a payment">💸</button><button class="x" data-de="' + i + '" aria-label="Edit ' + esc(d.n) + '" title="Edit" style="color:#F3DC97">✏️</button><button class="x" data-dx="' + i + '" aria-label="Remove">✕</button></div>' }).join('') +
+    var dh = '<div class="h2">⚠️ What I owe</div><p class="sub" style="font-size:11.5px;margin:0 0 6px">Loans and mortgages go down each month, assuming each payment is made on time. Credit card balances stay as you enter them: update them after you pay.</p>' + p.debts.map(function (d, i) { var cd = d.cat === 'card'; return '<div class="li"><span class="tx">' + esc(d.n) + '<br><small class="sub">' + (cd ? d.rate + '%' + (d.c4 ? ' · card ••' + esc(d.c4) : '') + (+d.lim ? ' · limit ' + fmt(d.lim) : '') + ' · ' + (d.sms ? '<span style="color:#3ce6d2">updated from bank SMS ' + esc(d.sms) + '</span>' : 'changes only when you spend or pay') : d.rate + '% · pays ' + fmt(d.pay) + '/mo') + (!cd && d.pay && /^(car|loan|mort)$/.test(d.cat || '') ? ' · goes down by itself every month' + (d.bal > 0 && d.pay > d.bal * (d.rate || 0) / 1200 ? ', paid off in about ' + Math.ceil(Math.log(d.pay / (d.pay - d.bal * (d.rate || 0) / 1200)) / Math.log(1 + (d.rate || 0) / 1200) || d.bal / d.pay) + ' months' : '') : '') + '</small></span><input class="in" style="width:110px;margin:0" type="number" data-dv="' + i + '" value="' + d.bal + '" aria-label="Balance of ' + esc(d.n) + '"><button class="x" data-dpy="' + i + '" aria-label="I made a payment on ' + esc(d.n) + '" title="I made a payment">💸</button><button class="x" data-de="' + i + '" aria-label="Edit ' + esc(d.n) + '" title="Edit" style="color:#F3DC97">✏️</button><button class="x" data-dx="' + i + '" aria-label="Remove">✕</button></div>' }).join('') +
       '<div class="grid2" style="margin-top:8px"><input class="in" id="pdn" placeholder="Name, e.g. Credit card"><select class="sel" id="pdc">' + Object.keys(DC).map(function (c) { return '<option value="' + c + '">' + DC[c] + '</option>' }).join('') + '</select></div><div class="grid2"><input class="in" id="pdb" type="number" placeholder="Balance (AED)"><input class="in" id="pdr" type="number" step="0.1" placeholder="Interest % a year"></div><input class="in" id="pdp" type="number" placeholder="Monthly payment (AED)"><div class="grid2" id="pdcc" style="display:none"><input class="in" id="pdl" inputmode="numeric" maxlength="4" placeholder="Card last 4 digits"><input class="in" id="pdm" type="number" placeholder="Credit limit (AED)"></div><p class="sub" id="pdcn" style="display:none;font-size:12.5px;margin:2px 0 6px">💳 With the bank-SMS automation, this card\'s balance updates by itself: purchases and withdrawals add, your bill payments take off. Nothing is deducted automatically each month.</p><button class="btn full" id="pda">+ Add debt</button><button class="btn ghost full" id="pdk" style="display:none;margin-top:6px">Cancel</button>';
     var dc = card(dh);
     var dEd = -1;   // index of the debt being edited, -1 = adding a new one
@@ -1061,7 +1070,7 @@
       var dTot = p.debts.reduce(function (t, d) { return t + (debtNow(d) || 0) }, 0), dPay = p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), aTot = sm.a || 0;
       var mB = dTot <= 0 ? 0 : (dPay > 0 ? Math.ceil(dTot / dPay) : (mo0 > 0 ? Math.ceil(dTot / mo0) : -1));
       var mC = liq >= cushT ? 0 : (mo0 > 0 ? Math.ceil((cushT - liq) / mo0) : -1);
-      var Tn0 = +S.target > 0 ? +S.target : life * 12 * 25; if (Tn0 > 0) { rt.T = Tn0; rt.m2 = until(sm.nw, mo0, sm.r, Tn0) }
+      var Tn0 = +S.target > 0 ? +S.target : life * 12 * 25; if (Tn0 > 0) { rt.T = Tn0; rt.m2 = nwUntil(sm, mo0, Tn0) }
       var mD = rt.m2;
       if (mA > 1200) mA = -1; if (mB > 1200) mB = -1; if (mC > 1200) mC = -1;
       // the four tests advisers use: passive income ≥ expenses (Kiyosaki / FI), FI number = 25 × yearly expenses (4% rule, Trinity study),
@@ -1096,7 +1105,7 @@
       var tiles = M.map(function (x) { var m = x[3]; return '<div class="ft-t" data-cut style="border-color:' + x[4] + '"><div class="ft-e">' + x[0] + '</div><div class="ft-n" style="color:' + x[4] + '">' + (m < 0 ? '–' : Math.floor(m / 12) + ' yr' + (Math.floor(m / 12) === 1 ? '' : 's') + (m % 12 ? '<small style="display:block;font-size:.55em;opacity:.85;white-space:nowrap">+ ' + (m % 12) + ' mo</small>' : '')) + '</div><div class="ft-l">' + x[1] + '</div><div class="ft-y">' + (m < 0 ? 'add a monthly amount' : m === 0 ? (has ? 'Done ✓' : 'in ' + new Date().getFullYear()) : 'in ' + yr(m) + (+S.age ? ' · age ' + (+S.age + Math.ceil(m / 12)) : '')) + (x[0] === '🏖️' && rWhy && has ? '<br><span style="color:#ffd23f">' + rWhy + '</span>' : '') + '</div>' + (has && tipT[x[0]] ? '<div class="ft-tip">' + tipT[x[0]] + '</div>' : '') + '</div>' }).join('');
       var lanes = M.map(function (x) { var m = x[3], w = m < 0 ? 100 : Math.max(3, Math.round(m / mx * 100)); return '<div class="ft-ln"><span>' + x[0] + ' ' + x[1] + '</span><div class="ft-tr"><i style="width:' + w + '%;background:' + (m < 0 ? 'repeating-linear-gradient(90deg,' + x[4] + ' 0 8px,transparent 8px 14px)' : 'linear-gradient(90deg,' + x[4] + '55,' + x[4] + ')') + '"></i><b style="left:calc(' + Math.min(96, w) + '% - 6px);background:' + x[4] + '"></b></div><small>' + x[2] + '</small></div>' }).join('');
       // net worth by year, with my number as a gold line
-      var yrs = Math.min(40, Math.max(5, Math.ceil(mx / 12) + 1)), gw = grow(sm.nw, mo0, sm.r, yrs * 12), vals = []; for (var i = 0; i <= yrs; i++) vals.push(has ? Math.max(0, gw[i * 12]) : 0);
+      var yrs = Math.min(40, Math.max(5, Math.ceil(mx / 12) + 1)), gw = nwGrow(sm, mo0, yrs * 12), vals = []; for (var i = 0; i <= yrs; i++) vals.push(has ? Math.max(0, gw[i * 12]) : 0);
       var top = Math.max(rt.T || 1, vals[vals.length - 1] || 1) * 1.08, W = 640, H = 230, bw = W / vals.length, y0 = new Date().getFullYear(), mk = {}; M.forEach(function (x) { if (x[3] > 0) mk[Math.ceil(x[3] / 12)] = (mk[Math.ceil(x[3] / 12)] || '') + x[0] });
       var bars = vals.map(function (v, i) { var h = Math.max(has ? 2 : 1, v / top * (H - 30)), over = has && rt.T && v >= rt.T; return '<rect x="' + (i * bw + bw * .18).toFixed(1) + '" y="' + (H - 18 - h).toFixed(1) + '" width="' + (bw * .64).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (over ? '#ffd23f' : 'url(#ftg)') + '"/>' + (mk[i] ? '<text x="' + (i * bw + bw / 2).toFixed(1) + '" y="' + (H - 22 - h).toFixed(1) + '" text-anchor="middle" font-size="13">' + mk[i] + '</text>' : '') + (i % Math.ceil(vals.length / 8) === 0 ? '<text x="' + (i * bw + bw / 2).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="13" fill="#9FB2CF">' + (y0 + i) + '</text>' : '') }).join('');
       var ty = H - 18 - (rt.T || 0) / top * (H - 30);
@@ -1142,7 +1151,7 @@
         // 3 SMART goals: 1 year, 3 years (mid-term), 5 years, worked out from the new monthly amount
         var goalsH = function () { var M = mo0 + DL.x, inc = +S.earned || 0, y0 = new Date(), r = SIM(DL), cut = mF > 0 && r.f >= 0 ? mF - r.f : 0;
           var by = function (n) { var d = new Date(); d.setMonth(d.getMonth() + n * 12); return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) };
-          var nwAt = function (n) { return Math.round(grow(sm.nw, M, sm.r, n * 12)[n * 12] / 1000) * 1000 }, units5 = Math.floor(M * 60 / Math.max(1, depN));
+          var nwAt = function (n) { return Math.round(nwGrow(sm, M, n * 12)[n * 12] / 1000) * 1000 }, units5 = Math.floor(M * 60 / Math.max(1, depN));
           var G3 = [[1, 'g1', M * 12, 'Save ' + A(M * 12) + ' (' + A(M) + ' a month)' + (inc ? '. Budget: spend at most ' + A(Math.max(0, inc - M)) + ' a month' : '') + '. Net worth ≈ ' + A(nwAt(1)) + '.'],
             [3, 'g3', M * 36, 'Save ' + A(M * 36) + (M * 36 >= depN ? ': enough for the deposit on a rent-paying unit (≈ ' + A(rentM) + ' a month rent)' : '') + '. Net worth ≈ ' + A(nwAt(3)) + '.'],
             [5, 'g5', M * 60, 'Save ' + A(M * 60) + (units5 ? ': ' + units5 + ' rent-paying unit' + (units5 > 1 ? 's' : '') + ' ≈ ' + A(units5 * rentM) + ' a month passive income' : '') + '. Net worth ≈ ' + A(nwAt(5)) + '.']];
@@ -1258,7 +1267,7 @@
     var inp = function (id, lbl, val, step) { return '<label class="lbl" for="' + id + '">' + lbl + '</label><input class="in" id="' + id + '" type="number" step="' + (step || 'any') + '" value="' + (val || val === 0 ? val : '') + '">' };
     var mo = inp('psm', 'I can add every month (AED)', S.monthly ? Math.round(S.monthly) : S.monthly), rr = '<p class="sub">Uses your assets’ average expected return: <b>' + s.r.toFixed(1) + '% a year</b>.</p>';
     if (view === 'mile') {
-      var m = until(s.nw, S.monthly, s.r, S.target), g = grow(s.nw, S.monthly, s.r, Math.max(12, m < 0 ? 120 : m + 12));
+      var m = nwUntil(s, S.monthly, S.target), g = nwGrow(s, S.monthly, Math.max(12, m < 0 ? 120 : m + 12));
       h += '<p class="sub">Pick a number. Get a date. It starts from your net worth today (AED ' + fmt(s.nw) + ': what you own minus what you owe), adds what you put in every month, and grows it at your assets\' average return.</p>' + inp('pst', 'My target (AED)', S.target) + mo + rr +
         (!(+S.target > 0) ? '<p class="sub" style="color:#ffd23f">Type your target number above (for example AED 1,000,000 net worth) to see the month you reach it.</p>' : m < 0 ? '<p class="sub" style="color:#ff8fb0">Not reached in 100 years at this pace. Add a monthly amount.</p>' : '<div class="pt-date">' + (m ? ym(m) : 'Reached! 🎉') + '</div><div class="sub">' + (m ? away(m) : '') + ' · ' + Math.max(0, Math.min(100, s.nw / S.target * 100)).toFixed(1) + '% funded</div>') +
         line([g], ['#5aa0ff'], m >= 0 ? m : null);
@@ -1269,10 +1278,10 @@
         (md < 0 ? '<p class="sub" style="color:#ff8fb0">Add a monthly amount to see your date.</p>' : '<div class="pt-date" style="margin-top:8px">' + (md ? ym(md) : 'Ready now 🎉') + '</div><div class="sub">' + (md ? away(md) : 'You have the deposit') + '</div>') +
         '<p class="sub" style="margin-top:8px">Many off-plan projects need only 5–20% to book, with the rest paid during construction. Ask Sam which fit your date.</p><a class="btn full" href="https://wa.me/' + (window.PLWA || '971528728248') + '?text=' + encodeURIComponent('Hi Sam, my Planner says I can book a property around ' + (md > 0 ? ym(md) : 'now') + ' with about AED ' + fmt(need) + '. Which projects fit?') + '" target="_blank" rel="noopener">💬 Ask Sam which projects fit</a>';
     } else if (view === 'dbl') {
-      var yrs = s.r > 0 ? Math.log(2) / Math.log(1 + s.r / 100) : 0, mm = until(s.nw, S.monthly, s.r, s.nw * 2);
+      var yrs = s.r > 0 ? Math.log(2) / Math.log(1 + s.r / 100) : 0, mm = nwUntil(s, S.monthly, s.nw * 2);
       h += mo + rr + '<div class="pt-row"><span>Doubling by growth alone</span><b>' + (yrs ? yrs.toFixed(1) + ' years' : '–') + '</b></div><div class="pt-row"><span>With your monthly amount</span><b>' + (mm > 0 ? ym(mm) + ' (' + away(mm).replace('~', '') + ')' : mm === 0 ? '–' : 'Add a monthly amount') + '</b></div><div class="pt-row"><span>Net worth then</span><b>AED ' + fmt(s.nw * 2) + '</b></div><p class="sub" style="margin-top:8px">Rule of 72: 72 ÷ yearly return ≈ years to double.</p>';
     } else if (view === 'plan') {
-      var gy = (D.goal && +D.goal.year) || new Date().getFullYear() + 3, mos = Math.max(1, (gy - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())), planned = grow(0, (D.goal && D.goal.mo) || S.monthly, s.r, mos), act = grow(s.nw, S.monthly, s.r, mos), tg = S.target, end = act[act.length - 1];
+      var gy = (D.goal && +D.goal.year) || new Date().getFullYear() + 3, mos = Math.max(1, (gy - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())), planned = grow(0, (D.goal && D.goal.mo) || S.monthly, s.r, mos), act = nwGrow(s, S.monthly, mos), tg = S.target, end = act[act.length - 1];
       h += '<p class="sub">Your goal: <b>' + esc((D.goal && D.goal.text) || 'not set yet') + '</b> by ' + gy + '.</p>' + inp('pst', 'Target value (AED)', S.target) + mo + rr +
         '<div class="pt-row"><span>Projected by Dec ' + gy + '</span><b>AED ' + fmt(end) + '</b></div><div class="pt-row"><span>Target</span><b>AED ' + fmt(tg) + '</b></div>' +
         '<div class="pt-date" style="font-size:22px;margin-top:8px;color:' + (end >= tg ? '#3ce6d2' : '#ff8fb0') + '">' + (end >= tg ? '✓ On track' : 'Behind by AED ' + fmt(tg - end)) + '</div>' +
@@ -1288,7 +1297,7 @@
       var ph0 = S.phone; if (!ph0) { try { ph0 = (JSON.parse(localStorage.getItem('pl_s') || '{}').ph) || '' } catch (e) { ph0 = '' } }
       var dg = String(ph0 || '').replace(/\D/g, ''); if (/^00/.test(dg)) dg = dg.slice(2); dg = dg.replace(/^(971|91|977|92|880|44|1|20|63|234|7|86)(?=\d{8,})/, '').replace(/^0+/, '');
       var T = +dg || 0, by = S.pby || new Date().getFullYear() + 20, nmo = Math.max(1, (by - new Date().getFullYear()) * 12 + (11 - new Date().getMonth())), i = s.r / 100 / 12;
-      var mt = T ? until(s.nw, S.monthly, s.r, T) : -1, f = Math.pow(1 + i, nmo), needMo = T ? Math.max(0, i ? (T - s.nw * f) * i / (f - 1) : (T - s.nw) / nmo) : 0;
+      var mt = T ? nwUntil(s, S.monthly, T) : -1, f = Math.pow(1 + i, nmo), needMo = T ? Math.max(0, i ? (T - s.nw * f) * i / (f - 1) : (T - s.nw) / nmo) : 0;
       h += '<p class="sub" style="font-style:italic">“A great man once told me: make sure the cash in your account equals the mobile number you own.” · shared by Sam Surya</p>' +
         '<label class="lbl" for="psph">My mobile number</label><input class="in" id="psph" type="tel" value="' + esc(ph0 || '') + '" placeholder="e.g. 052 872 8248">' +
         (T ? '<div class="pt-row"><span>📱 My phone-number goal</span><b style="color:#ffd23f">AED ' + fmt(T) + '</b></div><div class="pt-row"><span>Cash today</span><b>AED ' + fmt(s.liq) + '</b></div><div class="pt-row"><span>Net worth today</span><b>AED ' + fmt(s.nw) + '</b></div>' + mo + rr +
@@ -1308,6 +1317,7 @@
         mo + rr + inp('psy', 'New money I invest earns income of (% a year)', rt.y, 0.1) +
         '<div class="pt-date" style="margin-top:10px">' + (rt.m < 0 ? 'Add a monthly amount' : rt.m ? ym(rt.m) : 'You can retire now 🎉') + '</div>' +
         '<div class="sub">' + (rt.m > 0 ? away(rt.m) + ' · the later of ① and ②' : '') + (S.age && rt.m > 0 ? ' · at age ' + (S.age + Math.ceil(rt.m / 12)) : '') + '</div>' +
+        '<p class="sub" style="font-size:11.5px;margin:4px 0 0">ℹ️ An estimate (audit M8): it assumes you keep investing the same amount, new investments pay the income % above, loans are paid on time, and prices rise about ' + (S.infl != null && S.infl !== '' ? S.infl : 3) + '% a year. Check it again every few months.</p>' +
         inp('psa', 'My age (optional)', S.age || '', 1) +
         '<p class="sub" style="margin-top:8px;font-size:12px">Connected: expenses and recurring income come from Money and In vs out (rent, dividends, interest). Debts are taken off your net worth (I own minus I owe), so loan payments aren\'t counted twice. My number is set in 🏁 My number.</p>';
     }

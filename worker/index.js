@@ -224,6 +224,10 @@ async function plSig(env, url) {
   }
   return new Response(PLSIG_C.b, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
+// at most 20 code look-ups per member in 15 minutes (team and household codes; audit L4)
+async function peekOk(db, t) { const k = "peek:" + String(t).slice(0, 80), now = Date.now(); await acInit(db);
+  const f = await db.prepare("SELECT n, until FROM acct_fail WHERE em = ?1").bind(k).first(); if (f && f.until > now && f.n >= 20) return false;
+  await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = CASE WHEN until < ?3 THEN ?2 ELSE until END").bind(k, now + 15 * 60000, now).run(); return true; }
 async function plApi(request, env, url) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
   const db = env.DB; await plInit(db); globalThis.__acdb = db;
@@ -1122,9 +1126,9 @@ async function coApi(request, env) {
     const em0 = acMail(b.em), pw = String(b.pw || ""); if (!em0) return J({ ok: false, err: "email" });
     const L0 = await db.prepare("SELECT * FROM co_login WHERE em = ?1").bind(em0).first();
     const isMgr = await db.prepare("SELECT 1 AS x FROM co_mgr WHERE em = ?1").bind(em0).first();
-    if (!L0 || !isMgr) return J({ ok: false, err: "nouser" });
     const f = await db.prepare("SELECT n, until FROM acct_fail WHERE em = ?1").bind("co:" + em0).first(); if (f && f.n >= 8 && f.until > Date.now()) return J({ ok: false, err: "wait" });
     const fail = () => db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = ?2").bind("co:" + em0, Date.now() + 15 * 60000, Date.now()).run();
+    if (!L0 || !isMgr) { await fail(); return J({ ok: false, err: b.act === "mset" ? "code" : "login" }); }   // the same answer as a wrong password: nobody can test which emails are managers (audit L3)
     if (b.act === "mset") {
       if (!L0.code || String(b.code || "").trim() !== L0.code || Date.now() - (+L0.code_at || 0) > 14 * 864e5) { await fail(); return J({ ok: false, err: "code" }); }
       if (pw.length < 8) return J({ ok: false, err: "short" });
@@ -1276,10 +1280,12 @@ async function hhApi(request, env) {
     return J({ ok: true, code });
   }
   if (a === "peek") {
+    if (!(await peekOk(db, t))) return J({ ok: false, err: "wait" }, 429);
     const h = await db.prepare("SELECT an, b FROM hh WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first();
     return J(h && !h.b ? { ok: true, name: h.an } : { ok: false, err: "nf" });
   }
   if (a === "join") {
+    if (!(await peekOk(db, t))) return J({ ok: false, err: "wait" }, 429);
     const h = await db.prepare("SELECT * FROM hh WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first(); if (!h || h.b) return J({ ok: false, err: "nf" });
     if (h.a === t) return J({ ok: false, err: "self" });
     const have = await mine(); if (have && have.a && have.b) return J({ ok: false, err: "already" });
@@ -1346,10 +1352,12 @@ async function teamApi(request, env) {
     return J({ ok: true, team: { id, name, code, n: 0 } });
   }
   if (a === "peek") {
+    if (!(await peekOk(db, t))) return J({ ok: false, err: "wait" }, 429);
     const tm = await db.prepare("SELECT id, name, oname FROM team WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first();
     return J(tm ? { ok: true, name: tm.name, oname: tm.oname } : { ok: false, err: "nf" });
   }
   if (a === "join") {
+    if (!(await peekOk(db, t))) return J({ ok: false, err: "wait" }, 429);
     const tm = await db.prepare("SELECT * FROM team WHERE code = ?1").bind(cut(b.code, 12).toUpperCase()).first(); if (!tm) return J({ ok: false, err: "nf" });
     if (tm.owner === t) return J({ ok: false, err: "self" });
     const have = await db.prepare("SELECT mid, team FROM team_mem WHERE t = ?1").bind(t).first(); if (have && have.team !== tm.id) return J({ ok: false, err: "already" });

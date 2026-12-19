@@ -46,6 +46,8 @@ await post('/api/pl/acct',{a:'pl_load',t:TOK2},1);
   [a,b]=await post('/api/pl/acct',{a:'pl_arc_get',t:TOK2,yr:'2023'},1); out('archive loads back',b.ok&&b.d.tx[0].v===50);
   [a,b]=await post('/api/pl/acct',{a:'pl_arc_get',t:TOK,yr:'2023'},1); out("another member can't read it",!(b.ok&&b.d),JSON.stringify(b).slice(0,40));
   [a,b]=await post('/api/pl/acct',{a:'pl_arc_get',t:'zzzzzzzzzzzzzzzzzzzzzzzz9',yr:'2023'},1); out('unknown login refused',b.err==='auth'); }
+// L3: company login doesn't reveal which emails are managers
+{ let [a,b]=await post('/api/pl/co',{act:'mlogin',em:'nobody@x.com',pw:'whatever1'}); out('unknown company email gets the same answer as a wrong password',b.err==='login',JSON.stringify(b)); }
 // H1: logins expire and renew
 const salt='s1';const k=await import('crypto');
 await db.prepare("UPDATE acct SET iss=?2 WHERE t=?1").bind(TOK,Date.now()-91*864e5).run();
