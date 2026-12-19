@@ -1,12 +1,14 @@
 import { Miniflare } from 'miniflare';
-import fs from 'fs'; const SRC=fs.readFileSync(new URL('../index.js', import.meta.url),'utf8');
+import fs from 'fs'; const SRC=fs.readFileSync('/home/claude/repo/worker/index.js','utf8');
 import http from 'http';
 let last = null;
 const TOK='aaaaaaaaaaaaaaaaaaaaaaaa1', TOK2='bbbbbbbbbbbbbbbbbbbbbbbb2';
 const full={_at:1000,money:{inc:[{n:'Salary',v:25000}]},port:{assets:[{n:'Flat',v:900000}]},cal:[{t:'Rent'}],goal:{text:'Earn 600K',amt:600000,year:2027}};
 const srv=http.createServer((q,r)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{const p=Object.fromEntries(new URLSearchParams(b));let o={ok:false};
+  if(p.a==='pl_load'&&p.t==='dddddddddddddddddddddddd4')o={ok:true,s:{t:p.t,name:'Adm',em:'adm@x.com',admin:true,d:full,st:{}}};
   if(p.a==='pl_load'&&(p.t===TOK||p.t===TOK2))o={ok:true,s:{t:p.t,name:'T',em:p.t===TOK?'a@x.com':'b@x.com',d:full,st:{}}};
   if(p.a==='pl_save'){last=p;o={ok:true}}
+  if(p.a==='pl_login'&&p.password==='goodpass1'){const nt=p.rot==='1'?'cccccccccccccccccccccccc3':TOK;o={ok:true,s:{t:nt,name:'T',em:'a@x.com',d:{},st:{}}};if(nt!==TOK)o.s.prev=TOK}
   r.setHeader('content-type','application/json');r.end(JSON.stringify(o))})}).listen(9911);
 const mf=new Miniflare({modules:true,script:SRC,d1Databases:['DB'],bindings:{PL_API_TEST:'http://127.0.0.1:9911/',PL_ENC_KEY:'unit-test-key-only-0123456789abcdef'},compatibilityDate:'2024-09-01'});
 const post=async(path,body,form)=>{const r=await mf.dispatchFetch('http://localhost'+path,{method:'POST',headers:{'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?new URLSearchParams(body).toString():JSON.stringify(body)});return [r.status,await r.json().catch(()=>null)]};
@@ -31,6 +33,22 @@ await post('/api/pl/acct',{a:'pl_load',t:TOK2},1);
 [st,j]=await post('/api/pl/ch',{uid:'abcdefghijkm2345',ym:'2026-12',days:30,t:TOK2}); out("challenge: another member can't overwrite",st===403,String(st));
 [st,j]=await post('/api/pl/wins',{uid:'abcdefghijkm2345',text:'Closed a deal'}); out('win without login refused',st===403);
 [st,j]=await post('/api/pl/report',{kind:'buddy',ref:'x',why:'spam'}); out('report without login refused',st===403);
+// H1: logins expire and renew
+const salt='s1';const k=await import('crypto');
+await db.prepare("UPDATE acct SET iss=?2 WHERE t=?1").bind(TOK,Date.now()-91*864e5).run();
+[st,j]=await post('/api/pl/acct',{a:'pl_load',t:TOK},1); out('expired login refused (data kept)',j&&j.err==='expired', JSON.stringify(j).slice(0,60));
+row=await db.prepare('SELECT d FROM acct WHERE t=?1').bind(TOK).first(); out('data still there',!!(row&&row.d));
+const XT='ffffffffffffffffffffffff6';await db.prepare("INSERT INTO acct (t,em,iss) VALUES (?1,'f@x.com',?2)").bind(XT,Date.now()-91*864e5).run();
+[st,j]=await post('/api/pl/buddy',{uid:'abcdefghijkm2346',name:'A',lv:2,t:XT}); out('expired token refused by community',st===403,String(st));
+// password login through the sheet path (no hash in D1 yet) gives a new token and moves the data
+[st,j]=await post('/api/pl/acct',{a:'pl_login',email:'a@x.com',password:'goodpass1',rot:'1'},1); out('login issues a new token',j&&j.ok&&j.s.t==='cccccccccccccccccccccccc3',JSON.stringify(j).slice(0,80));
+[st,j]=await post('/api/pl/acct',{a:'pl_load',t:'cccccccccccccccccccccccc3'},1); out('data moved to the new token',j&&j.ok&&j.s.d&&j.s.d.money&&j.s.d.money.inc[0].v===30000);
+row=await db.prepare('SELECT COUNT(*) AS n FROM acct WHERE t=?1').bind(TOK).first(); out('old token gone',row.n===0);
+// admin GET with the token in a header
+const AT='dddddddddddddddddddddddd4';await post('/api/pl/acct',{a:'pl_load',t:AT},1);
+let ra=await mf.dispatchFetch('http://localhost/api/pl/admin',{headers:{'x-pl-t':AT}}); out('admin works with the token in a header',ra.status===200,String(ra.status));
+const AT2='eeeeeeeeeeeeeeeeeeeeeeee5';await db.prepare("INSERT INTO acct (t,em,admin,iss) VALUES (?1,'e@x.com',1,?2)").bind(AT2,Date.now()-31*864e5).run();
+ra=await mf.dispatchFetch('http://localhost/api/pl/admin',{headers:{'x-pl-t':AT2}}); out('admin login expires after 30 days',ra.status===403,String(ra.status));
 // without key: behaves as before
 const mf2=new Miniflare({modules:true,script:SRC,d1Databases:['DB'],bindings:{PL_API_TEST:'http://127.0.0.1:9911/'},compatibilityDate:'2024-09-01'});
 let r2=await mf2.dispatchFetch('http://localhost/api/pl/acct',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({a:'pl_load',t:TOK}).toString()});let j2=await r2.json();

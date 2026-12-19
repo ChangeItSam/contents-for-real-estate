@@ -136,7 +136,7 @@ async function plInit(db) {
 async function plIsAdmin(t) {
   t = cut(t, 80); if (!t) return false;
   const c = plAdm.get(t); if (c && c.exp > Date.now()) return c.ok;
-  try { if (globalThis.__acdb) { const r = await globalThis.__acdb.prepare("SELECT admin FROM acct WHERE t = ?1").bind(t).first(); if (r) { plAdm.set(t, { ok: !!r.admin, exp: Date.now() + 10 * 60 * 1000 }); return !!r.admin; } } } catch (e) {}
+  try { if (globalThis.__acdb) { const r = await globalThis.__acdb.prepare("SELECT admin, iss FROM acct WHERE t = ?1").bind(t).first(); if (r) { const ok1 = !!r.admin && !(+r.iss > 0 && Date.now() - r.iss > AC_LIFE_ADM); plAdm.set(t, { ok: ok1, exp: Date.now() + 10 * 60 * 1000 }); return ok1; } } } catch (e) {}
   let ok = false;
   try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); ok = !!(j && j.ok && j.s && j.s.admin); } catch (e) {}
   plAdm.set(t, { ok, exp: Date.now() + 10 * 60 * 1000 }); return ok;
@@ -147,7 +147,7 @@ async function plValid(t) {
   t = cut(t, 80); if (!t) return false;
   const c = plOk.get(t); if (c && c.exp > Date.now()) return c.ok;
   let ok = false;
-  try { if (globalThis.__acdb) { const r = await globalThis.__acdb.prepare("SELECT 1 AS x FROM acct WHERE t = ?1").bind(t).first(); if (r) ok = true; } } catch (e) {}
+  try { if (globalThis.__acdb) { const r = await globalThis.__acdb.prepare("SELECT admin, iss FROM acct WHERE t = ?1").bind(t).first(); if (r) { if (+r.iss > 0 && Date.now() - r.iss > (r.admin ? AC_LIFE_ADM : AC_LIFE)) { plOk.set(t, { ok: false, exp: Date.now() + 6e4 }); return false; } ok = true; } } } catch (e) {}
   if (!ok) { try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); ok = !!(j && j.ok); } catch (e) {} }
   plOk.set(t, { ok, exp: Date.now() + 10 * 60 * 1000 }); return ok;
 }
@@ -163,7 +163,7 @@ async function plWho(db, t, emHint, today) {
   t = cut(t, 80); if (!t) return null; const th = await sha("t:" + t);
   const c = await db.prepare("SELECT em, day FROM toks WHERE t = ?1").bind(th).first();
   if (c && c.day === today) return c.em;
-  try { await acInit(db); const r = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(); if (r && r.em) { await db.prepare("INSERT INTO toks (t, em, day) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET em = excluded.em, day = excluded.day").bind(th, r.em, today).run(); return r.em; } } catch (e) {}
+  try { await acInit(db); const r = await db.prepare("SELECT em, admin, iss FROM acct WHERE t = ?1").bind(t).first(); if (r && +r.iss > 0 && Date.now() - r.iss > (r.admin ? AC_LIFE_ADM : AC_LIFE)) return null; if (r && r.em) { await db.prepare("INSERT INTO toks (t, em, day) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET em = excluded.em, day = excluded.day").bind(th, r.em, today).run(); return r.em; } } catch (e) {}
   let em = null;
   try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_load", t }), redirect: "follow" }); const j = await r.json(); if (j && j.ok && j.s) em = cut((j.s.em || emHint || ""), 120).toLowerCase(); } catch (e) { if (c) return c.em; }
   if (!em || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return null;
@@ -253,7 +253,7 @@ async function plApi(request, env, url) {
       return J({ ok: true, pending: true });
     }
     if (url.searchParams.get("all") === "1") {
-      if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+      if (!(await plIsAdmin(url.searchParams.get("t") || request.headers.get("x-pl-t")))) return J({ ok: false, err: "auth" }, 403);
       const r = await db.prepare("SELECT id, name, text, at, ok FROM wins ORDER BY id DESC LIMIT 100").all();
       return J({ ok: true, wins: r.results });
     }
@@ -273,7 +273,7 @@ async function plApi(request, env, url) {
       return J({ ok: true });
     }
     if (url.searchParams.get("all") === "1") {
-      if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+      if (!(await plIsAdmin(url.searchParams.get("t") || request.headers.get("x-pl-t")))) return J({ ok: false, err: "auth" }, 403);
       const r = await db.prepare("SELECT * FROM buddies ORDER BY at DESC LIMIT 300").all();
       return J({ ok: true, buddies: r.results });
     }
@@ -295,7 +295,7 @@ async function plApi(request, env, url) {
   }
   // 📈 investor numbers (Sam only, 18 Dec 2026): counts and percentages only, no names, no money, no personal data
   if (route === "metrics") {
-    if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+    if (!(await plIsAdmin(url.searchParams.get("t") || request.headers.get("x-pl-t")))) return J({ ok: false, err: "auth" }, 403);
     const dd = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
     const [U, A] = await db.batch([
       db.prepare("SELECT em, first, last, days, secs, plat FROM users"),
@@ -325,7 +325,7 @@ async function plApi(request, env, url) {
   }
   // who is using the Planner (Sam only)
   if (route === "usage") {
-    if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+    if (!(await plIsAdmin(url.searchParams.get("t") || request.headers.get("x-pl-t")))) return J({ ok: false, err: "auth" }, 403);
     const d7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), d30 = new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10);
     const [us, tot, daily] = await db.batch([
       db.prepare("SELECT u.em, u.name, u.first, u.last, u.days, u.secs, u.plat, u.mail, (SELECT COALESCE(SUM(secs), 0) FROM usage x WHERE x.em = u.em AND x.day >= ?1) AS s7, (SELECT COUNT(*) FROM usage x WHERE x.em = u.em AND x.day >= ?1) AS d7 FROM users u ORDER BY u.last DESC LIMIT 1000").bind(d7),
@@ -636,7 +636,7 @@ async function plApi(request, env, url) {
     return J({ ok: true });
   }
   if (route === "bugwait") {
-    if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+    if (!(await plIsAdmin(url.searchParams.get("t") || request.headers.get("x-pl-t")))) return J({ ok: false, err: "auth" }, 403);
     const n = await db.prepare("SELECT COUNT(*) AS n FROM bugs WHERE st IS NULL OR st = 'open'").first();
     return J({ ok: true, n: n.n || 0 });
   }
@@ -664,7 +664,7 @@ async function plApi(request, env, url) {
   }
   // admin overview: counts for this month
   if (route === "admin") {
-    if (!(await plIsAdmin(url.searchParams.get("t")))) return J({ ok: false, err: "auth" }, 403);
+    if (!(await plIsAdmin(url.searchParams.get("t") || request.headers.get("x-pl-t")))) return J({ ok: false, err: "auth" }, 403);
     const ym = today.slice(0, 7);
     const [c, w, bd, top] = await db.batch([
       db.prepare("SELECT COUNT(*) AS joined, SUM(CASE WHEN last = ?2 THEN 1 ELSE 0 END) AS today FROM challenge WHERE ym = ?1").bind(ym, today),
@@ -694,7 +694,27 @@ async function acInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS acct_fail (em TEXT PRIMARY KEY, n INTEGER, until INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS acct_pend (em TEXT PRIMARY KEY, hash TEXT, salt TEXT, at INTEGER)")
   ]);
+  try { await db.prepare("ALTER TABLE acct ADD COLUMN iss INTEGER DEFAULT 0").run(); } catch (e) {}   // when this login token was issued (audit H1)
   acReady = true;
+}
+// 🔐 logins expire (audit H1, Sam 19 Dec 2026): members every 90 days, admins every 30. A token we see for the first time starts its clock now.
+const AC_LIFE = 90 * 864e5, AC_LIFE_ADM = 30 * 864e5;
+async function acAlive(db, t) {   // null = not on this server, false = expired, else the row
+  const r = await db.prepare("SELECT t, admin, iss FROM acct WHERE t = ?1").bind(t).first(); if (!r) return null;
+  if (!(+r.iss > 0)) { await db.prepare("UPDATE acct SET iss = ?2 WHERE t = ?1").bind(t, Date.now()).run(); return r; }
+  return Date.now() - r.iss > (r.admin ? AC_LIFE_ADM : AC_LIFE) ? false : r;
+}
+// a new token for the same member: everything saved under the old one moves with it
+async function acMove(db, o, n) {
+  if (!o || !n || o === n) return;
+  const has = await db.prepare("SELECT t FROM acct WHERE t = ?1").bind(n).first();
+  const q = [has ? db.prepare("DELETE FROM acct WHERE t = ?1").bind(o) : db.prepare("UPDATE acct SET t = ?2, iss = ?3 WHERE t = ?1").bind(o, n, Date.now())];
+  for (const tb of ["co_mem", "hh_snap", "pushq", "pushsub", "team_mem"]) q.push(db.prepare("UPDATE " + tb + " SET t = ?2 WHERE t = ?1").bind(o, n));
+  for (const s0 of q) { try { await s0.run(); } catch (e) {} }
+  const oo = await sha("o:" + o), on = await sha("o:" + n);
+  for (const tb of ["buddies", "challenge"]) { try { await db.prepare("UPDATE " + tb + " SET own = ?2 WHERE own = ?1").bind(oo, on).run(); } catch (e) {} }
+  try { await db.prepare("DELETE FROM toks WHERE t = ?1").bind(await sha("t:" + o)).run(); } catch (e) {}
+  plOk.delete(o); plAdm.delete(o);
 }
 const acHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 async function acHash(pw, salt) {
@@ -743,7 +763,7 @@ async function acStore(db, s, extra) {
 }
 // name, admin, Sam's note, Studio access… still change in the sheet: refresh them now and then, in the background
 async function acMeta(db, t) {
-  try { const j = await acSheet({ a: "pl_load", t }); if (j && j.ok && j.s) await acStore(db, j.s); else if (j && j.err === "auth") await db.prepare("DELETE FROM acct WHERE t = ?1").bind(t).run(); } catch (e) {}
+  try { const j = await acSheet({ a: "pl_load", t }); if (j && j.ok && j.s) await acStore(db, j.s); } catch (e) {}   // an "auth" answer no longer deletes the member's data here (tokens now change, audit H1)
 }
 async function acPush(db, r) {   // copy one member's latest data back to the sheet
   let plain = "{}"; try { plain = (await acDec(r.d)) || "{}"; } catch (e) { return false; }
@@ -776,19 +796,19 @@ async function acApi(request, env, ctx) {
   }
   // tiny check every 30 s: has my data changed on the server?
   if (a === "pl_ver") {
-    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" });
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); if ((await acAlive(db, t)) === false) return J({ ok: false, err: "expired" });
     const r = await db.prepare("SELECT at FROM acct WHERE t = ?1").bind(t).first();
     return J(r ? { ok: true, at: +r.at || 0 } : { ok: false, err: "nf" });
   }
   if (a === "pl_load") {
-    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" });
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); if ((await acAlive(db, t)) === false) return J({ ok: false, err: "expired" });
     const r = await db.prepare("SELECT * FROM acct WHERE t = ?1").bind(t).first();
     if (r && r.d) { try { r.d = await acDec(r.d); } catch (e) { return J({ ok: false, err: "enc" }, 503); } if (now - (+r.meta_at || 0) > AC_META_MS) bg(acMeta(db, t)); return J({ ok: true, s: acSession(r) }); }
     const j = await acSheet({ a: "pl_load", t }); if (j && j.ok && j.s) await acStore(db, j.s);
     return J(j);
   }
   if (a === "pl_save") {
-    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" });
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); if ((await acAlive(db, t)) === false) return J({ ok: false, err: "expired" });
     const d = String(p.d || ""); if (d.length > AC_MAXD) return J({ ok: false, err: "big" });
     try { JSON.parse(d || "{}"); } catch (e) { return J({ ok: false, err: "json" }); }
     let r = await db.prepare("SELECT t, sync_at FROM acct WHERE t = ?1").bind(t).first();
@@ -805,13 +825,21 @@ async function acApi(request, env, ctx) {
     const r = await db.prepare("SELECT * FROM acct WHERE em = ?1 AND hash IS NOT NULL ORDER BY upd DESC LIMIT 1").bind(em).first();
     if (r && r.hash && acSame(await acHash(pw, r.salt), r.hash)) {
       await db.prepare("DELETE FROM acct_fail WHERE em = ?1").bind(em).run();
+      const exp = +r.iss > 0 && now - r.iss > (r.admin ? AC_LIFE_ADM : AC_LIFE), rot = String(p.rot || "") === "1";
+      if (exp || rot) {   // a new token from the sheet (it checks the password too); every device on the old one has to log in again
+        const j0 = await acSheet({ a: "pl_login", email: em, password: pw, rot: "1" });
+        if (j0 && j0.ok && j0.s && acTok(j0.s.t) && j0.s.t !== r.t) { await acMove(db, r.t, j0.s.t); const r2 = await db.prepare("SELECT * FROM acct WHERE t = ?1").bind(j0.s.t).first(); if (r2) { Object.assign(r, r2); } }
+        else if (rot) return J({ ok: false, err: "rot" });   // the sheet script isn't updated yet
+        else await db.prepare("UPDATE acct SET iss = ?2 WHERE t = ?1").bind(r.t, now).run();
+      }
       if (now - (+r.meta_at || 0) > AC_META_MS) bg(acMeta(db, r.t));
       try { r.d = await acDec(r.d); } catch (e) { return J({ ok: false, err: "enc" }, 503); }
       return J({ ok: true, s: acSession(r) });
     }
     // not on this server yet, or the password changed: ask the sheet, then remember
-    const j = await acSheet({ a: "pl_login", email: em, password: pw });
-    if (j && j.ok && j.s) { await acStore(db, j.s, { pw }); await db.prepare("DELETE FROM acct_fail WHERE em = ?1").bind(em).run(); }
+    const j = await acSheet({ a: "pl_login", email: em, password: pw, rot: String(p.rot || "") });
+    if (j && j.ok && j.s && acTok(j.s.t)) { const ot = await db.prepare("SELECT t FROM acct WHERE em = ?1 AND t != ?2 ORDER BY upd DESC LIMIT 1").bind(em, j.s.t).first(); if (ot) await acMove(db, ot.t, j.s.t); }
+    if (j && j.ok && j.s) { await acStore(db, j.s, { pw }); await db.prepare("UPDATE acct SET iss = ?2 WHERE t = ?1 AND (iss IS NULL OR iss = 0 OR ?3 = 1)").bind(j.s.t, now, j.s.prev ? 1 : 0).run(); await db.prepare("DELETE FROM acct_fail WHERE em = ?1").bind(em).run(); }
     else if (j && j.err === "login") await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = ?2").bind(em, now + 15 * 60000, now).run();
     return J(j);
   }

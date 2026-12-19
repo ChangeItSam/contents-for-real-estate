@@ -806,7 +806,7 @@ var PL_TAB = 'Planner users', PL_SITE = 'https://planner.samsuryarealty.com', PL
 var PL_HEAD = ['Token (keep private)', 'Name', 'Email', 'WhatsApp', 'Level', 'Stage', 'Goal', 'Signed up', 'Last active', 'Email verified',
                'Password (scrambled)', 'Salt', 'Email code', 'Code valid until', 'Code tries', 'Admin', "Sam's note", 'Progress',
                'Data 1', 'Data 2', 'Data 3', 'Data 4', 'Data 5', 'Data 6', 'Data 7', 'Data 8', 'Calendar key', 'Last reminder',
-               'Studio', 'Studio device', 'Studio device name', 'Studio paid until', 'Studio company', 'Studio device changed', 'Studio AI writer', 'Studio AI terms accepted'];
+               'Studio', 'Studio device', 'Studio device name', 'Studio paid until', 'Studio company', 'Studio device changed', 'Studio AI writer', 'Studio AI terms accepted', 'Login issued'];
 // Reels Studio (teleprompter + camera) access, per member: Studio = free | paid | off (blank = not registered).
 // One device per member: the first device that opens the Studio is linked; the member can move it to a new phone
 // once every STUDIO_SWITCH_DAYS days, Sam can reset it any time from the Admin tab.
@@ -822,9 +822,16 @@ function plFindMail(e) {
   for (var i = 1; i < r.v.length; i++) if (String(r.v[i][2]).trim().toLowerCase() === e) return { sh: r.sh, row: i + 1, v: r.v[i] };
   return null;
 }
-function plFindTok(t) {
+// logins expire (audit H1, Sam 19 Dec 2026): members every 90 days, admins every 30; the next password login issues a new token
+var PL_LIFE_DAYS = 90, PL_LIFE_ADMIN_DAYS = 30, PL_ISS_COL = 37;
+function plIssued(f) { var v = f.v[PL_ISS_COL - 1], n = v instanceof Date ? v.getTime() : Number(v) || Date.parse(String(v || '')) || 0;
+  if (!n) { n = Date.now(); f.sh.getRange(f.row, PL_ISS_COL).setValue(new Date(n)); f.v[PL_ISS_COL - 1] = new Date(n); } return n; }
+function plExpired(f) { var life = (plAdmin(f) ? PL_LIFE_ADMIN_DAYS : PL_LIFE_DAYS) * 864e5; return Date.now() - plIssued(f) > life; }
+function plRotate(f) { var t = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40);
+  f.sh.getRange(f.row, 1).setValue(t); f.sh.getRange(f.row, PL_ISS_COL).setValue(new Date()); f.v[0] = t; f.v[PL_ISS_COL - 1] = new Date(); return t; }
+function plFindTok(t, keepOld) {
   t = agpTok(t); if (!t) return null; var r = plRows();
-  for (var i = 1; i < r.v.length; i++) if (String(r.v[i][0]) === t) return { sh: r.sh, row: i + 1, v: r.v[i] };
+  for (var i = 1; i < r.v.length; i++) if (String(r.v[i][0]) === t) { var f = { sh: r.sh, row: i + 1, v: r.v[i] }; if (!keepOld && plExpired(f)) return null; return f; }
   return null;
 }
 function plAdmin(f) {
@@ -995,7 +1002,8 @@ function plAuth(p) {
     if (!f || !f.v[10] || agpHash(String(p.password || ''), String(f.v[11])) !== String(f.v[10])) { cc.put(ck, String(nf + 1), 900); return agpOut({ ok: false, err: 'login' }); }
     cc.remove(ck);
     if (!/yes/i.test(String(f.v[9]))) { plCode(f, 'verify'); return agpOut({ ok: false, need: 'verify' }); }
-    return agpOut({ ok: true, s: plSession(f) });
+    var old = String(f.v[0]); if (String(p.rot || '') === '1' || plExpired(f)) plRotate(f);   // expired, or "log out all devices": a new login token
+    var ses = plSession(f); if (ses.t !== old) ses.prev = old; return agpOut({ ok: true, s: ses });
   }
   if (!f) return agpOut({ ok: false, err: a === 'pl_forgot' ? 'sent' : 'nouser' });
   if (a === 'pl_verify') {
@@ -1028,7 +1036,7 @@ function plSave(p) {
   f.sh.getRange(f.row, 19, 1, PL_CHUNKS).setValues([parts]);
   return agpOut({ ok: true, at: plNow() });
 }
-function plLoad(p) { var f = plFindTok(p.t); return f ? agpOut({ ok: true, s: plSession(f) }) : agpOut({ ok: false, err: 'auth' }); }
+function plLoad(p) { var f = plFindTok(p.t); if (f) return agpOut({ ok: true, s: plSession(f) }); return agpOut({ ok: false, err: plFindTok(p.t, true) ? 'expired' : 'auth' }); }   // 'expired': log in again (the data is kept)
 function plAdminAct(p) {
   var me = plFindTok(p.t); if (!plAdmin(me)) return agpOut({ ok: false, err: 'auth' });
   var r = plRows();

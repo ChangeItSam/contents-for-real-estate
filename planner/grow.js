@@ -319,7 +319,7 @@
   var PLS = '/api/pl/';
   function uid(D) { var G = D.grow = D.grow || {}; if (!G.uid) { var a = '', ch = 'abcdefghijkmnpqrstuvwxyz23456789'; for (var i = 0; i < 16; i++) a += ch[Math.floor(Math.random() * ch.length)]; G.uid = a } return G.uid }
   function me() { return (window.PLAPI && PLAPI.me()) || {} }
-  function jget(u) { return fetch(PLS + u, { cache: 'no-store' }).then(function (r) { return r.json() }).catch(function () { return null }) }
+  function jget(u, t) { return fetch(PLS + u, t ? { cache: 'no-store', headers: { 'x-pl-t': t } } : { cache: 'no-store' }).then(function (r) { return r.json() }).catch(function () { return null }) }
   function jpost(u, o) { try { if (o && !o.t) { var ss = JSON.parse(localStorage.getItem('pl_s') || 'null'); if (ss && ss.t) o.t = ss.t } } catch (e) {} return fetch(PLS + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json() }).catch(function () { return null }) }
   function chSync(D, m, today) { var ch = ((D.grow || {}).ch || {})[m]; if (!ch) return; jpost('ch', { uid: uid(D), ym: m, cid: ch.id, days: Object.keys(ch.days || {}).length, today: today ? 1 : 0, last: Object.keys(ch.days || {}).sort().pop() || '', name: String(me().name || '').split(' ')[0] }) }
   function community(D, k, c, c2, C, m) {
@@ -359,7 +359,7 @@
   function adminCommunity(k) {
     var t = me().t; if (!t) return; css();
     var c = k.card('<div class="h2">🌐 Community (shared server)</div><p class="sub">Loading…</p>');
-    Promise.all([jget('admin?t=' + encodeURIComponent(t)), jget('wins?all=1&t=' + encodeURIComponent(t)), jget('buddy?all=1&t=' + encodeURIComponent(t))]).then(function (r) {
+    Promise.all([jget('admin', t), jget('wins?all=1', t), jget('buddy?all=1', t)]).then(function (r) {
       var a = r[0], w = (r[1] && r[1].wins) || [], b = (r[2] && r[2].buddies) || [];
       if (!a || !a.ok) { c.innerHTML = '<div class="h2">🌐 Community</div><p class="sub">' + (a && a.err === 'no-db' ? 'The shared database isn\'t connected yet.' : 'Couldn\'t load. Try again in a minute.') + '</p>'; return }
       var lvN = window.WP && WP.levels ? WP.levels : [];
@@ -388,7 +388,7 @@
     // 📈 investor numbers: the figures a buyer or investor asks for (Sam, 18 Dec 2026). Counts and percentages only.
     try { (function () {
       var mc = k.card('<div class="h2">📈 Investor numbers</div><p class="sub">Loading…</p>');
-      jget('metrics?t=' + encodeURIComponent(t)).then(function (m) {
+      jget('metrics', t).then(function (m) {
         if (!m || !m.ok) { mc.innerHTML = '<div class="h2">📈 Investor numbers</div><p class="sub">Couldn\'t load. Try again in a minute.</p>'; return }
         var pc = function (x) { return x && x.pct != null ? x.pct + '%' : '—' }, sub = function (x) { return x && x.base ? x.back + ' of ' + x.base : 'not enough members yet' };
         var S = m.signups || [], smx = Math.max.apply(null, S.map(function (x) { return x.n }).concat([1])), sTot = S.reduce(function (a2, x) { return a2 + x.n }, 0);
@@ -415,7 +415,7 @@
         mc.querySelector('#mcp').onclick = function () { try { navigator.clipboard.writeText(txt); mc.querySelector('#mcpm').textContent = '✅ Copied. Paste it into your slides or WhatsApp.' } catch (e) { mc.querySelector('#mcpm').textContent = txt } };
       });
     })() } catch (e) {}
-    jget('usage?t=' + encodeURIComponent(t)).then(function (a) {
+    jget('usage', t).then(function (a) {
       if (!a || !a.ok) { c.innerHTML = '<div class="h2">📊 App usage</div><p class="sub">Couldn\'t load. Try again in a minute.</p>'; return }
       // 🏆 most engaged members and the donation ask (Sam, 8 Dec 2026)
       try {
