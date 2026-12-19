@@ -905,6 +905,16 @@ html.lt .hauth .ha-up{color:#8A6A10}
       var p=document.createElement('p');p.className='encn sub';p.setAttribute('data-noclamp','');p.style.cssText='font-size:11px;margin:10px 0 0;opacity:.8;text-align:center';p.textContent=NOTE;
       var inner=box.firstElementChild&&box.children.length===1?box.firstElementChild:box;inner.appendChild(p)}
     try{new MutationObserver(function(){[].forEach.call(document.querySelectorAll('.ob-wel,.msheet'),mark)}).observe(document.body,{childList:true})}catch(e){}})();
+  // 📘 the goal-setting guide opens inside the app with a close button: opened as a PDF it trapped iPhone home-screen users with no way back (Sam, 19 Dec 2026)
+  window.PLGUIDE=function(){if(document.getElementById('gdview'))return;var o=document.createElement('div');o.id='gdview';o.setAttribute('data-nolt','');
+    o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(6,12,24,.96);display:flex;flex-direction:column';
+    var pages='';for(var i=1;i<=13;i++)pages+='<img src="/planner/guide/p-'+(i<10?'0':'')+i+'.jpg" alt="Goal-setting guide, page '+i+'" loading="'+(i<3?'eager':'lazy')+'" style="display:block;width:100%;max-width:760px;margin:0 auto 10px;border-radius:8px;background:#fff">';
+    o.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;color:#F3DC97;font:800 15px Montserrat,system-ui"><span style="flex:1">📘 Goal-setting guide</span><button id="gdx" aria-label="Close" style="border:1px solid #D4AF37;background:#0E1F3D;color:#F3DC97;border-radius:999px;padding:8px 16px;font:800 14px Montserrat,system-ui;cursor:pointer">✕ Close</button></div><div style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 10px calc(env(safe-area-inset-bottom) + 20px)">'+pages+'</div>';
+    document.body.appendChild(o);var close=function(){if(o.parentNode)o.remove();removeEventListener('popstate',pop)},pop=function(){close()};
+    try{history.pushState({gd:1},'')}catch(e){}addEventListener('popstate',pop);
+    o.querySelector('#gdx').onclick=function(){if(history.state&&history.state.gd){history.back()}else close()};
+    o.addEventListener('keydown',function(e){if(e.key==='Escape')o.querySelector('#gdx').click()})};
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="goals-guide.pdf"]');if(!a)return;e.preventDefault();PLGUIDE()},true);
   function goalsFold(t){var H=document.querySelector('header.hero');if(!H)return;var pill=H.querySelector('.pill'),on=t==='plan'&&innerWidth<700&&!!pill;
     if(!document.getElementById('whfcss')){var st=document.createElement('style');st.id='whfcss';st.setAttribute('data-nolt','');st.textContent='header.hero.whf{padding-top:2px!important;padding-bottom:6px!important;margin-top:-4px!important;min-height:0!important}header.hero.whf .pill{font-size:14.5px!important;padding:9px 18px!important;cursor:pointer;display:inline-flex!important;align-items:center;gap:8px;letter-spacing:.06em;white-space:nowrap;max-width:94vw}header.hero.whf .pill b.whx{font-size:13px;opacity:.9}header.hero.whc>*:not(.pill){display:none!important}.whc-hide{display:none!important}';document.head.appendChild(st)}
     var open=false;try{open=localStorage.getItem('pl_whopen')==='1'}catch(e){}
