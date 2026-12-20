@@ -406,11 +406,11 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/family2.js?v=1"></script>
 <script src="/planner/learn.js?v=8"></script>
 <script src="/planner/plan.js?v=46"></script>
-<script src="/planner/arc.js?v=1"></script><script src="/planner/mrules.js?v=2"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=117"></script>
+<script src="/planner/arc.js?v=1"></script><script src="/planner/mrules.js?v=3"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=117"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=32"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=42"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=8"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=7"></script>
-<script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=16"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=3"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=72"></script><script src="/planner/meter.js?v=34"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/guide.js?v=2"></script><script src="/planner/tour.js?v=5"></script>
+<script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=16"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=3"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=73"></script><script src="/planner/meter.js?v=35"></script><script src="/planner/fest.js?v=7"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/guide.js?v=2"></script><script src="/planner/tour.js?v=5"></script>
 <script src="/planner/cele.js?v=9"></script>
 <script src="/planner/money.js?v=58"></script>
 <script src="/planner/co.js?v=3" defer></script>
@@ -2193,6 +2193,8 @@ html.lt .hauth .ha-up{color:#8A6A10}
     briefSettings();
     feedbackCard();
     if(!S.admin) accountCard();
+    // 🗓️ my working days: check-in reminders, daily targets and work pop-ups follow them (Sam, 20 Dec 2026)
+    if(window.PLM&&PLM.daysHTML){var wkC=card('<div class="h2">🗓️ My working days</div><p class="sub">Tick the days you work. Goal check-ins and work reminders come only on these days, and daily targets are worked out for them. Health, family and calendar reminders still come every day.</p>'+PLM.daysHTML(D,'stwk')+'<div class="msg s" id="stwkm"></div>');PLM.daysBind(wkC,D,function(W){save();try{if(window.PLPUSHPLAN)PLPUSHPLAN(1)}catch(e){}var mm=wkC.querySelector('#stwkm');if(mm)mm.textContent='✅ Saved: '+W.length+' working days a week. Reminders updated.'})}
     var N=D.notif, hrs=''; for(var h=5;h<=22;h++) hrs+='<option value="'+h+'"'+(+N.hour===h?' selected':'')+'>'+(h<12?h+' am':h===12?'12 pm':(h-12)+' pm')+'</option>';
     var e=card('<div class="h2">📧 Email reminders</div><p class="sub">Get your tasks, steps left and routine in your Gmail, so your phone pops up a reminder.</p>'+
       '<label class="lbl">How often</label><select class="sel" id="ne"><option value="daily"'+(N.email==='daily'?' selected':'')+'>Every day</option><option value="weekly"'+(N.email==='weekly'?' selected':'')+'>Once a week (Sunday)</option><option value="off"'+(N.email==='off'?' selected':'')+'>Off</option></select>'+

@@ -157,7 +157,7 @@
   function slotNow(D) { var c = cfg(D), n = new Date(), hm = ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2), i = -1; c.times.forEach(function (t, j) { if (t && t <= hm) i = j }); return i }
   function check(D, k) { heal(D);
     try { if (!document.body.classList.contains('in') || document.getElementById('mtrpop') || document.querySelector('.mtr-esc') || document.querySelector('.ob-wel')) return;
-      var c = cfg(D); if (!c.on) return; var X = rows(D); if (!X || !X.M.length || done(X)) return; var i = slotNow(D); if (i < 0) return;
+      var c = cfg(D); if (!c.on) return; if (window.PLM && PLM.isWork && !PLM.isWork(D)) return;   /* a day off: no check-ins (Sam, 20 Dec 2026) */ var X = rows(D); if (!X || !X.M.length || done(X)) return; var i = slotNow(D); if (i < 0) return;
       var d = td(), S = c.seen[d] = c.seen[d] || {}; if (S[i]) return; Object.keys(c.seen).forEach(function (x) { if (x < d) delete c.seen[x] });
       if (c.lastLog && Date.now() - c.lastLog < 45 * 60000) { S[i] = 'log'; return }   // logged in the last 45 minutes: no need to nag
       pop(D, k, 0, i) } catch (e) {}
@@ -331,6 +331,7 @@
   function pushList(D) {
     var c = cfg(D), X = rows(D), out = []; if (!c.on || !X || !X.M.length) return out; var now = Date.now();
     for (var dd = 0; dd < 2; dd++) { var dt = new Date(); dt.setDate(dt.getDate() + dd); var ds = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+      if (window.PLM && PLM.isWork && !PLM.isWork(D, dt)) continue;   // no check-in reminders on days off
       c.times.forEach(function (tm, i) { var at = new Date(ds + 'T' + tm + ':00').getTime(); if (at < now + 60000) return; if (dd === 0 && (c.seen[ds] || {})[i]) return;
         var P = dd === 0 ? pending(X) : X.M.map(function (r) { return f(r.of) + ' ' + nU(+r.of, unit(X.R, r)) + ' ' + per(r) }); if (dd === 0 && !P.length) return;
         var cc = coach(D, X, i, dd > 0), st = strip(X, dd > 0); out.push({ id: 'mtr_' + i + '_' + ds, at: at, title: cc.t, body: cc.b + '\n' + st.t, tab: 'home' }) }) }
