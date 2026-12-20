@@ -168,10 +168,15 @@
     [].forEach.call(el.querySelectorAll('[data-lve]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var g = find(b.getAttribute('data-lve')); if (g) start(D, g, k, function () { k.go('plan') }) } });
   }
   // the 5 parameters as meters for Home: this period's total from the log
+  // EOIs, deals, meetings, calls… logged in Lead to Deal, the EOIs & deals form or the daily log count on the goal's own tiles too
+  function workCat(p) { if (!p || p.u === 'AED') return ''; var n = String(p.n || '') + ' ' + String(p.u || ''); return /\beoi|booking|reserv/i.test(n) ? 'eoi' : /\bdeal|clos|\bsale/i.test(n) ? 'deal' : /referr/i.test(n) ? 'ref' : /follow/i.test(n) ? 'fu' : /whats|message|\bsms|e-?mail/i.test(n) ? 'msg' : /meet|viewing|appointment/i.test(n) ? 'meet' : /\bcall/i.test(n) ? 'call' : '' }
+  var WC = null;
+  function work(D, from) { if (!window.MREP || !MREP.source) return null; var now = Date.now(); if (WC && WC.D === D && WC.from === from && now - WC.t < 300) return WC.S; var S = null; try { S = MREP.source(D, from, 1) } catch (e) {} WC = { D: D, from: from, t: now, S: S }; return S }
   function meters(D) {
     var out = [], G = (D.goals || []).concat(D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).filter(function (g) { var B = g && (g.lad || g.pm); return B && B.params && B.params.length && !g.done });   // goals in levels, and any goal with 5 parameters (Sam, 14 Dec 2026)
     var now = new Date(), ds = td(), wk = new Date(now); wk.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ws = wk.getFullYear() + '-' + ('0' + (wk.getMonth() + 1)).slice(-2) + '-' + ('0' + wk.getDate()).slice(-2), ms = ds.slice(0, 7);
     G.forEach(function (g) { var src = g.id === 'main' ? D.goal : g, B = src.lad || src.pm; B.params.forEach(function (p, i) { var from = p.per === 'd' ? ds : p.per === 'w' ? ws : ms + '-01', v = (B.log || []).filter(function (l) { return l.i === i && l.d >= from }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
+      var kc = workCat(p); if (kc) { var W = work(D, ws < ms + '-01' ? ws : ms + '-01'); if (W) { var v2 = Object.keys(W.days).filter(function (d) { return d >= from }).reduce(function (t, d) { return t + (+W.days[d][kc] || 0) }, 0); v += v2 } }   // the same work recorded anywhere else counts too (Sam, 20 Dec 2026)
       out.push({ k: p.per, ic: p.ic, v: v, of: +p.of || 1, col: ['#4DA3FF', '#3CE6D2', '#F3C448', '#B98CFF', '#7CF29C'][i % 5], lg: 'lv', nm: p.n, u: p.u, gid: g.id, pi: i, gt: src.text, pm: !src.lad }) }) });
     return out;
   }

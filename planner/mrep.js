@@ -16,11 +16,11 @@
   var LAB = { call: ['📞', 'Calls'], msg: ['💬', 'WhatsApp / SMS / email'], meet: ['👥', 'Meetings / viewings'], fu: ['🔁', 'Follow-ups'], ref: ['🤝', 'Referrals'], eoi: ['📝', 'EOIs'], deal: ['✅', 'Deals'], lead: ['🧲', 'New leads'] };
   var COL = { call: '#4DA3FF', msg: '#3CE6D2', meet: '#7CF29C', fu: '#9B8CFF', ref: '#F3C448', eoi: '#FFB547', deal: '#D4AF37' };
   var RE = { call: /\bcall/i, msg: /whats|sms|message|e-?mail|\btext/i, meet: /meet|viewing|appointment/i, fu: /follow/i, ref: /referr/i };
-  var catN = function (n) { n = String(n || ''); return RE.fu.test(n) ? 'fu' : RE.ref.test(n) ? 'ref' : RE.msg.test(n) ? 'msg' : RE.call.test(n) ? 'call' : RE.meet.test(n) ? 'meet' : '' };
+  var catN = function (n) { n = String(n || ''); return /\beoi|booking|reserv/i.test(n) ? 'eoi' : /\bdeals?\b|closed?\b/i.test(n) ? 'deal' : RE.fu.test(n) ? 'fu' : RE.ref.test(n) ? 'ref' : RE.msg.test(n) ? 'msg' : RE.call.test(n) ? 'call' : RE.meet.test(n) ? 'meet' : '' };
 
   // ---------- 1. the numbers: one record per day, from every place the work can be logged ----------
   function wdays(D) { try { return window.PLM && PLM.workDays ? PLM.workDays(D) : [1, 2, 3, 4, 5, 6] } catch (e) { return [1, 2, 3, 4, 5, 6] } }
-  function source(D, from) {   // the agent's activity per day since `from` (YYYY-MM-DD), plus the plan it is measured against
+  function source(D, from, noGoal) {   // noGoal: leave out goal-parameter logs (the goal tiles add their own)   // the agent's activity per day since `from` (YYYY-MM-DD), plus the plan it is measured against
     var P = D.plan || {}, LG = P.log || {}, cm = P.cm || [], ck = window.PLCALLKEY ? PLCALLKEY(D) : 'c_calls', days = {};
     var day = function (d) { return days[d] = days[d] || { call: 0, msg: 0, meet: 0, fu: 0, ref: 0, eoi: 0, deal: 0, lead: 0, comm: 0 } };
     var up = function (d, k, v) { if (!d || d < from || !(+v > 0)) return; var x = day(d); x[k] = Math.max(x[k], +v) };
@@ -28,7 +28,7 @@
       x.call = Math.max(+L[ck] || 0, ck !== 'q' ? +L.q || 0 : 0); x.meet = +L.meet || 0; x.eoi = +L.eoi || 0; x.deal = +L.deals || 0; x.lead = +L.raw || 0;
       cm.forEach(function (c) { if (c.id === ck || c.off) return; var k2 = catN(c.n); if (k2 && k2 !== 'call') s[k2] += +L[c.id] || 0 }); Object.keys(s).forEach(function (k2) { x[k2] = Math.max(x[k2], s[k2]) }) });
     // goal parameters logged on a goal (same work, counted once: the bigger number of the day wins)
-    (D.goals || []).concat(D.goal ? [D.goal] : []).forEach(function (g) { var B2 = g && (g.lad || g.pm); if (!B2 || !B2.params) return; var per = {};
+    if (!noGoal) (D.goals || []).concat(D.goal ? [D.goal] : []).forEach(function (g) { var B2 = g && (g.lad || g.pm); if (!B2 || !B2.params) return; var per = {};
       (B2.log || []).forEach(function (l) { var p = B2.params[l.i]; if (!p || p.u === 'AED' || !l.d) return; var k2 = catN((p.n || '') + ' ' + (p.u || '')); if (!k2) return; per[l.d] = per[l.d] || {}; per[l.d][k2] = (per[l.d][k2] || 0) + (+l.n || 0) });
       Object.keys(per).forEach(function (d) { Object.keys(per[d]).forEach(function (k2) { up(d, k2, per[d][k2]) }) }) });
     // Lead to Deal: activities on clients, follow-ups done, new leads, EOIs, deals
