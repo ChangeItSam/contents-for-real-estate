@@ -587,11 +587,13 @@
         '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="flex:1" data-gn="eoi">📝 EOI submitted</button><button class="btn sm" style="flex:1" data-gn="deal">🤝 Deal closed</button></div>' +
         '<div id="gnf"></div>' +
         '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><p class="sub" id="gss" style="font-size:12px;margin-top:6px">' + (dirty ? '⚠️ Changes not submitted yet. Submit to count them.' : subAt ? '✅ Submitted at ' + new Date(subAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.' : 'Not submitted today yet.') + '</p><div class="msg s" id="gsm"></div>');
+      // 📋 day-by-day activity statement + 📊 monthly results report, right under the end-of-day report (Sam, 20 Dec 2026)
+      if (window.ACTS) { try { var asc = k.card(ACTS.card(D)); asc.id = 'gp-acts'; ACTS.bind(asc, D) } catch (e) {} }
+      if (window.MREP) { try { var mrc = k.card(MREP.card(D)); mrc.id = 'gp-mrep'; var mb = mrc.querySelector('[data-mrep]'); if (mb) mb.onclick = function () { MREP.open(D) } } catch (e) {} }
       // 🤝 the leads behind my goals: follow-ups and closing stages from Lead to Deal, logged here and on the lead (Sam, 15 Dec 2026)
       if (window.BAH && BAH.goalCard) { try { var glc = BAH.goalCard(D, k); if (glc) glc.bind(k.card(glc.html)) } catch (e) {} }
       if (D.plan && (D.plan.pro === 'realestate' || D.plan.pro === 'sales' || (D.plan.deals || []).some(function (x) { return x.t === 'deal' }))) try { dealsCard(D, k) } catch (e) {}
       if (window.BAH && BAH.report) { try { D.ui = D.ui || {}; var rpc = k.card('<div id="bahrp">' + BAH.report(D, D.ui.rp || 'm') + '</div>'), rpb = function () { [].forEach.call(rpc.querySelectorAll('[data-rpp]'), function (b) { b.onclick = function () { D.ui.rp = b.getAttribute('data-rpp'); k.save(); rpc.querySelector('#bahrp').innerHTML = BAH.report(D, D.ui.rp); rpb() } }) }; rpb() } catch (e) {} }   // 📈 activity → deals report (Sam, 16 Dec 2026)
-      if (window.MREP) { try { var mrc = k.card(MREP.card(D)); mrc.id = 'gp-mrep'; var mb = mrc.querySelector('[data-mrep]'); if (mb) mb.onclick = function () { MREP.open(D) } } catch (e) {} }   // 📊 monthly results report (Sam, 20 Dec 2026)
       if (p.pro !== 'general') {
       var dc = k.card('<div class="h2">🏆 My EOIs & deals · ' + new Date().getFullYear() + '</div>' +
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +

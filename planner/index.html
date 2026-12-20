@@ -415,9 +415,9 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/family.js?v=4"></script>
 <script src="/planner/family2.js?v=1"></script>
 <script src="/planner/learn.js?v=8"></script>
-<script src="/planner/plan.js?v=47"></script>
+<script src="/planner/plan.js?v=48"></script>
 <script src="/planner/arc.js?v=1"></script><script src="/planner/mrules.js?v=3"></script>
-<script src="/planner/mrep.js?v=3"></script><script src="/planner/afford.js?v=5"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=117"></script>
+<script src="/planner/mrep.js?v=3"></script><script src="/planner/actst.js?v=2"></script><script src="/planner/afford.js?v=5"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=117"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=32"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=42"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=12"></script><script src="/planner/gsug.js?v=8"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=7"></script>
@@ -1798,6 +1798,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
       '<label class="lbl">💡 What I learned / tomorrow I will</label><textarea class="ta" data-f="lesson">'+esc(e.lesson)+'</textarea>'+
       '<div class="sub" id="jsv" style="margin-top:8px;color:#9fe3c8">✓ Saves automatically as you type. No button needed.</div>');
     [].forEach.call(c.querySelectorAll('[data-f]'),function(t){t.oninput=function(){e[t.getAttribute('data-f')]=t.value;save()}});
+    if(window.ACTS){try{var asj=card(ACTS.card(D));asj.id='jr-acts';ACTS.bind(asj,D)}catch(er){}}   // 📋 my activity statement, also in Journal (Sam, 20 Dec 2026)
     var past=D.journal.filter(function(x){return x.date!==td&&(x.win||x.grat||x.lesson)}).slice(-30).reverse();
     if(past.length) card('<div class="h2">📖 Past entries</div>'+past.map(function(x){return '<div class="li" style="display:block"><b style="color:#F3DC97">'+esc(x.date)+'</b>'+(x.win?'<div class="tx">🏆 '+esc(x.win)+'</div>':'')+(x.grat?'<div class="tx">🙏 '+esc(x.grat)+'</div>':'')+(x.lesson?'<div class="tx">💡 '+esc(x.lesson)+'</div>':'')+'</div>'}).join(''));
   }
