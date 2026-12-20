@@ -407,7 +407,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/learn.js?v=8"></script>
 <script src="/planner/plan.js?v=47"></script>
 <script src="/planner/arc.js?v=1"></script><script src="/planner/mrules.js?v=3"></script>
-<script src="/planner/mrep.js?v=2"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=117"></script>
+<script src="/planner/mrep.js?v=2"></script><script src="/planner/afford.js?v=1"></script><script src="/planner/cushion.js?v=1"></script><script src="/planner/gq.js?v=7"></script><script src="/planner/onb.js?v=117"></script>
 <script src="/planner/school-bank.js?v=1"></script>
 <script src="/planner/grow.js?v=32"></script><script src="/planner/path2.js?v=7"></script>
 <script src="/planner/gplan.js?v=42"></script><script src="/planner/flowp.js?v=18"></script><script src="/planner/goalq.js?v=7"></script><script src="/planner/levels.js?v=11"></script><script src="/planner/gsug.js?v=8"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=7"></script>
@@ -1719,6 +1719,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
       $('ivadd').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port');setTimeout(function(){var f=$('pform'),t=$('ptog');if(f&&t&&f.style.display==='none')t.click()},200)};
       $('ivall').onclick=function(){D.ui=D.ui||{};D.ui.v_port='own';save();go('port')};
       c2.__sec='inv';mine.push(c2);return c2})();
+    if(window.AFF){try{var afc=card(AFF.card(D));AFF.bind(afc,D,{save:save,go:go,card:card});afc.__sec='inv';afc.id='m-aff';mine.push(afc)}catch(e){}}   // 🧮 Check my affordability (Sam, 20 Dec 2026)
     var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['soa','acct','auto','spend','sort','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['soa','acct','flow','house','buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY){mk.S=S;mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]))}
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
