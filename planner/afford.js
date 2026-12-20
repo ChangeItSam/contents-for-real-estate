@@ -23,14 +23,18 @@
   function load(cb) {
     if (DATA) return cb(DATA); if (WAIT) return WAIT.push(cb); WAIT = [cb];
     var J = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null }).catch(function () { return null }) };
-    Promise.all([J('/checklist/data/dd_projects.json'), J('/checklist/data/psf.json'), J('/picks/picks.json')]).then(function (R) {
+    Promise.all([J('/checklist/data/dd_projects.json'), J('/checklist/data/psf.json'), J('/picks/picks.json'), J('/checklist/data/uae_markets.json'), J('/planner/data/uae-areas.json')]).then(function (R) {
       var dd = R[0] || { f: [], p: [] }, fi = {}; (dd.f || []).forEach(function (k, i) { fi[k] = i });
       var P = (dd.p || []).map(function (r) { return { pn: r[fi.pn], n: r[fi.name], cm: r[fi.community] || r[fi.area] || '', ar: r[fi.area] || '', st: r[fi.status], pct: r[fi.pct], end: r[fi.end], dev: r[fi.dev] || '', psf: r[fi.psf12] || 0 } })
         .filter(function (p) { return p.n && !/cancel/i.test(p.st || '') });
       var picks = ((R[2] || {}).p || []).filter(function (p) { return p.available !== false }).map(function (p) { return { n: p.name, dev: p.dev, cm: p.area, pick: 1, eoi: !!p.eoi, price: p.price, plan: p.plan, bed: p.bed, cat: p.cat, dld: p.dld } });
       var cm = {}; P.forEach(function (p) { if (p.cm) cm[p.cm] = 1 }); var ps = R[1] || {}; Object.keys(ps.c || {}).forEach(function (c) { cm[c] = 1 });
       var dv = {}; P.forEach(function (p) { if (p.dev && !/finished/i.test(p.st || '')) dv[p.dev] = (dv[p.dev] || 0) + 1 }); picks.forEach(function (p) { if (p.dev) dv[p.dev] = (dv[p.dev] || 0) + 50 });
-      DATA = { P: P, picks: picks, cms: Object.keys(cm).sort(), devs: Object.keys(dv).sort(function (a, b) { return dv[b] - dv[a] }), psfC: ps.c || {}, psfA: ps.a || {} };
+      var U = R[3] || {}, EM = U.em || {}, UP = (U.projects || []).map(function (p) { return { n: p.n, dev: p.dev || '', cm: ((EM[p.em] || {}).com || {})[p.com] ? EM[p.em].com[p.com].n : (p.master || ''), em: p.em, price: p.from ? 'from AED ' + f(p.from) : '', from: +p.from || 0, plan: p.pay || '', end: p.ho ? String(p.ho) + (String(p.ho).length === 4 ? '-12' : '') : '', uae: 1 } });
+      var XA = R[4] || {}; Object.keys(XA.com || {}).forEach(function (e) { var E = EM[e] = EM[e] || { n: e }, CM = E.com = E.com || {}, have = {}; Object.keys(CM).forEach(function (k3) { have[String(CM[k3].n).toLowerCase()] = 1 }); XA.com[e].forEach(function (n) { if (!have[n.toLowerCase()]) CM['x_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-')] = { n: n } }) });
+      (XA.p || []).forEach(function (p) { if (UP.some(function (q) { return q.n.toLowerCase() === p.n.toLowerCase() })) return; UP.push({ n: p.n, dev: p.dev || '', cm: p.cm || '', em: p.em, price: p.from ? 'from AED ' + f(p.from) : '', from: +p.from || 0, plan: p.plan || '', end: p.ho || '', src: p.src || '', uae: 1 }) });
+      UP.forEach(function (p) { if (p.dev) dv[p.dev] = (dv[p.dev] || 0) + 20 });
+      DATA = { P: P, picks: picks, UP: UP, EM: EM, cms: Object.keys(cm).sort(), devs: Object.keys(dv).sort(function (a, b) { return dv[b] - dv[a] }), psfC: ps.c || {}, psfA: ps.a || {} };
       var q = WAIT; WAIT = null; q.forEach(function (c) { c(DATA) });
     });
   }
@@ -57,20 +61,20 @@
   function plan(c) {   // one unit: [{m: 'YYYY-MM', v, w: what}]
     var now = ym(new Date()), L = [], pr = +c.price || 0; if (!pr) return L;
     var add = function (m, v, w) { if (v > 0) L.push({ m: m, v: Math.round(v), w: w }) };
-    var dld = c.dldOff ? 0 : pr * 0.04, fees = c.kind === 're' ? 4500 : 0;
+    var fp = feeOf(c), dld = c.dldOff ? 0 : Math.max(pr * fp / 100, c.em === 'ajm' ? 3000 : 0), fees = c.kind === 're' ? 4500 : 0, FL = feeLab(c);
     if (c.kind !== 're') {   // anything else: cash, instalments or a loan
       if (c.pay === 'inst') { var n = Math.max(1, +c.instM || 12); for (var i = 0; i < n; i++) add(addM(now, i), pr / n, 'Instalment') }
       else if (c.pay === 'loan') { var dp = pr * (+c.dpp || 20) / 100; add(now, dp, 'Down payment'); var lo = pr - dp, e = emi(lo, +c.rate || 6, +c.yrs || 5); for (var j = 1; j <= (+c.yrs || 5) * 12; j++) add(addM(now, j), e, 'Loan') }
       else add(now, pr, 'Paid in full');
       return L }
     if (c.stage === 'ready') {
-      var lt = c.mort ? ltv(c) : 0, down = pr * (1 - lt / 100); add(now, down + dld + fees + (lt ? pr * lt / 100 * 0.0125 : 0), 'Down payment + 4% DLD + fees');
+      var lt = c.mort ? ltv(c) : 0, down = pr * (1 - lt / 100); add(now, down + dld + fees + (lt ? pr * lt / 100 * 0.0125 : 0), 'Down payment + ' + FL + ' + fees');
       if (lt) { var e2 = emi(pr * lt / 100, +c.rate || 4.5, +c.yrs || 25); for (var k = 1; k <= (+c.yrs || 25) * 12 && k <= 360; k++) add(addM(now, k), e2, 'Mortgage') }
       return L }
     var ho = c.ho && /^\d{4}-\d{2}$/.test(c.ho) ? c.ho : addM(now, 36), span = Math.max(1, mDiff(now, ho)), b = +c.book || 0, cn = +c.con || 0, h = +c.hand || 0, ps = +c.post || 0, pm = Math.max(1, +c.postM || 24);
     var eoi = c.eoi ? Math.min(+c.eoiAmt || 0, pr * b / 100) : 0;
     if (eoi) add(now, eoi, 'EOI');
-    add(c.eoi ? addM(now, 1) : now, pr * b / 100 - eoi + dld + fees, 'Booking ' + b + '% + 4% DLD + fees');
+    add(c.eoi ? addM(now, 1) : now, pr * b / 100 - eoi + dld + fees, 'Booking ' + b + '% + ' + FL + ' + fees');
     var every = +c.every || 1, slots = []; for (var m = every; m < span; m += every) slots.push(m); if (!slots.length) slots = [Math.max(1, span - 1)];
     slots.forEach(function (m) { add(addM(now, m), pr * cn / 100 / slots.length, 'Construction') });
     if (h) { if (c.mort) { var lo2 = Math.min(pr * h / 100, pr * ltv(c) / 100), e3 = emi(lo2, +c.rate || 4.5, +c.yrs || 25); add(ho, pr * h / 100 - lo2 + lo2 * 0.0125, 'Handover (rest by mortgage)'); for (var q = 1; q <= (+c.yrs || 25) * 12 && q <= 360; q++) add(addM(ho, q), e3, 'Mortgage') } else add(ho, pr * h / 100, 'Handover') }
@@ -80,6 +84,7 @@
   function emi(P, r, y) { var i = (r || 0) / 1200, n = Math.max(1, y * 12); return i ? P * i / (1 - Math.pow(1 + i, -n)) : P / n }
   function ltv(c) { var pr = +c.price || 0; if (c.who === 'nr') return 50; if (c.use === 'inv' || c.second) return 60; return pr > 5e6 ? 70 : 80 }   // UAE Central Bank maximums (banks may lend less)
   function hoOf(c) { return c.stage === 'ready' || c.kind !== 're' ? ym(new Date()) : (c.ho || addM(ym(new Date()), 36)) }
+  function yld(c) { var e = emOf(c), cm = null; Object.keys(e.com || {}).forEach(function (k3) { if (e.com[k3].n === c.loc) cm = e.com[k3] }); var y = (cm && +cm.yld) || +e.yld || 6; return Math.min(8, Math.max(4, y)) }
   function sqft(c) { if (+c.sqft) return +c.sqft; var S = (SIZES[c.type] || []).filter(function (x) { return x[0] === c.size })[0]; return S ? S[2] : 0 }
 
   // ---------- the cash run ----------
@@ -88,27 +93,46 @@
     var end = L.length ? L[L.length - 1].m : now; end = mDiff(now, end) > 60 ? addM(now, 60) : end; if (mDiff(now, end) < 24) end = addM(now, 24);
     var resv = Math.max(Mo.cush, (Mo.exp + Mo.debt) * (+c.resv || 6)), start = Mo.cash - Mo.gfund - resv + (+c.extraCash || 0);
     var com = mode === 'likely' ? Mo.comM * (c.comShare == null ? 0.5 : +c.comShare) : 0, base = Mo.sal + Mo.pas + com - Mo.exp - Mo.debt;
-    var sc = isRE ? sf * (c.type === 'apt' ? 16 : 6) / 12 : 0, rent = isRE && c.use === 'inv' && mode === 'likely' ? (+c.price || 0) * 0.06 / 12 : 0;
+    var sc = isRE ? sf * (c.type === 'apt' ? 16 : 6) / 12 : 0, rent = isRE && c.use === 'inv' && mode === 'likely' ? (+c.price || 0) * yld(c) / 100 / 12 : 0;
     var pay = {}; L.forEach(function (x) { pay[x.m] = (pay[x.m] || 0) + x.v * n });
     var exp = {}; Mo.pend.forEach(function (x) { var w = x.sure === 'hope' ? 0 : x.sure === 'likely' ? (mode === 'likely' ? 1 : 0) : 1; if (!w) return; var m = x.by && /^\d{4}-\d{2}/.test(x.by) ? x.by.slice(0, 7) : addM(now, 3); if (m < now) m = now; exp[m] = (exp[m] || 0) + (+x.amt) * w });
-    var bal = start, out = [], min = start, minM = now, first = null;
+    var bal = start, out = [], min = start, minM = now, first = null, tin = Math.max(0, start), tout = 0;
     for (var i = 0, m = now; m <= end; i++, m = addM(now, i)) {
       var after = isRE && m > ho, flow = base + (exp[m] || 0) + (after ? (rent - sc) * n : 0) - (pay[m] || 0);
+      tin += base + (exp[m] || 0) + (after ? rent * n : 0); tout += (pay[m] || 0) + (after ? sc * n : 0);
       bal += flow; out.push({ m: m, b: bal, p: pay[m] || 0, e: exp[m] || 0 }); if (bal < min) { min = bal; minM = m } if (bal < 0 && !first) first = m;
     }
-    return { R: out, min: min, minM: minM, first: first, start: start, resv: resv, base: base, com: com, sc: sc, rent: rent, Mo: Mo, L: L, ho: ho, end: end };
+    return { R: out, min: min, minM: minM, first: first, tin: tin, tout: tout, pct: tout ? (tin - tout) / tout * 100 : 100, start: start, resv: resv, base: base, com: com, sc: sc, rent: rent, Mo: Mo, L: L, ho: ho, end: end };
   }
+  // 🏅 the affordability scorecard (Sam, 20 Dec 2026): money available over the plan vs the plan's cash out
+  var TIERS = [['easy', '🟢', 'Easy', '30%+ more money than the plan needs', '#3ce67a'], ['comf', '✅', 'Comfortable', '10–30% extra', '#7CF29C'], ['fits', '👍', 'Just fits', '0–10% extra', '#C8E86B'],
+    ['coming', '💰', 'Extra funds coming in', 'Works once your expected money / commission arrives', '#F3C448'], ['squeeze', '🤏', 'Squeeze me in', 'Up to 15% short', '#FFB547'], ['no', '🔴', 'Not yet', 'More than 15% short', '#ff6b6b']];
+  function tier(s, l) {
+    if (s.min >= 0) return s.pct >= 30 ? 'easy' : s.pct >= 10 ? 'comf' : 'fits';
+    if (l.min >= 0) return 'coming';
+    return shortPct(l) >= -15 ? 'squeeze' : 'no';
+  }
+  function shortPct(l) { return Math.min(l.pct, l.tout ? l.min / l.tout * 100 : -100) }   // short at the tightest month, as a share of what the plan needs
+  function scoreCard(s, l, tk) {
+    var p = tk === 'squeeze' || tk === 'no' ? shortPct(l) : tk === 'coming' ? l.pct : s.pct, T = TIERS.filter(function (x) { return x[0] === tk })[0];
+    var why = tk === 'coming' ? 'On your regular income alone you\'d be short around ' + nice(s.minM) + '; it works once the money you expect' + (l.com ? ' and part of your commission' : '') + ' arrives.' : (tk === 'squeeze' || tk === 'no') && l.pct >= 0 ? 'Overall the money is there, but it arrives later than the payments: you\'d be ' + A(-l.min) + ' short in ' + nice(l.minM) + '. A later handover, a post-handover plan or a short bridge can fix it.' : tk === 'squeeze' ? 'You\'d be short about ' + A(-l.min) + ' at the tightest month (' + nice(l.minM) + '). Small changes can close it.' : tk === 'no' ? 'You\'d be short about ' + A(-l.min) + ' by ' + nice(l.minM) + '.' : 'Your money covers the whole plan and your emergency money stays untouched.';
+    return '<div class="af-sc" style="border-color:' + T[4] + '"><div class="af-k">🏅 Affordability scorecard</div><div class="af-st"><i>' + T[1] + '</i><div><b style="color:' + T[4] + '">' + T[2] + '</b><span>' + (p >= 0 ? '+' : '−') + Math.abs(Math.round(p)) + '% ' + (p >= 0 ? 'more money than the plan needs' : 'short of what the plan needs') + '</span></div></div><p style="margin:6px 0 10px">' + why + '</p>' +
+      TIERS.map(function (x) { var on = x[0] === tk; return '<div class="af-ti' + (on ? ' on' : '') + '" style="' + (on ? 'border-color:' + x[4] + ';background:' + x[4] + '22' : '') + '"><span>' + x[1] + '</span><b style="' + (on ? 'color:' + x[4] : '') + '">' + x[2] + '</b><small>' + x[3] + '</small>' + (on ? '<em style="background:' + x[4] + '">YOU</em>' : '') + '</div>' }).join('') + '</div>' }
   function units(D, c, mode) { var n = 0; for (var i = 1; i <= 10; i++) { if (run(D, c, i, mode).min >= 0) n = i; else break } return n }
   function maxPrice(D, c, mode) { var lo = 0, hi = Math.max(+c.price || 1e6, 1e6) * 3; for (var i = 0; i < 26; i++) { var mid = (lo + hi) / 2, x = Object.assign({}, c, { price: mid }); if (run(D, x, 1, mode).min >= 0) lo = mid; else hi = mid } return Math.floor(lo / 5000) * 5000 }
 
   // ---------- the questions ----------
   function steps(c) {
     var S = [['what']];
-    if (c.kind === 're') S.push(['stage'], ['use'], ['type'], ['size'], ['loc'], ['dev'], ['proj'], ['price'], ['plan']);
+    if (c.kind === 're') S.push(['stage'], ['use'], ['type'], ['size'], ['em'], ['loc'], ['dev'], ['proj'], ['price'], ['plan']);
     else if (c.kind) S.push(['other']);
     S.push(['inc'], ['com'], ['out'], ['cash'], ['expect'], ['result']);
     return S.map(function (x) { return x[0] });
   }
+  var EMS = [['dxb', 'Dubai'], ['auh', 'Abu Dhabi'], ['shj', 'Sharjah'], ['ajm', 'Ajman'], ['uaq', 'Umm Al Quwain'], ['rak', 'Ras Al Khaimah'], ['fuj', 'Fujairah']];
+  function emOf(c) { return DATA && c.em ? DATA.EM[c.em] || {} : {} }
+  function feeOf(c) { if (c.kind !== 're') return 0; if (!c.em || c.em === 'dxb') return 4; var e = emOf(c); return e.fee != null ? +e.fee : 2 }   // registration fee by emirate (uae_markets.json); UAQ / Fujairah: 2% until confirmed
+  function feeLab(c) { return c.em && c.em !== 'dxb' ? feeOf(c) + '% registration' : '4% DLD' }
   var KINDS = [['re', '🏠', 'Real estate', 'Apartment, townhouse, villa'], ['land', '🏞️', 'Land', 'A plot'], ['shares', '📊', 'Shares or funds', ''], ['gold', '🪙', 'Gold', ''], ['crypto', '₿', 'Crypto', ''], ['biz', '💼', 'A business', ''], ['car', '🚗', 'Car or big purchase', '']];
   function chips(key, L, cur, cols) { return '<div class="af-ch" style="grid-template-columns:repeat(' + (cols || 2) + ',minmax(0,1fr))">' + L.map(function (x) { return '<button type="button" data-ck="' + key + '" data-cv="' + esc(x[0]) + '" class="' + (String(cur) === String(x[0]) ? 'on' : '') + '">' + (x[1] ? '<i>' + x[1] + '</i>' : '') + '<b>' + esc(x[2]) + '</b>' + (x[3] ? '<small>' + esc(x[3]) + '</small>' : '') + '</button>' }).join('') + '</div>' }
   function inp(id, v, ph, t) { return '<input class="in" id="' + id + '" ' + (t === 'month' ? 'type="month"' : 'inputmode="decimal"') + ' value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph || '') + '" autocomplete="off">' }
@@ -121,15 +145,16 @@
       case 'use': return { t: 'To live in or to invest?', s: 'It changes how much a bank lends and whether rent counts.', h: chips('use', [['live', '🏡', 'To live in', 'My own home'], ['inv', '📈', 'To invest', 'Rent it out or sell later']], c.use), auto: 1 };
       case 'type': return { t: 'What type?', h: chips('type', [['apt', '🏢', 'Apartment', 'Studio to 4 bedrooms'], ['th', '🏘️', 'Townhouse', '2 to 5 bedrooms'], ['villa', '🏡', 'Villa', '3 bedrooms and more']], c.type, 3), auto: 1 };
       case 'size': return { t: 'What size?', h: chips('size', (SIZES[c.type] || SIZES.apt).map(function (x) { return [x[0], '', x[1], 'about ' + f(x[2]) + ' sq ft'] }), c.size), auto: 1 };
-      case 'loc': return { t: 'Which location?', s: 'Type the community, e.g. JVC, Dubai South, Business Bay.', h: '<input class="in" id="af_q" autocomplete="off" placeholder="Search a community" value="' + esc(c.loc || '') + '"><div id="af_r" class="af-r"></div><button type="button" class="btn ghost full" data-skip="loc" style="margin-top:8px">Not decided yet</button>', search: 'loc' };
+      case 'em': return { t: 'Which emirate?', h: chips('em', EMS.map(function (x) { return [x[0], '', x[1], ''] }), c.em) + '<button type="button" class="btn ghost full" data-skip="em" style="margin-top:4px">Not decided yet</button>', auto: 1 };
+      case 'loc': return { t: 'Which location?', s: (!c.em || c.em === 'dxb' ? 'Type the community, e.g. JVC, Dubai South, Business Bay.' : 'Type the area or community in ' + (EMS.filter(function (x) { return x[0] === c.em })[0] || ['', ''])[1] + '.'), h: '<input class="in" id="af_q" autocomplete="off" placeholder="Search a community" value="' + esc(c.loc || '') + '"><div id="af_r" class="af-r"></div><button type="button" class="btn ghost full" data-skip="loc" style="margin-top:8px">Not decided yet</button>', search: 'loc' };
       case 'dev': return { t: 'Which developer?', h: '<input class="in" id="af_q" autocomplete="off" placeholder="Search a developer, e.g. Emaar, Danube" value="' + esc(c.dev || '') + '"><div id="af_r" class="af-r"></div><button type="button" class="btn ghost full" data-skip="dev" style="margin-top:8px">Not sure yet</button>', search: 'dev' };
-      case 'proj': return { t: 'Which project?', s: 'From the Dubai Land Department project list and Sam\'s picks (⭐).', h: '<input class="in" id="af_q" autocomplete="off" placeholder="Search the project" value="' + esc(c.proj || '') + '"><div id="af_r" class="af-r"></div>' +
+      case 'proj': return { t: 'Which project?', s: (!c.em || c.em === 'dxb' ? 'From the Dubai Land Department project list and Sam\'s picks (⭐).' : 'Off-plan projects listed publicly in this emirate. Prices and plans change often: confirm with the developer.'), h: '<input class="in" id="af_q" autocomplete="off" placeholder="Search the project" value="' + esc(c.proj || '') + '"><div id="af_r" class="af-r"></div>' +
         '<button type="button" class="btn ghost full" data-new="1" style="margin-top:8px">🆕 Not on the list: new launch or EOI</button>' + (c.pj ? pjCard(c) : ''), search: 'proj' };
       case 'price': var est = estPrice(c);
         return { t: 'Price and size', h: '<label class="lbl" for="af_p">Price (AED)</label>' + inp('af_p', c.price || '', est ? 'about ' + f(est) : 'e.g. 1,200,000') + (est && !c.price ? '<p class="sub">Estimate: <b>' + A(est) + '</b> from the area\'s recent price per sq ft. Use the real price if you have it.</p>' : '') + (c.pj && c.pj.price ? '<p class="sub">⭐ Sam\'s published price: <b>' + esc(c.pj.price) + '</b>' + (c.pj.bed ? ' (' + esc(c.pj.bed) + ')' : '') + '</p>' : '') +
           '<label class="lbl" for="af_sq">Size (sq ft, optional)</label>' + inp('af_sq', c.sqft || '', 'about ' + f(sqft(c))) +
           (c.eoi ? '<label class="lbl" for="af_eo">EOI amount (AED)</label>' + inp('af_eo', c.eoiAmt || '', 'e.g. 50,000') + '<p class="sub">An EOI holds your place before the official launch. It usually counts towards the booking, and it\'s refunded if no unit is allocated.</p>' : '') +
-          '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="af_dw"' + (c.dldOff ? ' checked' : '') + ' style="width:20px;height:20px"> The developer pays the 4% DLD fee (launch offer)</label>' };
+          '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="af_dw"' + (c.dldOff ? ' checked' : '') + ' style="width:20px;height:20px"> The developer pays the ' + feeLab(c) + ' fee (launch offer)</label>' };
       case 'plan':
         if (c.stage === 'ready') return { t: 'How will you pay?', h: chips('mort', [['0', '💵', 'Cash', 'No mortgage'], ['1', '🏦', 'Mortgage', 'Up to ' + ltv(c) + '% from a bank']], c.mort ? '1' : '0') + mortHTML(c) };
         var tot = (+c.book || 0) + (+c.con || 0) + (+c.hand || 0) + (+c.post || 0);
@@ -151,7 +176,7 @@
     return { t: '', h: '' };
   }
   function pjCard(c) { var p = c.pj; return '<div class="af-pj"><b>' + (p.pick ? '⭐ ' : '') + esc(p.n) + '</b><small>' + esc(clean(p.dev)) + (p.cm ? ' · ' + esc(p.cm) : '') + '</small><div>' + (p.eoi ? '<span class="af-tg" style="background:#FFB547">EOI phase</span>' : '') + (p.st ? '<span class="af-tg">' + esc(p.st) + (p.pct != null && p.pct !== '' ? ' · ' + Math.round(+p.pct) + '% built' : '') + '</span>' : '') + (p.end ? '<span class="af-tg">Handover ' + nice(String(p.end).slice(0, 7)) + '</span>' : '') + (p.psf ? '<span class="af-tg">AED ' + f(p.psf) + '/sq ft recently</span>' : '') + (p.price ? '<span class="af-tg">' + esc(p.price) + '</span>' : '') + '</div></div>' }
-  function estPrice(c) { var s = sqft(c), p = c.pj && c.pj.psf ? c.pj.psf : DATA && c.loc ? (DATA.psfC[c.loc] || DATA.psfA[c.loc] || 0) : 0; return s && p ? Math.round(s * p / 10000) * 10000 : 0 }
+  function estPrice(c) { if (c.pj && c.pj.from) return c.pj.from; var s = sqft(c), p = c.pj && c.pj.psf ? c.pj.psf : DATA && c.loc ? (DATA.psfC[c.loc] || DATA.psfA[c.loc] || 0) : 0; return s && p ? Math.round(s * p / 10000) * 10000 : 0 }
   function mortHTML(c) { return '<div class="grid2"><div><label class="lbl">You are</label><select class="sel" id="af_who">' + [['res', 'A UAE resident'], ['nat', 'A UAE national'], ['nr', 'Not a UAE resident']].map(function (x) { return '<option value="' + x[0] + '"' + ((c.who || 'res') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>' }).join('') + '</select></div><div><label class="lbl">Rate % a year</label>' + inp('af_r', c.rate || 4.5) + '</div><div><label class="lbl">Years</label>' + inp('af_y', c.yrs || 25) + '</div><div><label class="lbl">&nbsp;</label><label style="display:flex;gap:6px;align-items:center;font-weight:700;padding-top:8px"><input type="checkbox" id="af_2nd"' + (c.second ? ' checked' : '') + '> Not my first property</label></div></div><p class="sub">Banks lend up to about <b>' + ltv(c) + '%</b> here (UAE Central Bank limit; the bank decides), and total loan payments can\'t pass 50% of your income.</p>' }
   function lines(k, L, def, tot) { return '<div data-lines="' + k + '">' + (L.length ? L.map(function (x, i) { return '<div class="af-ln"><input class="in" data-ln="' + i + '" data-f="n" value="' + esc(x.n || '') + '"><input class="in" data-ln="' + i + '" data-f="v" inputmode="decimal" value="' + (+x.v || '') + '" style="max-width:120px"></div>' }).join('') : '<div class="af-ln"><input class="in" data-ln="new0" data-f="n" value="' + def + '"><input class="in" data-ln="new0" data-f="v" inputmode="decimal" placeholder="AED a month" value="' + (tot || '') + '" style="max-width:120px"></div>') + '</div><button type="button" class="btn ghost sm" data-addln="' + k + '">＋ Add a line</button>' }
   function debts(L) { return '<div data-debts>' + L.map(function (x, i) { return '<div class="af-ln"><input class="in" data-db="' + i + '" data-f="n" value="' + esc(x.n || '') + '"><input class="in" data-db="' + i + '" data-f="pay" inputmode="decimal" value="' + (+x.pay || '') + '" placeholder="a month" style="max-width:92px"><input class="in" data-db="' + i + '" data-f="bal" inputmode="decimal" value="' + (+x.bal || '') + '" placeholder="balance" style="max-width:100px"></div>' }).join('') + '</div><button type="button" class="btn ghost sm" data-adddb="1">＋ Add a loan or card</button>' + (L.length ? '' : '<p class="sub">No loans or cards? Leave it empty.</p>') }
@@ -186,7 +211,9 @@
       '.af-nx{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#0B1630 70%,rgba(11,22,48,0))}.af-nx .btn{max-width:560px;margin:0 auto;display:block;width:100%}' +
       '.af-v{border-radius:20px;padding:16px;margin:12px 0;border:2px solid}.af-v b.t{display:block;font:900 22px Montserrat;margin-bottom:4px}.af-kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.af-kp div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px}.af-kp b{display:block;font:900 19px Montserrat}.af-kp small{display:block;font:700 11px Montserrat;opacity:.75}' +
       '.af-cd{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;margin:12px 0}.af-cd h3{font:900 17px Montserrat;margin:0 0 8px}.af-row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13.5px}.af-row span{width:120px;flex:none;font-weight:700}.af-row .bar{flex:1;height:14px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.af-row .bar i{display:block;height:100%;border-radius:99px}.af-row b{width:90px;text-align:right;flex:none}' +
-      '.af-u{font-size:30px;letter-spacing:4px;margin:6px 0}.af-u i{font-style:normal;opacity:.22}.af-tbl{width:100%;border-collapse:collapse;font-size:13px}.af-tbl td{padding:6px 4px;border-top:1px solid rgba(255,255,255,.1)}.af-tbl td:last-child{text-align:right;font-weight:800}';
+      '.af-u{font-size:30px;letter-spacing:4px;margin:6px 0}.af-u i{font-style:normal;opacity:.22}.af-sc{border:2px solid;border-radius:20px;padding:16px;margin:12px 0;background:rgba(255,255,255,.04)}.af-st{display:flex;gap:12px;align-items:center;margin-top:8px}.af-st i{font-style:normal;font-size:40px}.af-st b{display:block;font:900 26px/1.1 Montserrat}.af-st span{display:block;font:800 14px Montserrat;opacity:.85;margin-top:3px}' +
+      '.af-ti{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:2px 8px;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);margin:5px 0;opacity:.6}.af-ti.on{opacity:1;border-width:2px}.af-ti span{grid-row:span 2;font-size:20px}.af-ti b{font:800 14px Montserrat}.af-ti small{grid-column:2;font:600 11.5px Montserrat;opacity:.8}.af-ti em{grid-row:1/span 2;grid-column:3;font:900 10px Montserrat;font-style:normal;color:#0E1F3D;padding:3px 7px;border-radius:99px}' +
+      '.af-tbl{width:100%;border-collapse:collapse;font-size:13px}.af-tbl td{padding:6px 4px;border-top:1px solid rgba(255,255,255,.1)}.af-tbl td:last-child{text-align:right;font-weight:800}';
     document.head.appendChild(s) }
   function open(D, k, pre, toEnd) {
     css(); D.aff = D.aff || { h: [] }; var c = D.aff.c && !pre ? D.aff.c : (D.aff.c = Object.assign({ resv: '6', comShare: '0.5' }, pre || {})), i = toEnd ? 99 : 0;
@@ -207,10 +234,10 @@
       [].forEach.call(el.querySelectorAll('[data-ck]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-ck'), v = b.getAttribute('data-cv');
         if (key === 'kind' && c.kind !== v) { var keep = { resv: c.resv, comShare: c.comShare, comIn: c.comIn }; Object.keys(c).forEach(function (x) { delete c[x] }); Object.assign(c, keep) }
         if (key === 'mort') { c.mort = v === '1'; draw(); return } if (key === 'pay') { c.pay = v; draw(); return }
-        if (key === 'type' && c.type !== v) delete c.size; c[key] = v;
+        if (key === 'type' && c.type !== v) delete c.size; if (key === 'em' && c.em !== v) { delete c.loc; delete c.proj; delete c.pj; delete c.dev } c[key] = v;
         if (q.auto) nx(); else draw() } });
       var wa = el.querySelector('[data-wa]'); if (wa) wa.onclick = function (e) { e.preventDefault(); openWA('Hi Sam, I\'d like help checking what property I can afford.') };
-      [].forEach.call(el.querySelectorAll('[data-skip]'), function (b) { b.onclick = function () { delete c[b.getAttribute('data-skip')]; if (b.getAttribute('data-skip') === 'dev') { delete c.pj } nx() } });
+      [].forEach.call(el.querySelectorAll('[data-skip]'), function (b) { b.onclick = function () { var sk = b.getAttribute('data-skip'); delete c[sk]; if (sk === 'dev') delete c.pj; if (sk === 'em') { delete c.loc; i++ } nx() } });
       if (q.search) search(el, q.search, nx);
       var nb = el.querySelector('[data-new]'); if (nb) nb.onclick = function () { var nm = (el.querySelector('#af_q').value || '').trim(); c.proj = nm || 'New launch'; c.eoi = true; c.pj = { n: c.proj, dev: c.dev || '', cm: c.loc || '', eoi: 1 }; draw(); setTimeout(function () { var t = o.querySelector('.af-pj'); if (t) t.insertAdjacentHTML('afterend', '<p class="sub">🧪 New launches aren\'t on the DLD list yet. Before paying an EOI, run the project through Sam\'s <a href="/checklist/?project=' + encodeURIComponent(c.proj) + '" target="_blank" rel="noopener" style="color:#F3C448;font-weight:800">Off-Plan Stress Test</a> (20 checks).</p>') }, 0) };
       [].forEach.call(el.querySelectorAll('[data-pre]'), function (b) { b.onclick = function () { var p = PRESET.filter(function (x) { return x[0] === b.getAttribute('data-pre') })[0]; c.pre = p[0]; c.book = p[1]; c.con = p[2]; c.hand = p[3]; c.post = p[4]; if (p[5]) c.postM = p[5]; draw() } });
@@ -228,21 +255,27 @@
         store(D, el, id, c); nx() };
       if (id === 'plan' && c.stage !== 'ready' && c.book == null) { var pp = PRESET[0]; c.book = pp[1]; c.con = pp[2]; c.hand = pp[3]; c.post = pp[4]; c.pre = pp[0];
         var pub = String((c.pj && c.pj.plan) || ''), g1 = function (re) { var m2 = pub.match(re); return m2 ? +m2[1] : null }, dc = g1(/(\d+)\s*%\s*during/i), oh = g1(/(\d+)\s*%\s*on\s*handover/i), ph = g1(/(\d+)\s*%\s*post/i), bk = g1(/(\d+)\s*%\s*(?:booking|down)/i);
+        var sl = pub.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{1,2}))?(?:\/(\d{1,2}))?\b/);
+        if (sl && dc == null && oh == null) { var n1 = +sl[1], n2 = +sl[2], n3 = sl[3] != null ? +sl[3] : null, n4 = sl[4] != null ? +sl[4] : null;
+          if (n4 != null) { c.book = n1; c.con = n2; c.hand = n3; c.post = n4; c.postM = 36 } else if (n3 != null) { c.book = n1; c.con = n2; c.hand = n3; c.post = 0 } else { c.book = Math.min(10, n1); c.con = n1 - c.book; c.hand = n2; c.post = 0 }
+          if (c.book + c.con + c.hand + c.post === 100) delete c.pre; else { c.book = pp[1]; c.con = pp[2]; c.hand = pp[3]; c.post = pp[4] } }
         if (dc != null || oh != null) { c.book = bk != null ? bk : 10; c.con = Math.max(0, (dc || 0) - (bk != null ? 0 : c.book)); c.hand = oh || 0; c.post = ph || 0; if (c.book + c.con + c.hand + c.post !== 100) c.con = Math.max(0, 100 - c.book - c.hand - c.post); delete c.pre } if (!c.ho && c.pj && c.pj.end && String(c.pj.end).slice(0, 7) > ym(new Date())) c.ho = String(c.pj.end).slice(0, 7); draw() }
     };
     function search(el, kind, nx) {
       var inp2 = el.querySelector('#af_q'), box = el.querySelector('#af_r');
       var paint = function () { var q = inp2.value.trim(), out = [];
-        if (kind === 'loc') out = DATA.cms.filter(function (x) { return match(x, q) }).slice(0, 8).map(function (x) { var p = DATA.psfC[x] || DATA.psfA[x]; return [x, x, p ? 'about AED ' + f(p) + ' per sq ft recently' : ''] });
-        if (kind === 'dev') out = DATA.devs.filter(function (x) { return match(x, q) }).slice(0, 8).map(function (x) { return [x, clean(x), ''] });
+        if (kind === 'loc') { if (!c.em || c.em === 'dxb') out = DATA.cms.filter(function (x) { return match(x, q) }).slice(0, 8).map(function (x) { var p = DATA.psfC[x] || DATA.psfA[x]; return [x, x, p ? 'about AED ' + f(p) + ' per sq ft recently' : ''] });
+          else { var CM = emOf(c).com || {}; out = Object.keys(CM).map(function (k3) { return CM[k3] }).filter(function (x) { return match(x.n, q) }).slice(0, 8).map(function (x) { return [x.n, x.n, x.yld ? 'about ' + x.yld + '% rental yield' + (x.yldNote ? ' (' + x.yldNote + ')' : '') : ''] }) }
+          if (q.length > 2 && !out.some(function (x) { return x[0].toLowerCase() === q.toLowerCase() })) out.push([q, 'Use "' + q + '"', 'Not on the list? Keep what you typed']) }
+        if (kind === 'dev') { out = DATA.devs.filter(function (x) { return match(x, q) }).slice(0, 8).map(function (x) { return [x, clean(x), ''] }); if (q.length > 2 && !out.some(function (x) { return clean(x[0]).toLowerCase() === q.toLowerCase() })) out.push([q, 'Use "' + q + '"', 'Not on the list? Keep what you typed']) }
         if (kind === 'proj') { var dvq = c.dev ? clean(c.dev).toLowerCase().split(' ')[0] : '', inLoc = function (p) { return !c.loc || match(p.cm + ' ' + p.ar, c.loc) }, byDev = function (p) { return !dvq || String(p.dev).toLowerCase().indexOf(dvq) >= 0 };
-          var pk = DATA.picks.filter(function (p) { return match(p.n + ' ' + p.dev + ' ' + p.cm, q) && (q || byDev(p)) }).map(function (p) { return { p: p, s: '⭐ ' } });
-          var L2 = DATA.P.filter(function (p) { return !/finished/i.test(p.st) || c.stage === 'ready' }).filter(function (p) { return q ? match(p.n + ' ' + p.dev + ' ' + p.cm, q) : byDev(p) && inLoc(p) }).slice(0, 40).sort(function (a, b) { return byDev(b) - byDev(a) || inLoc(b) - inLoc(a) }).map(function (p) { return { p: p, s: '' } });
-          out = pk.concat(L2).slice(0, 10).map(function (x, j) { return ['#' + j, x.s + x.p.n, clean(x.p.dev) + (x.p.cm ? ' · ' + x.p.cm : '') + (x.p.eoi ? ' · EOI' : x.p.st ? ' · ' + x.p.st : ''), x.p] }) }
+          var dxb = !c.em || c.em === 'dxb', emN = ((EMS.filter(function (x) { return x[0] === c.em })[0]) || ['', ''])[1], pk = DATA.picks.filter(function (p) { return (dxb ? !/ajman|sharjah|ras al khaimah|abu dhabi|umm al quwain|fujairah/i.test(p.cm) : match(p.cm, emN)) && match(p.n + ' ' + p.dev + ' ' + p.cm, q) && (q || byDev(p)) }).map(function (p) { return { p: p, s: '⭐ ' } }).concat(DATA.UP.filter(function (p) { return (!c.em || p.em === c.em) && match(p.n + ' ' + p.dev + ' ' + p.cm, q) }).sort(function (a, b) { return (b.cm === c.loc) - (a.cm === c.loc) || byDev(b) - byDev(a) }).map(function (p) { return { p: p, s: '' } }));
+          var L2 = !dxb ? [] : DATA.P.filter(function (p) { return !/finished/i.test(p.st) || c.stage === 'ready' }).filter(function (p) { return q ? match(p.n + ' ' + p.dev + ' ' + p.cm, q) : byDev(p) && inLoc(p) }).slice(0, 40).sort(function (a, b) { return byDev(b) - byDev(a) || inLoc(b) - inLoc(a) }).map(function (p) { return { p: p, s: '' } });
+          out = pk.concat(L2).slice(0, dxb ? 10 : 25).map(function (x, j) { return ['#' + j, x.s + x.p.n, clean(x.p.dev) + (x.p.cm ? ' · ' + x.p.cm : '') + (x.p.eoi ? ' · EOI' : x.p.st ? ' · ' + x.p.st : '') + (x.p.price ? ' · ' + x.p.price : ''), x.p] }) }
         box.innerHTML = out.length ? out.map(function (x, j) { return '<button type="button" data-pk="' + j + '">' + esc(x[1]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</button>' }).join('') : (q ? '<p class="sub">Nothing found. Check the spelling' + (kind === 'proj' ? ', or tap "new launch or EOI".' : '.') + '</p>' : '');
         [].forEach.call(box.querySelectorAll('[data-pk]'), function (b) { b.onclick = function () { var x = out[+b.getAttribute('data-pk')];
           if (kind === 'loc') { c.loc = x[0]; nx() } else if (kind === 'dev') { c.dev = x[0]; nx() }
-          else { var p = x[3]; c.proj = p.n; c.pj = { n: p.n, dev: p.dev, cm: p.cm, st: p.st, pct: p.pct, end: p.end, psf: p.psf, pick: p.pick, eoi: p.eoi, price: p.price, plan: p.plan, bed: p.bed, pn: p.pn }; c.eoi = !!p.eoi; if (!c.dev) c.dev = p.dev; if (!c.loc && p.cm) c.loc = p.cm; draw() } } }) };
+          else { var p = x[3]; c.proj = p.n; c.pj = { n: p.n, dev: p.dev, cm: p.cm, st: p.st, pct: p.pct, end: p.end, psf: p.psf, pick: p.pick, eoi: p.eoi, price: p.price, from: p.from, plan: p.plan, bed: p.bed, pn: p.pn }; c.eoi = !!p.eoi; if (+p.from) c.price = +p.from; if (!c.dev) c.dev = p.dev; if (!c.loc && p.cm) c.loc = p.cm; draw() } } }) };
       inp2.oninput = paint; paint(); if (!c.pj) setTimeout(function () { try { inp2.focus() } catch (e) {} }, 60);
     }
     function result() {
@@ -250,6 +283,7 @@
       var V = s.min >= 0 ? ['✅ You can afford it', 'Even without commission or uncertain money, the plan stays covered every month and your emergency money stays untouched.', '#3ce67a']
         : l.min >= 0 ? ['🟡 Affordable if the likely money comes', 'It works with ' + (l.com ? 'part of your commission' : '') + (l.com && Mo.pend.length ? ' and ' : '') + (Mo.pend.length ? 'the money you expect' : '') + '. Without it you\'d be short ' + A(-s.min) + ' around ' + nice(s.minM) + '.', '#F3C448']
           : ['🔴 Not yet: you\'d be short ' + A(-l.min), 'The lowest point is ' + nice(l.minM) + '. See below what would make it work.', '#ff6b6b'];
+      var TK = tier(s, l), TT = TIERS.filter(function (x) { return x[0] === TK })[0]; V = [TT[1] + ' ' + TT[2], V[1], TT[4]];
       var L = s.L, now = ym(new Date()), up = L.filter(function (x) { return x.m <= addM(now, c.eoi ? 1 : 0) }).reduce(function (t, x) { return t + x.v }, 0), con = L.filter(function (x) { return x.w === 'Construction' }), conAvg = con.length ? con.reduce(function (t, x) { return t + x.v }, 0) / Math.max(1, mDiff(now, s.ho)) : 0;
       var hand = L.filter(function (x) { return /^Handover/.test(x.w) }).reduce(function (t, x) { return t + x.v }, 0), after = L.filter(function (x) { return x.w === 'Mortgage' || x.w === 'Post-handover' || x.w === 'Loan' })[0];
       var inc = Mo.sal + Mo.pas, dbr = after && after.w === 'Mortgage' && inc ? (after.v + Mo.debt) / inc : null, idle = Math.max(0, Math.round(Math.min(s.min, l.min) / 5000) * 5000);
@@ -260,7 +294,7 @@
       var chart = cashChart(s, l), N = Math.max(nS, nL);
       o.innerHTML = '<div class="af-in"><div class="af-top"><button class="af-b" id="afbk" aria-label="Back">←</button><div class="af-pg"><i style="width:100%"></i></div><button class="af-b" id="afx" aria-label="Close">✕</button></div>' +
         '<div class="af-k">🧮 Your affordability check</div><div class="af-h">' + esc(title(c)) + '</div><p class="sub">' + A(c.price) + (isRE ? ' · ' + (c.stage === 'ready' ? 'ready' : 'off-plan') + (c.eoi ? ' · EOI phase' : '') + (c.stage !== 'ready' && isRE ? ' · handover ' + nice(s.ho) : '') : '') + '</p>' +
-        '<div class="af-v" style="border-color:' + V[2] + ';background:' + V[2] + '1f"><b class="t" style="color:' + V[2] + '">' + V[0] + '</b><p style="margin:0">' + V[1] + '</p></div>' +
+        scoreCard(s, l, TK) +
         '<div class="af-kp"><div><small>Needed now' + (c.eoi ? ' (EOI + booking)' : '') + '</small><b>' + A(up) + '</b></div>' + (con.length ? '<div><small>During construction</small><b>' + A(conAvg) + '</b><small>a month on average</small></div>' : '') + (hand ? '<div><small>At handover ' + nice(s.ho) + '</small><b>' + A(hand) + '</b></div>' : '') + (after ? '<div><small>' + (after.w === 'Mortgage' ? 'Mortgage' : after.w) + '</small><b>' + A(after.v) + '</b><small>a month</small></div>' : '') + '<div><small>Cash you can use now</small><b>' + A(Math.max(0, s.start)) + '</b><small>after keeping ' + A(s.resv) + ' safe</small></div><div><small>Left over every month</small><b style="color:' + (s.base >= 0 ? '#3ce67a' : '#ff6b6b') + '">' + A(s.base) + '</b><small>before commission</small></div></div>' +
         '<div class="af-cd"><h3>💸 Your month: in and out</h3>' + flowBars(Mo, l, conAvg) + '</div>' +
         '<div class="af-cd"><h3>📈 Your cash, month by month</h3>' + chart + '<p class="sub" style="font-size:12px">Money you can use, above what you keep safe. Below the line = you\'d have to dip into your emergency money. Gold = likely case, blue = safe case.</p></div>' +
@@ -272,7 +306,7 @@
         (isRE ? '<div class="af-cd"><h3>✅ Before you pay</h3>' + (c.stage !== 'ready' ? '<p>🧪 <b>Is the project sound?</b> Run it through Sam\'s 20-check Off-Plan Stress Test: developer, escrow, location, price, rent, exit.</p><a class="btn ghost full" href="/checklist/?project=' + encodeURIComponent(c.proj || '') + '" target="_blank" rel="noopener">🧪 Open the Off-Plan Stress Test</a>' : '') +
           '<p style="margin-top:12px">🪔 <b>Is it a good time?</b> For those who follow Shubh Muhurat: the good days and hours to pay the booking or sign.</p><button class="btn ghost full" id="afmu">🪔 Good time to book</button></div>' : '') +
         '<div class="grid2" style="margin-top:12px"><button class="btn" id="afsam">📩 Send my enquiry to Sam</button><button class="btn ghost" id="afnew">🔁 Check another</button></div>' +
-        '<p class="sub" style="font-size:11.5px;margin-top:14px">An estimate from the numbers in your Planner, not financial advice. DLD 4% and about AED 4,500 in registration fees are included' + (sqft(c) && isRE ? '; service charges are estimated at AED ' + (c.type === 'apt' ? 16 : 6) + ' per sq ft a year after handover' : '') + (c.use === 'inv' ? '; rent (likely case only) at 6% a year before costs' : '') + '. Banks decide mortgages. Payment dates follow the developer\'s plan.</p></div>';
+        '<p class="sub" style="font-size:11.5px;margin-top:14px">An estimate from the numbers in your Planner, not financial advice. ' + (isRE ? (emOf(c).feeNote || feeLab(c) + ' fee') + ' and about AED 4,500 in other fees are included' : '') + (sqft(c) && isRE ? '; service charges are estimated at AED ' + (c.type === 'apt' ? 16 : 6) + ' per sq ft a year after handover' : '') + (c.use === 'inv' ? '; rent (likely case only) at ' + yld(c) + '% a year before costs' : '') + '. Banks decide mortgages. Payment dates follow the developer\'s plan.</p></div>';
       o.querySelector('#afx').onclick = function () { o.remove() };
       o.querySelector('#afbk').onclick = function () { i--; draw(); o.scrollTop = 0 };
       o.querySelector('#afnew').onclick = function () { D.aff.c = { resv: c.resv, comShare: c.comShare }; open(D, k) };

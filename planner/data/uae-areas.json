@@ -1,0 +1,778 @@
+{
+"_how": "Communities and off-plan projects outside Dubai for Check my affordability (Sam, 20 Dec 2026). Collected from public listing portals (propertyfinder.ae, bayut.com, squareyards.ae) on 2026-12-20: launch / starting prices and plans as published, which change often; confirm with the developer. ho = expected handover month (quarter end). Dubai uses the DLD project list instead.",
+"updated": "2026-12-20",
+"com": {
+"auh": [
+"Yas Island",
+"Saadiyat Island",
+"Al Reem Island",
+"Al Raha Beach",
+"Al Hudayriyat Island",
+"Masdar City",
+"Khalifa City",
+"Mohamed Bin Zayed City",
+"Ghantoot",
+"Al Jubail Island",
+"Al Reef",
+"Al Shamkha",
+"Al Ghadeer"
+],
+"shj": [
+"Aljada",
+"Masaar",
+"Al Mamsha (Muwaileh)",
+"Maryam Island",
+"Al Zahia",
+"Hayyan",
+"Tilal City",
+"Sharjah Waterfront City",
+"Sharjah Garden City"
+],
+"ajm": [
+"Al Zorah",
+"Ajman Downtown",
+"Al Amerah",
+"Al Yasmeen",
+"Al Humaid City",
+"Al Rumaila",
+"Ajman Uptown",
+"Corniche Ajman",
+"Garden City",
+"Emirates City",
+"Al Manama"
+],
+"rak": [
+"Al Marjan Island",
+"Mina Al Arab",
+"Al Hamra Village",
+"Al Mairid (Mira Coral Bay)",
+"RAK Central"
+],
+"uaq": [
+"Siniya Island",
+"UAQ Marina",
+"Downtown UAQ",
+"Al Raudah",
+"Al Salam City",
+"Al Raas"
+],
+"fuj": [
+"Fujairah City",
+"Corniche Al Fujairah",
+"Dibba",
+"Sharm",
+"Al Aqah",
+"Fujairah Beach"
+]
+},
+"p": [
+{
+"em": "auh",
+"n": "Sama Yas",
+"dev": "Aldar",
+"cm": "Yas Island",
+"plan": "10/50/40",
+"ho": "2027-09",
+"src": "propertyfinder.ae",
+"from": 1900000
+},
+{
+"em": "auh",
+"n": "Gardenia Bay",
+"dev": "Aldar",
+"cm": "Yas Island",
+"plan": "5/45/50",
+"src": "propertyfinder.ae"
+},
+{
+"em": "auh",
+"n": "Yas Park Place 1",
+"dev": "Aldar",
+"cm": "Yas Island",
+"plan": "50/50",
+"ho": "2030-03",
+"src": "bayut.com",
+"from": 1390000
+},
+{
+"em": "auh",
+"n": "The Row Saadiyat",
+"dev": "Aldar",
+"cm": "Saadiyat Island",
+"plan": "65/35",
+"ho": "2030-03",
+"src": "bayut.com",
+"from": 3700000
+},
+{
+"em": "auh",
+"n": "Manchester City Yas Residences",
+"dev": "Ohana Development",
+"cm": "Yas Island",
+"plan": "50/50",
+"ho": "2028-12",
+"src": "bayut.com",
+"from": 1700000
+},
+{
+"em": "auh",
+"n": "Mamsha Palm",
+"dev": "Aldar",
+"cm": "Saadiyat Island",
+"plan": "65/35",
+"ho": "2028-12",
+"src": "propertyfinder.ae",
+"from": 3700000
+},
+{
+"em": "auh",
+"n": "The Art House",
+"dev": "Aldar",
+"cm": "Saadiyat Island",
+"plan": "10/55/35",
+"src": "propertyfinder.ae",
+"from": 3300000
+},
+{
+"em": "auh",
+"n": "Al Deem Townhomes",
+"dev": "Aldar",
+"cm": "Yas Island",
+"plan": "5/35/60",
+"ho": "2027-12",
+"src": "propertyfinder.ae",
+"from": 3100000
+},
+{
+"em": "auh",
+"n": "Yas Riva",
+"dev": "Aldar",
+"cm": "Yas Island",
+"src": "propertyfinder.ae",
+"from": 8300000
+},
+{
+"em": "auh",
+"n": "Saadiyat Lagoons Phase 2",
+"dev": "Aldar",
+"cm": "Saadiyat Island",
+"plan": "10/50/40",
+"ho": "2026-03",
+"src": "propertyfinder.ae",
+"from": 8000000
+},
+{
+"em": "auh",
+"n": "Al Naseem Villas",
+"dev": "Modon",
+"cm": "Al Hudayriyat Island",
+"plan": "10/30/60",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 7800000
+},
+{
+"em": "auh",
+"n": "Selina Bay",
+"dev": "Reportage",
+"cm": "Yas Island",
+"plan": "10/48/42",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 929180
+},
+{
+"em": "auh",
+"n": "Vista Del Mar",
+"cm": "Yas Island",
+"plan": "10/30/60",
+"src": "propertyfinder.ae",
+"from": 2767487
+},
+{
+"em": "auh",
+"n": "The Icon Tower",
+"dev": "Advanced Properties",
+"cm": "Yas Island",
+"plan": "5/95",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 1600000
+},
+{
+"em": "auh",
+"n": "Seville at Bloom Living",
+"dev": "Bloom Properties",
+"cm": "Mohamed Bin Zayed City",
+"plan": "5/35/40/20",
+"src": "propertyfinder.ae",
+"from": 1800000
+},
+{
+"em": "auh",
+"n": "Reem Hills Apartments Phase 2",
+"dev": "Q Properties",
+"cm": "Al Reem Island",
+"ho": "2027-06",
+"src": "propertyfinder.ae",
+"from": 2200000
+},
+{
+"em": "auh",
+"n": "Marlin Phase 2",
+"dev": "Reportage",
+"cm": "Al Reem Island",
+"plan": "30/70",
+"src": "propertyfinder.ae",
+"from": 1700000
+},
+{
+"em": "auh",
+"n": "Solea by Taraf",
+"dev": "Taraf",
+"cm": "Ghantoot",
+"src": "propertyfinder.ae",
+"from": 1000000
+},
+{
+"em": "shj",
+"n": "Souq Al Mamsha",
+"dev": "Alef Group",
+"cm": "Al Mamsha (Muwaileh)",
+"plan": "5/35/60",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 629000
+},
+{
+"em": "shj",
+"n": "Hayyan",
+"dev": "Alef Group",
+"cm": "Hayyan",
+"plan": "5/95",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 1900000
+},
+{
+"em": "shj",
+"n": "Sawa Phase 2",
+"dev": "Alef Group",
+"cm": "Al Mamsha (Muwaileh)",
+"plan": "10/30/20/40",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 590000
+},
+{
+"em": "shj",
+"n": "Suroor Phase 2",
+"dev": "Alef Group",
+"cm": "Al Mamsha (Muwaileh)",
+"plan": "10/30/20/40",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 515000
+},
+{
+"em": "shj",
+"n": "Al Mamsha Hamsa Phase 2",
+"dev": "Alef Group",
+"cm": "Al Mamsha (Muwaileh)",
+"plan": "40/60",
+"ho": "2029-06",
+"src": "propertyfinder.ae",
+"from": 794000
+},
+{
+"em": "shj",
+"n": "Anber",
+"dev": "Arada",
+"cm": "Aljada",
+"plan": "5/35/60",
+"ho": "2027-12",
+"src": "propertyfinder.ae",
+"from": 2200000
+},
+{
+"em": "shj",
+"n": "Safa 1",
+"dev": "Arada",
+"cm": "Aljada",
+"plan": "5/30/65",
+"ho": "2027-09",
+"src": "propertyfinder.ae",
+"from": 1100000
+},
+{
+"em": "shj",
+"n": "The Gate Phase 3",
+"dev": "Arada",
+"cm": "Aljada",
+"plan": "5/30/65",
+"ho": "2027-06",
+"src": "propertyfinder.ae",
+"from": 982000
+},
+{
+"em": "shj",
+"n": "The Gate Phase 4",
+"dev": "Arada",
+"cm": "Aljada",
+"ho": "2027-09",
+"src": "propertyfinder.ae",
+"from": 985000
+},
+{
+"em": "shj",
+"n": "Nasaq Phase 6",
+"dev": "Arada",
+"cm": "Aljada",
+"plan": "5/35/60",
+"src": "propertyfinder.ae",
+"from": 728000
+},
+{
+"em": "shj",
+"n": "Rove Home Aljada",
+"dev": "Arada",
+"cm": "Aljada",
+"plan": "5/40/55",
+"src": "propertyfinder.ae",
+"from": 1100000
+},
+{
+"em": "shj",
+"n": "IL Teatro Residences 2",
+"dev": "Arada",
+"cm": "Aljada",
+"src": "propertyfinder.ae",
+"from": 1487000
+},
+{
+"em": "shj",
+"n": "Masaar 2",
+"dev": "Arada",
+"cm": "Masaar",
+"plan": "5/35/60",
+"ho": "2027-12",
+"src": "propertyfinder.ae",
+"from": 1520623
+},
+{
+"em": "shj",
+"n": "Lareen",
+"dev": "Arada",
+"cm": "Masaar",
+"plan": "5/35/60",
+"ho": "2028-09",
+"src": "propertyfinder.ae",
+"from": 2790000
+},
+{
+"em": "shj",
+"n": "Aysha Residences Phase 2",
+"dev": "Eagle Hills",
+"cm": "Maryam Island",
+"plan": "10/40/50",
+"src": "propertyfinder.ae",
+"from": 550000
+},
+{
+"em": "shj",
+"n": "Anbar Residences",
+"cm": "Maryam Island",
+"plan": "10/40/50",
+"src": "propertyfinder.ae",
+"from": 513000
+},
+{
+"em": "shj",
+"n": "Oud Residences",
+"cm": "Maryam Island",
+"plan": "10/40/50",
+"src": "propertyfinder.ae",
+"from": 1100000
+},
+{
+"em": "shj",
+"n": "Hawa Residence",
+"cm": "Sharjah Waterfront City",
+"plan": "30/10/60",
+"src": "propertyfinder.ae",
+"from": 509000
+},
+{
+"em": "shj",
+"n": "The View Island",
+"dev": "Ajmal Makan",
+"cm": "Sharjah Waterfront City",
+"ho": "2028-03",
+"src": "propertyfinder.ae"
+},
+{
+"em": "ajm",
+"n": "Ajman Pearl Tower",
+"dev": "GJ Real Estate",
+"cm": "Ajman Downtown",
+"plan": "10/30/60",
+"ho": "2028-03",
+"src": "propertyfinder.ae",
+"from": 681000
+},
+{
+"em": "ajm",
+"n": "Sky Gardens Tower",
+"dev": "GJ Real Estate",
+"cm": "Al Amerah",
+"plan": "10/30/60",
+"ho": "2028-03",
+"src": "propertyfinder.ae",
+"from": 663000
+},
+{
+"em": "ajm",
+"n": "Infinity Tower",
+"dev": "GJ Real Estate",
+"cm": "Al Humaid City",
+"plan": "5/36/10/49",
+"ho": "2028-03",
+"src": "propertyfinder.ae",
+"from": 1092280
+},
+{
+"em": "ajm",
+"n": "Glam Residence",
+"dev": "GJ Real Estate",
+"cm": "Al Zorah",
+"plan": "10/90",
+"src": "propertyfinder.ae",
+"from": 690000
+},
+{
+"em": "ajm",
+"n": "Creekside Residence",
+"cm": "Al Zorah",
+"ho": "2028-03",
+"src": "propertyfinder.ae",
+"from": 1100000
+},
+{
+"em": "ajm",
+"n": "Golf View Living",
+"dev": "Takmeel Real Estate",
+"src": "propertyfinder.ae",
+"from": 700000
+},
+{
+"em": "ajm",
+"n": "Tiger Downtown Ajman",
+"dev": "Tiger Group",
+"cm": "Ajman Downtown",
+"plan": "20/40/10/30",
+"ho": "2028-12",
+"src": "propertyfinder.ae",
+"from": 366000
+},
+{
+"em": "ajm",
+"n": "Mawjan Residence",
+"dev": "Aqaar Properties",
+"ho": "2028-12",
+"src": "propertyfinder.ae"
+},
+{
+"em": "ajm",
+"n": "Seaside Hills Al Zorah",
+"dev": "Al Zorah Development",
+"cm": "Al Zorah",
+"plan": "10/40/50",
+"src": "propertyfinder.ae",
+"from": 2000000
+},
+{
+"em": "ajm",
+"n": "Gateway Porto Al Zorah",
+"dev": "Al Zorah Development",
+"cm": "Al Zorah",
+"ho": "2026-12",
+"src": "propertyfinder.ae"
+},
+{
+"em": "rak",
+"n": "Manta Bay",
+"dev": "Major Development",
+"cm": "Al Marjan Island",
+"plan": "5/55/40",
+"ho": "2027-06",
+"src": "propertyfinder.ae",
+"from": 1300000
+},
+{
+"em": "rak",
+"n": "Manta Bay Phase 2",
+"dev": "Major Development",
+"cm": "Al Marjan Island",
+"plan": "60/40",
+"ho": "2027-06",
+"src": "propertyfinder.ae",
+"from": 1200000
+},
+{
+"em": "rak",
+"n": "Costa Mare",
+"cm": "Al Marjan Island",
+"plan": "20/50/30",
+"ho": "2028-09",
+"src": "propertyfinder.ae",
+"from": 2100000
+},
+{
+"em": "rak",
+"n": "Sora Beach Residences",
+"dev": "Aark Developers",
+"cm": "Al Marjan Island",
+"plan": "60/40",
+"ho": "2026-12",
+"src": "propertyfinder.ae",
+"from": 2800000
+},
+{
+"em": "rak",
+"n": "The Beach Residences",
+"dev": "Range Developments",
+"cm": "Al Marjan Island",
+"plan": "5/65/30",
+"ho": "2026-03",
+"src": "propertyfinder.ae",
+"from": 1100000
+},
+{
+"em": "rak",
+"n": "Fashion TV Acacia",
+"dev": "BNW Developments",
+"cm": "Al Marjan Island",
+"plan": "20/50/30",
+"ho": "2028-06",
+"src": "propertyfinder.ae",
+"from": 2000000
+},
+{
+"em": "rak",
+"n": "W Hotel & Residences",
+"cm": "Al Marjan Island",
+"plan": "70/30",
+"ho": "2027-12",
+"src": "propertyfinder.ae",
+"from": 4100000
+},
+{
+"em": "rak",
+"n": "Address Residences Al Marjan Island",
+"dev": "Emaar",
+"cm": "Al Marjan Island",
+"ho": "2028-03",
+"src": "propertyfinder.ae",
+"from": 1800000
+},
+{
+"em": "rak",
+"n": "Al Danah Residential Tower",
+"dev": "Dubai Investment",
+"cm": "Al Marjan Island",
+"plan": "15/45/40",
+"src": "propertyfinder.ae",
+"from": 2000000
+},
+{
+"em": "rak",
+"n": "Masa Residence",
+"dev": "Durar Group",
+"cm": "Al Marjan Island",
+"plan": "50/50",
+"ho": "2026-12",
+"src": "bayut.com",
+"from": 970000
+},
+{
+"em": "rak",
+"n": "Oceano",
+"dev": "The Luxe Developers",
+"cm": "Al Marjan Island",
+"plan": "70/30",
+"ho": "2026-06",
+"src": "bayut.com",
+"from": 1900000
+},
+{
+"em": "rak",
+"n": "Nobu Residences",
+"dev": "H&H Development",
+"cm": "Al Marjan Island",
+"plan": "70/30",
+"src": "bayut.com",
+"from": 3600000
+},
+{
+"em": "rak",
+"n": "Evermore",
+"dev": "Beyond",
+"cm": "Al Marjan Island",
+"plan": "10/40/50",
+"src": "propertyfinder.ae",
+"from": 2150000
+},
+{
+"em": "rak",
+"n": "Azure by Lapis",
+"dev": "Lapis Properties",
+"cm": "Al Marjan Island",
+"plan": "75/25",
+"src": "propertyfinder.ae",
+"from": 790000
+},
+{
+"em": "rak",
+"n": "Palazzo Tissoli",
+"dev": "Tissoli",
+"cm": "Al Marjan Island",
+"plan": "5/45/50",
+"src": "propertyfinder.ae",
+"from": 1100000
+},
+{
+"em": "rak",
+"n": "Park Beach Residence",
+"dev": "Deca Properties",
+"cm": "Al Marjan Island",
+"plan": "10/40/10/40",
+"ho": "2026-06",
+"src": "propertyfinder.ae",
+"from": 900000
+},
+{
+"em": "rak",
+"n": "Solera Downtown Mina",
+"cm": "Mina Al Arab",
+"src": "propertyfinder.ae",
+"from": 1200000
+},
+{
+"em": "uaq",
+"n": "Sobha Siniya Island Villas Phase 2",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"plan": "10/50/40",
+"ho": "2028-06",
+"src": "propertyfinder.ae",
+"from": 10750000
+},
+{
+"em": "uaq",
+"n": "Palm Groove Villas",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"plan": "10/50/40",
+"ho": "2028-12",
+"src": "propertyfinder.ae",
+"from": 10500000
+},
+{
+"em": "uaq",
+"n": "Coral Beach Villas",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"ho": "2027-12",
+"src": "propertyfinder.ae",
+"from": 17000000
+},
+{
+"em": "uaq",
+"n": "Canalside Marina Residences",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"src": "propertyfinder.ae",
+"from": 1300000
+},
+{
+"em": "uaq",
+"n": "Yachtside Marina Residences",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"ho": "2029-06",
+"src": "propertyfinder.ae"
+},
+{
+"em": "uaq",
+"n": "Capeside Marina Residences",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"ho": "2030-06",
+"src": "propertyfinder.ae"
+},
+{
+"em": "uaq",
+"n": "Pristine Beach Residences",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"plan": "60/40",
+"src": "propertyfinder.ae",
+"from": 1400000
+},
+{
+"em": "uaq",
+"n": "Florine Beach Residences",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"ho": "2028-09",
+"src": "propertyfinder.ae"
+},
+{
+"em": "uaq",
+"n": "Pierside Marina Residences",
+"dev": "Sobha Realty",
+"cm": "Siniya Island",
+"ho": "2029-03",
+"src": "propertyfinder.ae"
+},
+{
+"em": "uaq",
+"n": "Sobha Aquamont",
+"dev": "Sobha Realty",
+"cm": "Downtown UAQ",
+"ho": "2028-06",
+"src": "bayut.com"
+},
+{
+"em": "fuj",
+"n": "Ocean Living",
+"dev": "Future Cities & Emtelak Properties",
+"cm": "Sharm",
+"ho": "2026-09",
+"src": "propertyfinder.ae",
+"from": 5600000
+},
+{
+"em": "fuj",
+"n": "Ajwan Residences",
+"cm": "Corniche Al Fujairah",
+"plan": "10/20/70",
+"ho": "2026-12",
+"src": "bayut.com"
+},
+{
+"em": "fuj",
+"n": "Fujairah Beach",
+"dev": "Eagle Hills",
+"cm": "Fujairah Beach",
+"src": "bayut.com"
+},
+{
+"em": "fuj",
+"n": "Reportage Oceana",
+"dev": "Reportage",
+"cm": "Dibba",
+"src": "squareyards.ae"
+}
+]
+}
