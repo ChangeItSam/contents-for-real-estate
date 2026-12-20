@@ -99,7 +99,8 @@
     var d = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
     if (r.lg === 'hv') { if (window.DIAL && DIAL.hvAdd) DIAL.hvAdd(D, r.hk, n); var c0 = cfg(D); c0.lastLog = Date.now(); c0.miss = 0; return }
     if (r.lg === 'lv' && window.LVL) LVL.log(D, r, n);
-    if (r.lg === 'lv') { var uu = String(r.u || r.nm || '').toLowerCase(), kk = /call/.test(uu) ? 'q' : /meeting|viewing/.test(uu) ? 'meet' : ''; if (kk) { var key0 = kk === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : kk, L0 = P.log[d] = P.log[d] || {}; L0[key0] = (+L0[key0] || 0) + n; if (P.draft && P.draft.date === d) P.draft[key0] = L0[key0]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() } }   // same calls, same meetings, whichever goal they were logged on (Sam, 15 Dec 2026)
+    // (calls, meetings, messages… logged on a goal reach the daily log inside LVL.log: one place, Sam 20 Dec 2026)
+    if (r.lg === 'lv') { P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
     if (r.lg === 'q' || r.lg === 'meet') { var key = r.lg === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : r.lg, L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
     else if (r.lg === 'fp' && X.R.g) { var g = X.R.g; g.cl = g.cl || []; g.cl.push({ d: d, i: r.fi != null ? r.fi : X.R.g.chain.L.length - 1, n: n }); if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000) }
     (r.also || []).forEach(function (a) { if (a.lg === 'hv' || a.lg === 'deal' || a.lg === 'lv' && r.lg === 'lv' && a.gid === r.gid && a.pi === r.pi) return; if ((a.lg === 'q' || a.lg === 'meet') && r.lg === 'lv') return;   // already written above

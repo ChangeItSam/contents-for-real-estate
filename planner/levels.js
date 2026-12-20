@@ -171,12 +171,12 @@
   // EOIs, deals, meetings, calls… logged in Lead to Deal, the EOIs & deals form or the daily log count on the goal's own tiles too
   function workCat(p) { if (!p || p.u === 'AED') return ''; var n = String(p.n || '') + ' ' + String(p.u || ''); return /\beoi|booking|reserv/i.test(n) ? 'eoi' : /\bdeal|clos|\bsale/i.test(n) ? 'deal' : /referr/i.test(n) ? 'ref' : /follow/i.test(n) ? 'fu' : /whats|message|\bsms|e-?mail/i.test(n) ? 'msg' : /meet|viewing|appointment/i.test(n) ? 'meet' : /\bcall/i.test(n) ? 'call' : '' }
   var WC = null;
-  function work(D, from) { if (!window.MREP || !MREP.source) return null; var now = Date.now(); if (WC && WC.D === D && WC.from === from && now - WC.t < 300) return WC.S; var S = null; try { S = MREP.source(D, from, 1) } catch (e) {} WC = { D: D, from: from, t: now, S: S }; return S }
+  function work(D, from) { if (!window.MREP || !MREP.source) return null; var now = Date.now(); if (WC && WC.D === D && WC.from === from && now - WC.t < 300) return WC.S; var S = null; try { S = MREP.source(D, from) } catch (e) {} WC = { D: D, from: from, t: now, S: S }; return S }
   function meters(D) {
     var out = [], G = (D.goals || []).concat(D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).filter(function (g) { var B = g && (g.lad || g.pm); return B && B.params && B.params.length && !g.done });   // goals in levels, and any goal with 5 parameters (Sam, 14 Dec 2026)
     var now = new Date(), ds = td(), wk = new Date(now); wk.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ws = wk.getFullYear() + '-' + ('0' + (wk.getMonth() + 1)).slice(-2) + '-' + ('0' + wk.getDate()).slice(-2), ms = ds.slice(0, 7);
     G.forEach(function (g) { var src = g.id === 'main' ? D.goal : g, B = src.lad || src.pm; B.params.forEach(function (p, i) { var from = p.per === 'd' ? ds : p.per === 'w' ? ws : ms + '-01', v = (B.log || []).filter(function (l) { return l.i === i && l.d >= from }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
-      var kc = workCat(p); if (kc) { var W = work(D, ws < ms + '-01' ? ws : ms + '-01'); if (W) { var v2 = Object.keys(W.days).filter(function (d) { return d >= from }).reduce(function (t, d) { return t + (+W.days[d][kc] || 0) }, 0); v += v2 } }   // the same work recorded anywhere else counts too (Sam, 20 Dec 2026)
+      var kc = workCat(p); if (kc) { var W = work(D, ws < ms + '-01' ? ws : ms + '-01'); if (W) v = Object.keys(W.days).filter(function (d) { return d >= from }).reduce(function (t, d) { return t + (+W.days[d][kc] || 0) }, 0) }   // one count for the day's work, wherever it was logged (Sam, 20 Dec 2026)   // the same work recorded anywhere else counts too (Sam, 20 Dec 2026)
       out.push({ k: p.per, ic: p.ic, v: v, of: +p.of || 1, col: ['#4DA3FF', '#3CE6D2', '#F3C448', '#B98CFF', '#7CF29C'][i % 5], lg: 'lv', nm: p.n, u: p.u, gid: g.id, pi: i, gt: src.text, pm: !src.lad }) }) });
     return out;
   }
@@ -185,7 +185,13 @@
   function banks(D) { return ((D.port || {}).assets || []).filter(function (a) { return a.cat === 'bank' && !a.gfund }) }
   function log(D, r, n) { var g = r.gid === 'main' ? D.goal : (D.goals || []).filter(function (x) { return x.id === r.gid })[0], B = g && (g.lad || g.pm); if (!B) return; var e = { d: td(), i: r.pi, n: n, h: new Date().getHours() < 13 ? 1 : 2 };   // which half of the day it was logged in (Sam, 16 Dec 2026)
     if (r.u === 'AED') { var fa = gacc(D, g, r.gid, 1), fn = r.from != null ? r.from : B.from, fr = fn ? banks(D).filter(function (a) { return a.n === fn })[0] : null; if (fr) { fr.v = Math.round(((+fr.v || 0) - n) * 100) / 100; e.f = fr.n; B.from = fr.n } fa.v = Math.round(((+fa.v || 0) + n) * 100) / 100; B.fund = (+B.fund || 0) + n }
-    (B.log = B.log || []).push(e); if (B.log.length > 3000) B.log.splice(0, B.log.length - 3000) }
+    (B.log = B.log || []).push(e); if (B.log.length > 3000) B.log.splice(0, B.log.length - 3000);
+    var p = (B.params || [])[r.pi], kc = workCat(p || { n: r.nm, u: r.u }); if (kc && kc !== 'eoi' && kc !== 'deal') toDaily(D, kc, n); WC = null }
+  // the daily log is the one place the day's work lives: calls, meetings, messages, follow-ups and referrals logged on a goal also land there
+  function toDaily(D, kc, n) { var P = D.plan = D.plan || {}, d = td(), L = (P.log = P.log || {})[d] = (P.log || {})[d] || {}, key;
+    if (kc === 'call') key = window.PLCALLKEY ? PLCALLKEY(D) : 'c_calls'; else if (kc === 'meet') key = 'meet';
+    else { var cm = P.cm = P.cm || [], re = kc === 'msg' ? /whats|message|sms|e-?mail/i : kc === 'fu' ? /follow/i : /referr/i, c = cm.filter(function (x) { return !x.off && re.test(x.n || '') })[0]; if (!c) { c = { id: 'c_' + kc + Date.now().toString(36), n: kc === 'msg' ? 'Messages' : kc === 'fu' ? 'Follow-ups' : 'Referrals' }; cm.push(c) } key = c.id }
+    L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key] }
   function isLevel(g) { return !!(g && (g.lad || guess(g.text) || (g.unit && g.unit !== 'AED' && /level|semester|stage|module|exam|course/i.test(g.unit)))) }
   window.LVL = { start: start, html: html, bind: bind, meters: meters, log: log, gacc: gacc, banks: banks, guess: guess, isLevel: isLevel, K: K };
 })();

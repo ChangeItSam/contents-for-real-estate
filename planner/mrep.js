@@ -28,9 +28,10 @@
       x.call = Math.max(+L[ck] || 0, ck !== 'q' ? +L.q || 0 : 0); x.meet = +L.meet || 0; x.eoi = +L.eoi || 0; x.deal = +L.deals || 0; x.lead = +L.raw || 0;
       cm.forEach(function (c) { if (c.id === ck || c.off) return; var k2 = catN(c.n); if (k2 && k2 !== 'call') s[k2] += +L[c.id] || 0 }); Object.keys(s).forEach(function (k2) { x[k2] = Math.max(x[k2], s[k2]) }) });
     // goal parameters logged on a goal (same work, counted once: the bigger number of the day wins)
+    var tileX = {};   // EOIs / deals tapped on a goal tile are not written anywhere else, so they add on top (Sam, 20 Dec 2026)
     if (!noGoal) (D.goals || []).concat(D.goal ? [D.goal] : []).forEach(function (g) { var B2 = g && (g.lad || g.pm); if (!B2 || !B2.params) return; var per = {};
       (B2.log || []).forEach(function (l) { var p = B2.params[l.i]; if (!p || p.u === 'AED' || !l.d) return; var k2 = catN((p.n || '') + ' ' + (p.u || '')); if (!k2) return; per[l.d] = per[l.d] || {}; per[l.d][k2] = (per[l.d][k2] || 0) + (+l.n || 0) });
-      Object.keys(per).forEach(function (d) { Object.keys(per[d]).forEach(function (k2) { up(d, k2, per[d][k2]) }) }) });
+      Object.keys(per).forEach(function (d) { Object.keys(per[d]).forEach(function (k2) { if (k2 === 'eoi' || k2 === 'deal') { tileX[d] = tileX[d] || {}; tileX[d][k2] = (tileX[d][k2] || 0) + per[d][k2] } else up(d, k2, per[d][k2]) }) }) });
     // Lead to Deal: activities on clients, follow-ups done, new leads, EOIs, deals
     var C = D.crm; if (C) { var cnt = {}, add = function (d, k2) { d = String(d || '').slice(0, 10); if (!d || d < from) return; cnt[d] = cnt[d] || {}; cnt[d][k2] = (cnt[d][k2] || 0) + 1 };
       (C.opps || []).forEach(function (o) { add(o.at, 'lead'); if (/referr/i.test(o.src || '')) add(o.at, 'ref'); (o.acts || []).forEach(function (a) { add(a.d, a.type === 'meet' ? 'meet' : a.type === 'wa' ? 'msg' : a.type === 'call' ? 'call' : '') }); if (o.eoi) add(o.eoi.at, 'eoi'); if (o.deal && o.deal.st === 'confirmed') add(o.deal.d, 'deal') });
@@ -39,6 +40,7 @@
     // EOI and deal records (Goals › EOIs and deals) and the commission they carry
     var rec = {}; (P.deals || []).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') rec[r.date].comm += +r.comm || 0 });
     Object.keys(rec).forEach(function (d) { up(d, 'eoi', rec[d].eoi); up(d, 'deal', rec[d].deal); if (rec[d].comm) day(d).comm = rec[d].comm });
+    Object.keys(tileX).forEach(function (d) { if (d < from) return; var x = day(d); Object.keys(tileX[d]).forEach(function (k2) { x[k2] += tileX[d][k2] }) });
     Object.keys(days).forEach(function (d) { var x = days[d]; if (!Object.keys(x).some(function (k2) { return x[k2] })) delete days[d] });
     var dl = D.dial || {}, avg = +dl.avg || 0; if (!avg) { var dd = (P.deals || []).filter(function (r) { return r.t === 'deal' && +r.comm > 0 }); avg = dd.length ? dd.reduce(function (t, r) { return t + (+r.comm) }, 0) / dd.length : 0 }
     return { v: 1, days: days, wd: wdays(D), tg: targets(D), cpm: +dl.cpm || 60, mpd: +dl.mpd || 4, avg: Math.round(avg), crm: crmCheck(D) };

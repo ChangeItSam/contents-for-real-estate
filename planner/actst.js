@@ -104,5 +104,25 @@
       '<div class="stat" style="margin:8px 0;text-align:left"><small>Today</small><b style="font-size:15px">📞 ' + f(t.call) + ' · 💬 ' + f(t.msg) + ' · 👥 ' + f(t.meet) + ' · 📝 ' + f(t.eoi) + ' · ✅ ' + f(t.deal) + '</b><small>This week: 📞 ' + f(w.call) + ' · 👥 ' + f(w.meet) + ' · 📝 ' + f(w.eoi) + ' · ✅ ' + f(w.deal) + '</small></div>' +
       '<div class="grid2"><button class="btn" data-acts="m">📋 Open my statement</button><button class="btn ghost" data-acts="pdf">⬇️ Download PDF</button></div>' }
   function bind(el, D) { [].forEach.call(el.querySelectorAll('[data-acts]'), function (b) { b.onclick = function () { open(D, { k: 'm' }); if (b.getAttribute('data-acts') === 'pdf') setTimeout(function () { var p = document.getElementById('atpd'); if (p) p.click() }, 50) } }) }
-  window.ACTS = { open: open, card: card, bind: bind, detail: detail, data: data };
+  // 📝 the daily log, also in Journal (Sam, 20 Dec 2026): the very same end-of-day report as in Goals. It writes to the same daily log
+  // (plan.log + the report draft), so Goals, Journal, the goal meter pop-ups, the statement and the monthly report all show one set of numbers.
+  function dlogHTML(D) {
+    var P = D.plan || {}, t = ymd(new Date()), L = (P.log || {})[t] || {}, DR = P.draft && P.draft.date === t ? P.draft : null, cm = (P.cm || []).filter(function (c) { return !c.off }), gen = P.pro === 'general';
+    var val = function (k) { return Math.max(+L[k] || 0, DR ? +DR[k] || 0 : 0) };
+    var rows = (gen ? [] : [['raw', '🧲 Leads received'], ['q', '📞 Conversations / calls'], ['meet', '👥 Meetings / viewings']]).concat(cm.map(function (c) { return [c.id, '• ' + c.n] }));
+    var X = data(D, period('d')).tot, sub = P.sub && P.sub[t];
+    return '<div class="h2">📝 Today\'s daily log</div><p class="sub">The same end-of-day report as in Goals: whatever you log here, in Goals or in the goal meter goes to one daily log, your statement and your monthly report.</p>' +
+      rows.map(function (r) { return '<div class="li" style="align-items:center"><span class="tx">' + esc(r[1]) + '</span><button class="btn ghost sm" data-dl="' + r[0] + '" data-v="-1" aria-label="Less">−</button><b data-dlv="' + r[0] + '" style="min-width:34px;text-align:center;font-size:18px">' + val(r[0]) + '</b><button class="btn sm" data-dl="' + r[0] + '" data-v="1" aria-label="More">+</button></div>' }).join('') +
+      (gen && !cm.length ? '<p class="sub">Add your own numbers in Goals first (e.g. Calls made).</p>' : '') +
+      '<p class="sub" style="margin:8px 0">Today in total, from everywhere: 📞 ' + f(X.call) + ' · 💬 ' + f(X.msg) + ' · 👥 ' + f(X.meet) + ' · 🔁 ' + f(X.fu) + ' · 📝 ' + f(X.eoi) + ' EOI · ✅ ' + f(X.deal) + ' deal' + (X.deal === 1 ? '' : 's') + '</p>' +
+      (gen ? '' : '<div class="grid2"><button class="btn ghost sm" data-dlg="eoi">📝 EOI submitted</button><button class="btn ghost sm" data-dlg="deal">🤝 Deal closed</button></div>') +
+      '<button class="btn full" data-dls="1" style="margin-top:10px">✅ Submit my end-of-day report</button><p class="sub" data-dlm="1" style="font-size:12px;margin-top:6px">' + (sub ? '✅ Submitted at ' + new Date(sub).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight.' : 'Not submitted today yet.') + '</p>' }
+  function dlogBind(el, D, k) {
+    var P = D.plan = D.plan || {}, t = ymd(new Date());
+    var setV = function (key, v) { P.log = P.log || {}; var L = P.log[t] = P.log[t] || {}; if (!P.draft || P.draft.date !== t) P.draft = { date: t, raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 }; L[key] = v; P.draft[key] = v; if (k && k.save) k.save() };
+    [].forEach.call(el.querySelectorAll('[data-dl]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-dl'), cur = +(el.querySelector('[data-dlv="' + key + '"]').textContent) || 0, v = Math.max(0, cur + (+b.getAttribute('data-v'))); setV(key, v); el.querySelector('[data-dlv="' + key + '"]').textContent = v } });
+    var sb = el.querySelector('[data-dls]'); if (sb) sb.onclick = function () { P.sub = P.sub || {}; P.sub[t] = new Date().toISOString(); if (k && k.save) k.save(); var m = el.querySelector('[data-dlm]'); if (m) m.textContent = '✅ Submitted at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Your Goals, goal meter and statement show the same numbers.'; if (window.FX && FX.pop) try { FX.pop() } catch (e) {} };
+    [].forEach.call(el.querySelectorAll('[data-dlg]'), function (b) { b.onclick = function () { var w = b.getAttribute('data-dlg'); if (window.PLGO) PLGO('plan'); else if (window.PLK && PLK.go) PLK.go('plan'); setTimeout(function () { var x = document.querySelector('[data-gn="' + w + '"]'); if (x) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); x.click() } }, 600) } });
+  }
+  window.ACTS = { open: open, card: card, bind: bind, detail: detail, data: data, dlogHTML: dlogHTML, dlogBind: dlogBind };
 })();
