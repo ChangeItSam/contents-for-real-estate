@@ -366,6 +366,16 @@ html.lt[data-th=blush] footer,html.lt[data-th=blush] .ss-id{background:#FFF7F9!i
 </style>
 </head>
 <body>
+<script>
+/* 🔢 Sam (20 Dec 2026): show at most 2 digits after the decimal point, everywhere in the app. Any number on screen with 3+ decimals
+   (e.g. 12.3456) is rounded to 2 (12.35), including text that appears later. Typed input is never touched. */
+(function(){var RE=/(^|[^\d.])(-?\d+\.\d{3,})(?![\d]|\.\d)/g,SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,CODE:1,PRE:1};
+function fix(t){var v=t.nodeValue;if(!v||v.indexOf('.')<0||!/\d\.\d{3}/.test(v))return;var p=t.parentNode;if(!p||SKIP[p.nodeName]||p.isContentEditable||p.closest&&p.closest('[data-raw]'))return;var n=v.replace(RE,function(m,a,num){return a+(+num).toFixed(2)});if(n!==v)t.nodeValue=n}
+function walk(el){if(!el)return;if(el.nodeType===3)return fix(el);if(el.nodeType!==1||SKIP[el.nodeName])return;var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null),t;while(t=w.nextNode())fix(t)}
+var q=[],pend=0;function run(){pend=0;var L=q;q=[];for(var i=0;i<L.length;i++)walk(L[i])}
+function go(){walk(document.body);new MutationObserver(function(M){for(var i=0;i<M.length;i++){var m=M[i];if(m.type==='characterData')q.push(m.target);else for(var j=0;j<m.addedNodes.length;j++)q.push(m.addedNodes[j])}if(!pend){pend=1;requestAnimationFrame(run)}}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+if(document.body)go();else document.addEventListener('DOMContentLoaded',go)})();
+</script>
 <div class="wrap">
 <div class="top" id="topm"><div class="mqx notranslate" translate="no"><span>🧭 Find your level on the 8-step Wealth Path  ·  🎯 Write your goal in 2 minutes  ·  🏆 Built on Brian Tracy's 7-step goal formula  ·  📅 Daily steps on your calendar  ·  🤖 SamAI reads you a morning briefing  ·  💰 Net worth, income and savings in one place  ·  🔮 See the year you reach your number  ·  🌐 English, नेपाली, हिन्दी, اردو, العربية  ·  </span><span>🧭 Find your level on the 8-step Wealth Path  ·  🎯 Write your goal in 2 minutes  ·  🏆 Built on Brian Tracy's 7-step goal formula  ·  📅 Daily steps on your calendar  ·  🤖 SamAI reads you a morning briefing  ·  💰 Net worth, income and savings in one place  ·  🔮 See the year you reach your number  ·  🌐 English, नेपाली, हिन्दी, اردو, العربية  ·  </span></div></div>
 <div id="gtick" role="button" tabindex="0" aria-label="Goal reminders: open my Goal Plan"></div>
