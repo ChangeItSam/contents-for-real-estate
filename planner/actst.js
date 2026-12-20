@@ -27,6 +27,7 @@
       if (String(o.at || '').slice(0, 10) === d) out.push(['🧲 New lead · ' + nm(o), o.src || '']); if (o.eoi && String(o.eoi.at || '').slice(0, 10) === d) out.push(['📝 EOI · ' + nm(o), o.eoi.proj || '']); if (o.deal && o.deal.st === 'confirmed' && String(o.deal.d || '').slice(0, 10) === d) out.push(['✅ Deal · ' + nm(o), o.deal.proj || '']) });
     (C.tasks || []).forEach(function (t) { if (t.st === 'done' && t.kind !== 'first' && String(t.end || '').slice(0, 10) === d) out.push(['🔁 Follow-up done', t.t || t.n || '']) });
     (P.deals || []).forEach(function (r) { if (r.date === d && (r.t === 'eoi' || r.t === 'deal')) out.push([(r.t === 'eoi' ? '📝 EOI submitted' : '✅ Deal closed') + (r.proj ? ' · ' + r.proj : ''), [r.dev, r.beds, r.unit].filter(Boolean).join(' · ')]) });
+    if (window.SUBC) [['call', '📞 Calls split'], ['msg', '💬 Messages split'], ['ref', '🤝 Referrals from']].forEach(function (x) { var t = SUBC.line(D, d, x[0]); if (t) out.push([x[1], t]) });
     var j = (D.journal || []).filter(function (x) { return x.date === d })[0]; if (j && (j.win || j.lesson)) out.push(['✍️ Journal', (j.win ? '🏆 ' + j.win : '') + (j.lesson ? (j.win ? ' · ' : '') + '💡 ' + j.lesson : '')]);
     return out;
   }
@@ -121,6 +122,7 @@
     var P = D.plan = D.plan || {}, t = ymd(new Date());
     var setV = function (key, v) { P.log = P.log || {}; var L = P.log[t] = P.log[t] || {}; if (!P.draft || P.draft.date !== t) P.draft = { date: t, raw: +L.raw || 0, q: +L.q || 0, meet: +L.meet || 0 }; L[key] = v; P.draft[key] = v; if (k && k.save) k.save() };
     [].forEach.call(el.querySelectorAll('[data-dl]'), function (b) { b.onclick = function () { var key = b.getAttribute('data-dl'), cur = +(el.querySelector('[data-dlv="' + key + '"]').textContent) || 0, v = Math.max(0, cur + (+b.getAttribute('data-v'))); setV(key, v); el.querySelector('[data-dlv="' + key + '"]').textContent = v } });
+    if (window.SUBC) try { SUBC.enhance(D, [].map.call(el.querySelectorAll('[data-dlv]'), function (bv) { var key = bv.getAttribute('data-dlv'); return { key: key, el: bv.closest('.li'), get: function () { return +bv.textContent || 0 }, set: function (v) { setV(key, v); bv.textContent = v } } }), k && k.save) } catch (e) {}
     var sb = el.querySelector('[data-dls]'); if (sb) sb.onclick = function () { P.sub = P.sub || {}; P.sub[t] = new Date().toISOString(); if (k && k.save) k.save(); var m = el.querySelector('[data-dlm]'); if (m) m.textContent = '✅ Submitted at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Your Goals, goal meter and statement show the same numbers.'; if (window.FX && FX.pop) try { FX.pop() } catch (e) {} };
     [].forEach.call(el.querySelectorAll('[data-dlg]'), function (b) { b.onclick = function () { var w = b.getAttribute('data-dlg'); if (window.PLGO) PLGO('plan'); else if (window.PLK && PLK.go) PLK.go('plan'); setTimeout(function () { var x = document.querySelector('[data-gn="' + w + '"]'); if (x) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); x.click() } }, 600) } });
   }

@@ -252,6 +252,11 @@
     if (!r || !r.lg) return;
     if (r.lg === 'deal' && window.PLAN && PLAN.pipe) { PLAN.pipe(D, { save: k.save, go: k.go, cur: '__stay' }, 'deal', { pick: 1 }); return }   // the goal meter's Deal tile: which EOI or lead became a deal (Sam, 18 Dec 2026)
     if (r.lg === 'deal') { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
+    // calls, messages and referrals: the tile opens only its own split (cold / warm / hot / referral…) and logs it into today's daily log (Sam, 20 Dec 2026)
+    var sk = window.SUBC ? (r.lg === 'q' ? 'call' : r.lg === 'lv' && r.u !== 'AED' ? SUBC.kindOfName((r.nm || '') + ' ' + (r.u || '')) : '') : '';
+    if (sk) { SUBC.sheet(D, sk, { sub: (r.lg === 'lv' ? GT(R.g) + ' · ' : '') + 'How many of each? It all goes to today\'s daily log.' }, function (n, parts) {
+        if (r.lg === 'lv' && window.LVL) { LVL.log(D, r, n); SUBC.add(D, td(), sk, parts) } else SUBC.logToday(D, sk, n, parts);
+        D.plan.sub = D.plan.sub || {}; D.plan.sub[td()] = new Date().toISOString(); k.save(); dock(D, k); if (window.FX && FX.pop) try { FX.pop() } catch (e) {} }); return }
     if (r.lg === 'lv') { lvLog(D, k, R, r); return }
     if (r.lg === 'fp') { if (window.FLOWP) FLOWP.log(D, R.g, k, function () { k.save(); dock(D, k) }); return }
     // calls and meetings: go to "Log today's numbers" in Goals, to that counter (Sam, 7 Dec 2026)
@@ -352,7 +357,7 @@
       for (var n = 0; n < 8 && ln.scrollWidth > ln.clientWidth + 1; n++) { fs -= 1; if (n % 2) fl = Math.max(8.5, fl - .5); st.style.setProperty('font-size', fs + 'px', 'important'); sm.style.setProperty('font-size', fl + 'px', 'important') } });
     // phones: a box opens the check-in pop-up at that item, so every log goes through the same place (Sam, 16 Dec 2026)
     var popAt = function (test) { if (!(window.METER && METER.pop)) return false; METER.pop(D, k, 0, null, 1); setTimeout(function () { var o = document.getElementById('mtrpop'); if (!o) return; var hit = [].filter.call(o.querySelectorAll('.mtr-m'), function (r) { return test(r.innerText || '') })[0]; if (hit) { var row = hit; row.scrollIntoView({ block: 'center' }); row.style.transition = 'box-shadow .3s'; row.style.boxShadow = '0 0 0 3px #F3C448'; setTimeout(function () { row.style.boxShadow = '' }, 1800) } }, 120); return true };
-    [].forEach.call(el.querySelectorAll('[data-gdq]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var r = R.rows[+b.getAttribute('data-gdq')], nm = String(r.nm || (r.lg === 'deal' ? 'Deal' : '')).toLowerCase(); if (ONE && nm && popAt(function (t) { return t.toLowerCase().indexOf(nm) >= 0 })) return; quick(D, k, R, r) } });
+    [].forEach.call(el.querySelectorAll('[data-gdq]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var r = R.rows[+b.getAttribute('data-gdq')], nm = String(r.nm || (r.lg === 'deal' ? 'Deal' : '')).toLowerCase(); var spl = window.SUBC && (r.lg === 'q' || (r.lg === 'lv' && r.u !== 'AED' && SUBC.kindOfName(nm + ' ' + (r.u || '')))); if (!spl && ONE && nm && popAt(function (t) { return t.toLowerCase().indexOf(nm) >= 0 })) return; quick(D, k, R, r) } });   // calls / messages / referrals open their own split (Sam, 20 Dec 2026)
     [].forEach.call(el.querySelectorAll('[data-gdh]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var h = +b.getAttribute('data-gdh'); if (ONE && popAt(function (t) { return h === 1 ? /whats|sms|e-?mail|message/i.test(t) : /follow|referr/i.test(t) })) return; hvLog(D, k, h) } });
     [].forEach.call(el.querySelectorAll('[data-gdg]'), function (b) { b.onclick = function (e) { e.stopPropagation(); if (window.METER && METER.pop) METER.pop(D, k, 0, null, 1) } });   // the check-in, with − / ＋ for each
     [].forEach.call(el.querySelectorAll('[data-gdp]'), function (b) { b.onclick = function (e) { e.stopPropagation(); if (b.classList.contains('gd-ring')) { localStorage.setItem(MIN, '0'); dock(D, k); return } openParams(D, k, R) } });   // the ring opens the full dial: details, ⇄ swap, ⚙️ (Sam, 16 Dec 2026)
@@ -382,6 +387,7 @@
     el.querySelector('[data-gdmore]').onclick = function () { OPENP = !OPENP; var d = el.querySelector('[data-gddet]'); d.hidden = !OPENP; this.textContent = OPENP ? 'Hide details ▴' : 'Show details ▾' };
     el.querySelector('[data-gdset2]').onclick = function () { setup(D, k) };
     el.querySelector('[data-gdp2]').onclick = function () { openParams(D, k, R) };
+    [].forEach.call(el.querySelectorAll('[data-gdq]'), function (b) { b.onclick = function (e) { e.stopPropagation(); quick(D, k, R, R.rows[+b.getAttribute('data-gdq')]) } });   // the Goals page meter's rows log too (Sam, 20 Dec 2026)
     return el;
   }
   // 📏 straight to the goal's own parameters in Goals (Sam, 16 Dec 2026): what's set there is exactly what the meter and the check-in ask for
