@@ -3,6 +3,7 @@
 // as a glowing watch, fills up from what they log, and moves to the next goal once one is reached.
 (function () {
   var MIN = 'pl_dialmin', HIDE = 'pl_dialhide';
+  try { localStorage.removeItem(HIDE); localStorage.removeItem(MIN) } catch (e) {}   // closed or shrunk only until the app is next started (Sam, 20 Dec 2026)
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function ld(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }   // local date, not UTC (Dubai is 4 hours ahead)
   function td(o) { var d = new Date(); if (o) d.setDate(d.getDate() + o); return ld(d) }
