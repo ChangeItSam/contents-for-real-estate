@@ -44,7 +44,9 @@
       return x;
     });
     var tk = (C.tasks || []).filter(function (t) { return t.st === 'open' }), od = tk.filter(function (t) { return t.due < td }).length, done = (C.tasks || []).filter(function (t) { return t.st === 'done' && t.end && days(t.end, td) <= 31 }).length;
-    return { v: 1, at: new Date().toISOString(), opps: opps, tk: { open: tk.length, od: od, done: done } };
+    var out = { v: 1, at: new Date().toISOString(), opps: opps, tk: { open: tk.length, od: od, done: done } };
+    if (D.team && D.team.shareAct && window.MREP) try { out.act = MREP.shareOf(D) } catch (e) {}   // 📊 daily activity counts for the monthly report, only when the agent ticks it (Sam, 20 Dec 2026)
+    return out;
   }
   function sync(D, k, force) {
     if (!k || !k.t || !D || !D.crm || !D.team || !D.team.mid) return;
@@ -60,6 +62,11 @@
   var PJ = ['Golf Trails · Emaar South', 'Lilac · DAMAC', 'Greenz · Danube', 'Tilal · Binghatti', 'The Arts District · Meraas', 'Sobha One', 'Creek Waters · Emaar', 'Azizi Venice', 'Ellington Views', 'Riviera · Azizi'];
   var SRC = ['Property portal', 'Referral', 'Social media', 'Website inquiry', 'Walk-in', 'Event', 'Cold call'];
   var NX = ['Call back about payment plan', 'Send floor plans', 'Book a site visit', 'Follow up on proposal', 'Confirm meeting time', 'Share price list', 'Check financing pre-approval'];
+  // 📊 dummy daily activity for sample agents, so a manager can see the monthly report with no real data (Sam, 20 Dec 2026)
+  function fakeAct(name) { var h = 0; String(name || 'x').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 233280 }); var r = (function (s) { return function () { s = (s * 9301 + 49297) % 233280; return s / 233280 } })(h || 11), sk = 0.25 + r() * 0.75, days = {}, d = new Date(), end = ld();
+    d = new Date(d.getFullYear(), d.getMonth() - 1, 1); for (; ld(d) <= end; d.setDate(d.getDate() + 1)) { if (d.getDay() === 0 || r() < 0.18 - sk * 0.12) continue; var c = Math.round((20 + r() * 50) * sk), mt = r() < sk * 0.45 ? 1 + (r() < 0.2 ? 1 : 0) : 0;
+      days[ld(d)] = { call: c, msg: Math.round(c * (0.2 + r() * 0.5)), meet: mt, fu: Math.round(c * 0.1 * r() + mt), ref: r() < 0.06 ? 1 : 0, eoi: mt && r() < sk * 0.3 ? 1 : 0, deal: mt && r() < sk * 0.12 ? 1 : 0, lead: r() < 0.5 ? 1 + Math.floor(r() * 3) : 0 } }
+    return { v: 1, sample: 1, days: days, wd: [1, 2, 3, 4, 5, 6], tg: { call: { n: 60, k: 'd' }, meet: { n: 4, k: 'w' }, deal: { n: 1, k: 'm' } }, cpm: 60, mpd: 4, avg: 0, crm: { active: 3, noNext: Math.floor(r() * 2), overdue: Math.floor(r() * 3), cold7: Math.floor(r() * 2), slowFirst: r() < 0.4 ? 1 : 0, st: {}, src: { 'Property portal': 4, Referral: 1, 'Social media': 2 }, lost: {} } } }
   function gen(n, seed) {
     var LRC = {}, r = (function (s) { return function () { s = (s * 9301 + 49297) % 233280; return s / 233280 } })(seed || 7), pick = function (L) { return L[Math.floor(r() * L.length)] }, td = ld(), out = [];
     for (var i = 0; i < n; i++) {
@@ -266,7 +273,7 @@
       var ord = m.O.slice().sort(function (a, b) { var la = a.life === 'active' ? 0 : 1, lb = b.life === 'active' ? 0 : 1; return la - lb || b.stg - a.stg });
       return '<button class="b2" data-back style="align-self:flex-start">← Team</button><div class="row" style="flex-wrap:nowrap"><span class="av" style="width:52px;height:52px;border-radius:26px;font-size:16px">' + esc(ini(m.m.name)) + '</span><div><b style="font-size:18px">' + esc(m.m.name) + '</b><p class="sub">' + (m.m.role === 'dev' ? 'Developer agent' : 'Broker / agent') + ' · joined ' + nice(m.m.at) + ' · last update ' + (m.s.at ? nice(String(m.s.at).slice(0, 10)) : 'never') + '</p></div></div>' +
         '<div class="g3">' + st.map(function (s) { return '<div class="kp" style="text-align:center"><b style="font-size:18px">' + s[0] + '</b><small>' + s[1] + '</small></div>' }).join('') + '</div>' +
-        '<div class="row"><button class="b1" data-req="' + m.m.mid + '|-|upd|">📝 Request update</button><button class="b2" data-req="' + m.m.mid + '|-|coach|">🎯 Book 1-to-1 coaching</button><button class="b2" data-req="' + m.m.mid + '|-|task|">⏰ Assign follow-up</button></div>' +
+        ((m.s && m.s.act || m.m.test) && window.MREP ? '<button class="b1" data-mrep="' + m.m.mid + '" style="width:100%;margin:6px 0">📊 Monthly results report</button>' : '<p class="sub">📊 The monthly results report appears here when ' + esc(m.m.name) + ' ticks "Share my monthly results report" in their Planner.</p>') + '<div class="row"><button class="b1" data-req="' + m.m.mid + '|-|upd|">📝 Request update</button><button class="b2" data-req="' + m.m.mid + '|-|coach|">🎯 Book 1-to-1 coaching</button><button class="b2" data-req="' + m.m.mid + '|-|task|">⏰ Assign follow-up</button></div>' +
         '<div class="cd"><h2>Leads · Lead Ref and stage only</h2>' + (ord.length ? ord.map(function (o) { var segs = STG.map(function (z, i) { return '<i class="' + (i < o.stg ? 'd' : i === o.stg ? 'c' : '') + '"></i>' }).join(''); return '<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="row" style="justify-content:space-between"><b style="font-size:13.5px">' + esc(o.ref) + '</b><span class="tag ' + (o.life === 'active' ? TC[o.t] : o.life === 'won' ? 'ok' : 'risk') + '">' + (o.life === 'active' ? o.t + ' · ' + o.sc : o.life) + '</span></div><div class="seg">' + segs + '</div><span class="sub">' + STG[o.stg][0] + ' ' + STG[o.stg][1] + (o.proj ? ' · ' + esc(o.proj) : '') + ' · ' + (o.nx ? 'Next: ' + esc(o.nx.a) + ' · <span style="color:' + (o.nx.d < V.td ? 'var(--neg)' : 'var(--mu)') + '">' + nice(o.nx.d) + '</span>' : o.life === 'active' ? '<span style="color:var(--neg)">no next action</span>' : '') + '</span></div>' }).join('') : '<p class="sub">No leads shared yet.</p>') + '</div>' +
         '<p class="sub">Client names, phone numbers and emails, and the agent\'s personal goals and spending, stay private to the agent.</p>' + (m.m.test ? '' : '<button class="b2" data-rm="' + m.m.mid + '" style="color:var(--neg)">Remove from team</button>');
     }
@@ -302,6 +309,7 @@
       q('[data-nv2]', function (b) { b.onclick = function () { S.t = b.getAttribute('data-nv2'); draw(); main.scrollTop = 0 } });
       q('[data-ag]', function (b) { b.onclick = function () { S.mid = b.getAttribute('data-ag'); draw(); main.scrollTop = 0 } });
       q('[data-back]', function (b) { b.onclick = function () { S.mid = null; S.t = 'team'; draw() } });
+      q('[data-mrep]', function (b) { b.onclick = function () { var m = V.M.filter(function (z) { return z.m.mid === b.getAttribute('data-mrep') })[0]; if (m && window.MREP) { var ac = m.s && m.s.act ? m.s.act : m.m.test ? fakeAct(m.m.name) : null; if (ac) MREP.show(ac, { name: m.m.name + (m.m.test ? ' (sample)' : ''), mgr: 1 }) } } });
       q('[data-af]', function (b) { b.onclick = function () { S.af = b.getAttribute('data-af'); draw() } });
       q('[data-ef]', function (b) { b.onclick = function () { S.ef = b.getAttribute('data-ef'); draw() } });
       q('[data-ds]', function (b) { b.onclick = function () { S.ds = b.getAttribute('data-ds'); draw() } });
@@ -353,8 +361,9 @@
           box.querySelector('#tjg').onclick = function () { var code = box.querySelector('#tjc').value.trim().toUpperCase(); if (!code) return; api(k.t, { act: 'peek', code: code }, function (p) { if (!p.ok) { box.insertAdjacentHTML('beforeend', '<p class="sub" style="color:#ff5d7a">That code wasn\'t found. Check it with your manager.</p>'); return } consent(code, p) }) };
           return }
         D.team = D.team || {}; if (D.team.mid !== M.mid) { D.team.mid = M.mid; D.team.sent = 0; if (k.save) k.save() } sync(D, k);
-        box.innerHTML = '<p class="sub">You\'re in <b>' + esc(M.name) + '</b> (manager: ' + esc(M.oname || '') + '). Sharing your Lead to Deal summary: Lead Refs and stages, next actions, EOIs, deals and commission status. Last sent ' + (M.snap_at ? nice(M.snap_at.slice(0, 10)) : 'not yet') + '.</p><div id="tmi"></div><div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" id="tms">🔄 Send update now</button><button class="btn ghost sm" id="tml">Leave team</button></div>';
+        box.innerHTML = '<p class="sub">You\'re in <b>' + esc(M.name) + '</b> (manager: ' + esc(M.oname || '') + '). Sharing your Lead to Deal summary: Lead Refs and stages, next actions, EOIs, deals and commission status. Last sent ' + (M.snap_at ? nice(M.snap_at.slice(0, 10)) : 'not yet') + '.</p><label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px;line-height:1.4"><input type="checkbox" id="tmact"' + (D.team && D.team.shareAct ? ' checked' : '') + ' style="width:22px;height:22px;flex:none;margin-top:1px"><span><b>📊 Share my monthly results report</b><br><span class="sub">Daily counts only: calls, messages, meetings, follow-ups, referrals, EOIs and deals, for this month and last. No client details, no money.</span></span></label><div id="tmi"></div><div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" id="tms">🔄 Send update now</button><button class="btn ghost sm" id="tml">Leave team</button></div>';
         box.querySelector('#tms').onclick = function () { sync(D, k, true); this.textContent = '✅ Sent' };
+        box.querySelector('#tmact').onchange = function () { D.team = D.team || {}; D.team.shareAct = this.checked ? 1 : 0; if (k.save) k.save(); sync(D, k, true) };
         box.querySelector('#tml').onclick = function () { if (!confirm('Leave this team? Your shared summary will be deleted from your manager\'s view. Your own data stays.')) return; api(k.t, { act: 'leave' }, function () { if (D.team) delete D.team.mid; if (k.save) k.save(); paint() }) };
         inbox(D, k, box.querySelector('#tmi'));
       });

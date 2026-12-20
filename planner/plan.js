@@ -591,6 +591,7 @@
       if (window.BAH && BAH.goalCard) { try { var glc = BAH.goalCard(D, k); if (glc) glc.bind(k.card(glc.html)) } catch (e) {} }
       if (D.plan && (D.plan.pro === 'realestate' || D.plan.pro === 'sales' || (D.plan.deals || []).some(function (x) { return x.t === 'deal' }))) try { dealsCard(D, k) } catch (e) {}
       if (window.BAH && BAH.report) { try { D.ui = D.ui || {}; var rpc = k.card('<div id="bahrp">' + BAH.report(D, D.ui.rp || 'm') + '</div>'), rpb = function () { [].forEach.call(rpc.querySelectorAll('[data-rpp]'), function (b) { b.onclick = function () { D.ui.rp = b.getAttribute('data-rpp'); k.save(); rpc.querySelector('#bahrp').innerHTML = BAH.report(D, D.ui.rp); rpb() } }) }; rpb() } catch (e) {} }   // 📈 activity → deals report (Sam, 16 Dec 2026)
+      if (window.MREP) { try { var mrc = k.card(MREP.card(D)); mrc.id = 'gp-mrep'; var mb = mrc.querySelector('[data-mrep]'); if (mb) mb.onclick = function () { MREP.open(D) } } catch (e) {} }   // 📊 monthly results report (Sam, 20 Dec 2026)
       if (p.pro !== 'general') {
       var dc = k.card('<div class="h2">🏆 My EOIs & deals · ' + new Date().getFullYear() + '</div>' +
         '<div class="grid2"><div class="tile"><small class="sub">Deals closed</small><div style="font-size:24px;font-weight:900">' + st.n + '</div></div><div class="tile"><small class="sub">My commission</small><div style="font-size:22px;font-weight:900;color:#ffd23f">AED ' + fmt(st.comm) + '</div></div>' +
