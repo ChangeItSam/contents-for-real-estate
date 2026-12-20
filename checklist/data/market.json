@@ -495,6 +495,59 @@
    "tags": "zazen dubai south dwc acacia",
    "added": "2026-12-18",
    "src": "IndexBox citing TradeArabia, 17 Dec 2026 (construction contract LOI signed; handover scheduled Q2 2028); DLD record not found (approximate pin: Dubai South)"
+  },
+  {
+   "name": "The Beach Collection - Frond J",
+   "dev": "Nakheel",
+   "area": "Palm Jabal Ali",
+   "comm": "Palm Jebel Ali",
+   "near": "Palm Jebel Ali",
+   "ll": [
+    24.9876,
+    55.02201
+   ],
+   "tags": "palm jebel ali frond j beach collection villas nakheel pja 5 6 bedroom",
+   "added": "2026-12-20",
+   "src": "offplan.tv (register read 19 Dec 2026: EOI opened 26 Nov 2026 per Nakheel broker notice, 5 villa designs, 5-6BR, est. completion Mar 2030, not in DLD register yet); DXB Listing and VILA (updated 19 Dec 2026). Pin = Palm Jebel Ali area point"
+  },
+  {
+   "name": "AHS Twin Towers",
+   "dev": "AHS Properties",
+   "near": "Sheikh Zayed Road (former Shangri-La Dubai site)",
+   "st": "teaser",
+   "tags": "ahs twin towers offices commercial sheikh zayed road szr shangri-la city walk",
+   "added": "2026-12-20",
+   "src": "AHS Properties press release (Business Wire / Medianet, 27 Oct 2026): Grade A office project set to launch; offplan.tv launch clock (read 20 Dec 2026): sales launch Jan 2027"
+  },
+  {
+   "name": "The Ritz-Carlton Residences, The World Islands",
+   "dev": "AVENEW",
+   "area": "The World",
+   "comm": "The World Islands",
+   "near": "The World Islands",
+   "ll": [
+    25.23727,
+    55.19549
+   ],
+   "st": "teaser",
+   "tags": "ritz carlton world islands avenew hawaii islands branded villas",
+   "added": "2026-12-20",
+   "src": "The Foundry Realty, 10 Sep 2026 (announced by AVENEW and Marriott Jul 2026; sales expected to begin 2027)"
+  },
+  {
+   "name": "Westin Residences Dubai Creek Gardens",
+   "dev": "Global Partners",
+   "area": "Al Jadaf",
+   "comm": "Dubai Creek Gardens",
+   "near": "Al Jaddaf",
+   "ll": [
+    25.22491,
+    55.33375
+   ],
+   "st": "teaser",
+   "tags": "westin marriott creek gardens jaddaf jadaf branded",
+   "added": "2026-12-20",
+   "src": "The Foundry Realty, 10 Sep 2026 (status: upcoming launch, announced with Marriott International). Pin = Al Jaddaf area point"
   }
  ]
 }
