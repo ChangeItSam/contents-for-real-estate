@@ -606,6 +606,7 @@
         '<button class="btn full" id="gsub" style="margin-top:12px">✅ Submit my end-of-day report</button><p class="sub" id="gss" style="font-size:12px;margin-top:6px">' + (dirty ? '⚠️ Changes not submitted yet. Submit to count them.' : subAt ? '✅ Submitted at ' + new Date(subAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Submit again any time before midnight: the last one counts.' : 'Not submitted today yet.') + '</p><div class="msg s" id="gsm"></div>');
       // 📋 day-by-day activity statement + 📊 monthly results report, right under the end-of-day report (Sam, 20 Dec 2026)
       if (window.ACTS) { try { var asc = k.card(ACTS.card(D)); asc.id = 'gp-acts'; ACTS.bind(asc, D) } catch (e) {} }
+      if (window.BULK) { try { var bkc = k.card(BULK.card()); bkc.id = 'gp-bulk'; BULK.bind(bkc, D, k) } catch (e) {} }   // 📣 bulk SMS / WhatsApp next to the logs (Sam, 21 Dec 2026)
       if (window.MREP) { try { var mrc = k.card(MREP.card(D)); mrc.id = 'gp-mrep'; var mb = mrc.querySelector('[data-mrep]'); if (mb) mb.onclick = function () { MREP.open(D) } } catch (e) {} }
       // 🤝 the leads behind my goals: follow-ups and closing stages from Lead to Deal, logged here and on the lead (Sam, 15 Dec 2026)
       if (window.BAH && BAH.goalCard) { try { var glc = BAH.goalCard(D, k); if (glc) glc.bind(k.card(glc.html)) } catch (e) {} }

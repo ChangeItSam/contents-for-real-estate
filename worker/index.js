@@ -740,7 +740,7 @@ async function acMove(db, o, n) {
   if (!o || !n || o === n) return;
   const has = await db.prepare("SELECT t FROM acct WHERE t = ?1").bind(n).first();
   const q = [has ? db.prepare("DELETE FROM acct WHERE t = ?1").bind(o) : db.prepare("UPDATE acct SET t = ?2, iss = ?3 WHERE t = ?1").bind(o, n, Date.now())];
-  for (const tb of ["co_mem", "hh_snap", "pushq", "pushsub", "team_mem", "acct_arc"]) q.push(db.prepare("UPDATE " + tb + " SET t = ?2 WHERE t = ?1").bind(o, n));
+  for (const tb of ["co_mem", "hh_snap", "pushq", "pushsub", "team_mem", "acct_arc", "acct_bulk"]) q.push(db.prepare("UPDATE " + tb + " SET t = ?2 WHERE t = ?1").bind(o, n));
   for (const s0 of q) { try { await s0.run(); } catch (e) {} }
   const oo = await sha("o:" + o), on = await sha("o:" + n);
   for (const tb of ["buddies", "challenge"]) { try { await db.prepare("UPDATE " + tb + " SET own = ?2 WHERE own = ?1").bind(oo, on).run(); } catch (e) {} }
@@ -850,6 +850,54 @@ async function acApi(request, env, ctx) {
       .bind(t, await acEnc(dd), sat, cut(p.level, 80), cut(p.stage, 80), cut(p.goal, 300), cut(p.sum, 300), now).run();
     if (now - (+r.sync_at || 0) > AC_SYNC_MS || /"deleted"\s*:\s*true/.test(d)) bg(acPush(db, { t, d: dd, lvl: cut(p.level, 80), stage: cut(p.stage, 80), goal: cut(p.goal, 300), sum: cut(p.sum, 300), upd: now }));
     return J({ ok: true, sat, at: new Date(now + 4 * 3600e3).toISOString().slice(0, 16).replace("T", " ") });
+  }
+  // 📣 bulk SMS / WhatsApp (Sam, 21 Dec 2026): an agent connects their own provider (Unifonic, Twilio, Wati or their own API).
+  // The keys are stored encrypted here and never sent back to the phone; sends go provider-direct from this server, with UAE rules:
+  // the agent confirms consent, promotional sends only 07:00–21:00 Dubai time, promotional SMS carry an opt-out line, at most 300 numbers a send.
+  if (a === "pl_bulk_cfg" || a === "pl_bulk_get" || a === "pl_bulk_del" || a === "pl_bulk_send") {
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); const al = await acAlive(db, t); if (al === false) return J({ ok: false, err: "expired" }); if (!al) return J({ ok: false, err: "auth" });
+    await db.prepare("CREATE TABLE IF NOT EXISTS acct_bulk (t TEXT PRIMARY KEY, c TEXT, at INTEGER)").run();
+    const mask = v => { v = String(v || ""); return v.length <= 6 ? "•••" : v.slice(0, 3) + "•••" + v.slice(-3); };
+    const pub = c => ({ prov: c.prov, sender: c.sender || "", wanum: c.wanum || "", tpl: c.tpl || "", sid: c.sid ? mask(c.sid) : "", key: c.key ? mask(c.key) : "", url: c.prov === "custom" ? String(c.url || "").replace(/^(https:\/\/[^/]+).*$/, "$1/…") : (c.prov === "wati" ? String(c.url || "").replace(/^(https:\/\/[^/]+).*$/, "$1/…") : ""), at: c.at || 0 });
+    if (a === "pl_bulk_del") { await db.prepare("DELETE FROM acct_bulk WHERE t = ?1").bind(t).run(); return J({ ok: true }); }
+    const row = await db.prepare("SELECT c FROM acct_bulk WHERE t = ?1").bind(t).first(); let cur = null; if (row) { try { cur = JSON.parse(await acDec(row.c)); } catch (e) { cur = null; } }
+    if (a === "pl_bulk_get") return J({ ok: true, cfg: cur ? pub(cur) : null });
+    if (a === "pl_bulk_cfg") {
+      let c; try { c = JSON.parse(String(p.c || "{}")); } catch (e) { return J({ ok: false, err: "json" }); }
+      const prov = String(c.prov || ""); if (!/^(twilio|unifonic|wati|custom)$/.test(prov)) return J({ ok: false, err: "prov" });
+      const keep = f => (c[f] == null || c[f] === "" || /•/.test(String(c[f]))) && cur && cur.prov === prov ? cur[f] : String(c[f] || "").trim().slice(0, 600);
+      const n = { prov, sid: keep("sid"), key: keep("key"), sender: String(c.sender || "").trim().slice(0, 30), wanum: String(c.wanum || "").replace(/[^\d+]/g, "").slice(0, 16), tpl: String(c.tpl || "").trim().slice(0, 80), url: keep("url"), hdr: String(c.hdr || "Authorization").trim().slice(0, 60), body: String(c.body || "").slice(0, 1500), at: now };
+      if ((prov === "custom" || prov === "wati") && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(n.url || "")) return J({ ok: false, err: "url" });
+      if ((prov === "custom" || prov === "wati") && /^https:\/\/(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(n.url)) return J({ ok: false, err: "url" });
+      if (prov !== "custom" && !n.key) return J({ ok: false, err: "key" });
+      if (!env.PL_ENC_KEY) return J({ ok: false, err: "enc" });   // API keys are only ever stored encrypted
+      await db.prepare("INSERT INTO acct_bulk (t, c, at) VALUES (?1, ?2, ?3) ON CONFLICT(t) DO UPDATE SET c = excluded.c, at = excluded.at").bind(t, await acEnc(JSON.stringify(n)), now).run();
+      return J({ ok: true, cfg: pub(n) });
+    }
+    // send
+    if (!cur) return J({ ok: false, err: "nocfg" });
+    if (p.consent !== "1") return J({ ok: false, err: "consent" });
+    const promo = p.promo !== "0", hr = (new Date(now).getUTCHours() + 4) % 24; if (promo && (hr < 7 || hr >= 21)) return J({ ok: false, err: "hours" });
+    let to = []; try { to = JSON.parse(String(p.to || "[]")); } catch (e) {} if (!Array.isArray(to) || !to.length) return J({ ok: false, err: "to" }); if (to.length > 300) return J({ ok: false, err: "max" });
+    const ch = p.ch === "wa" ? "wa" : "sms", camp = String(p.camp || "Campaign").slice(0, 60); let text = String(p.text || "").slice(0, 1000);
+    if (ch === "sms" && promo && text && !/stop|opt.?out|7726|إيقاف|إلغاء/i.test(text)) text += "\nTo opt out, reply STOP";
+    const norm = v => { let d = String(v || "").replace(/[^\d+]/g, ""); if (d.startsWith("00")) d = "+" + d.slice(2); if (/^0?5\d{8}$/.test(d)) d = "+971" + d.replace(/^0/, ""); if (!d.startsWith("+")) d = "+" + d; return /^\+\d{8,15}$/.test(d) ? d : ""; };
+    const fill = (tp, r) => String(tp || "").replace(/\{name\}/g, String(r.name || "").split(" ")[0] || "there");
+    const one = async r => { const num = norm(r.to); if (!num) return "bad number"; const msg = fill(text, r);
+      try {
+        if (cur.prov === "twilio") { const f = new URLSearchParams(); if (ch === "wa") { f.set("From", "whatsapp:" + (cur.wanum || cur.sender)); f.set("To", "whatsapp:" + num); if (cur.tpl) { f.set("ContentSid", cur.tpl); f.set("ContentVariables", JSON.stringify({ 1: String(r.name || "").split(" ")[0] || "there" })); } else f.set("Body", msg); } else { if (/^MG/.test(cur.sender)) f.set("MessagingServiceSid", cur.sender); else f.set("From", cur.sender); f.set("To", num); f.set("Body", msg); }
+          const res = await fetch("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(cur.sid) + "/Messages.json", { method: "POST", headers: { Authorization: "Basic " + btoa(cur.sid + ":" + cur.key), "Content-Type": "application/x-www-form-urlencoded" }, body: f });
+          if (res.ok) return ""; const j = await res.json().catch(() => ({})); return String(j.message || res.status).slice(0, 120); }
+        if (cur.prov === "unifonic") { const f = new URLSearchParams({ AppSid: cur.key, SenderID: cur.sender, Recipient: num.replace("+", ""), Body: msg });
+          const res = await fetch("https://el.cloud.unifonic.com/rest/SMS/messages", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: f }); const j = await res.json().catch(() => ({})); if (res.ok && (j.success === true || j.success === "true")) return ""; return String(j.message || j.errorCode || res.status).slice(0, 120); }
+        if (cur.prov === "wati") { const base = String(cur.url).replace(/\/+$/, ""); const res = await fetch(base + "/api/v1/sendTemplateMessage?whatsappNumber=" + num.replace("+", ""), { method: "POST", headers: { Authorization: /^bearer /i.test(cur.key) ? cur.key : "Bearer " + cur.key, "Content-Type": "application/json" }, body: JSON.stringify({ template_name: cur.tpl, broadcast_name: camp, parameters: [{ name: "name", value: String(r.name || "").split(" ")[0] || "there" }] }) });
+          const j = await res.json().catch(() => ({})); if (res.ok && j.result !== false) return ""; return String(j.info || j.message || res.status).slice(0, 120); }
+        if (cur.prov === "custom") { const body = String(cur.body || '{"to":"{to}","text":"{text}"}').replace(/\{to\}/g, num).replace(/\{to_plain\}/g, num.replace("+", "")).replace(/\{text\}/g, JSON.stringify(msg).slice(1, -1)).replace(/\{name\}/g, JSON.stringify(String(r.name || "")).slice(1, -1)).replace(/\{sender\}/g, cur.sender || "");
+          const h = { "Content-Type": "application/json" }; if (cur.key) h[cur.hdr || "Authorization"] = cur.key; const res = await fetch(cur.url, { method: "POST", headers: h, body }); return res.ok ? "" : ("HTTP " + res.status); }
+      } catch (e) { return "network"; }
+      return "provider"; };
+    let sent = 0, errs = []; for (let i = 0; i < to.length; i += 5) { const R2 = await Promise.all(to.slice(i, i + 5).map(one)); R2.forEach((e, j) => { if (!e) sent++; else if (errs.length < 8) errs.push((to[i + j].to || "") + ": " + e); }); }
+    return J({ ok: true, sent, failed: to.length - sent, errs, ch, camp });
   }
   // 📦 yearly archive (Sam, 19 Dec 2026): old years' transactions move out of the everyday data so it never hits the size limit; encrypted like the rest
   if (a === "pl_arc_put" || a === "pl_arc_get" || a === "pl_arc_list") {
