@@ -851,6 +851,35 @@ async function acApi(request, env, ctx) {
     if (now - (+r.sync_at || 0) > AC_SYNC_MS || /"deleted"\s*:\s*true/.test(d)) bg(acPush(db, { t, d: dd, lvl: cut(p.level, 80), stage: cut(p.stage, 80), goal: cut(p.goal, 300), sum: cut(p.sum, 300), upd: now }));
     return J({ ok: true, sat, at: new Date(now + 4 * 3600e3).toISOString().slice(0, 16).replace("T", " ") });
   }
+  // 🔖 share a unit with the buyer (Sam, 21 Dec 2026): the agent saves the unit details of a deal (project, unit, type, size, price,
+  // payment plan) under the lead reference + a random PIN; the buyer, logged in to their own Planner, enters the code once to fill
+  // their Add-property form. Only unit details are stored (no client name, phone, commission), encrypted; one use; 30 days.
+  if (a === "pl_unit_put" || a === "pl_unit_get" || a === "pl_unit_used" || a === "pl_unit_del") {
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); const al = await acAlive(db, t); if (al === false) return J({ ok: false, err: "expired" }); if (!al) return J({ ok: false, err: "auth" });
+    await db.prepare("CREATE TABLE IF NOT EXISTS unit_share (code TEXT PRIMARY KEY, own TEXT, d TEXT, exp INTEGER, used INTEGER, tries INTEGER)").run();
+    const code = String(p.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+    if (a === "pl_unit_put") {
+      if (!env.PL_ENC_KEY) return J({ ok: false, err: "enc" });
+      const d = String(p.d || ""); if (d.length < 10 || d.length > 8000) return J({ ok: false, err: "size" }); try { JSON.parse(d); } catch (e) { return J({ ok: false, err: "json" }); }
+      const ref = String(p.ref || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "U";
+      const AB = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", rnd = new Uint8Array(4); crypto.getRandomValues(rnd); const pin = Array.from(rnd, b => AB[b % AB.length]).join("");
+      const c2 = ref + "-" + pin, old = String(p.old || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+      if (old) await db.prepare("DELETE FROM unit_share WHERE code = ?1 AND own = ?2").bind(old, t).run();
+      await db.prepare("DELETE FROM unit_share WHERE exp < ?1").bind(now).run();
+      await db.prepare("INSERT OR REPLACE INTO unit_share (code, own, d, exp, used, tries) VALUES (?1, ?2, ?3, ?4, 0, 0)").bind(c2, t, await acEnc(d), now + 30 * 864e5).run();
+      return J({ ok: true, code: c2, exp: now + 30 * 864e5 });
+    }
+    if (!/^[A-Z0-9]{1,12}-[A-Z0-9]{4}$/.test(code)) return J({ ok: false, err: "code" });
+    if (a === "pl_unit_del") { await db.prepare("DELETE FROM unit_share WHERE code = ?1 AND own = ?2").bind(code, t).run(); return J({ ok: true }); }
+    await db.prepare("CREATE TABLE IF NOT EXISTS unit_fail (t TEXT, at INTEGER)").run();   // guessing guard: 8 wrong codes an hour per account
+    const fl = await db.prepare("SELECT COUNT(*) AS n FROM unit_fail WHERE t = ?1 AND at > ?2").bind(t, now - 36e5).first(); if (fl && +fl.n >= 8) return J({ ok: false, err: "slow" });
+    const r = await db.prepare("SELECT code, own, d, exp, used FROM unit_share WHERE code = ?1").bind(code).first();
+    if (!r || r.exp < now) { await db.prepare("INSERT INTO unit_fail (t, at) VALUES (?1, ?2)").bind(t, now).run(); await db.prepare("DELETE FROM unit_fail WHERE at < ?1").bind(now - 864e5).run(); return J({ ok: false, err: "nf" }); }
+    if (+r.used) return J({ ok: false, err: "used" });
+    if (a === "pl_unit_used") { await db.prepare("UPDATE unit_share SET used = 1 WHERE code = ?1").bind(code).run(); return J({ ok: true }); }
+    let d = null; try { d = JSON.parse(await acDec(r.d)); } catch (e) { return J({ ok: false, err: "nf" }); }
+    return J({ ok: true, d, exp: r.exp });
+  }
   // 📣 bulk SMS / WhatsApp (Sam, 21 Dec 2026): an agent connects their own provider (Unifonic, Twilio, Wati or their own API).
   // The keys are stored encrypted here and never sent back to the phone; sends go provider-direct from this server, with UAE rules:
   // the agent confirms consent, promotional sends only 07:00–21:00 Dubai time, promotional SMS carry an opt-out line, at most 300 numbers a send.
