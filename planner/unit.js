@@ -31,7 +31,7 @@
   // ---------- agent: the deal's unit form ----------
   function open(D, k, x, opt) { opt = opt || {}; var p = (D.plan = D.plan || {}), o = modal('udov');
     var u = x.ud = x.ud || {}; if (!u.proj) { var pr0 = preOf(x.proj); u.proj = pr0 ? pr0.proj : (x.proj || ''); u.dev = (pr0 && pr0.dev) || x.dev || ''; u.unit = x.unit || ''; u.price = +x.amt || +x.price || 0; u.bk = x.date || td(); if (pr0) { u.pre = pr0.id; u.area = pr0.area; u.ho = pr0.ho; u.ptype = pr0.ptype } }
-    u.rows = u.rows || []; var st = { msg: '' };
+    u.rows = (u.rows || []).map(function (r) { r.pct = Math.min(100, Math.max(0, +r.pct || 0)); return r }); var st = { msg: '' };
     var lref = function () { if (opt.past) return x.ref ? 'P' + String(x.yr || x.ref.slice(1, 3)).slice(-2) + x.ref.slice(3) : 'P'; var lo = x.crm && D.crm ? (D.crm.opps || []).filter(function (q) { return q.id === x.crm })[0] : null; return (lo && lo.xref && lo.xref.no) || '' };
     var draw = function () { var P = u.pre ? PRE.filter(function (z) { return z.id === u.pre })[0] : preOf(u.proj, true), exact = P && (u.pre === P.id || P.re.test(u.proj));
       var h = '<div style="max-width:500px;margin:0 auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🏠 Unit & payment plan</h2><button type="button" class="btn ghost sm" id="udx">✕</button></div>' +
@@ -58,7 +58,7 @@
       if (g('udpj') != null) u.proj = g('udpj').trim(); if (g('uddv') != null) u.dev = g('uddv').trim(); if (g('udun') != null) u.unit = g('udun').trim(); if (g('udty') != null) u.type = g('udty').trim(); if (g('udbr') != null) u.br = +g('udbr');
       if (g('udsz') != null) u.sz = num(g('udsz')); if (g('udpr') != null) u.price = num(g('udpr')); if (g('udbk') != null) u.bk = g('udbk') || td(); if (g('udho') != null) u.ho = g('udho');
       [].forEach.call(o.querySelectorAll('[data-udd]'), function (e) { var r = u.rows[+e.getAttribute('data-udd')]; if (r) r.d = e.value });
-      [].forEach.call(o.querySelectorAll('[data-udp]'), function (e) { var r = u.rows[+e.getAttribute('data-udp')]; if (r) r.pct = num(e.value) }) };
+      [].forEach.call(o.querySelectorAll('[data-udp]'), function (e) { var r = u.rows[+e.getAttribute('data-udp')]; if (r) { var v0 = num(e.value); r.pct = Math.min(100, Math.max(0, v0)) } }) };
     var save = function () { keep(); x.ud = u; if (u.unit) x.unit = u.unit; if (u.proj && (!x.proj || opt.past)) x.proj = u.proj; if (u.dev && !x.dev) x.dev = u.dev; if (+u.price && !+x.amt) x.amt = u.price; if (u.br != null && !x.beds) x.beds = u.br ? u.br + 'BR' : 'Studio'; try { k.save() } catch (e) {} };
     function bind(P, exact) { var q = function (s) { return o.querySelector(s) };
       q('#udx').onclick = function () { keep(); save(); o.remove(); if (opt.done) opt.done() };
@@ -85,13 +85,22 @@
           var go = function () { OWN.scan(c.toDataURL('image/jpeg', .92), u.bk || td(), say, function (R, err) {
             if (!R) return say('😕 The reader could not start' + (err === 'load' ? ' (no internet?)' : '') + '. Please add the instalments by hand.');
             if (!R.rows || !R.rows.length) return say('😕 No payments found in this photo. Try a sharper, straight photo of the payment schedule table, or add them by hand.');
-            u.rows = R.rows.map(function (r) { return { d: r.d || '', pct: +r.pct || 0, n: r.n || '' } }); u.plan = '';
+            u.rows = R.rows.map(function (r) { return { d: r.d || '', pct: Math.min(100, Math.max(0, +r.pct || 0)), n: r.n || '' } }); u.plan = '';
             var pc = {}; String(R.txt || '').split(/\n/).forEach(function (l) { var m = l.match(/(\d{1,3}(?:\.\d{1,2})?)\s*%/), n = l.match(/\d{1,3}(?:[,.]\d{3}){1,3}(?:\.\d{2})?/g); if (!m || !n) return; var v = +n[n.length - 1].replace(/\.\d{2}$/, '').replace(/[,.]/g, ''), pr = Math.round(v * 100 / +m[1] / 100) * 100; if (pr > 100000) pc[pr] = (pc[pr] || 0) + 1 });
             var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && pc[best] >= 2) R.o.price = +best;   // price = amount ÷ % on the plan's own rows
             if (!+u.price && +R.o.price) u.price = +R.o.price; if (R.o.hoD && !u.ho) u.ho = R.o.hoD; var b0 = R.rows[0] && R.rows[0].d; if (b0 && !opt.past) u.bk = u.bk || b0;
             st.msg = '📷 Read ' + u.rows.length + ' payments · ' + Math.round(R.total * 100) / 100 + '%' + (Math.abs(R.total - 100) > 0.6 ? ' (not 100%: please check)' : '') + (+R.o.price ? ' · price AED ' + fmt(R.o.price) : '') + '. Please check the dates and % below.'; draw() }) };
           if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=35'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
-      if (q('#udadd')) q('#udadd').onclick = function () { keep(); u.plan = ''; var left = 100 - u.rows.reduce(function (t, r) { return t + (+r.pct || 0) }, 0); u.rows.push({ d: u.rows.length ? '' : '', pct: Math.max(0, Math.round(left * 100) / 100), n: u.rows.length ? 'Instalment ' + (u.rows.length + 1) : 'Booking / down payment' }); draw() };
+      // ➗ type a % and the rest moves to the next payment, so the plan keeps adding up to 100% (Sam, 21 Dec 2026)
+      [].forEach.call(o.querySelectorAll('[data-udp]'), function (e) { e.onchange = function () { keep(); var i = +e.getAttribute('data-udp'), r = u.rows[i]; if (!r) return; r.au = 0; u.plan = '';
+        if (num(e.value) > 100) { alert('A payment can\'t be more than 100%.'); }
+        var sumUpTo = u.rows.reduce(function (t, z, j) { return t + (j <= i ? (+z.pct || 0) : 0) }, 0), fixedAfter = u.rows.reduce(function (t, z, j) { return t + (j > i && !z.au ? (+z.pct || 0) : 0) }, 0), rem = Math.round((100 - sumUpTo - fixedAfter) * 100) / 100, nx = u.rows[i + 1];
+        if (rem < 0 && nx && !nx.au) { fixedAfter -= (+nx.pct || 0); nx.au = 1; rem = Math.round((100 - sumUpTo - fixedAfter) * 100) / 100 }   // the next one doesn't fit any more: it becomes the balance
+        var tgt = u.rows.filter(function (z, j) { return j > i && z.au })[0]; if (!tgt && nx && !+nx.pct) tgt = nx;
+        u.rows.forEach(function (z, j) { if (j > i && z.au && z !== tgt) z.pct = 0 });
+        if (tgt) { tgt.pct = Math.max(0, rem); tgt.au = 1 } else if (rem > 0) u.rows.push({ d: '', pct: rem, au: 1, n: 'Instalment ' + (u.rows.length + 1) });
+        u.rows = u.rows.filter(function (z, j) { return j <= i || !(z.au && !+z.pct && z !== tgt) || (z === tgt && rem > 0) }); draw() } });
+      if (q('#udadd')) q('#udadd').onclick = function () { keep(); u.plan = ''; var left = 100 - u.rows.reduce(function (t, r) { return t + (+r.pct || 0) }, 0); u.rows.push({ d: '', au: 1, pct: Math.max(0, Math.round(left * 100) / 100), n: u.rows.length ? 'Instalment ' + (u.rows.length + 1) : 'Booking / down payment' }); draw() };
       [].forEach.call(o.querySelectorAll('[data-udx]'), function (b) { b.onclick = function () { keep(); var i = +b.getAttribute('data-udx'), r = u.rows[i] || {}, R0 = rowsFor(u)[i] || {};   // ask first, then offer undo (Sam, 21 Dec 2026)
         if (!confirm('Remove this payment?\n\n' + (r.n || 'Instalment ' + (i + 1)) + ' · ' + (R0.d ? nice(R0.d) : '') + ' · ' + (+r.pct || 0) + '%' + (R0.v ? ' · AED ' + fmt(R0.v) : '') + '\n\nTo change it instead, edit its date or % in the list.')) return;
         st.undo = { i: i, r: JSON.parse(JSON.stringify(r)), plan: u.plan }; u.rows.splice(i, 1); u.plan = ''; st.msg = '🗑️ Removed ' + esc(r.n || 'the payment') + '. <button type="button" class="btn ghost sm" id="udund" style="margin-left:6px">↩ Undo</button>'; draw() } });
