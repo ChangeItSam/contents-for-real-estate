@@ -709,5 +709,5 @@
     var fin = function (txt) { var R = readPlan(txt, start || td()); R.txt = txt; R.rows = R.exact || (R.found ? build({ price: 0, start: R.o.start || start || td(), book: R.o.book, dur: R.o.dur, each: R.o.each, every: R.o.every, ho: R.o.ho, post: R.o.post, pm: R.o.pm }).map(function (r) { return { d: r.d, pct: r.pct, n: r.n } }) : []); return R };
     ocr(src, msg, function (txt, err) { if (txt == null) return cb(null, err); var R = fin(txt); if (R.exact || R.found >= 3) return cb(R);
       ocr(src, msg, function (t2) { var R2 = t2 == null ? null : fin(t2); cb(R2 && (R2.exact || R2.found > R.found) ? R2 : R) }) }, '4') }
-  window.OWN = { open: open, badge: badge, section: section, wizard: wizard, remind: remind, scan: scan };
+  window.OWN = { open: open, badge: badge, section: section, wizard: wizard, remind: remind, scan: scan, data: data, search: function (q) { return DATA ? search(DATA, q) : [] } };
 })();
