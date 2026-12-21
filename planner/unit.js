@@ -45,6 +45,7 @@
         '<div class="grid2"><div><label class="lbl">Booking date</label><input class="in" type="date" id="udbk" value="' + esc(u.bk || td()) + '"></div><div><label class="lbl">Handover</label><input class="in" type="date" id="udho" value="' + esc(u.ho || '') + '"></div></div>' +
         '<label class="lbl" style="margin-top:10px">Payment plan</label>' + (P && exact ? '<div class="ud-ch"><button type="button" id="udpp" class="' + (u.plan === P.id ? 'on' : '') + '"><b>📅 ' + esc(P.plan.n) + '</b><small>' + P.plan.rows.map(function (r) { return r[1] + '%' }).join(' · ') + '</small></button></div>' : '') +
         (u.rows.length ? planHTML(u, !(P && exact && u.plan === P.id)) : '<p class="sub" style="font-size:12.5px">' + (P && exact ? 'Tap the plan above, or ' : '') + 'add the instalments below (date + %).</p>') +
+        '<label class="btn ghost sm full" style="text-align:center;margin:6px 0">📷 Scan the payment plan (photo or screenshot)<input type="file" id="udscf" accept="image/*" hidden></label><div id="udscm"></div>' +
         (P && exact && u.plan === P.id ? '' : '<button type="button" class="btn ghost sm" id="udadd">＋ Add an instalment</button>') +
         '<div class="row" style="gap:6px;margin-top:12px"><button type="button" class="btn" id="udsv" style="flex:1">💾 Save</button><button type="button" class="btn" id="udsh" style="flex:1.4">🔗 Share with client</button></div>' +
         (u.sh && u.sh.code ? shareHTML(u) : '') + (st.msg ? '<div class="ud-ok">' + st.msg + '</div>' : '') +
@@ -63,6 +64,18 @@
       if (q('#udpj')) q('#udpj').onchange = function () { keep(); var z = preOf(u.proj); u.pre = z ? z.id : ''; if (z) { u.dev = u.dev || z.dev; u.ho = u.ho || z.ho; u.area = z.area; u.ptype = z.ptype } draw() };
       [].forEach.call(o.querySelectorAll('[data-udt]'), function (b) { b.onclick = function () { keep(); var t = P.types.filter(function (z) { return z.k === b.getAttribute('data-udt') })[0]; u.tk = t.k; u.type = t.n; u.br = t.br; u.sz = t.sz; if (!+u.price) u.price = t.fr; draw() } });
       if (q('#udpp')) q('#udpp').onclick = function () { keep(); u.plan = P.id; u.rows = P.plan.rows.map(function (r) { return { d: r[0], pct: r[1], n: r[2] } }); if (!u.ho) u.ho = P.ho; draw() };
+      if (q('#udscf')) q('#udscf').onchange = function () { var fl = this.files && this.files[0]; if (!fl) return; keep(); var box = q('#udscm'), say = function (t) { if (box) box.innerHTML = '<div class="ud-ok" style="background:rgba(128,128,128,.08);border-color:rgba(128,128,128,.3)">' + t + '</div>' };
+        say('⏳ Getting the reader ready (first time only)…'); var rd = new FileReader();
+        rd.onload = function () { var im = new Image(); im.onload = function () { var W = Math.min(1400, Math.max(im.width, 1400)), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          var go = function () { OWN.scan(c.toDataURL('image/jpeg', .92), u.bk || td(), say, function (R, err) {
+            if (!R) return say('😕 The reader could not start' + (err === 'load' ? ' (no internet?)' : '') + '. Please add the instalments by hand.');
+            if (!R.rows || !R.rows.length) return say('😕 No payments found in this photo. Try a sharper, straight photo of the payment schedule table, or add them by hand.');
+            u.rows = R.rows.map(function (r) { return { d: r.d || '', pct: +r.pct || 0, n: r.n || '' } }); u.plan = '';
+            var pc = {}; String(R.txt || '').split(/\n/).forEach(function (l) { var m = l.match(/(\d{1,3}(?:\.\d{1,2})?)\s*%/), n = l.match(/\d{1,3}(?:[,.]\d{3}){1,3}(?:\.\d{2})?/g); if (!m || !n) return; var v = +n[n.length - 1].replace(/\.\d{2}$/, '').replace(/[,.]/g, ''), pr = Math.round(v * 100 / +m[1] / 100) * 100; if (pr > 100000) pc[pr] = (pc[pr] || 0) + 1 });
+            var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && pc[best] >= 2) R.o.price = +best;   // price = amount ÷ % on the plan's own rows
+            if (!+u.price && +R.o.price) u.price = +R.o.price; if (R.o.hoD && !u.ho) u.ho = R.o.hoD; var b0 = R.rows[0] && R.rows[0].d; if (b0 && !opt.past) u.bk = u.bk || b0;
+            st.msg = '📷 Read ' + u.rows.length + ' payments · ' + Math.round(R.total * 100) / 100 + '%' + (Math.abs(R.total - 100) > 0.6 ? ' (not 100%: please check)' : '') + (+R.o.price ? ' · price AED ' + fmt(R.o.price) : '') + '. Please check the dates and % below.'; draw() }) };
+          if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=33'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
       if (q('#udadd')) q('#udadd').onclick = function () { keep(); u.plan = ''; var left = 100 - u.rows.reduce(function (t, r) { return t + (+r.pct || 0) }, 0); u.rows.push({ d: u.rows.length ? '' : '', pct: Math.max(0, Math.round(left * 100) / 100), n: u.rows.length ? 'Instalment ' + (u.rows.length + 1) : 'Booking / down payment' }); draw() };
       [].forEach.call(o.querySelectorAll('[data-udx]'), function (b) { b.onclick = function () { keep(); u.rows.splice(+b.getAttribute('data-udx'), 1); u.plan = ''; draw() } });
       ['udpr', 'udbk'].forEach(function (id) { var e = q('#' + id); if (e) e.onchange = function () { keep(); draw() } });
@@ -105,7 +118,7 @@
     var a = { n: d.proj + (d.unit ? ' · ' + d.unit : ''), cat: 'prop', op: +d.price, v: +d.price, kind: 'off', ptype: d.ptype || (/town ?house/i.test(d.type) ? 'Townhouse' : /villa/i.test(d.type) ? 'Villa' : 'Apartment'), unit: d.unit || '', dev: d.dev || '', bought: d.bk || t, auto: 0, r: 5, hoD: d.ho || undefined, fromAgent: 1,
       uid: Math.random().toString(36).slice(2, 8), est: { sz: +d.sz || 0, src: 'Agent', at: t, q: { br: d.br, sz: +d.sz || 0, st: 'off' } } };
     a.pp = { price: +d.price, rows: (d.rows || []).map(function (r) { return { d: r.d, pct: +r.pct, v: Math.round(+d.price * (+r.pct) / 100), n: r.n, paid: paidPast && r.d <= t ? 1 : 0 } }) };
-    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=31'; sc.onload = go; document.head.appendChild(sc) } }
+    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=33'; sc.onload = go; document.head.appendChild(sc) } }
     try { k.save() } catch (e) {} return a }
   // link: /planner/?unit=CODE → kept until the member is logged in, then the claim opens
   function boot() { try { var m = location.search.match(/[?&]unit=([A-Za-z0-9-]{6,24})/); if (m) { sessionStorage.setItem('pl_unit', m[1].toUpperCase()); history.replaceState(null, '', location.pathname + location.hash) } } catch (e) {}

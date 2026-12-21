@@ -124,11 +124,11 @@
     var exact = rows.length >= 2 && Math.abs(total - 100) < 0.6 && rows.every(function (r) { return r.d }) ? rows.map(function (r, i) { return { d: r.d, pct: r.pct, n: r.k === 'cons' ? 'Instalment ' + rows.slice(0, i + 1).filter(function (x) { return x.k === 'cons' }).length : r.n } }) : null;
     return { o: o, exact: exact, total: Math.round(total * 100) / 100, found: rows.length }
   }
-  function ocr(src, msg, cb) {   // src: a data URL or canvas
+  function ocr(src, msg, cb, psm) {   // src: a data URL or canvas
     var go = function () {
       var B = location.origin + '/planner/ocr/';
       Tesseract.createWorker('eng', 1, { workerPath: B + 'worker.min.js', corePath: B, langPath: location.origin + '/planner/ocr', logger: function (m) { if (m && m.status) msg(m.status === 'recognizing text' ? '🔎 Reading your photo… ' + Math.round((m.progress || 0) * 100) + '%' : '⏳ Getting the reader ready (first time only)…') } })
-        .then(function (w) { return w.recognize(src).then(function (r) { w.terminate(); cb(r.data.text || '') }) }).catch(function (e) { cb(null, e) }) };
+        .then(function (w) { return (psm ? w.setParameters({ tessedit_pageseg_mode: psm }) : Promise.resolve()).then(function () { return w.recognize(src) }).then(function (r) { w.terminate(); cb(r.data.text || '') }) }).catch(function (e) { cb(null, e) }) };
     if (window.Tesseract) return go(); var s = document.createElement('script'); s.src = '/planner/ocr/tesseract.min.js'; s.onload = go; s.onerror = function () { cb(null, 'load') }; document.head.appendChild(s);
   }
 
@@ -704,5 +704,10 @@
     };
     data(function () { var a = document.activeElement; if (a && a.id === 'wq' && wlUpd()) return; draw() }); draw();
   }
-  window.OWN = { open: open, badge: badge, section: section, wizard: wizard, remind: remind };
+    // 📷 payment-plan scanner for other screens (the deal unit form, Sam 21 Dec 2026): photo → rows of date + %
+  function scan(src, start, msg, cb) {   // tables read best as columns (psm 4); a plain text plan falls back to the normal reading
+    var fin = function (txt) { var R = readPlan(txt, start || td()); R.txt = txt; R.rows = R.exact || (R.found ? build({ price: 0, start: R.o.start || start || td(), book: R.o.book, dur: R.o.dur, each: R.o.each, every: R.o.every, ho: R.o.ho, post: R.o.post, pm: R.o.pm }).map(function (r) { return { d: r.d, pct: r.pct, n: r.n } }) : []); return R };
+    ocr(src, msg, function (txt, err) { if (txt == null) return cb(null, err); var R = fin(txt); if (R.exact || R.found >= 3) return cb(R);
+      ocr(src, msg, function (t2) { var R2 = t2 == null ? null : fin(t2); cb(R2 && (R2.exact || R2.found > R.found) ? R2 : R) }) }, '4') }
+  window.OWN = { open: open, badge: badge, section: section, wizard: wizard, remind: remind, scan: scan };
 })();
