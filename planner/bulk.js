@@ -21,6 +21,15 @@
       '.bk-ok{padding:10px 12px;border-radius:12px;background:rgba(60,230,122,.12);border:1px solid rgba(60,230,122,.5);font:700 13px Montserrat,system-ui;margin:8px 0}.bk-rule{font-size:12px!important;line-height:1.45;padding:8px 10px;border-radius:10px;background:rgba(255,181,71,.1);border:1px dashed rgba(255,181,71,.55);margin:8px 0}.bk-ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font:600 13px/1.4 Montserrat,system-ui}.bk-ck input{width:20px;height:20px;flex:none;margin-top:1px}' +
       '.bk-ls{max-height:220px;overflow:auto;border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:4px 8px;margin:6px 0}.bk-ls label{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.12);font-size:13.5px}.bk-ls label:last-child{border:0}.bk-ls small{opacity:.65;margin-left:auto;font-size:11.5px}';
     document.head.appendChild(s) }
+  // ⚠️ disclaimer before any bulk WhatsApp / SMS / email tool opens (Sam, 21 Dec 2026): shown once per app session, must be accepted
+  var DTX = 'These providers are suggestions only. Wealth Path Planner and Sam Surya do not own, run or control them, and are not responsible for their services, prices, security, privacy policies or how they store and use your contacts\' data. You sign up with and use the provider at your own risk, under their terms and privacy policy, so read those first. You are responsible for following UAE law when you message people: their consent, data protection and the rules for advertising messages.';
+  function disc(cb) { css(); var ok = 0; try { ok = sessionStorage.getItem('pl_bkdisc') === '1' } catch (e) {} if (ok) { cb(); return }
+    var m = document.createElement('div'); m.className = 'ob-wel'; m.id = 'bkdisc'; m.style.zIndex = '10060';
+    m.innerHTML = '<div style="max-width:440px;margin:0 auto;text-align:left"><h2 style="margin:0 0 8px">⚠️ Before you continue</h2><p class="sub" style="font-size:14px;line-height:1.5">' + esc(DTX) + '</p><label class="bk-ck"><input type="checkbox" id="bkdok"><span>I have read this and accept it.</span></label><button type="button" class="btn full" id="bkdgo" disabled>Continue</button><button type="button" class="btn ghost full" id="bkdno" style="margin-top:6px">Cancel</button></div>';
+    document.body.appendChild(m); var g = m.querySelector('#bkdgo');
+    m.querySelector('#bkdok').onchange = function () { g.disabled = !this.checked };
+    m.querySelector('#bkdno').onclick = function () { m.remove() };
+    g.onclick = function () { try { sessionStorage.setItem('pl_bkdisc', '1') } catch (e) {} m.remove(); cb() } }
   var CFG = null;
   function get() { return api({ a: 'pl_bulk_get' }).then(function (j) { CFG = j && j.ok ? j.cfg : null; return CFG }).catch(function () { return CFG }) }
   // the contacts with a phone number in Lead to Deal
@@ -29,7 +38,8 @@
       var op = (C.opps || []).filter(function (o) { return o.cid === c.id }), act = op.filter(function (o) { return !o.life || o.life === 'active' }).length, src = (op[0] || {}).src || '';
       out.push({ id: c.id, name: c.n || '', to: ph, act: act, src: src, lost: op.length && !act }) });
     return out }
-  function open(D, k, tab, ch0) {
+  function open(D, k, tab, ch0) { disc(function () { open2(D, k, tab, ch0) }) }
+  function open2(D, k, tab, ch0) {
     css(); var o = document.getElementById('bkov'); if (o) o.remove(); o = document.createElement('div'); o.className = 'ob-wel'; o.id = 'bkov'; o.setAttribute('data-noclamp', '1'); document.body.appendChild(o);
     var st = { tab: tab || 'send', pick: null, ch: ch0 === 'wa' ? 'wa' : 'sms', sel: {}, filt: 'act', busy: 0, msg: '' };
     var draw = function () {
@@ -65,7 +75,7 @@
             '<button type="button" class="btn full" id="bkgo"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? '⏳ Sending…' : '📤 Send to <span id="bkn">' + (n + pasted().length) + '</span>') + '</button>' + (st.msg ? '<div class="' + (/^✅/.test(st.msg) ? 'bk-ok' : 'bk-rule') + '">' + st.msg + '</div>' : '');
         }
       }
-      o.innerHTML = h + '</div>';
+      o.innerHTML = h + '<p class="sub" style="font-size:11px;line-height:1.45;margin-top:14px;opacity:.75">⚠️ ' + esc(DTX) + '</p></div>';
       var q = function (s2) { return o.querySelector(s2) };
       q('#bkx').onclick = function () { o.remove() };
       [].forEach.call(o.querySelectorAll('[data-bkt]'), function (b) { b.onclick = function () { st.tab = b.getAttribute('data-bkt'); draw() } });
@@ -98,5 +108,5 @@
   function logIt(D, k, ch, n, camp) { try { if (window.SUBC) { var parts = {}; parts[ch === 'wa' ? 'wa' : 'sms'] = n; SUBC.logToday(D, 'msg', n, parts); if (camp) { var cp = { campN: {} }; cp.campN[String(camp).slice(0, 40)] = n; cp.camp = 0; SUBC.add(D, new Date().toISOString().slice(0, 10), 'msg', cp) } } if (k && k.save) k.save() } catch (e) {} }
   function card() { return '<div class="h2">📣 Bulk SMS & WhatsApp</div><p class="sub">Send a launch or an update to your leads in one go, through your own SMS / WhatsApp provider. Every send goes into today\'s log.</p><div class="grid2"><button class="btn" data-bk="send">📤 Send a campaign</button><button class="btn ghost" data-bk="pick">⭐ Providers</button></div>' }
   function bind(el, D, k) { [].forEach.call(el.querySelectorAll('[data-bk]'), function (b) { b.onclick = function () { open(D, k, b.getAttribute('data-bk') === 'pick' ? 'pick' : null) } }) }
-  window.BULK = { open: open, card: card, bind: bind };
+  window.BULK = { open: open, card: card, bind: bind, disc: disc };
 })();

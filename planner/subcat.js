@@ -31,8 +31,9 @@
   // 📣 under WhatsApp / SMS / Email: the bulk-sending tools (Sam, 21 Dec 2026)
   var MAIL = [['Mailchimp', 'https://mailchimp.com/'], ['Brevo', 'https://www.brevo.com/'], ['Zoho Campaigns', 'https://www.zoho.com/campaigns/']];
   function tools(p) { if (p === 'wa' || p === 'sms') return '<div class="sb-tl"><button type="button" data-sbbulk="' + p + '">📣 Send bulk ' + (p === 'wa' ? 'WhatsApp' : 'SMS') + ' (API) ›</button></div>';
-    if (p === 'email') return '<div class="sb-tl">✉️ Email campaign: ' + MAIL.map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + ' ↗</a>' }).join(' · ') + '</div>'; return '' }
-  function bindTools(el) { [].forEach.call(el.querySelectorAll('[data-sbbulk]'), function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); if (!window.BULK || !window.PLK) return; var m = document.getElementById('sbq'); if (m) m.remove(); BULK.open(PLK.getD(), PLK, null, b.getAttribute('data-sbbulk')) } }) }
+    if (p === 'email') return '<div class="sb-tl">✉️ Email campaign: ' + MAIL.map(function (x) { return '<a href="' + x[1] + '" data-sbmail="1" target="_blank" rel="noopener">' + x[0] + ' ↗</a>' }).join(' · ') + '</div>'; return '' }
+  function bindTools(el) { [].forEach.call(el.querySelectorAll('[data-sbbulk]'), function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); if (!window.BULK || !window.PLK) return; var m = document.getElementById('sbq'); if (m) m.remove(); BULK.open(PLK.getD(), PLK, null, b.getAttribute('data-sbbulk')) } });
+    [].forEach.call(el.querySelectorAll('[data-sbmail]'), function (a) { a.onclick = function (e) { if (!window.BULK || !BULK.disc) return; e.preventDefault(); e.stopPropagation(); var u = a.href; BULK.disc(function () { try { window.open(u, '_blank', 'noopener') } catch (x) {} }) } }) }
   // the sheet a goal-meter tile opens: only that category's split. done(total, parts)
   function sheet(D, kind, opt, done) {
     css(); opt = opt || {}; var old = document.getElementById('sbq'); if (old) old.remove();
