@@ -56,12 +56,12 @@
     css(); var d = td();
     rows.forEach(function (r) { var kind = kindOfKey(D, r.key); if (!kind || !r.el || r.el.__sb) return; r.el.__sb = 1;
       var tg = document.createElement('button'); tg.type = 'button'; tg.className = 'sb-tg'; tg.textContent = '▸ Split'; var lab = r.el.querySelector('span, .tx') || r.el; lab.appendChild(tg);
-      var box = document.createElement('div'); box.className = 'sb-box'; box.setAttribute('data-noclamp', '1'); box.hidden = true; r.el.parentNode.insertBefore(box, r.el.nextSibling);
+      var box = document.createElement('div'); box.className = 'sb-box'; box.setAttribute('data-noclamp', '1'); box.hidden = kind !== 'msg';   /* messages always show WhatsApp / SMS / Email cells with the bulk links (Sam, 21 Dec 2026) */ r.el.parentNode.insertBefore(box, r.el.nextSibling);
       var paint = function () { var o = get(D, d, kind); box.innerHTML = rowsHTML(kind, o, 'sd') + '<p class="sub" style="font-size:11.5px;margin:4px 0 0">Each + / − here also moves the ' + CATS[kind].t.replace(/^\S+\s/, '').toLowerCase() + ' total above.</p>'; bindTools(box);
         [].forEach.call(box.querySelectorAll('[data-sd]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var k2 = b.getAttribute('data-sd'), v = +b.getAttribute('data-v'), cur = +get(D, d, kind)[k2] || 0; if (cur + v < 0) return; var p = {}; p[k2] = v;
           if (k2 === 'camp') { var cn = box.querySelector('[data-sdcn]'); if (cn && cn.value.trim()) { p.campN = {}; p.campN[cn.value.trim().slice(0, 40)] = v } }
           add(D, d, kind, p); r.set(Math.max(0, (+r.get() || 0) + v)); if (save) save(); var keep = box.querySelector('[data-sdcn]') ? box.querySelector('[data-sdcn]').value : ''; paint(); var cn2 = box.querySelector('[data-sdcn]'); if (cn2) cn2.value = keep } }) };
-      tg.onclick = function (e) { e.stopPropagation(); box.hidden = !box.hidden; tg.textContent = box.hidden ? '▸ Split' : '▾ Split'; if (!box.hidden) paint() } });
+      tg.onclick = function (e) { e.stopPropagation(); box.hidden = !box.hidden; tg.textContent = box.hidden ? '▸ Split' : '▾ Split'; if (!box.hidden) paint() }; if (!box.hidden) { tg.textContent = '▾ Split'; paint() } });
   }
   // totals of the split over a period (for the statement and the monthly report)
   function totals(D, from, to) { var out = { call: {}, msg: {}, ref: {} }, LG = (D.plan || {}).log || {};

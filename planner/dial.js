@@ -57,7 +57,7 @@
     var t = td(), h = new Date().getHours() < 13 ? 1 : 2, P = D.plan || {}, L = (P.log || {})[t] || {}, cm = P.cm || [], dl = D.dial = D.dial || {};
     var cat = function (n) { n = String(n || '').toLowerCase(); return /follow/.test(n) ? 'fu' : /referr/.test(n) ? 'ref' : /call/.test(n) ? 'call' : /whats|sms|e-?mail|message|text|\bwa\b|dm/.test(n) ? 'msg' : '' };
     var cur = { call: 0, msg: 0, fu: 0, ref: 0 }; cur.call += logVal(D, t, 'q'); cm.forEach(function (c) { var k2 = cat(c.n); if (k2 && k2 !== 'call' && !c.off) cur[k2] += logVal(D, t, c.id) });
-    (R.rows || []).slice(1).forEach(function (r) { var k2 = cat(r.nm || r.lab); if (k2 && r.k === 'd' && r.v != null) cur[k2] = Math.max(cur[k2], +r.v || 0) });   // whatever the day box already counts
+    (R.rows || []).slice(1).forEach(function (r) { var k2 = r.h1 ? 'msg' : cat(r.nm || r.lab); if (k2 && r.k === 'd' && r.v != null) cur[k2] = Math.max(cur[k2], +r.v || 0) });   // whatever the day box already counts
     var S = dl.hv && dl.hv.d === t ? dl.hv : (dl.hv = { d: t, last: {}, h1: {}, h2: {} });
     Object.keys(cur).forEach(function (k2) { var d2 = cur[k2] - (S.last[k2] || 0); if (d2 > 0) { var hk = k2 === 'call' || k2 === 'msg' ? 1 : 2; S['h' + hk][k2] = (S['h' + hk][k2] || 0) + d2 } /* 1st half = calls & messages, 2nd half = follow-ups & referrals, whatever the time (Sam, 21 Dec 2026) */ S.last[k2] = Math.max(S.last[k2] || 0, cur[k2]) });
     var Hc = { 1: { call: S.h1.call || 0, msg: S.h1.msg || 0, fu: S.h1.fu || 0, ref: S.h1.ref || 0 }, 2: { call: S.h2.call || 0, msg: S.h2.msg || 0, fu: S.h2.fu || 0, ref: S.h2.ref || 0 } }, tg = { call: 0, msg: 0, fu: 0, ref: 0 }, lvH = { 1: { call: 0, msg: 0, fu: 0, ref: 0 }, 2: { call: 0, msg: 0, fu: 0, ref: 0 } };
@@ -72,12 +72,14 @@
       return { half: x, ic: x === 1 ? '🌅' : '🌇', v: v, of: of || null, col: x === 1 ? '#FFB547' : '#9B8CFF', sub: x === 1 ? '💬 ' + T2('msg') : '🔁 ' + T2('fu') + ' · 🤝 ' + T2('ref'), now: h === x } };
     var OUT = [tile(1), tile(2)]; if (R.pmode || R.mode === 'lad') { var has = {}; (R.rows || []).slice(1).forEach(function (r) { var k2 = cat(r.nm || r.u || r.lab); if (k2) has[k2] = 1 });
       OUT = OUT.filter(function (x) { return x.half === 1 ? has.msg : has.fu || has.ref }) }   // half tiles only for what the goal's parameters count (Sam, 16 Dec 2026)
+    if ((R.rows || []).some(function (r) { return r.h1 || /^1st half/i.test(r.nm || '') })) OUT = OUT.filter(function (x) { return x.half !== 1 });   // no separate 1st half tile: the messages tile is it
     return OUT;
   }
   // a goal's own parameters as goal-meter rows (Sam, 16 Dec 2026): month first, then week, then today; at most 8
   function pmSort(MS) { var ord = { m: 0, w: 1, d: 2 }; return MS.map(function (m, i) { return [m, i] }).sort(function (a, b) { return ((ord[a[0].k] || 0) - (ord[b[0].k] || 0)) || a[1] - b[1] }).map(function (x) { return x[0] }).slice(0, 8) }
   function lvRow(m) { var fu2 = function (n, u) { return u === 'AED' ? A(n) : f(n) }, wn = m.k === 'm' ? 'This month' : m.k === 'w' ? 'This week' : 'Today', l = Math.max(0, Math.ceil(m.of - m.v));
-    return { lg: 'lv', gid: m.gid, pi: m.pi, u: m.u, k: m.k, ic: m.ic, nm: m.nm, col: m.col, lab: 'Each ' + (m.k === 'm' ? 'month' : m.k === 'w' ? 'week' : 'day') + ': ' + fu2(m.of, m.u) + ' ' + (m.u === 'AED' ? '' : String(m.u || m.nm).toLowerCase()), t: fu2(m.of, m.u), v: m.v, of: m.of, show: wn + ': ' + fu2(m.v, m.u) + ' done · ' + (l ? '<b class="gd-pend">' + fu2(l, m.u) + ' pending</b>' : '✅ done') } }
+    var isMsg = m.u !== 'AED' && /whats|sms|e-?mail|message/i.test((m.nm || '') + ' ' + (m.u || ''));   /* the messages counter IS the 1st half tile (Sam, 21 Dec 2026) */
+    return { lg: 'lv', gid: m.gid, pi: m.pi, u: m.u, k: m.k, ic: isMsg ? '🌅' : m.ic, nm: isMsg ? '1st half' : m.nm, h1: isMsg ? 1 : 0, col: m.col, lab: 'Each ' + (m.k === 'm' ? 'month' : m.k === 'w' ? 'week' : 'day') + ': ' + fu2(m.of, m.u) + ' ' + (m.u === 'AED' ? '' : String(m.u || m.nm).toLowerCase()), t: fu2(m.of, m.u), v: m.v, of: m.of, show: wn + ': ' + fu2(m.v, m.u) + ' done · ' + (l ? '<b class="gd-pend">' + fu2(l, m.u) + ' pending</b>' : '✅ done') } }
   function pmOnly(D, R, x) {   // the goal has parameters: show them instead of the worked-out deals / meetings / calls
     var B = R.g.lad || R.g.pm; if (!B || !B.params || !B.params.length) return R;
     var MS = []; try { MS = window.LVL ? LVL.meters(D).filter(function (m) { return m.gid === x.id }) : [] } catch (e) {} if (!MS.length) return R;
@@ -317,7 +319,7 @@
         var callX = dayR.filter(function (y) { return ct(y.r) === 'call' })[0]; if (callX) delete used[callX.i];
         var hvT = function (x, lab, items, cap) { var v = 0, of = 0, hit = 0, HVt = HV.filter(function (h) { return h.half === x })[0]; items.forEach(function (c) { var y = dayR.filter(function (z) { return ct(z.r) === c })[0]; if (y) { hit = 1; v += +y.r.v || 0; of += +y.r.of || 0 } }); if (!hit) { if (HVt) { v = +HVt.v || 0; of = +HVt.of || 0 } }   // both halves always show, 0 when nothing is set (Sam, 19 Dec 2026)
           return '<div class="gd-mb gd-hv' + (nowH === x ? ' now' : '') + '" data-gdh="' + x + '" style="cursor:pointer"><small>' + lab + '</small><strong style="color:' + (of && v >= of ? '#3ce67a' : x === 1 ? '#1E40AF' : '#6D28D9') + '">' + f(v) + (of ? ' / ' + f(of) : '') + '</strong><em>' + cap + '</em></div>' };
-        DAYB = hvT(1, '🌅 1st half', ['msg'], 'WA/SMS/Email') + hvT(2, '🌇 2nd half', ['fu', 'ref'], 'Follow & Ref');
+        var H1R = (R.rows || []).some(function (r) { return r.h1 || /^1st half/i.test(r.nm || '') }); DAYB = (H1R ? '' : hvT(1, '🌅 1st half', ['msg'], 'WA/SMS/Email')) + hvT(2, '🌇 2nd half', ['fu', 'ref'], 'Follow & Ref');
         var G2 = GRP.filter(function (G) { return G.g ? G.k !== 'd' : !used[G.i] && !(callX && G.i === callX.i) }); if (callX) G2.push({ i: callX.i }); GRP = G2; HV = [] } }
     // phones: exactly Month · Week · Day · 1st half · 2nd half, stretched across the footer; several parameters of one period share its tile (Sam, 19 Dec 2026)
     if (innerWidth < 1000) {
@@ -325,7 +327,7 @@
       var byK = { m: [], w: [], d: [] }; IX.forEach(function (j) { var r = R.rows[j]; (byK[r.k] || (r.k === 'goal' ? [] : byK.d)).push(j) });
       GRP = [{ i: 0 }]; ['m', 'w', 'd'].forEach(function (k) { var L = byK[k]; if (!L.length) return; if (L.length === 1) GRP.push({ i: L[0] }); else GRP.push({ g: 1, k: k, R2: L.map(function (j) { return R.rows[j] }) }) });
       if (!DAYB && typeof hvT === 'undefined') { var HS2 = (D.dial && D.dial.hv) || { h1: {}, h2: {} }, nowH2 = new Date().getHours() < 13 ? 1 : 2, hz = function (x, lab, cap) { var o = HS2['h' + x] || {}, v = 0; Object.keys(o).forEach(function (kk) { v += +o[kk] || 0 }); return '<div class="gd-mb gd-hv' + (nowH2 === x ? ' now' : '') + '" data-gdh="' + x + '" style="cursor:pointer"><small>' + lab + '</small><strong style="color:' + (x === 1 ? '#1E40AF' : '#6D28D9') + '">' + f(v) + '</strong><em>' + cap + '</em></div>' };
-        DAYB = hz(1, '🌅 1st half', 'WA/SMS/Email') + hz(2, '🌇 2nd half', 'Follow & Ref') }
+        DAYB = ((R.rows || []).some(function (r) { return r.h1 || /^1st half/i.test(r.nm || '') }) ? '' : hz(1, '🌅 1st half', 'WA/SMS/Email')) + hz(2, '🌇 2nd half', 'Follow & Ref') }
       HV = [] }
     var nT = GRP.length - 1 + HV.length + (DAYB ? (DAYB.match(/class="gd-mb gd-hv/g) || []).length : 0), ONE = innerWidth < 1000;   // on phones every goal: the ring on top, the tiles in one row (Sam, 19 Dec 2026)   // all in one row (Sam, 16 Dec 2026)
     el.innerHTML = '<div class="gd-mini" title="Tap to open my goal dial" style="--gdn:' + nT + ';--gdc:' + (nT > 4 ? Math.ceil(nT / Math.ceil(nT / 4)) : nT) + '">' + watch(R, 52) + GRP.map(function (G) { if (G.g) return grp(G); var i = G.i, r = R.rows[i]; return (function (r, i) { var big = i === 0 ? (g0.v != null && g0.of && g0.of <= 1000 && R.mode !== 'amt' ? f(g0.v) + ' / ' + f(g0.of) : (g0.pct || 0) + '%') : r.v != null ? r.v + ' / ' + f(r.of) : esc(r.show.split(' a ')[0]), left = r.v != null && r.of ? Math.max(0, Math.ceil(r.of - r.v)) : null, sub = i === 0 ? (g0.v != null && g0.of && g0.of <= 1000 && R.mode !== 'amt' ? (g0.pct || 0) + '% · ' + Math.max(0, Math.ceil(g0.of - g0.v)) + ' left' : R.sub0 ? esc(R.sub0) : esc(A(r.v || 0).replace(/^\S+\s/, '') + ' of ' + A(r.of).replace(/^\S+\s/, ''))) : left == null ? '' : left ? LB2(left + ' ' + unitM[i] + ' pending', left + ' left') : '✅ done';
