@@ -122,6 +122,9 @@
     if (o.post && !o.pm) { var pr = rows.filter(function (r) { return r.k === 'post' }).length; o.pm = pr > 1 ? pr : 12 }
     // every line had its own date and it adds up: keep the exact rows too
     var exact = rows.length >= 2 && Math.abs(total - 100) < 0.6 && rows.every(function (r) { return r.d }) ? rows.map(function (r, i) { return { d: r.d, pct: r.pct, n: r.k === 'cons' ? 'Instalment ' + rows.slice(0, i + 1).filter(function (x) { return x.k === 'cons' }).length : r.n } }) : null;
+    // the price from the plan's own rows (amount ÷ %): more reliable than the biggest number on the page (Sam, 21 Dec 2026)
+    var pc = {}; String(txt).split(/\n/).forEach(function (l) { var m = l.match(/(\d{1,3}(?:\.\d{1,2})?)\s*%/), n = l.match(/\d{1,3}(?:[,.]\d{3}){1,3}(?:\.\d{2})?/g); if (!m || !n || !+m[1]) return; var v = +n[n.length - 1].replace(/\.\d{2}$/, '').replace(/[,.]/g, ''), pr = Math.round(v * 100 / +m[1] / 100) * 100; if (pr > 100000) pc[pr] = (pc[pr] || 0) + 1 });
+    var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && pc[best] >= 2) o.price = +best;
     return { o: o, exact: exact, total: Math.round(total * 100) / 100, found: rows.length }
   }
   function ocr(src, msg, cb, psm) {   // src: a data URL or canvas
@@ -198,12 +201,13 @@
     function readNow(src) {
       var box = body.querySelector('#ppocr'), say = function (t) { if (box) box.innerHTML = '<div class="stat" style="text-align:left;font-size:13.5px;margin:6px 0">' + t + '</div>' }, btn = body.querySelector('#ppread'); if (btn) btn.disabled = true;
       say('⏳ Getting the reader ready (first time only)…');
-      ocr(src, say, function (txt, err) { if (btn) btn.disabled = false;
+      ocr2(src, say, function (txt, err) { if (btn) btn.disabled = false;
         if (txt == null) return say('😕 The reader could not start on this phone' + (err === 'load' ? ' (no internet?)' : '') + '. Please type the numbers below.');
         var st = (body.querySelector('#b_s') || {}).value || td(), R = readPlan(txt, st), o = R.o, set = function (id, v) { var e = body.querySelector(id); if (e && v) e.value = v };
         if (R.found < 2) return say('😕 I could not find the percentages in this photo. Try a sharper, straight photo of just the payment table, or type the numbers below.');
         if (!o.hoD && a.pj && DATA) o.dur = hoM2(o.start); set('#b_s', o.start); set('#b_p', o.price); set('#b_b', o.book); set('#b_e', o.each); set('#b_v', o.every); set('#b_h', o.ho); set('#b_d', o.dur); var bo = body.querySelector('#b_o'), bm = body.querySelector('#b_m'); if (bo) bo.value = o.post || 0; if (bm) bm.value = o.post ? o.pm : 0;
         OCRX = R.exact; var ew = body.querySelector('#ppexw'); if (ew) { ew.style.display = OCRX ? '' : 'none'; if (OCRX) body.querySelector('#ppext').textContent = 'Use the exact ' + OCRX.length + ' payments and dates from the photo' }
+        var exl = body.querySelector('#ppexl'); if (exl) exl.innerHTML = OCRX ? '<details open style="margin-top:6px"><summary style="cursor:pointer;font-weight:800;font-size:13px">📋 The ' + OCRX.length + ' payments read from your photo</summary><table style="width:100%;font-size:12.5px;border-collapse:collapse;margin-top:4px">' + OCRX.map(function (r, i) { var P = +((body.querySelector('#b_p') || {}).value) || +o.price || 0; return '<tr style="border-bottom:1px solid rgba(255,255,255,.08)"><td style="padding:3px 4px">' + (i + 1) + '</td><td>' + nice(r.d) + '</td><td>' + esc(r.n || '') + '</td><td style="text-align:right;font-weight:800">' + r.pct + '%</td><td style="text-align:right">' + (P ? 'AED ' + fmt(P * r.pct / 100) : '') + '</td></tr>' }).join('') + '</table><small class="sub">If a row is wrong, untick the box above and use the summary boxes, or fix the dates after making the schedule.</small></details>' : '';
         var parts = []; if (o.book) parts.push(o.book + '% booking'); if (o.each) parts.push(o.each + '% every ' + (o.every === 1 ? 'month' : o.every + ' months')); if (o.ho) parts.push(o.ho + '% on handover'); if (o.post) parts.push(o.post + '% after handover over ' + o.pm + ' months');
         say('✅ <span style="font-weight:800">Read from your photo:</span> ' + esc(parts.join(' · ')) + (o.price ? ' · price AED ' + fmt(o.price) : '') + (o.start ? ' · booked ' + nice(o.start) : '') + (o.hoD ? ' · handover ' + nice(o.hoD) : '') + '<br><small style="color:' + (Math.abs(R.total - 100) < 0.6 ? '#3ce6d2' : '#ff9f43') + '">' + (Math.abs(R.total - 100) < 0.6 ? 'The percentages add up to 100%.' : 'The percentages I found add up to ' + R.total + '%, so something may be missing.') + '</small><br><small style="color:#9FB2CF">Photos can be misread: check each box below, then tap ✨ Make my payment schedule.</small>');
       }) }
@@ -319,6 +323,7 @@
           '<div class="grid2"><div><label class="lbl">On handover %</label><input class="in" id="b_h" type="number" value="' + (pp.b ? pp.b.ho : 30) + '"></div><div><label class="lbl">After handover % (0 if none)</label><input class="in" id="b_o" type="number" value="' + (pp.b ? pp.b.post : 0) + '"></div></div>' +
           '<div><label class="lbl">…paid monthly over how many months after handover</label><input class="in" id="b_m" type="number" value="' + (pp.b ? pp.b.pm : 0) + '"></div>' +
           '<label class="row" id="ppexw" style="gap:8px;font-size:13px;margin-top:10px;display:none"><input type="checkbox" id="ppex" checked> <span id="ppext">Use the exact dates from the photo</span></label>' +
+          '<div id="ppexl"></div>' +
           '<button class="btn full" id="ppmake" style="margin-top:10px">✨ Make my payment schedule</button><p class="sub" id="ppmsg" style="text-align:center"></p><p class="sub" style="font-size:11.5px">You can change any date or amount after: tick the ones already paid.</p>';
       }
       return h;
@@ -733,6 +738,10 @@
           p.assets.push(a); p.req.splice(i, 1); ch = true; if (window.FX && FX.win) FX.win('Approved ✅', a.n + ' is now in your portfolio.'); PLAPI.post({ a: 'pl_prop_done', id: x.id }) }
         else if (x.st === 'no') { var n0 = p.req[i].n; p.req.splice(i, 1); ch = true; PLAPI.post({ a: 'pl_prop_done', id: x.id }); if (window.PLNOTE) PLNOTE('🏠 ' + n0 + ' was not approved', x.nt || 'Your agent could not confirm this purchase. Please talk to them.', { tab: 'port' }) } });
       p.req = p.req.filter(function (r) { return ids.indexOf(r.id) >= 0 || (r.at || '') >= td() }); if (ch) { if (k.save) k.save(); redo() } }).catch(function () {}) }
+  // tables read best as columns (psm 4): try that first; a plain-text plan falls back to the normal reading (Sam, 21 Dec 2026)
+  function ocr2(src0, msg, cb) { var im = new Image(); im.onload = function () { var W = Math.max(1400, Math.min(2000, im.width)), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); go(c.toDataURL('image/jpeg', .92)) }; im.onerror = function () { go(src0) }; im.src = src0;
+   function go(src) { ocr(src, msg, function (t4, err) { if (t4 == null) return cb(null, err); var R4 = readPlan(t4, td()); if (R4.exact || R4.found >= 4) return cb(t4);
+    ocr(src, msg, function (t3) { if (t3 == null) return cb(t4); var R3 = readPlan(t3, td()); cb(R3.exact && !R4.exact || R3.found > R4.found ? t3 : t4) }) }, '4') } }
   function ADMQ() { var me = window.PLAPI && PLAPI.me ? PLAPI.me() : {}; return !!(me && me.admin) }
   function linkAt() { var v = String(window.PLPPAT || ''); if (!v) return ''; var d = /^\d+$/.test(v) ? new Date(+v) : new Date(v); return isNaN(d) ? '' : d.toISOString().slice(0, 10) }
   function readProof(txt) {   // dates, amount and developer printed on an Oqood / booking form / SPA

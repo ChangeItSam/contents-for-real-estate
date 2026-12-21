@@ -75,7 +75,7 @@
           [].forEach.call(box.querySelectorAll('[data-udk]'), function (b) { b.onclick = function () { keep(); var i = b.getAttribute('data-udk');
             if (i === 'pre') { u.pre = pz.id; u.proj = pz.proj; u.dev = pz.dev; u.area = pz.area; u.ho = u.ho || pz.ho; u.ptype = pz.ptype; draw(); return }
             var x = L[+i]; u.proj = x[1]; u.pj = x[0] != null ? String(x[0]) : ''; if (x[8] && x[8].ho && !u.ho) u.ho = x[8].ho + '-28'; if (x[7]) u.dev = x[7]; u.area = x[3] || x[13] || ''; var z = preOf(x[1]); u.pre = z ? z.id : ''; if (z) { u.ho = u.ho || z.ho; u.ptype = z.ptype } draw() } }) }) }) };
-        if (window.OWN && OWN.data && OWN.search) go(); else { box.innerHTML = '<p class="sub" style="font-size:12px">⏳ Loading Dubai Land Department projects…</p>'; var sc = document.createElement('script'); sc.src = '/planner/own.js?v=35'; sc.onload = go; document.head.appendChild(sc) } }
+        if (window.OWN && OWN.data && OWN.search) go(); else { box.innerHTML = '<p class="sub" style="font-size:12px">⏳ Loading Dubai Land Department projects…</p>'; var sc = document.createElement('script'); sc.src = '/planner/own.js?v=36'; sc.onload = go; document.head.appendChild(sc) } }
       if (q('#udpj')) q('#udpj').onchange = function () { keep(); var z = preOf(u.proj); u.pre = z ? z.id : ''; if (z) { u.dev = u.dev || z.dev; u.ho = u.ho || z.ho; u.area = z.area; u.ptype = z.ptype } draw() };
       [].forEach.call(o.querySelectorAll('[data-udt]'), function (b) { b.onclick = function () { keep(); var t = P.types.filter(function (z) { return z.k === b.getAttribute('data-udt') })[0]; u.tk = t.k; u.type = t.n; u.br = t.br; u.sz = t.sz; if (!+u.price) u.price = t.fr; draw() } });
       if (q('#udpp')) q('#udpp').onclick = function () { keep(); u.plan = P.id; u.rows = P.plan.rows.map(function (r) { return { d: r[0], pct: r[1], n: r[2] } }); if (!u.ho) u.ho = P.ho; draw() };
@@ -90,7 +90,7 @@
             var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && pc[best] >= 2) R.o.price = +best;   // price = amount ÷ % on the plan's own rows
             if (!+u.price && +R.o.price) u.price = +R.o.price; if (R.o.hoD && !u.ho) u.ho = R.o.hoD; var b0 = R.rows[0] && R.rows[0].d; if (b0 && !opt.past) u.bk = u.bk || b0;
             st.msg = '📷 Read ' + u.rows.length + ' payments · ' + Math.round(R.total * 100) / 100 + '%' + (Math.abs(R.total - 100) > 0.6 ? ' (not 100%: please check)' : '') + (+R.o.price ? ' · price AED ' + fmt(R.o.price) : '') + '. Please check the dates and % below.'; draw() }) };
-          if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=35'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
+          if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=36'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
       // ➗ type a % and the rest moves to the next payment, so the plan keeps adding up to 100% (Sam, 21 Dec 2026)
       [].forEach.call(o.querySelectorAll('[data-udp]'), function (e) { e.onchange = function () { keep(); var i = +e.getAttribute('data-udp'), r = u.rows[i]; if (!r) return; r.au = 0; u.plan = '';
         if (num(e.value) > 100) { alert('A payment can\'t be more than 100%.'); }
@@ -146,7 +146,7 @@
     var a = { n: d.proj + (d.unit ? ' · ' + d.unit : ''), cat: 'prop', op: +d.price, v: +d.price, kind: 'off', ptype: d.ptype || (/town ?house/i.test(d.type) ? 'Townhouse' : /villa/i.test(d.type) ? 'Villa' : 'Apartment'), unit: d.unit || '', dev: d.dev || '', bought: d.bk || t, auto: 0, r: 5, hoD: d.ho || undefined, fromAgent: 1,
       uid: Math.random().toString(36).slice(2, 8), pj: d.pj || undefined, est: { sz: +d.sz || 0, src: 'Agent', at: t, q: { br: d.br, sz: +d.sz || 0, st: 'off' } } };
     a.pp = { price: +d.price, rows: (d.rows || []).map(function (r) { return { d: r.d, pct: +r.pct, v: Math.round(+d.price * (+r.pct) / 100), n: r.n, paid: paidPast && r.d <= t ? 1 : 0 } }) };
-    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=35'; sc.onload = go; document.head.appendChild(sc) } }
+    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=36'; sc.onload = go; document.head.appendChild(sc) } }
     try { k.save() } catch (e) {} return a }
   // link: /planner/?unit=CODE → kept until the member is logged in, then the claim opens
   function boot() { try { var m = location.search.match(/[?&]unit=([A-Za-z0-9-]{6,24})/); if (m) { sessionStorage.setItem('pl_unit', m[1].toUpperCase()); history.replaceState(null, '', location.pathname + location.hash) } } catch (e) {}
