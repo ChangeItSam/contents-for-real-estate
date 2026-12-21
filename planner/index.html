@@ -1072,9 +1072,10 @@ html.lt .hauth .ha-up{color:#8A6A10}
   window.PLVER=function(){var c=window.__pv;if(c&&Date.now()-c.at<20000)return c.p;var p=fetch('/api/pl/sig?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){return j&&j.ok?j:null}).catch(function(){return null});window.__pv={at:Date.now(),p:p};return p};
   window.PLNEWER=function(pub,mine){for(var k in pub)if(mine[k]&&mine[k]!==pub[k])return true;return false};   // a file the open app runs has a newer published version
   window.PLMINE=function(){return PLSIG([].map.call(document.querySelectorAll('script[src],link[href]'),function(e){var a=e.hasAttribute('src')?'src':'href';return a+'="'+e.getAttribute(a)+'"'}).join(' '))};
-  (function(){var mine=PLMINE();
-    function chk(){PLVER().then(function(v){if(!v)return;var t=v.sig;if(PLNEWER(PLSIG(t),mine)){if(window.PLPOPUP&&PLPOPUP())return;if(dirty){try{save()}catch(e){}curWait();return}var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;location.reload()}}).catch(function(){})}
-    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setTimeout(chk,4000);})();
+  (function(){var mine=PLMINE(),T0=Date.now();
+    function chk(){PLVER().then(function(v){if(!v)return;var t=v.sig;if(PLNEWER(PLSIG(t),mine)){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),fresh=Date.now()-T0<20000&&!typing;   /* (22 Dec 2026, Sam) just opened: a welcome pop-up no longer holds the new version back */
+      if(!fresh&&window.PLPOPUP&&PLPOPUP())return;if(typing)return;if(dirty){try{save()}catch(e){}curWait();return}location.reload()}}).catch(function(){})}
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});setTimeout(chk,2500);setTimeout(chk,9000);})();
   // 🧠 Why seeing your future works: Sam's research brief in short, as a picture (Sam, 13 Dec 2026)
   function sciCard(){
     var pill=function(t,g){return '<a href="#" data-sgo="'+g+'" style="flex:1 0 auto;text-align:center;font:800 11.5px Montserrat,system-ui;letter-spacing:.06em;padding:8px 10px;border-radius:999px;border:1.5px solid #C49C47;color:inherit;text-decoration:none;white-space:nowrap">'+t+'</a>'};
