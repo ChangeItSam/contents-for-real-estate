@@ -31,10 +31,11 @@
   function open(D, k, x, opt) { opt = opt || {}; var p = (D.plan = D.plan || {}), o = modal('udov');
     var u = x.ud = x.ud || {}; if (!u.proj) { var pr0 = preOf(x.proj); u.proj = pr0 ? pr0.proj : (x.proj || ''); u.dev = (pr0 && pr0.dev) || x.dev || ''; u.unit = x.unit || ''; u.price = +x.amt || +x.price || 0; u.bk = x.date || td(); if (pr0) { u.pre = pr0.id; u.area = pr0.area; u.ho = pr0.ho; u.ptype = pr0.ptype } }
     u.rows = u.rows || []; var st = { msg: '' };
-    var lref = function () { var lo = x.crm && D.crm ? (D.crm.opps || []).filter(function (q) { return q.id === x.crm })[0] : null; return (lo && lo.xref && lo.xref.no) || '' };
+    var lref = function () { if (opt.past) return x.ref || 'P'; var lo = x.crm && D.crm ? (D.crm.opps || []).filter(function (q) { return q.id === x.crm })[0] : null; return (lo && lo.xref && lo.xref.no) || '' };
     var draw = function () { var P = u.pre ? PRE.filter(function (z) { return z.id === u.pre })[0] : preOf(u.proj, true), exact = P && (u.pre === P.id || P.re.test(u.proj));
       var h = '<div style="max-width:500px;margin:0 auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🏠 Unit & payment plan</h2><button type="button" class="btn ghost sm" id="udx">✕</button></div>' +
-        '<p class="sub" style="margin:4px 0 10px">' + (opt.fresh ? '🤝 Deal recorded. ' : '') + 'Fill the unit once. Then 🔗 share it with your client: their Planner fills it in for them.</p>' +
+        '<p class="sub" style="margin:4px 0 10px">' + (opt.past ? '📁 A past deal, only to help your client add the property. No commission, not counted in your deals or reports. ' : '') + (opt.fresh ? '🤝 Deal recorded. ' : '') + 'Fill the unit once. Then 🔗 share it with your client: their Planner fills it in for them.</p>' +
+        (opt.past ? '<div class="grid2"><div><label class="lbl">Client name</label><input class="in" id="udcn" value="' + esc(x.cn || '') + '" placeholder="For your records"></div><div><label class="lbl">Client mobile</label><input class="in" id="udph" inputmode="tel" value="' + esc(x.ph || '') + '" placeholder="+9715…"></div></div><label class="lbl">Year closed</label><select class="sel" id="udyr">' + [0, 1, 2, 3, 4, 5].map(function (i) { var y = new Date().getFullYear() - 1 - i; return '<option' + (String(x.yr) === String(y) ? ' selected' : '') + '>' + y + '</option>' }).join('') + '</select>' : '') +
         '<label class="lbl">Project</label><input class="in" id="udpj" value="' + esc(u.proj) + '" placeholder="e.g. Palm Springs – Aliso 8">' +
         (P && !exact ? '<div class="ud-ch"><button type="button" id="udpre"><b>✨ ' + esc(P.proj) + ' (' + esc(P.dev) + ')?</b><small>Tap to use its unit types and payment plan</small></button></div>' : '') +
         '<div class="grid2"><div><label class="lbl">Developer</label><input class="in" id="uddv" value="' + esc(u.dev || '') + '"></div><div><label class="lbl">Unit number</label><input class="in" id="udun" value="' + esc(u.unit || '') + '" placeholder="e.g. ALS8-114"></div></div>';
@@ -48,13 +49,14 @@
         '<div class="row" style="gap:6px;margin-top:12px"><button type="button" class="btn" id="udsv" style="flex:1">💾 Save</button><button type="button" class="btn" id="udsh" style="flex:1.4">🔗 Share with client</button></div>' +
         (u.sh && u.sh.code ? shareHTML(u) : '') + (st.msg ? '<div class="ud-ok">' + st.msg + '</div>' : '') +
         '<p class="sub" style="font-size:11.5px;margin-top:10px">🔒 Sharing sends only the unit details above (no client name, phone or commission). The code works once and expires in 30 days.</p></div>';
-      o.innerHTML = h; bind(P, exact) };
+      try { o.innerHTML = h } catch (e) { setTimeout(function () { o.innerHTML = h; bind(P, exact) }, 0); return } bind(P, exact) };
     var keep = function () { var g = function (id) { var e = o.querySelector('#' + id); return e ? e.value : null };
+      if (g('udcn') != null) x.cn = g('udcn').trim(); if (g('udph') != null) x.ph = g('udph').trim(); if (g('udyr') != null) x.yr = +g('udyr');
       if (g('udpj') != null) u.proj = g('udpj').trim(); if (g('uddv') != null) u.dev = g('uddv').trim(); if (g('udun') != null) u.unit = g('udun').trim(); if (g('udty') != null) u.type = g('udty').trim(); if (g('udbr') != null) u.br = +g('udbr');
       if (g('udsz') != null) u.sz = num(g('udsz')); if (g('udpr') != null) u.price = num(g('udpr')); if (g('udbk') != null) u.bk = g('udbk') || td(); if (g('udho') != null) u.ho = g('udho');
       [].forEach.call(o.querySelectorAll('[data-udd]'), function (e) { var r = u.rows[+e.getAttribute('data-udd')]; if (r) r.d = e.value });
       [].forEach.call(o.querySelectorAll('[data-udp]'), function (e) { var r = u.rows[+e.getAttribute('data-udp')]; if (r) r.pct = num(e.value) }) };
-    var save = function () { keep(); x.ud = u; if (u.unit) x.unit = u.unit; if (u.proj && !x.proj) x.proj = u.proj; if (u.dev && !x.dev) x.dev = u.dev; if (+u.price && !+x.amt) x.amt = u.price; if (u.br != null && !x.beds) x.beds = u.br ? u.br + 'BR' : 'Studio'; try { k.save() } catch (e) {} };
+    var save = function () { keep(); x.ud = u; if (u.unit) x.unit = u.unit; if (u.proj && (!x.proj || opt.past)) x.proj = u.proj; if (u.dev && !x.dev) x.dev = u.dev; if (+u.price && !+x.amt) x.amt = u.price; if (u.br != null && !x.beds) x.beds = u.br ? u.br + 'BR' : 'Studio'; try { k.save() } catch (e) {} };
     function bind(P, exact) { var q = function (s) { return o.querySelector(s) };
       q('#udx').onclick = function () { keep(); save(); o.remove(); if (opt.done) opt.done() };
       if (q('#udpre')) q('#udpre').onclick = function () { keep(); u.pre = P.id; u.proj = P.proj; u.dev = P.dev; u.area = P.area; u.ho = u.ho || P.ho; u.ptype = P.ptype; draw() };
@@ -71,7 +73,7 @@
         var b = this; b.disabled = true; b.textContent = '⏳ Creating…';
         api({ a: 'pl_unit_put', ref: lref() || 'U', old: (u.sh && u.sh.code) || '', d: JSON.stringify(dat) }).then(function (j) { if (j && j.ok) { u.sh = { code: j.code, exp: j.exp, at: Date.now() }; save(); st.msg = '' } else alert(j && j.err === 'enc' ? 'Secure storage is not switched on yet. Please tell Sam.' : 'Could not create the code. Please try again.'); draw() }).catch(function () { alert('No connection. Try again.'); draw() }) };
       if (q('#udcp')) q('#udcp').onclick = function () { var t = msgOf(u); try { navigator.clipboard.writeText(t); st.msg = '📋 Copied. Paste it in WhatsApp to your client.' } catch (e) { prompt('Copy this:', t) } draw() };
-      if (q('#udwa')) q('#udwa').onclick = function () { try { window.open('https://wa.me/?text=' + encodeURIComponent(msgOf(u)), '_blank', 'noopener') } catch (e) {} };
+      if (q('#udwa')) q('#udwa').onclick = function () { var ph = String(x.ph || '').replace(/[^\d]/g, '').replace(/^00/, ''); if (/^05\d{8}$/.test(ph)) ph = '971' + ph.slice(1); try { window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msgOf(u)), '_blank', 'noopener') } catch (e) {} };
       if (q('#udcx')) q('#udcx').onclick = function () { if (!confirm('Cancel this code? Your client will not be able to use it.')) return; api({ a: 'pl_unit_del', code: u.sh.code }).then(function () { delete u.sh; save(); draw() }) } }
     draw() }
   function link(code) { return location.origin + '/planner/?unit=' + encodeURIComponent(code) }
