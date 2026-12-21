@@ -40,7 +40,7 @@
   function chainOf(D, id, g) { if ((g.unit || 'AED') !== 'AED' || !(+g.amt > 0)) return null; var me = due(g);
     var L = (D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).concat(D.goals || []).filter(function (z) { return z.id !== id && !(g.stg && +z.amt <= +g.amt && String(z.by || z.year || '').slice(0, 4) === String(g.by || g.year || '').slice(0, 4)) && !z.auto && !z.health && !z.fam && +z.amt > 0 && (z.unit || 'AED') === 'AED' && useDeals(D, z) && earnG(z) && due(z) <= me });
     if (!L.length) return null; var st0 = ''; L.forEach(function (z) { var s1 = String(z.from || z.at || '').slice(0, 7); if (/^\d{4}-\d{2}$/.test(s1) && (!st0 || s1 < st0)) st0 = s1 });
-    return { add: L.reduce(function (t, z) { return t + (+z.amt) }, 0), st: st0, n: L.length } }
+    return { add: L.reduce(function (t, z) { return t + (+z.amt) }, 0), st: st0, n: L.length, L: L } }
   function startOf(D, g) {
     var c = D.dial, key = c.gid + '|' + (g.by || g.year), sm = c.sm = c.sm || {}, d = due(g), now = new Date();
     if (c.start && c.gstart) { sm[c.gstart] = c.start; delete c.start; delete c.gstart }   // older single start → per goal
@@ -118,7 +118,7 @@
     var x = cfg(D); if (!x) return null; var c = x.c, g = x.g, T = +g.amt, st = startOf(D, g), end = due(g), CH = chainOf(D, x.id, g); if (CH) { T += CH.add; if (CH.st && CH.st < st) st = CH.st }
     var s0 = new Date(st + '-01T00:00:00'), now = new Date();
     var days = Math.max(1, Math.round((end - s0) / 864e5) + 1), months = Math.max(1, (end.getFullYear() - s0.getFullYear()) * 12 + end.getMonth() - s0.getMonth() + 1), weeks = days / 7, wdays = days * c.wd / 7;
-    var ym = td().slice(0, 7), wk = wkKey(), today = td(), P = D.plan || {}, started = now >= s0, R = { D: D, g: g, gid: x.id, c: c, T: T, st: st, end: end, started: started, startsIn: Math.ceil((s0 - now) / 864e5), chainAdd: CH ? CH.add : 0, chainN: CH ? CH.n : 0 };
+    var ym = td().slice(0, 7), wk = wkKey(), today = td(), P = D.plan || {}, started = now >= s0, R = { D: D, g: g, gid: x.id, c: c, T: T, ch: CH, st: st, end: end, started: started, startsIn: Math.ceil((s0 - now) / 864e5), chainAdd: CH ? CH.add : 0, chainN: CH ? CH.n : 0 };
     if (!(T > 0) && (g.lad || g.pm)) {   // a goal in levels or measured by its 5 parameters (Sam, 14 Dec 2026)
       var LD = g.lad, Lv = LD && LD.levels || [], dn = Lv.filter(function (l) { return l.done }).length, nx = Lv.filter(function (l) { return !l.done })[0];
       var MS = []; try { MS = window.LVL ? LVL.meters(D).filter(function (m) { return m.gid === x.id }) : [] } catch (e) {}
@@ -361,6 +361,10 @@
     [].forEach.call(el.querySelectorAll('[data-gdh]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var h = +b.getAttribute('data-gdh'); if (h === 1 && window.SUBC) { SUBC.sheet(D, 'msg', { sub: '🌅 1st half · how many of each? Tap 📣 for bulk sending. It all goes to today\'s daily log.' }, function (n, parts) { SUBC.logToday(D, 'msg', n, parts); k.save(); dock(D, k); if (window.toast) toast('✅ Logged') }); return }   // 🌅 1st half → WhatsApp / SMS / Email + bulk tools (Sam, 21 Dec 2026)
       if (ONE && popAt(function (t) { return h === 1 ? /whats|sms|e-?mail|message/i.test(t) : /follow|referr/i.test(t) })) return; hvLog(D, k, h) } });
     [].forEach.call(el.querySelectorAll('[data-gdg]'), function (b) { b.onclick = function (e) { e.stopPropagation(); if (window.METER && METER.pop) METER.pop(D, k, 0, null, 1) } });   // the check-in, with − / ＋ for each
+    // 🪜 a smaller goal of the same year is added on top (600K + 700K = 1.3M): ask once if it is stage 1 of this goal (Sam, 21 Dec 2026)
+    try { var sq = stgQ(D, R), fu = el.querySelector('.gd-full'); if (sq && fu && !fu.querySelector('[data-gdstg]')) { var sb2 = document.createElement('button'); sb2.type = 'button'; sb2.setAttribute('data-gdstg', '1'); sb2.style.cssText = 'display:block;width:100%;margin:4px 0;padding:7px 10px;border-radius:12px;border:1px dashed #D4AF37;background:rgba(212,175,55,.12);color:inherit;font:800 12.5px/1.35 Montserrat,system-ui;text-align:left';
+      sb2.innerHTML = '🪜 ' + A(R.T) + ' = ' + A(+R.g.amt) + ' + ' + A(+sq.z.amt) + '. Is “' + esc(String(sq.z.text || '').slice(0, 40)) + '” part of this goal? Tap'; fu.insertBefore(sb2, fu.firstChild);
+      sb2.onclick = function (e) { e.stopPropagation(); stgAsk(D, k, R, sq) } } } catch (e2) {}
     [].forEach.call(el.querySelectorAll('[data-gdp]'), function (b) { b.onclick = function (e) { e.stopPropagation(); if (b.classList.contains('gd-ring')) { localStorage.setItem(MIN, '0'); dock(D, k); return } openParams(D, k, R) } });   // the ring opens the full dial: details, ⇄ swap, ⚙️ (Sam, 16 Dec 2026)
     el.onclick = function (e) { if (el.classList.contains('min')) { localStorage.setItem(MIN, '0'); dock(D, k) } };
     var mb = el.querySelector('[data-gdmin]'); if (mb) mb.onclick = function (e) { e.stopPropagation(); localStorage.setItem(MIN, '1'); dock(D, k) };
@@ -392,6 +396,15 @@
     return el;
   }
   // 📏 straight to the goal's own parameters in Goals (Sam, 16 Dec 2026): what's set there is exactly what the meter and the check-in ask for
+  function stgQ(D, R) { if (!R || !R.ch || !R.ch.L) return null; var g = R.g, y = String(g.by || g.year || '').slice(0, 4), sep = (D.dial && D.dial.stNo) || [];
+    var z = R.ch.L.filter(function (z) { return +z.amt < +g.amt && String(z.by || z.year || '').slice(0, 4) === y && sep.indexOf((R.gid || 'main') + '|' + z.id) < 0 })[0]; return z ? { z: z } : null }
+  function stgAsk(D, k, R, sq) { var z = sq.z, m = document.createElement('div'); m.className = 'ob-wel'; m.style.zIndex = '10055';
+    m.innerHTML = '<div style="max-width:420px;margin:0 auto;text-align:left"><h2 style="margin:0 0 8px">🪜 One goal or two?</h2><p class="sub" style="font-size:14px;line-height:1.5">Your meter shows <b>' + A(R.T) + '</b> because it adds:<br>• ' + esc(String(R.g.text || '').slice(0, 70)) + ': <b>' + A(+R.g.amt) + '</b><br>• ' + esc(String(z.text || '').slice(0, 70)) + ': <b>' + A(+z.amt) + '</b></p><p class="sub" style="font-size:14px">Is the ' + A(+z.amt) + ' part of the ' + A(+R.g.amt) + ' (its first stage), or extra on top?</p>' +
+      '<button class="btn full" id="gsy">🪜 Part of it: Stage 1 = ' + A(+z.amt) + ', total ' + A(+R.g.amt) + '</button><button class="btn ghost full" id="gsn" style="margin-top:6px">➕ Extra: keep ' + A(R.T) + ' in total</button><button class="btn ghost full sm" id="gsx" style="margin-top:6px">Later</button></div>';
+    document.body.appendChild(m);
+    m.querySelector('#gsx').onclick = function () { m.remove() };
+    m.querySelector('#gsn').onclick = function () { var q = D.dial = D.dial || {}; (q.stNo = q.stNo || []).push((R.gid || 'main') + '|' + z.id); k.save(); m.remove(); dock(D, k); if (window.toast) toast('👍 Kept as two goals') };
+    m.querySelector('#gsy').onclick = function () { m.remove(); if (window.ONB && ONB.combine) ONB.combine(D, k, R.gid || 'main', z.id); setTimeout(function () { dock(D, k) }, 300) } }
   function openParams(D, k, R) { var id = R && R.gid || 'main'; window.__gview = 'mine'; k.go('plan');
     var n = 0, t = setInterval(function () { var b = document.querySelector('[data-mge="' + id + '"]'); if (!b && ++n < 20) return; clearInterval(t); if (!b) return; b.click();
       setTimeout(function () { var p = document.getElementById('ngpm'); if (p) { var lb = p.previousElementSibling && p.previousElementSibling.previousElementSibling; (lb || p).scrollIntoView({ behavior: 'smooth', block: 'start' }) } }, 250) }, 150) }
