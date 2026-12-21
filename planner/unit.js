@@ -74,7 +74,7 @@
           [].forEach.call(box.querySelectorAll('[data-udk]'), function (b) { b.onclick = function () { keep(); var i = b.getAttribute('data-udk');
             if (i === 'pre') { u.pre = pz.id; u.proj = pz.proj; u.dev = pz.dev; u.area = pz.area; u.ho = u.ho || pz.ho; u.ptype = pz.ptype; draw(); return }
             var x = L[+i]; u.proj = x[1]; u.pj = x[0] != null ? String(x[0]) : ''; if (x[8] && x[8].ho && !u.ho) u.ho = x[8].ho + '-28'; if (x[7]) u.dev = x[7]; u.area = x[3] || x[13] || ''; var z = preOf(x[1]); u.pre = z ? z.id : ''; if (z) { u.ho = u.ho || z.ho; u.ptype = z.ptype } draw() } }) }) }) };
-        if (window.OWN && OWN.data && OWN.search) go(); else { box.innerHTML = '<p class="sub" style="font-size:12px">⏳ Loading Dubai Land Department projects…</p>'; var sc = document.createElement('script'); sc.src = '/planner/own.js?v=34'; sc.onload = go; document.head.appendChild(sc) } }
+        if (window.OWN && OWN.data && OWN.search) go(); else { box.innerHTML = '<p class="sub" style="font-size:12px">⏳ Loading Dubai Land Department projects…</p>'; var sc = document.createElement('script'); sc.src = '/planner/own.js?v=35'; sc.onload = go; document.head.appendChild(sc) } }
       if (q('#udpj')) q('#udpj').onchange = function () { keep(); var z = preOf(u.proj); u.pre = z ? z.id : ''; if (z) { u.dev = u.dev || z.dev; u.ho = u.ho || z.ho; u.area = z.area; u.ptype = z.ptype } draw() };
       [].forEach.call(o.querySelectorAll('[data-udt]'), function (b) { b.onclick = function () { keep(); var t = P.types.filter(function (z) { return z.k === b.getAttribute('data-udt') })[0]; u.tk = t.k; u.type = t.n; u.br = t.br; u.sz = t.sz; if (!+u.price) u.price = t.fr; draw() } });
       if (q('#udpp')) q('#udpp').onclick = function () { keep(); u.plan = P.id; u.rows = P.plan.rows.map(function (r) { return { d: r[0], pct: r[1], n: r[2] } }); if (!u.ho) u.ho = P.ho; draw() };
@@ -89,7 +89,7 @@
             var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && pc[best] >= 2) R.o.price = +best;   // price = amount ÷ % on the plan's own rows
             if (!+u.price && +R.o.price) u.price = +R.o.price; if (R.o.hoD && !u.ho) u.ho = R.o.hoD; var b0 = R.rows[0] && R.rows[0].d; if (b0 && !opt.past) u.bk = u.bk || b0;
             st.msg = '📷 Read ' + u.rows.length + ' payments · ' + Math.round(R.total * 100) / 100 + '%' + (Math.abs(R.total - 100) > 0.6 ? ' (not 100%: please check)' : '') + (+R.o.price ? ' · price AED ' + fmt(R.o.price) : '') + '. Please check the dates and % below.'; draw() }) };
-          if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=34'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
+          if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=35'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
       if (q('#udadd')) q('#udadd').onclick = function () { keep(); u.plan = ''; var left = 100 - u.rows.reduce(function (t, r) { return t + (+r.pct || 0) }, 0); u.rows.push({ d: u.rows.length ? '' : '', pct: Math.max(0, Math.round(left * 100) / 100), n: u.rows.length ? 'Instalment ' + (u.rows.length + 1) : 'Booking / down payment' }); draw() };
       [].forEach.call(o.querySelectorAll('[data-udx]'), function (b) { b.onclick = function () { keep(); u.rows.splice(+b.getAttribute('data-udx'), 1); u.plan = ''; draw() } });
       ['udpr', 'udbk'].forEach(function (id) { var e = q('#' + id); if (e) e.onchange = function () { keep(); draw() } });
@@ -124,7 +124,7 @@
         api({ a: 'pl_unit_get', code: st.code }).then(function (j) { if (j && j.ok && j.d) { st.d = j.d; st.msg = '' } else st.msg = ERR[j && j.err] || 'Could not check the code. Please try again.'; draw() }).catch(function () { st.msg = 'No connection. Try again.'; draw() }) };
       if (q('#ucbk')) q('#ucbk').onclick = function () { st.d = null; draw() };
       if (q('#ucadd')) q('#ucadd').onclick = function () { var b = this; b.disabled = true; var rm = q('#ucrm').checked, a = add(D, k, d, q('#ucpd').checked, rm);
-        api({ a: 'pl_unit_used', code: st.code }).catch(function () {}); try { sessionStorage.removeItem('pl_unit') } catch (e) {}
+        api({ a: 'pl_unit_used', code: st.code }).then(function (j) { if (j && j.pp && !window.PLPP) { window.PLPP = true; window.PLPPAT = window.PLPPAT || new Date().toISOString(); try { localStorage.setItem('pl_pp', '1') } catch (e) {} } }).catch(function () {}); try { sessionStorage.removeItem('pl_unit') } catch (e) {}
         o.innerHTML = '<div style="max-width:420px;margin:0 auto;text-align:center"><h2>🎉 Added!</h2><p class="sub">' + esc(a.n) + ' is in your portfolio with its payment plan' + (rm ? ' and reminders' : '') + '.</p><button type="button" class="btn full" id="ucok">See my properties</button></div>';
         o.querySelector('#ucok').onclick = function () { o.remove(); try { k.go('port') } catch (e) {} } } };
     draw(); if (code0) { var g = o.querySelector('#ucgo'); if (g) g.click() } }
@@ -132,12 +132,20 @@
     var a = { n: d.proj + (d.unit ? ' · ' + d.unit : ''), cat: 'prop', op: +d.price, v: +d.price, kind: 'off', ptype: d.ptype || (/town ?house/i.test(d.type) ? 'Townhouse' : /villa/i.test(d.type) ? 'Villa' : 'Apartment'), unit: d.unit || '', dev: d.dev || '', bought: d.bk || t, auto: 0, r: 5, hoD: d.ho || undefined, fromAgent: 1,
       uid: Math.random().toString(36).slice(2, 8), pj: d.pj || undefined, est: { sz: +d.sz || 0, src: 'Agent', at: t, q: { br: d.br, sz: +d.sz || 0, st: 'off' } } };
     a.pp = { price: +d.price, rows: (d.rows || []).map(function (r) { return { d: r.d, pct: +r.pct, v: Math.round(+d.price * (+r.pct) / 100), n: r.n, paid: paidPast && r.d <= t ? 1 : 0 } }) };
-    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=34'; sc.onload = go; document.head.appendChild(sc) } }
+    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=35'; sc.onload = go; document.head.appendChild(sc) } }
     try { k.save() } catch (e) {} return a }
   // link: /planner/?unit=CODE → kept until the member is logged in, then the claim opens
   function boot() { try { var m = location.search.match(/[?&]unit=([A-Za-z0-9-]{6,24})/); if (m) { sessionStorage.setItem('pl_unit', m[1].toUpperCase()); history.replaceState(null, '', location.pathname + location.hash) } } catch (e) {}
     var tries = 0, t = setInterval(function () { var c = ''; try { c = sessionStorage.getItem('pl_unit') || '' } catch (e) {} if (!c || ++tries > 600) { clearInterval(t); return }
       var me = window.PLAPI && PLAPI.me ? PLAPI.me() : null; if (!me || !me.t || !window.PLK || !PLK.getD || document.querySelector('.ob-wel')) return; clearInterval(t); claim(PLK.getD(), PLK, c) }, 1000) }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.UNIT = { open: open, claim: claim, PRE: PRE, preOf: preOf };
+  // ---------- 🔔 property approvals (Sam / company admins) ----------
+  function approvals(box) { if (!box) return; var me = window.PLAPI && PLAPI.me ? PLAPI.me() : {}; if (!me || !me.admin) { box.innerHTML = ''; return }
+    api({ a: 'pl_prop_list' }).then(function (j) { var L = (j && j.ok && j.L) || []; if (!L.length) { box.innerHTML = ''; return }
+      box.innerHTML = '<div class="stat" style="text-align:left;margin:4px 0 12px;padding:12px;border:1px solid #ffd23f"><b style="font-size:15px">🔔 Property approvals (' + L.length + ')</b><small class="sub" style="display:block;margin:2px 0 8px">Buyers asking to add a property they say they bought. Approve only if they bought it with you or your company.</small>' +
+        L.map(function (x) { var d = x.d || {}, pf = d.proof || {}; return '<div class="li" style="flex-wrap:wrap;gap:6px"><span class="tx"><b>' + esc(d.who || 'Member') + '</b> · ' + esc(d.proj || '') + (d.unit ? ' · ' + esc(d.unit) : '') + '<br><small class="sub">They entered: AED ' + fmt(d.price) + ' · booked ' + esc(d.bk || '') + (d.kind === 'off' ? ' · off-plan' : '') + '<br>📄 From their document: ' + (pf.d ? 'purchase ' + nice(pf.d) : 'no date read') + (pf.oq ? ' · Oqood ' + nice(pf.oq) : '') + (pf.amt ? ' · AED ' + fmt(pf.amt) : '') + (pf.dev ? ' · ' + esc(pf.dev) : '') + '</small></span>' +
+          '<div class="row" style="gap:6px;width:100%"><button type="button" class="btn sm" data-apok="' + x.id + '" style="flex:1">✅ Approve</button><button type="button" class="btn ghost sm" data-apno="' + x.id + '" style="flex:1">✕ Not my client</button></div></div>' }).join('') + '</div>';
+      [].forEach.call(box.querySelectorAll('[data-apok],[data-apno]'), function (b) { b.onclick = function () { var ok = b.hasAttribute('data-apok'), id = b.getAttribute(ok ? 'data-apok' : 'data-apno'), nt = ok ? '' : (prompt('A short note for the buyer (optional):', 'We could not find this purchase with us. Please call me.') || ''); if (!ok && nt === null) return;
+        b.disabled = true; api({ a: 'pl_prop_act', id: id, ok: ok ? '1' : '0', nt: nt }).then(function () { approvals(box) }) } }) }).catch(function () {}) }
+  window.UNIT = { open: open, claim: claim, PRE: PRE, preOf: preOf, approvals: approvals };
 })();

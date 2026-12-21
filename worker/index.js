@@ -649,7 +649,7 @@ async function plApi(request, env, url) {
     let em = ""; try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(); em = m ? acMail(m.em) : ""; } catch (e) {}
     if (!em) em = acMail(b.em);
     const r = em ? await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("pp:" + em).first() : null;
-    return J({ ok: true, on: !!r });
+    return J({ ok: true, on: !!r, at: r ? String(r.v || "") : "" });
   }
   if (route === "bug" && request.method === "POST") {
     const by = cut(b.by || "", 40); if (!okId(by)) return J({ ok: false, err: "id" }, 400);
@@ -876,9 +876,33 @@ async function acApi(request, env, ctx) {
     const r = await db.prepare("SELECT code, own, d, exp, used FROM unit_share WHERE code = ?1").bind(code).first();
     if (!r || r.exp < now) { await db.prepare("INSERT INTO unit_fail (t, at) VALUES (?1, ?2)").bind(t, now).run(); await db.prepare("DELETE FROM unit_fail WHERE at < ?1").bind(now - 864e5).run(); return J({ ok: false, err: "nf" }); }
     if (+r.used) return J({ ok: false, err: "used" });
-    if (a === "pl_unit_used") { await db.prepare("UPDATE unit_share SET used = 1 WHERE code = ?1").bind(code).run(); return J({ ok: true }); }
+    if (a === "pl_unit_used") { await db.prepare("UPDATE unit_share SET used = 1 WHERE code = ?1").bind(code).run();
+      try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(), em = m ? acMail(m.em) : ""; if (em) await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO NOTHING").bind("pp:" + em, new Date(now).toISOString()).run(); } catch (e) {}
+      return J({ ok: true, pp: true }); }
     let d = null; try { d = JSON.parse(await acDec(r.d)); } catch (e) { return J({ ok: false, err: "nf" }); }
     return J({ ok: true, d, exp: r.exp });
+  }
+  // 🔔 property approvals (Sam, 21 Dec 2026): a buyer's own property bought after they became Sam's buyer (or whose proof date
+  // could not be read) waits for Sam / a company admin. Stored: the property they typed + the date, amount and developer read
+  // from their Oqood or booking form (the document itself stays on their phone). Encrypted.
+  if (/^pl_prop_(req|mine|done|list|act)$/.test(a)) {
+    const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); const al = await acAlive(db, t); if (al === false) return J({ ok: false, err: "expired" }); if (!al) return J({ ok: false, err: "auth" });
+    await db.prepare("CREATE TABLE IF NOT EXISTS prop_req (id TEXT PRIMARY KEY, t TEXT, d TEXT, at INTEGER, st TEXT, by TEXT, nt TEXT)").run();
+    const enc = async v => env.PL_ENC_KEY ? await acEnc(v) : v, dec = async v => { try { return JSON.parse(await acDec(v)); } catch (e) { try { return JSON.parse(v); } catch (e2) { return null; } } };
+    if (a === "pl_prop_req") { const d = String(p.d || ""); if (d.length < 10 || d.length > 6000) return J({ ok: false, err: "size" }); try { JSON.parse(d); } catch (e) { return J({ ok: false, err: "json" }); }
+      const n = await db.prepare("SELECT COUNT(*) AS n FROM prop_req WHERE t = ?1 AND st = 'wait'").bind(t).first(); if (n && +n.n >= 10) return J({ ok: false, err: "many" });
+      const id = "pr" + now.toString(36) + Math.random().toString(36).slice(2, 6); let nm = ""; try { const m = await db.prepare("SELECT name, em FROM acct WHERE t = ?1").bind(t).first(); nm = m ? (m.name || m.em || "") : ""; } catch (e) {}
+      const o = JSON.parse(d); o.who = String(nm).slice(0, 80);
+      await db.prepare("INSERT INTO prop_req (id, t, d, at, st) VALUES (?1, ?2, ?3, ?4, 'wait')").bind(id, t, await enc(JSON.stringify(o)), now).run(); return J({ ok: true, id }); }
+    if (a === "pl_prop_mine") { const r = await db.prepare("SELECT id, d, at, st, nt FROM prop_req WHERE t = ?1 AND st != 'done' ORDER BY at").bind(t).all(); const L = [];
+      for (const x of (r.results || [])) L.push({ id: x.id, at: x.at, st: x.st, nt: x.nt || "", d: x.st === "ok" ? await dec(x.d) : null }); return J({ ok: true, L }); }
+    if (a === "pl_prop_done") { await db.prepare("UPDATE prop_req SET st = 'done' WHERE id = ?1 AND t = ?2 AND st IN ('ok','no')").bind(String(p.id || ""), t).run(); return J({ ok: true }); }
+    if (!(await plIsAdmin(t))) return J({ ok: false, err: "auth" });
+    if (a === "pl_prop_list") { const r = await db.prepare("SELECT id, d, at, st FROM prop_req WHERE st = 'wait' ORDER BY at LIMIT 50").all(); const L = [];
+      for (const x of (r.results || [])) L.push({ id: x.id, at: x.at, d: await dec(x.d) }); return J({ ok: true, L }); }
+    if (a === "pl_prop_act") { const id = String(p.id || ""), ok = p.ok === "1", row = await db.prepare("SELECT d FROM prop_req WHERE id = ?1 AND st = 'wait'").bind(id).first(); if (!row) return J({ ok: false, err: "nf" });
+      let d = await dec(row.d) || {}; if (ok && p.d) { try { const e = JSON.parse(String(p.d)); ["unit", "price", "bk", "ho", "type", "sz", "rows"].forEach(f => { if (e[f] != null) d[f] = e[f]; }); } catch (e) {} }
+      await db.prepare("UPDATE prop_req SET st = ?2, d = ?3, by = ?4, nt = ?5 WHERE id = ?1").bind(id, ok ? "ok" : "no", await enc(JSON.stringify(d)), t, String(p.nt || "").slice(0, 200)).run(); return J({ ok: true }); }
   }
   // 📣 bulk SMS / WhatsApp (Sam, 21 Dec 2026): an agent connects their own provider (Unifonic, Twilio, Wati or their own API).
   // The keys are stored encrypted here and never sent back to the phone; sends go provider-direct from this server, with UAE rules:
