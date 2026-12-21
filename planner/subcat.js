@@ -24,9 +24,15 @@
   function line(D, day, kind) { var o = get(D, day, kind), C = CATS[kind]; if (!C) return ''; var t = partsOf(o, kind).map(function (p) { return p[1] + ' ' + p[2] + ' ' + p[3] }); var cn = o.campN || {}; Object.keys(cn).forEach(function (n) { t.push('📣 ' + n + ' ' + cn[n]) }); return t.join(' · ') }
   function css() { if (document.getElementById('sbcss')) return; var s = document.createElement('style'); s.id = 'sbcss';
     s.textContent = '.sb-r{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid rgba(128,128,128,.18)}.sb-r span{font-weight:700;font-size:14px}.sb-r b{min-width:34px;text-align:center;font-size:18px}.sb-r .btn{min-width:40px}' +
+      '.sb-tl{margin:-2px 0 8px 4px;font:700 12.5px Montserrat,system-ui;opacity:.95}.sb-tl a{color:#D4AF37;font-weight:800;text-decoration:none}.sb-tl button{border:1px dashed rgba(212,175,55,.7);background:rgba(212,175,55,.1);color:#D4AF37;border-radius:99px;padding:5px 12px;font:800 12.5px Montserrat,system-ui}' +
       '.sb-box{margin:4px 0 10px 8px;padding:6px 10px;border-left:3px solid #F3C448;border-radius:8px;background:rgba(243,196,72,.06)}.sb-tg{font:800 12px Montserrat,system-ui;padding:4px 10px;border-radius:99px;border:1px solid rgba(243,196,72,.6);background:transparent;color:#F3C448;margin-left:6px}';
     document.head.appendChild(s) }
-  function rowsHTML(kind, o, pre) { return CATS[kind].parts.map(function (p) { return '<div class="sb-r"><span>' + p[1] + ' ' + esc(p[2]) + '</span><button type="button" class="btn ghost sm" data-' + pre + '="' + p[0] + '" data-v="-1">−</button><b data-' + pre + 'v="' + p[0] + '">' + (+o[p[0]] || 0) + '</b><button type="button" class="btn sm" data-' + pre + '="' + p[0] + '" data-v="1">+</button></div>' + (p[0] === 'camp' ? '<input class="in" data-' + pre + 'cn="1" placeholder="Campaign name, e.g. Golf Trails launch blast" style="margin:2px 0 6px">' : '') }).join('') }
+  function rowsHTML(kind, o, pre) { return CATS[kind].parts.map(function (p) { return '<div class="sb-r"><span>' + p[1] + ' ' + esc(p[2]) + '</span><button type="button" class="btn ghost sm" data-' + pre + '="' + p[0] + '" data-v="-1">−</button><b data-' + pre + 'v="' + p[0] + '">' + (+o[p[0]] || 0) + '</b><button type="button" class="btn sm" data-' + pre + '="' + p[0] + '" data-v="1">+</button></div>' + (p[0] === 'camp' ? '<input class="in" data-' + pre + 'cn="1" placeholder="Campaign name, e.g. Golf Trails launch blast" style="margin:2px 0 6px">' : '') + (kind === 'msg' ? tools(p[0]) : '') }).join('') }
+  // 📣 under WhatsApp / SMS / Email: the bulk-sending tools (Sam, 21 Dec 2026)
+  var MAIL = [['Mailchimp', 'https://mailchimp.com/'], ['Brevo', 'https://www.brevo.com/'], ['Zoho Campaigns', 'https://www.zoho.com/campaigns/']];
+  function tools(p) { if (p === 'wa' || p === 'sms') return '<div class="sb-tl"><button type="button" data-sbbulk="' + p + '">📣 Send bulk ' + (p === 'wa' ? 'WhatsApp' : 'SMS') + ' (API) ›</button></div>';
+    if (p === 'email') return '<div class="sb-tl">✉️ Email campaign: ' + MAIL.map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + ' ↗</a>' }).join(' · ') + '</div>'; return '' }
+  function bindTools(el) { [].forEach.call(el.querySelectorAll('[data-sbbulk]'), function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); if (!window.BULK || !window.PLK) return; var m = document.getElementById('sbq'); if (m) m.remove(); BULK.open(PLK.getD(), PLK, null, b.getAttribute('data-sbbulk')) } }) }
   // the sheet a goal-meter tile opens: only that category's split. done(total, parts)
   function sheet(D, kind, opt, done) {
     css(); opt = opt || {}; var old = document.getElementById('sbq'); if (old) old.remove();
@@ -38,7 +44,7 @@
     m.querySelector('#sqx').onclick = function () { m.remove(); if (opt.close) opt.close() };
     m.querySelector('#sqok').onclick = function () { var n = tot(); if (!n) { m.remove(); if (opt.close) opt.close(); return } var parts = {}; CATS[kind].parts.forEach(function (p) { if (o[p[0]]) parts[p[0]] = o[p[0]] }); var cn = m.querySelector('[data-sqcn]'); if (parts.camp && cn && cn.value.trim()) { parts.campN = {}; parts.campN[cn.value.trim().slice(0, 40)] = parts.camp } m.remove(); done(n, parts); if (opt.close) opt.close() };
     m.onclick = function (e) { if (e.target === m) { m.remove(); if (opt.close) opt.close() } };
-    document.body.appendChild(m);
+    bindTools(m); document.body.appendChild(m);
   }
   // goal meter: log a split straight into today's daily log (calls / messages / referrals)
   function logToday(D, kind, n, parts) { var P = D.plan = D.plan || {}, d = td(), key = keyOf(D, kind), L = ((P.log = P.log || {})[d] = P.log[d] || {});
@@ -50,7 +56,7 @@
     rows.forEach(function (r) { var kind = kindOfKey(D, r.key); if (!kind || !r.el || r.el.__sb) return; r.el.__sb = 1;
       var tg = document.createElement('button'); tg.type = 'button'; tg.className = 'sb-tg'; tg.textContent = '▸ Split'; var lab = r.el.querySelector('span, .tx') || r.el; lab.appendChild(tg);
       var box = document.createElement('div'); box.className = 'sb-box'; box.setAttribute('data-noclamp', '1'); box.hidden = true; r.el.parentNode.insertBefore(box, r.el.nextSibling);
-      var paint = function () { var o = get(D, d, kind); box.innerHTML = rowsHTML(kind, o, 'sd') + '<p class="sub" style="font-size:11.5px;margin:4px 0 0">Each + / − here also moves the ' + CATS[kind].t.replace(/^\S+\s/, '').toLowerCase() + ' total above.</p>';
+      var paint = function () { var o = get(D, d, kind); box.innerHTML = rowsHTML(kind, o, 'sd') + '<p class="sub" style="font-size:11.5px;margin:4px 0 0">Each + / − here also moves the ' + CATS[kind].t.replace(/^\S+\s/, '').toLowerCase() + ' total above.</p>'; bindTools(box);
         [].forEach.call(box.querySelectorAll('[data-sd]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var k2 = b.getAttribute('data-sd'), v = +b.getAttribute('data-v'), cur = +get(D, d, kind)[k2] || 0; if (cur + v < 0) return; var p = {}; p[k2] = v;
           if (k2 === 'camp') { var cn = box.querySelector('[data-sdcn]'); if (cn && cn.value.trim()) { p.campN = {}; p.campN[cn.value.trim().slice(0, 40)] = v } }
           add(D, d, kind, p); r.set(Math.max(0, (+r.get() || 0) + v)); if (save) save(); var keep = box.querySelector('[data-sdcn]') ? box.querySelector('[data-sdcn]').value : ''; paint(); var cn2 = box.querySelector('[data-sdcn]'); if (cn2) cn2.value = keep } }) };

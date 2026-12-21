@@ -29,9 +29,9 @@
       var op = (C.opps || []).filter(function (o) { return o.cid === c.id }), act = op.filter(function (o) { return !o.life || o.life === 'active' }).length, src = (op[0] || {}).src || '';
       out.push({ id: c.id, name: c.n || '', to: ph, act: act, src: src, lost: op.length && !act }) });
     return out }
-  function open(D, k, tab) {
+  function open(D, k, tab, ch0) {
     css(); var o = document.getElementById('bkov'); if (o) o.remove(); o = document.createElement('div'); o.className = 'ob-wel'; o.id = 'bkov'; o.setAttribute('data-noclamp', '1'); document.body.appendChild(o);
-    var st = { tab: tab || 'send', pick: null, ch: 'sms', sel: {}, filt: 'act', busy: 0, msg: '' };
+    var st = { tab: tab || 'send', pick: null, ch: ch0 === 'wa' ? 'wa' : 'sms', sel: {}, filt: 'act', busy: 0, msg: '' };
     var draw = function () {
       var cfg = CFG, P = cfg ? PROV.filter(function (x) { return x.id === cfg.prov })[0] : null, h = '<div style="max-width:480px;margin:0 auto;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">📣 Bulk SMS & WhatsApp</h2><button type="button" class="btn ghost sm" id="bkx">✕</button></div>' +
         '<div class="bk-tabs">' + [['send', '📤 Send'], ['conn', '🔌 Connect'], ['pick', '⭐ Providers']].map(function (x) { return '<button type="button" data-bkt="' + x[0] + '" class="' + (st.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>' }).join('') + '</div>';
