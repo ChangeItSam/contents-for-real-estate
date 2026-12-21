@@ -97,16 +97,19 @@
   function readPlan(txt, start) {
     US = /\b(0?[1-9]|1[0-2])[\/.\-](1[3-9]|2\d|3[01])[\/.\-]20\d{2}\b/.test(txt) ? 1 : 0;
     txt.split(/\n/).some(function (l) { var s0 = l.toLowerCase(), d0 = pdate(l); if (d0 && (/within\s*0\s*days?|on booking|booking|down ?pay|reserv|on sign/.test(s0))) { start = d0; return true } });   // the purchase date printed on the plan
-    var L = txt.split(/\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim() }).filter(Boolean), o = { start: start, book: 0, ho: 0, post: 0, pm: 0, each: 0, every: 0, dur: 0, price: 0 }, cons = [], rows = [], hoD = '', total = 0;
+    var PRC = {}, L = txt.split(/\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim() }).filter(Boolean), o = { start: start, book: 0, ho: 0, post: 0, pm: 0, each: 0, every: 0, dur: 0, price: 0 }, cons = [], rows = [], hoD = '', total = 0;
     var pm = txt.match(/(?:purchase|selling|sale|total|unit|property)\s*(?:price|value|amount)[^\d\n]{0,20}(\d{1,3}(?:[,.\s]\d{3}){1,3})/i) || txt.match(/(?:aed|price|value)[^\d\n]{0,20}(\d{1,3}(?:[,.\s]\d{3}){1,3})/i); if (pm) o.price = +pm[1].replace(/[,.\s]/g, '');
     if (!o.price) (txt.match(/\d{1,3}(?:,\d{3}){2,3}/g) || []).forEach(function (n) { n = +n.replace(/,/g, ''); if (n > o.price && n >= 150000) o.price = n });
     L.forEach(function (l) {
+      l = l.replace(/(\b\d{1,2}):(\d{1,2}\b)(?!\s*(?:am|pm))/gi, '$1.$2').replace(/\b[IlS1-9]?\d?(?:st|nd|rd|th)\b/g, function (w) { return /^[IlS]/.test(w) ? ' ' : w });   // OCR: "5:5" → 5.5; "Ist"/"Sth" ordinals
       var P = []; l.replace(/(\d{1,3}(?:\.\d{1,2})?)\s*%/g, function (_, p) { P.push(+p) });
       if (!P.length) { var lx = l.replace(/\b\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g, ' '); lx.replace(/(^|[^\d,.])(\d{1,3}\.\d{1,2})(?![\d,])/g, function (_, a0, p) { if (+p <= 100) P.push(+p) }) }   // "20.00" in a % column
+      if (!P.length && /deposit|instal+ment|payment|completion|handover|booking/i.test(l) && /aed|\d{1,3}(?:,\d{3})+/i.test(l)) { var lz = l.replace(/\b\d+(?:st|nd|rd|th)\b/gi, ' ').replace(/\b\d{1,3}\s*month\(?s?\)?/gi, ' ').replace(/(?:aed\s*)?\d{1,3}(?:,\d{3})+(?:\.\d+)?/gi, ' ').replace(/\b\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g, ' '); var mz = lz.match(/(?:^|\s)(\d{1,3}(?:\.\d{1,2})?)(?=\s|$)/); if (mz && +mz[1] > 0 && +mz[1] <= 100) P.push(+mz[1]) }   // Damac-style: a % column without the % sign (Sam, 22 Dec 2026)
       if (!P.length || P[0] > 100 || !P[0]) return;
-      var s = l.toLowerCase(), p = P[0], dn = (s.match(/within\s*(\d{1,4})\s*days?/) || s.match(/(\d{1,4})\s*days?\s*(?:from|after)/) || [])[1], d = pdate(l) || (dn != null && start ? addD(start, +dn) : ''), mo = (s.match(/(\d{1,3})\s*(?:months?|mths?|mos?)\b/) || [])[1];
+      var amt0 = (l.match(/\d{1,3}(?:,\d{3})+(?:\.\d{2})?/g) || []).pop(); if (amt0) { var pr0 = Math.round(+amt0.replace(/\.\d{2}$/, '').replace(/,/g, '') * 100 / P[0] / 100) * 100; if (pr0 > 100000) PRC[pr0] = (PRC[pr0] || 0) + +amt0.replace(/\.\d{2}$/, '').replace(/,/g, '') }   /* weighted by amount: big rows round less */
+      var s = l.toLowerCase(), p = P[0], dn = (s.match(/within\s*(\d{1,4})\s*days?/) || s.match(/(\d{1,4})\s*days?\s*(?:from|after)/) || [])[1], mn = (s.match(/(?:within|after)\s*(\d{1,3})\s*month/) || [])[1], d = pdate(l) || (dn != null && start ? addD(start, +dn) : mn != null && start ? addM(start, +mn) : /\bimmediate/.test(s) && start ? start : ''), mo = (s.match(/(\d{1,3})\s*(?:months?|mths?|mos?)\b/) || [])[1];
       var ev = /\bmonthly|every month|per month|each month/.test(s) ? 1 : /quarter/.test(s) ? 3 : /half[- ]?year|bi[- ]?annual|semi[- ]?annual|6[- ]?monthly/.test(s) ? 6 : /every\s*(\d+)\s*month/.test(s) ? +s.match(/every\s*(\d+)\s*month/)[1] : 0;
-      var kind = /post[- ]?(hand|compl)|after (hand|compl)|post[- ]?possession/.test(s) ? 'post' : (/book|down ?pay|reserv|deposit|on sign|signing|registration|1st payment|first payment|\bdp\b/.test(s) || dn === '0' || /(sale|purchase|spa) date/.test(s) && dn == null) && !/construction/.test(s) ? 'book' : /hand ?over|complet|possession|\bkeys?\b|ready/.test(s) ? 'ho' : 'cons';
+      var kind = /post[- ]?(hand|compl)|after (hand|compl)|post[- ]?possession/.test(s) ? 'post' : (/book|down ?pay|reserv|deposit|on sign|signing|registration|1st payment|first payment|\bdp\b|\bimmediate/.test(s) || dn === '0' || /(sale|purchase|spa) date/.test(s) && dn == null && mn == null) && !/construction/.test(s) ? 'book' : /hand ?over|complet|possession|\bkeys?\b|ready/.test(s) ? 'ho' : 'cons';
       total += p;
       if (kind === 'book') { o.book += p; rows.push({ k: kind, n: 'Booking / down payment', pct: p, d: d || start }) }
       else if (kind === 'ho') { o.ho += p; hoD = d || hoD; rows.push({ k: kind, n: 'On handover', pct: p, d: d }) }
@@ -121,10 +124,13 @@
     else if (cons.length && o.every) o.dur = (cons.length === 1 && cons[0].sub ? Math.round(cons[0].p / cons[0].sub) : cons.length) * o.every + o.every;
     if (o.post && !o.pm) { var pr = rows.filter(function (r) { return r.k === 'post' }).length; o.pm = pr > 1 ? pr : 12 }
     // every line had its own date and it adds up: keep the exact rows too
-    var exact = rows.length >= 2 && Math.abs(total - 100) < 0.6 && rows.every(function (r) { return r.d }) ? rows.map(function (r, i) { return { d: r.d, pct: r.pct, n: r.k === 'cons' ? 'Instalment ' + rows.slice(0, i + 1).filter(function (x) { return x.k === 'cons' }).length : r.n } }) : null;
+    if (Math.abs(total - 104) < 0.6 && rows[0] && rows[0].k === 'book' && rows[0].pct > 4) { rows[0].pct = Math.round((rows[0].pct - 4) * 100) / 100; rows[0].n = 'Booking / deposit (+ 4% DLD paid with it)'; o.book = Math.max(0, o.book - 4); total -= 4; o.dldIn = 1 }   // Damac-style: the 4% DLD fee is inside the deposit line
+    rows.forEach(function (r, i) { if (!r.d && r.k === 'ho') { var lastD = rows.slice(0, i).map(function (z) { return z.d }).filter(Boolean).pop(); r.d = hoD || (lastD ? addM(lastD, 12) : ''); r.est = !hoD } });   // "On completion" with no date: a year after the last payment until the real date is known
+    var exact = rows.length >= 2 && Math.abs(total - 100) < 0.6 && rows.every(function (r) { return r.d }) ? rows.map(function (r, i) { return { d: r.d, pct: r.pct, n: r.k === 'cons' ? 'Instalment ' + rows.slice(0, i + 1).filter(function (x) { return x.k === 'cons' }).length : r.n + (r.est ? ' (date estimated: update it)' : '') } }) : null;
     // the price from the plan's own rows (amount ÷ %): more reliable than the biggest number on the page (Sam, 21 Dec 2026)
     var pc = {}; String(txt).split(/\n/).forEach(function (l) { var m = l.match(/(\d{1,3}(?:\.\d{1,2})?)\s*%/), n = l.match(/\d{1,3}(?:[,.]\d{3}){1,3}(?:\.\d{2})?/g); if (!m || !n || !+m[1]) return; var v = +n[n.length - 1].replace(/\.\d{2}$/, '').replace(/[,.]/g, ''), pr = Math.round(v * 100 / +m[1] / 100) * 100; if (pr > 100000) pc[pr] = (pc[pr] || 0) + 1 });
-    var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && pc[best] >= 2) o.price = +best;
+    if (Object.keys(PRC).length) pc = PRC;
+    var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && (pc === PRC || pc[best] >= 2)) o.price = +best;
     return { o: o, exact: exact, total: Math.round(total * 100) / 100, found: rows.length }
   }
   function ocr(src, msg, cb, psm) {   // src: a data URL or canvas
