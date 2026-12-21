@@ -65,11 +65,16 @@
   function lkey(D, k) { return k === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : k }
   function logV(D, d, k) { k = lkey(D, k); var P = D.plan || {}, l = (P.log && P.log[d]) || {}, dr = P.draft && P.draft.date === d ? +P.draft[k] || 0 : 0; return Math.max(+l[k] || 0, dr) }
   // a step without a link still counts what it is named after: deals from the deals list, meetings and calls from the daily log (Sam, 22 Dec 2026)
-  function mOf(s, i) { if (!s) return ''; if (s.m) return s.m; var n = String(s.n || '').toLowerCase(); return /deal|clos|sale/.test(n) ? 'deals' : /meet|viewing|appoint/.test(n) ? 'meet' : /\bcall/.test(n) ? 'q' : '' }
+  var MK = [['', '🔤 By its name'], ['deals', '🤝 Deals closed'], ['meet', '👥 Meetings'], ['q', '📞 Calls'], ['msg', '💬 WhatsApp, SMS & emails'], ['fu', '🔁 Follow-ups done'], ['ref', '🤝 Referrals'], ['own', '✍️ I\'ll type it myself']];
+  function mOf(s, i) { if (!s) return ''; if (s.m === 'own') return ''; if (s.m) return s.m; var n = String(s.n || '').toLowerCase(); return /deal|clos|sale/.test(n) ? 'deals' : /meet|viewing|appoint/.test(n) ? 'meet' : /\bcall/.test(n) ? 'q' : /follow/.test(n) ? 'fu' : /referr/.test(n) ? 'ref' : /whats|sms|e-?mail|message|outreach|\bdm\b/.test(n) ? 'msg' : '' }
+  function catV(D, d, kind) { var P = D.plan || {}, L = (P.log && P.log[d]) || {}, n = 0;   // messages / referrals: the counters the daily log keeps for them
+    (P.cm || []).forEach(function (c) { if (!c.off && window.SUBC && SUBC.kindOfName(c.n) === kind) n += +L[c.id] || 0 }); return n }
   function done(D, g, c, i, a, b) {
     var s = Object.assign({}, c.L[i]), n = 0; s.m = mOf(s, i);
     (g.cl || []).forEach(function (x) { if (x.i === i && x.d >= a && x.d <= b) n += +x.n || 0 });
     if (s.m === 'deals') n += ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'deal' && x.date >= a && x.date <= b }).length;
+    else if (s.m === 'fu') n += (((D.crm || {}).tasks) || []).filter(function (t) { var e = String(t.endAt || '').slice(0, 10); return t.st === 'done' && e >= a && e <= b }).length;
+    else if (s.m === 'msg' || s.m === 'ref') { var e0 = new Date(a + 'T12:00:00'), e1 = new Date(b + 'T12:00:00'); for (var e = e0; e <= e1; e.setDate(e.getDate() + 1)) n += catV(D, ld(e), s.m) }
     else if (s.m) { var d0 = new Date(a + 'T12:00:00'), d1 = new Date(b + 'T12:00:00'); for (var d = d0; d <= d1; d.setDate(d.getDate() + 1)) n += logV(D, ld(d), s.m) }
     return n;
   }
@@ -140,7 +145,7 @@
         '<div class="ob-tip" style="margin-top:6px;font-size:12.5px">💡 Example: ' + esc(t.ex || '1 deal = AED 25,000 · 4 meetings = 1 deal · 60 calls = 1 meeting') + '</div>' +
         (t.sal ? '<div class="grid2" style="margin-top:8px"><div><label class="lbl" for="fpsal">My monthly salary (AED)</label><input class="in" id="fpsal" inputmode="numeric" value="' + (+c.sal || '') + '"></div><div><label class="lbl" for="fpbil">Fixed bills a month (rent, loans, school…)</label><input class="in" id="fpbil" inputmode="numeric" value="' + (+c.bills || '') + '"></div></div>' :
         '<div class="lbl" style="margin-top:10px">My steps, from the result down to what I do each day</div>' + c.L.map(function (s, i) {
-          return '<div class="fp-row"><div><label class="lbl" for="fpn' + i + '">' + (i === 0 ? 'Result' : 'Step ' + (i + 1)) + '</label><input class="in" id="fpn' + i + '" value="' + esc(s.n) + '"></div><div><label class="lbl" for="fpv' + i + '" style="font-size:10.5px">' + (i === 0 ? (isM ? '1 = AED' : (c.tpl === 'promo' && !+g.amt ? 'How many' : '—')) : 'per 1 above') + '</label><input class="in" id="fpv' + i + '" inputmode="decimal" value="' + (s.v != null ? s.v : '') + '"' + (i === 0 && !isM && !(c.tpl === 'promo' && !+g.amt) ? ' disabled' : '') + '></div>' + (i ? '<button type="button" class="btn ghost sm" data-fpx="' + i + '" title="Remove step">✕</button>' : '<span></span>') + '</div>' + (s.q ? '<div class="sub" style="font-size:11px;margin-top:1px">' + esc(s.q) + '</div>' : '') }).join('') +
+          return '<div class="fp-row"><div><label class="lbl" for="fpn' + i + '">' + (i === 0 ? 'Result' : 'Step ' + (i + 1)) + '</label><input class="in" id="fpn' + i + '" value="' + esc(s.n) + '"></div><div><label class="lbl" for="fpv' + i + '" style="font-size:10.5px">' + (i === 0 ? (isM ? '1 = AED' : (c.tpl === 'promo' && !+g.amt ? 'How many' : '—')) : 'per 1 above') + '</label><input class="in" id="fpv' + i + '" inputmode="decimal" value="' + (s.v != null ? s.v : '') + '"' + (i === 0 && !isM && !(c.tpl === 'promo' && !+g.amt) ? ' disabled' : '') + '></div>' + (i ? '<button type="button" class="btn ghost sm" data-fpx="' + i + '" title="Remove step">✕</button>' : '<span></span>') + (i || !isM ? '<div style="grid-column:1/-1;margin:-2px 0 6px"><label class="lbl" for="fpm' + i + '" style="font-size:10.5px">What does this step count?</label><select class="sel" id="fpm' + i + '" style="font-size:13px">' + MK.map(function (o) { var g2 = o[0] === '' ? mOf({ n: s.n }) : '', lab = o[0] === '' ? (g2 ? '🔤 By its name: ' + MK.filter(function (z) { return z[0] === g2 })[0][1].replace(/^\S+ /, '') : '❓ Not linked yet: pick one') : o[1]; return '<option value="' + o[0] + '"' + ((s.m || '') === o[0] ? ' selected' : '') + '>' + esc(lab) + '</option>' }).join('') + '</select></div>' : '') + '</div>' + (s.q ? '<div class="sub" style="font-size:11px;margin-top:1px">' + esc(s.q) + '</div>' : '') }).join('') +
           (c.L.length < 5 ? '<button type="button" class="btn ghost sm" id="fpadd" style="margin-top:8px">＋ Add a step</button>' : '')) +
         '<label class="lbl" for="fpwd" style="margin-top:8px">Working days a week</label><select class="sel" id="fpwd">' + [5, 6, 7].map(function (n) { return '<option' + (+c.wd === n ? ' selected' : '') + '>' + n + '</option>' }).join('') + '</select>' +
         '<div id="fppv" style="margin-top:10px"></div><button class="btn full" id="fpok" style="margin-top:12px">Save my flow →</button><div style="text-align:center;margin-top:8px"><a href="#" id="fpc" class="sub" style="color:#9FB2CF">Later</a></div></div>';
@@ -159,7 +164,7 @@
     var read = function () {
       var q = function (s) { return m.querySelector(s) };
       if (q('#fpsal')) { c.sal = +String(q('#fpsal').value).replace(/[^\d.]/g, '') || 0; c.bills = +String(q('#fpbil').value).replace(/[^\d.]/g, '') || 0 }
-      c.L.forEach(function (s, i) { var n = q('#fpn' + i), v = q('#fpv' + i); if (n) s.n = n.value.trim().slice(0, 40) || s.n; if (v && !v.disabled) s.v = +String(v.value).replace(/[^\d.]/g, '') || 0 });
+      c.L.forEach(function (s, i) { var n = q('#fpn' + i), v = q('#fpv' + i); if (n) s.n = n.value.trim().slice(0, 40) || s.n; if (v && !v.disabled) s.v = +String(v.value).replace(/[^\d.]/g, '') || 0; var mm = q('#fpm' + i); if (mm) { if (mm.value) s.m = mm.value; else delete s.m } });
       if (q('#fpwd')) c.wd = +q('#fpwd').value || 6;
     };
     var pv = function () { read(); var keep = g.chain; g.chain = c; var h = html(D, g); g.chain = keep; m.querySelector('#fppv').innerHTML = h };
@@ -170,15 +175,16 @@
     css(); var c = chainOf(D, g), R = calc(D, g), m = document.createElement('div'); m.className = 'ob-wel';
     var rows = R.rows.filter(function (r) { return !r.money });
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">➕ My numbers</h2><p class="sub" style="text-align:center"><b class="notranslate">' + esc(g.text) + '</b></p><label class="lbl" for="fld">Day</label><input class="in" type="date" id="fld" value="' + td() + '">' +
-      rows.map(function (r) { var s = c.L[r.i]; return '<label class="lbl" for="flv' + r.i + '">' + esc(r.n) + (s.m ? ' <small class="sub">(' + (s.m === 'deals' ? 'opens the Deal closed form' : 'adds to today\'s ' + (s.m === 'meet' ? 'meetings' : 'calls') + ' in Goals') + ')</small>' : '') + '</label><input class="in" id="flv' + r.i + '" inputmode="numeric" placeholder="0">' }).join('') +
+      rows.map(function (r) { var s = c.L[r.i], sm = mOf(s, r.i); return '<label class="lbl" for="flv' + r.i + '">' + esc(r.n) + (sm ? ' <small class="sub">(' + (sm === 'deals' ? 'opens the Deal closed form' : sm === 'fu' ? 'also counts follow-ups you mark done' : 'adds to the day\'s ' + ({ meet: 'meetings', q: 'calls', msg: 'WhatsApp, SMS & emails', ref: 'referrals' }[sm]) + ' in the daily log') + ')</small>' : '') + '</label><input class="in" id="flv' + r.i + '" inputmode="numeric" placeholder="0">' }).join('') +
       '<button class="btn full" id="flok" style="margin-top:12px">Save</button><div style="text-align:center;margin-top:8px"><a href="#" id="flc" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     document.body.appendChild(m);
     m.querySelector('#flc').onclick = function (e) { e.preventDefault(); m.remove() };
     m.querySelector('#flok').onclick = function () {
       var d = m.querySelector('#fld').value || td(); g.cl = g.cl || [];
       var P = D.plan = D.plan || {}; P.log = P.log || {}; var openDeal = 0;
-      rows.forEach(function (r) { var n = +String(m.querySelector('#flv' + r.i).value).replace(/[^\d.]/g, '') || 0, mp = c.L[r.i].m; if (!n) return;
+      rows.forEach(function (r) { var n = +String(m.querySelector('#flv' + r.i).value).replace(/[^\d.]/g, '') || 0, mp = mOf(c.L[r.i], r.i); if (!n) return;
         if (mp === 'meet' || mp === 'q') { var key = lkey(D, mp), L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
+        else if ((mp === 'msg' || mp === 'ref') && window.SUBC) { var k3 = SUBC.keyOf(D, mp), L3 = P.log[d] = P.log[d] || {}; L3[k3] = (+L3[k3] || 0) + n; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
         else if (mp === 'deals') openDeal = 1; else g.cl.push({ d: d, i: r.i, n: n }) });
       if (openDeal && k && k.go) { if (k.save) k.save(); m.remove(); k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
       if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000);
