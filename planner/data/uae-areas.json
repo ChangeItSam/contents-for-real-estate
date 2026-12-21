@@ -46,7 +46,8 @@
 "Mina Al Arab",
 "Al Hamra Village",
 "Al Mairid (Mira Coral Bay)",
-"RAK Central"
+"RAK Central",
+"Al Mairid"
 ],
 "uaq": [
 "Siniya Island",
@@ -773,6 +774,22 @@
 "dev": "Reportage",
 "cm": "Dibba",
 "src": "squareyards.ae"
+},
+{
+"em": "rak",
+"n": "Mira Coral Bay",
+"dev": "Mira Developments & Marjan",
+"cm": "Al Mairid",
+"ho": "2028-12",
+"src": "topluxuryproperty.com / metropolitan.realestate"
+},
+{
+"em": "rak",
+"n": "Richmond Residences Mira Coral Bay",
+"dev": "Mira Developments",
+"cm": "Al Mairid",
+"plan": "50/50",
+"src": "opr.ae / providentestate.com"
 }
 ]
 }
