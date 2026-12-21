@@ -64,8 +64,10 @@
   // what is already done for a step between two dates (logged in this flow, or from the Planner's own logs for agents)
   function lkey(D, k) { return k === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : k }
   function logV(D, d, k) { k = lkey(D, k); var P = D.plan || {}, l = (P.log && P.log[d]) || {}, dr = P.draft && P.draft.date === d ? +P.draft[k] || 0 : 0; return Math.max(+l[k] || 0, dr) }
+  // a step without a link still counts what it is named after: deals from the deals list, meetings and calls from the daily log (Sam, 22 Dec 2026)
+  function mOf(s, i) { if (!s) return ''; if (s.m) return s.m; var n = String(s.n || '').toLowerCase(); return /deal|clos|sale/.test(n) ? 'deals' : /meet|viewing|appoint/.test(n) ? 'meet' : /\bcall/.test(n) ? 'q' : '' }
   function done(D, g, c, i, a, b) {
-    var s = c.L[i], n = 0;
+    var s = Object.assign({}, c.L[i]), n = 0; s.m = mOf(s, i);
     (g.cl || []).forEach(function (x) { if (x.i === i && x.d >= a && x.d <= b) n += +x.n || 0 });
     if (s.m === 'deals') n += ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'deal' && x.date >= a && x.date <= b }).length;
     else if (s.m) { var d0 = new Date(a + 'T12:00:00'), d1 = new Date(b + 'T12:00:00'); for (var d = d0; d <= d1; d.setDate(d.getDate() + 1)) n += logV(D, ld(d), s.m) }
@@ -213,5 +215,5 @@
     });
     return n;
   }
-  window.FLOWP = { board: board, syncBoards: syncBoards, T: T, pick: pick, chain: chainOf, calc: calc, html: html, edit: edit, log: log, css: css, cnt: cnt };
+  window.FLOWP = { board: board, syncBoards: syncBoards, T: T, pick: pick, chain: chainOf, calc: calc, html: html, edit: edit, log: log, css: css, cnt: cnt, mOf: mOf };
 })();
