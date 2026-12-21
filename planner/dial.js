@@ -87,7 +87,8 @@
     var sh3 = function (n) { n = String(n); return n.length > 14 ? n.slice(0, 13) + '…' : n }, per = function (k2) { return k2 === 'm' ? ' this month' : k2 === 'w' ? ' this week' : ' today' };
     // deals: the Deals parameter and the goal count the same deals (Sam, 16 Dec 2026)
     var dl = MS.filter(function (m) { return /\bdeal|clos/i.test(m.nm + ' ' + m.u) })[0], g0 = R.rows[0];
-    if (dl) { var ym = td().slice(0, 7), mD = ((D.plan || {}).deals || []).filter(function (d2) { return d2.t === 'deal' && String(d2.date).slice(0, 7) === ym }).length; if (dl.k === 'm' && mD > dl.v) dl.v = mD;
+    if (dl) { var ym = td().slice(0, 7), wk0 = wkKey(), DL = ((D.plan || {}).deals || []).filter(function (d2) { return d2.t === 'deal' }), mD = DL.filter(function (d2) { return String(d2.date).slice(0, 7) === ym }).length;
+      dl.v = dl.k === 'm' ? mD : dl.k === 'w' ? DL.filter(function (d2) { return d2.date >= wk0 && d2.date <= td() }).length : dl.k === 'd' ? DL.filter(function (d2) { return d2.date === td() }).length : dl.v;   /* deals = the real deals in your Deals list, nothing typed (Sam, 22 Dec 2026) */
       if (g0 && g0.v != null && g0.of && g0.of <= 1000 && /deal/i.test(String(R.g.unit || '') + ' ' + String(R.g.text || '') + ' ' + String(g0.t || '')) && dl.v > g0.v) { g0.v = dl.v; g0.show = String(g0.show || '').replace(/^\d+/, String(dl.v)) } }
     R.rows = [R.rows[0]].concat(keep, MS.map(lvRow)); R.pmode = 1;
     // deals are one number everywhere (Sam, 16 Dec 2026): the Deals parameter logs through the deal form, counts real deals, and the 🏆 goal counts the same deals
@@ -253,7 +254,7 @@
   }
   function quick(D, k, R, r) {
     if (!r || !r.lg) return;
-    if (r.lg === 'deal' && window.PLAN && PLAN.pipe) { PLAN.pipe(D, { save: k.save, go: k.go, cur: '__stay' }, 'deal', { pick: 1 }); return }   // the goal meter's Deal tile: which EOI or lead became a deal (Sam, 18 Dec 2026)
+    if ((r.lg === 'deal' || ((r.lg === 'lv' || r.lg === 'fp') && r.u !== 'AED' && /\bdeal|clos/i.test((r.nm || '') + ' ' + (r.u || '')))) && window.PLAN && PLAN.pipe) { PLAN.pipe(D, { save: k.save, go: k.go, cur: '__stay' }, 'deal', { pick: 1 }); return }   // the goal meter's Deal tile: which EOI or lead became a deal (Sam, 18 Dec 2026)
     if (r.lg === 'deal') { k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
     // calls, messages and referrals: the tile opens only its own split (cold / warm / hot / referral…) and logs it into today's daily log (Sam, 20 Dec 2026)
     var sk = window.SUBC ? (r.h1 ? 'msg' : r.mk === 'ref' ? 'ref' : r.lg === 'q' ? 'call' : r.lg === 'lv' && r.u !== 'AED' ? SUBC.kindOfName((r.nm || '') + ' ' + (r.u || '')) : '') : '';

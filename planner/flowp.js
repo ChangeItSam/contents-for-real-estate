@@ -71,7 +71,7 @@
     (P.cm || []).forEach(function (c) { if (!c.off && window.SUBC && SUBC.kindOfName(c.n) === kind) n += +L[c.id] || 0 }); return n }
   function done(D, g, c, i, a, b) {
     var s = Object.assign({}, c.L[i]), n = 0; s.m = mOf(s, i);
-    (g.cl || []).forEach(function (x) { if (x.i === i && x.d >= a && x.d <= b) n += +x.n || 0 });
+    if (s.m !== 'deals') (g.cl || []).forEach(function (x) { if (x.i === i && x.d >= a && x.d <= b) n += +x.n || 0 });   // deals: only the real ones in the Deals list
     if (s.m === 'deals') n += ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'deal' && x.date >= a && x.date <= b }).length;
     else if (s.m === 'fu') n += (((D.crm || {}).tasks) || []).filter(function (t) { var e = String(t.endAt || '').slice(0, 10); return t.st === 'done' && e >= a && e <= b }).length;
     else if (s.m === 'msg' || s.m === 'ref') { var e0 = new Date(a + 'T12:00:00'), e1 = new Date(b + 'T12:00:00'); for (var e = e0; e <= e1; e.setDate(e.getDate() + 1)) n += catV(D, ld(e), s.m) }

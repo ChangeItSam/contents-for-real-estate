@@ -177,6 +177,7 @@
     var now = new Date(), ds = td(), wk = new Date(now); wk.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ws = wk.getFullYear() + '-' + ('0' + (wk.getMonth() + 1)).slice(-2) + '-' + ('0' + wk.getDate()).slice(-2), ms = ds.slice(0, 7);
     G.forEach(function (g) { var src = g.id === 'main' ? D.goal : g, B = src.lad || src.pm; B.params.forEach(function (p, i) { var from = p.per === 'd' ? ds : p.per === 'w' ? ws : ms + '-01', v = (B.log || []).filter(function (l) { return l.i === i && l.d >= from }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
       var kc = workCat(p); if (kc) { var W = work(D, ws < ms + '-01' ? ws : ms + '-01'); if (W) v = Object.keys(W.days).filter(function (d) { return d >= from }).reduce(function (t, d) { return t + (+W.days[d][kc] || 0) }, 0) }   // one count for the day's work, wherever it was logged (Sam, 20 Dec 2026)   // the same work recorded anywhere else counts too (Sam, 20 Dec 2026)
+      if (String(p.u || '') !== 'AED' && /\bdeal|clos/i.test(String(p.n || '') + ' ' + String(p.u || ''))) v = (((D.plan || {}).deals) || []).filter(function (d2) { return d2.t === 'deal' && d2.date >= from && d2.date <= ds }).length;   // deals = the real deals in the Deals list (Sam, 22 Dec 2026)
       out.push({ k: p.per, ic: p.ic, v: v, of: +p.of || 1, col: ['#4DA3FF', '#3CE6D2', '#F3C448', '#B98CFF', '#7CF29C'][i % 5], lg: 'lv', nm: p.n, u: p.u, gid: g.id, pi: i, gt: src.text, pm: !src.lad }) }) });
     return out;
   }
