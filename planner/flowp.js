@@ -65,7 +65,7 @@
   function lkey(D, k) { return k === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : k }
   function logV(D, d, k) { k = lkey(D, k); var P = D.plan || {}, l = (P.log && P.log[d]) || {}, dr = P.draft && P.draft.date === d ? +P.draft[k] || 0 : 0; return Math.max(+l[k] || 0, dr) }
   // a step without a link still counts what it is named after: deals from the deals list, meetings and calls from the daily log (Sam, 22 Dec 2026)
-  var MK = [['', '🔤 By its name'], ['deals', '🤝 Deals closed'], ['meet', '👥 Meetings'], ['q', '📞 Calls'], ['msg', '💬 WhatsApp, SMS & emails'], ['fu', '🔁 Follow-ups done'], ['ref', '🤝 Referrals'], ['own', '✍️ I\'ll type it myself']];
+  var MK = [['', '🔤 By its name'], ['deals', '🤝 Deals closed'], ['win', '🏆 My wins (logged with their form)'], ['meet', '👥 Meetings'], ['q', '📞 Calls'], ['msg', '💬 WhatsApp, SMS & emails'], ['fu', '🔁 Follow-ups done'], ['ref', '🤝 Referrals'], ['own', '✍️ I\'ll type it myself']];
   function mOf(s, i) { if (!s) return ''; if (s.m === 'own') return ''; if (s.m) return s.m; var n = String(s.n || '').toLowerCase(); return /deal|clos|sale/.test(n) ? 'deals' : /meet|viewing|appoint/.test(n) ? 'meet' : /\bcall/.test(n) ? 'q' : /follow/.test(n) ? 'fu' : /referr/.test(n) ? 'ref' : /whats|sms|e-?mail|message|outreach|\bdm\b/.test(n) ? 'msg' : '' }
   function catV(D, d, kind) { var P = D.plan || {}, L = (P.log && P.log[d]) || {}, n = 0;   // messages / referrals: the counters the daily log keeps for them
     (P.cm || []).forEach(function (c) { if (!c.off && window.SUBC && SUBC.kindOfName(c.n) === kind) n += +L[c.id] || 0 }); return n }
@@ -73,6 +73,7 @@
     var s = Object.assign({}, c.L[i]), n = 0; s.m = mOf(s, i);
     if (s.m !== 'deals') (g.cl || []).forEach(function (x) { if (x.i === i && x.d >= a && x.d <= b) n += +x.n || 0 });   // deals: only the real ones in the Deals list
     if (s.m === 'deals') n += ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'deal' && x.date >= a && x.date <= b }).length;
+    else if (s.m === 'win') n += (((D.plan || {}).wins) || []).filter(function (w) { return w.st === 'win' && w.d >= a && w.d <= b }).length;   // operations, projects, clients… logged with their own form (Sam, 22 Dec 2026)
     else if (s.m === 'fu') n += (((D.crm || {}).tasks) || []).filter(function (t) { var e = String(t.endAt || '').slice(0, 10); return t.st === 'done' && e >= a && e <= b }).length;
     else if (s.m === 'msg' || s.m === 'ref') { var e0 = new Date(a + 'T12:00:00'), e1 = new Date(b + 'T12:00:00'); for (var e = e0; e <= e1; e.setDate(e.getDate() + 1)) n += catV(D, ld(e), s.m) }
     else if (s.m) { var d0 = new Date(a + 'T12:00:00'), d1 = new Date(b + 'T12:00:00'); for (var d = d0; d <= d1; d.setDate(d.getDate() + 1)) n += logV(D, ld(d), s.m) }
@@ -108,6 +109,7 @@
     var t = td(), ms = t.slice(0, 8) + '01', ws = ld(weekStart(now)), qs = t.slice(0, 5) + ('0' + (Math.floor((+t.slice(5, 7) - 1) / 3) * 3 + 1)).slice(-2) + '-01';
     rows.forEach(function (r, i) {
       var per = rows.length === 1 ? 'mo' : i === 0 ? 'mo' : i === rows.length - 1 ? 'd' : 'w', a = per === 'mo' ? ms : per === 'w' ? ws : t;
+      if (c.meter && per === 'w' && r.d >= 2) per = 'd';   // goal meter: anything done 2+ times a day is counted daily
       if (per === 'd' && r.d < 1) per = 'w'; if (per === 'w' && r.w < 1) per = 'mo'; if (per === 'mo' && r.mo < 0.5 && r.q != null) per = 'q'; a = per === 'q' ? qs : per === 'mo' ? ms : per === 'w' ? ws : t; r.per = per; r.need = per === 'q' ? r.q : per === 'mo' ? r.mo : per === 'w' ? r.w : r.d;
       r.done = r.money ? null : done(D, g, c, i, a, t);
     });
@@ -175,17 +177,19 @@
     css(); var c = chainOf(D, g), R = calc(D, g), m = document.createElement('div'); m.className = 'ob-wel';
     var rows = R.rows.filter(function (r) { return !r.money });
     m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">➕ My numbers</h2><p class="sub" style="text-align:center"><b class="notranslate">' + esc(g.text) + '</b></p><label class="lbl" for="fld">Day</label><input class="in" type="date" id="fld" value="' + td() + '">' +
-      rows.map(function (r) { var s = c.L[r.i], sm = mOf(s, r.i); return '<label class="lbl" for="flv' + r.i + '">' + esc(r.n) + (sm ? ' <small class="sub">(' + (sm === 'deals' ? 'opens the Deal closed form' : sm === 'fu' ? 'also counts follow-ups you mark done' : 'adds to the day\'s ' + ({ meet: 'meetings', q: 'calls', msg: 'WhatsApp, SMS & emails', ref: 'referrals' }[sm]) + ' in the daily log') + ')</small>' : '') + '</label><input class="in" id="flv' + r.i + '" inputmode="numeric" placeholder="0">' }).join('') +
+      rows.map(function (r) { var s = c.L[r.i], sm = mOf(s, r.i); return '<label class="lbl" for="flv' + r.i + '">' + esc(r.n) + (sm ? ' <small class="sub">(' + (sm === 'deals' ? 'opens the Deal closed form' : sm === 'win' ? 'opens its form' : sm === 'fu' ? 'also counts follow-ups you mark done' : 'adds to the day\'s ' + ({ meet: 'meetings', q: 'calls', msg: 'WhatsApp, SMS & emails', ref: 'referrals' }[sm]) + ' in the daily log') + ')</small>' : '') + '</label><input class="in" id="flv' + r.i + '" inputmode="numeric" placeholder="0">' }).join('') +
       '<button class="btn full" id="flok" style="margin-top:12px">Save</button><div style="text-align:center;margin-top:8px"><a href="#" id="flc" class="sub" style="color:#9FB2CF">Cancel</a></div></div>';
     document.body.appendChild(m);
     m.querySelector('#flc').onclick = function (e) { e.preventDefault(); m.remove() };
     m.querySelector('#flok').onclick = function () {
       var d = m.querySelector('#fld').value || td(); g.cl = g.cl || [];
-      var P = D.plan = D.plan || {}; P.log = P.log || {}; var openDeal = 0;
+      var P = D.plan = D.plan || {}; P.log = P.log || {}; var openDeal = 0, openWin = 0;
       rows.forEach(function (r) { var n = +String(m.querySelector('#flv' + r.i).value).replace(/[^\d.]/g, '') || 0, mp = mOf(c.L[r.i], r.i); if (!n) return;
         if (mp === 'meet' || mp === 'q') { var key = lkey(D, mp), L = P.log[d] = P.log[d] || {}; L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
         else if ((mp === 'msg' || mp === 'ref') && window.SUBC) { var k3 = SUBC.keyOf(D, mp), L3 = P.log[d] = P.log[d] || {}; L3[k3] = (+L3[k3] || 0) + n; P.sub = P.sub || {}; P.sub[d] = new Date().toISOString() }
+        else if (mp === 'win') openWin = 1;
         else if (mp === 'deals') openDeal = 1; else g.cl.push({ d: d, i: r.i, n: n }) });
+      if (openWin && window.WINS) { if (k && k.save) k.save(); m.remove(); WINS.open(D, k, { c: c }); return }
       if (openDeal && k && k.go) { if (k.save) k.save(); m.remove(); k.go('plan'); setTimeout(function () { var b = document.querySelector('[data-gn="deal"]'); if (b) { b.click(); var f = document.getElementById('gnf'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 350); return }
       if (g.cl.length > 2000) g.cl.splice(0, g.cl.length - 2000);
       if (k && k.save) k.save(); m.remove(); if (cb) cb();
