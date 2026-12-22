@@ -124,6 +124,7 @@ async function plInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS usage (em TEXT, day TEXT, secs INTEGER DEFAULT 0, opens INTEGER DEFAULT 0, tabs TEXT, PRIMARY KEY (em, day))"),
     db.prepare("CREATE TABLE IF NOT EXISTS toks (t TEXT PRIMARY KEY, em TEXT, day TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS mails (em TEXT, kind TEXT, at TEXT, PRIMARY KEY (em, kind))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS newssub (em TEXT, comm TEXT, at TEXT, PRIMARY KEY (em, comm))"),   // 📰 buyers' communities, for the monthly big-news email (Sam, 22 Dec 2026)
     db.prepare("CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS rems (em TEXT, id TEXT, day TEXT, title TEXT, note TEXT, sent TEXT, PRIMARY KEY (em, id))"),
     db.prepare("CREATE TABLE IF NOT EXISTS trems (em TEXT, id TEXT, day TEXT, tto TEXT, tname TEXT, owner TEXT, subj TEXT, body TEXT, sent TEXT, PRIMARY KEY (em, id))"),
@@ -161,6 +162,7 @@ async function mailKey(db) {
   return (await db.prepare("SELECT v FROM conf WHERE k = 'mailkey'").first()).v;
 }
 // a Planner login token -> its email, checked with the Planner server once a day per token
+function newsComm(x) { x = String(x || "").replace(/[^A-Za-z0-9\u0600-\u06FF &'()./-]/g, " ").replace(/\s+/g, " ").trim(); return x.length >= 3 && x.length <= 60 ? x : ""; }
 async function plWho(db, t, emHint, today) {
   t = cut(t, 80); if (!t) return null; const th = await sha("t:" + t);
   const c = await db.prepare("SELECT em, day FROM toks WHERE t = ?1").bind(th).first();
@@ -396,10 +398,32 @@ async function plApi(request, env, url) {
       // rent reminders to tenants, on the owner's behalf (owner is reply-to); only today's, an older one that was missed is skipped (Sam, 13 Dec 2026)
       tenant: []   // OFF (Sam, 13 Dec 2026): tenant emails must go from the landlord's own email, never Sam's; switched on again once landlords can connect Gmail/Outlook
     };
+    // 📰 monthly big news for buyers: only news Sam approved (planner/data/news/<YYYY-MM>.json, "approved": true), each buyer once a month,
+    // one email with the news for their own communities (Sam, 22 Dec 2026)
+    q.news = [];
+    try { const ym = today.slice(0, 7), nr = await env.ASSETS.fetch(new Request("https://x/planner/data/news/" + ym + ".json"));
+      if (nr.ok) { const N = await nr.json(); if (N && N.approved && Array.isArray(N.items) && N.items.length) {
+        const lc = s0 => String(s0 || "").toLowerCase(), rows = (await db.prepare("SELECT s.em, s.comm, u.name FROM newssub s JOIN users u ON u.em = s.em WHERE u.mail = 1 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = s.em AND m.kind = ?1) LIMIT 400").bind("news:" + ym).all()).results || [], by = {};
+        for (const r of rows) { const hit = N.items.filter(it => (it.match || [it.comm]).some(m => lc(r.comm).includes(lc(m)) || lc(m).includes(lc(r.comm)))); if (!hit.length) continue;
+          const o = by[r.em] = by[r.em] || { em: r.em, name: r.name, ym, subj: N.subject || "", intro: N.intro || "", items: [] }; for (const it of hit) if (!o.items.some(z => z.comm === it.comm)) o.items.push({ comm: it.comm, title: it.title, body: it.body, src: it.src || "" }); }
+        q.news = Object.values(by).slice(0, 90); } } } catch (e) {}
     for (const kind of Object.keys(q)) if (kind !== "tenant") for (const r of q[kind]) r.unsub = "https://planner.samsuryarealty.com/api/pl/unsub?e=" + encodeURIComponent(r.em) + "&h=" + (await unsubTok(db, r.em));
     return J({ ok: true, q });
   }
   // email reminders a member asks for (Sam, 9 Dec 2026: rent cheques 2 weeks ahead): the app sends its list, the email script sends the due ones
+  // 📰 a buyer's app tells the server which communities their properties are in (only for buyers Sam unlocked); replaces the old list
+  if (route === "newssub" && request.method === "POST") {
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    const pp = await db.prepare("SELECT 1 FROM conf WHERE k = ?1").bind("pp:" + em).first(); if (!pp) return J({ ok: true, n: 0 });
+    const C = [...new Set((Array.isArray(b.comms) ? b.comms : []).map(x => newsComm(x)).filter(Boolean))].slice(0, 20);
+    await db.batch([db.prepare("DELETE FROM newssub WHERE em = ?1").bind(em)].concat(C.map(c => db.prepare("INSERT INTO newssub (em, comm, at) VALUES (?1, ?2, ?3)").bind(em, c, today))));
+    return J({ ok: true, n: C.length });
+  }
+  // communities with buyers in them, and how many: names and counts only, no emails (for the monthly news research)
+  if (route === "newscomms") {
+    const r = await db.prepare("SELECT comm, COUNT(*) AS buyers FROM newssub GROUP BY comm ORDER BY buyers DESC LIMIT 200").all();
+    return J({ ok: true, list: r.results || [] });
+  }
   if (route === "rems" && request.method === "POST") {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     const kind = cut(b.kind, 20).replace(/[^a-z0-9_]/g, ""); if (!kind) return J({ ok: false, err: "bad" }, 400);

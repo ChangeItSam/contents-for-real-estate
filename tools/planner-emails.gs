@@ -10,6 +10,7 @@
  *   nudge    - once, if they used it and then stopped for 4+ days (again only after 3 weeks)
  *   weekly   - Sundays, to people active in the last 7 days: their minutes and days that week
  *   remind   - every day: reminders a member switched on (rent cheques 2 weeks before the date), one email per person
+ *   news     - once a month, only after Sam approves that month's news: big positive news for the communities his buyers own in
  *   tenant   - OFF: tenant rent reminders go from the landlord's own email/WhatsApp, never from this account (the server sends none).
  *   support  - OFF until you set SUPPORT_ON = true: a "support the app" email to regulars (10+ days, 2+ hours)
  * Gmail limit: about 100 emails a day on a normal Gmail account, 1,500 on Google Workspace. The script stops at the limit
@@ -60,6 +61,16 @@ function run() {
     MailApp.sendEmail({ to: em, name: FROM_NAME, subject: g.L.length === 1 ? '⏰ ' + g.L[0].title : '⏰ ' + g.L.length + ' reminders from your Planner', htmlBody: wrap(h, g.u.unsub) });
     UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: em, kind: 'remind', ids: g.L.map(function (x) { return x.id; }) }), muteHttpExceptions: true });
     sent[em] = 1;
+  });
+  // 📰 big news for buyers (Sam, 22 Dec 2026): once a month, only when Sam approved that month's news; each buyer gets the news for their own communities
+  (q.news || []).forEach(function (u) {
+    if (sent[u.em] || MailApp.getRemainingDailyQuota() < 2 || !u.items || !u.items.length) return;
+    var n = first(u), h = '<p>Hi ' + esc(n) + ',</p>' + (u.intro ? '<p>' + esc(u.intro) + '</p>' : '<p>Some good news about where your property is:</p>') +
+      u.items.map(function (it) { return '<div style="border-left:4px solid #f5b800;padding:4px 0 4px 12px;margin:14px 0"><div style="font-size:12px;color:#8a6d00;font-weight:bold;text-transform:uppercase">📍 ' + esc(it.comm) + '</div><div style="font-size:17px;font-weight:bold;margin:3px 0">' + esc(it.title) + '</div><div>' + esc(it.body).replace(/\n/g, '<br>') + '</div>' + (it.src ? '<div style="font-size:11px;color:#888;margin-top:4px">Source: ' + esc(it.src) + '</div>' : '') + '</div>'; }).join('') +
+      '<p>Questions about what this means for your property? Just reply to this email or WhatsApp me.</p>' + btn('See my property in the Planner');
+    MailApp.sendEmail({ to: u.em, name: 'Sam Surya', subject: u.subj || ('📰 Big news for your community: ' + u.items[0].comm), htmlBody: wrap(h, u.unsub) });
+    UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: u.em, kind: 'news:' + u.ym }), muteHttpExceptions: true });
+    sent[u.em] = 1;
   });
   var order = [['welcome', q.welcome], ['nudge', q.nudge]];
   if (sunday) order.push(['weekly', q.weekly]);
