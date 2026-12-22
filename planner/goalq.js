@@ -251,7 +251,7 @@
 
   function start(D, g, k, cb) {
     css(); D.prof = D.prof || {}; var old = (g.chain && g.chain.qa) || D.prof.gq || {};
-    var A0 = { pk: old.pk || guess(D), prof: old.prof || (D.prof.role || ''), ind: old.ind || (D.prof.ind || ''), pay: old.pay || '', rn: old.rn || '', val: old.val || '', acts: (old.acts || []).slice(), s: {}, mn: {}, hw: old.hw || 8, wd: old.wd || 6, dh: old.dh || '', want: '', raise: old.raise || '', ms: old.ms || 4, pick: (old.pick || []).slice(), win: old.win || '', pre: old.pre || '' };
+    var A0 = { job: old.job || '', pk: old.pk || guess(D), prof: old.prof || (D.prof.role || ''), ind: old.ind || (D.prof.ind || ''), pay: old.pay || '', rn: old.rn || '', val: old.val || '', acts: (old.acts || []).slice(), s: {}, mn: {}, hw: old.hw || 8, wd: old.wd || 6, dh: old.dh || '', want: '', raise: old.raise || '', ms: old.ms || 4, pick: (old.pick || []).slice(), win: old.win || '', pre: old.pre || '' };
     var isM = (g.unit || 'AED') === 'AED' && +g.amt > 0, hasN = +g.amt > 0;
     var m = document.createElement('div'); m.className = 'ob-wel gq'; document.body.appendChild(m);
     var hist = [], cur = 0, asked = 0;
@@ -294,7 +294,7 @@
       else if (x.id === 'prof') h = '<h2>What is your profession?</h2><p class="sub">In your own words, e.g. "Interior designer", "Mortgage advisor", "Event planner".</p><input class="in" id="gqv" value="' + esc(A0.prof) + '" placeholder="My profession">';
       else if (x.id === 'ind') h = '<h2>Which industry are you in?</h2><p class="sub">e.g. Construction, Hospitality, Banking, Healthcare, Retail, Technology.</p><input class="in" id="gqv" value="' + esc(A0.ind) + '" placeholder="My industry">';
       else if (x.id === 'pay') { h = '<h2>How do you get paid for your work?</h2><p class="sub">This decides what one "win" is for you.</p><div class="gq-ch">' + PAY.map(function (o) { return '<button data-ch="' + o[0] + '" class="' + (A0.pay === o[0] ? 'on' : '') + '">' + o[1] + '</button>' }).join('') + '</div>'; nav = 'pick' }
-      else if (x.id === 'rn') { var py = PAY.filter(function (o) { return o[0] === A0.pay })[0] || PAY[0]; h = '<h2>What is one "win" in your work that brings money?</h2><p class="sub">The thing you count: a deal, a client, a project, an order, a booking…</p><input class="in" id="gqv" value="' + esc(A0.rn || py[2]) + '" placeholder="e.g. Signed clients">' }
+      else if (x.id === 'rn') { var py = PAY.filter(function (o) { return o[0] === A0.pay })[0] || PAY[0]; h = '<h2>What is your job?</h2><p class="sub">Not in our list yet? Tell us: we add new professions with their own goal meter and examples.</p><input class="in" id="gqjob" value="' + esc(A0.job || '') + '" placeholder="e.g. Yacht charter broker" maxlength="40"><h2 style="font-size:17px;margin-top:14px">What is one "win" in your work that brings money?</h2><p class="sub">The thing you count: a deal, a client, a project, an order, a booking…</p><input class="in" id="gqv" value="' + esc(A0.rn || py[2]) + '" placeholder="e.g. Signed clients">' }
       else if (x.id === 'acts') { h = '<h2>What do you do that leads to a ' + esc(unit1(0)) + '?</h2><p class="sub">Pick up to 3, <b>starting with the one closest to the win</b>. E.g. Meetings, then Calls, then Emails.</p><div class="gq-ch">' + ACT.map(function (o) { var j = A0.acts.indexOf(o[0]); return '<button data-ac="' + esc(o[0]) + '" class="' + (j >= 0 ? 'on' : '') + '">' + (j >= 0 ? (j + 1) + '. ' : '') + esc(o[0]) + '</button>' }).join('') + '</div>' }
       else if (x.id === 'win') { var mx = MX[A0.pk] || {}, wn = A0.win || (A0.pk === 'other' ? (A0.rn || '') : (pack() || { r: [''] }).r[0]), pr = A0.pre || (mx.pre || ['Enquiry'])[0];
         h = '<h2>What do you count as one win?</h2><p class="sub">The result that brings the money. It becomes the big number on your goal meter, and its own ＋ Add button opens a short form (not just a number).</p>' + (A0.pk === 'other' ? '' : '<div class="gq-chips">' + (mx.w || [wn]).map(function (o) { return '<button type="button" class="btn ghost sm' + (o === wn ? ' on' : '') + '" data-wn="' + esc(o) + '">' + esc(o) + '</button>' }).join(' ') + '</div>') +
@@ -317,7 +317,7 @@
         (x.id === 'res' ? '<button class="btn ghost full" id="gqe" style="margin-top:8px">✏️ Adjust the numbers myself</button>' : '') + '<div class="sub" id="gqm" style="text-align:center;color:#ff9b9b;min-height:16px;margin-top:6px"></div><div style="text-align:center"><a href="#" id="gqx" class="sub" style="color:#9FB2CF">' + (x.id === 'res' ? 'Not now' : 'Finish later') + '</a></div></div>';
       var q = function (s) { return m.querySelector(s) }, msg = function (t) { q('#gqm').textContent = t };
       m.firstChild.scrollTop = 0;
-      [].forEach.call(m.querySelectorAll('[data-ch]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-ch'); if (x.id === 'pk' && v === 'lvl') { m.remove(); LVL.start(D, g, k, cb); return } if (x.id === 'pk') { if (v !== A0.pk) { A0.s = {}; A0.mn = {}; A0.val = ''; A0.pick = []; A0.win = ''; A0.pre = '' } A0.pk = v } else if (x.id === 'pay') { if (v !== A0.pay) { A0.s = {}; A0.mn = {}; A0.val = ''; A0.rn = '' } A0.pay = v } else if (x.id === 'wd') A0.wd = +v; go(1) } });
+      [].forEach.call(m.querySelectorAll('[data-ch]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-ch'); if (x.id === 'pk' && v === 'lvl') { m.remove(); LVL.start(D, g, k, cb); return } if (x.id === 'pk') { if (v === 'other' && q('#gqf') && q('#gqf').value.trim().length >= 3 && !A0.job) A0.job = q('#gqf').value.trim().slice(0, 40); if (v !== A0.pk) { A0.s = {}; A0.mn = {}; A0.val = ''; A0.pick = []; A0.win = ''; A0.pre = '' } A0.pk = v } else if (x.id === 'pay') { if (v !== A0.pay) { A0.s = {}; A0.mn = {}; A0.val = ''; A0.rn = '' } A0.pay = v } else if (x.id === 'wd') A0.wd = +v; go(1) } });
       [].forEach.call(m.querySelectorAll('[data-ac]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-ac'), j = A0.acts.indexOf(v); if (j >= 0) A0.acts.splice(j, 1); else if (A0.acts.length < 3) A0.acts.push(v); else { msg('Up to 3. Tap one to remove it first.'); return } A0.s = {}; A0.mn = {}; draw() } });
       [].forEach.call(m.querySelectorAll('[data-wn]'), function (b) { b.onclick = function () { q('#gqwn').value = b.getAttribute('data-wn'); [].forEach.call(m.querySelectorAll('[data-wn]'), function (z) { z.classList.toggle('on', z === b) }) } });
       [].forEach.call(m.querySelectorAll('[data-pre]'), function (b) { b.onclick = function () { q('#gqpr').value = b.getAttribute('data-pre'); [].forEach.call(m.querySelectorAll('[data-pre]'), function (z) { z.classList.toggle('on', z === b) }) } });
@@ -335,7 +335,8 @@
         var v = v1 ? v1.value.trim() : '';
         if (x.id === 'prof') { if (v.length < 2) return msg('Type your profession.'); A0.prof = v.slice(0, 60) }
         else if (x.id === 'ind') { if (v.length < 2) return msg('Type your industry.'); A0.ind = v.slice(0, 60) }
-        else if (x.id === 'rn') { if (v.length < 2) return msg('Name your win, e.g. Clients.'); A0.rn = v.slice(0, 30) }
+        else if (x.id === 'rn') { if (v.length < 2) return msg('Name your win, e.g. Clients.'); A0.rn = v.slice(0, 30); var jb = ((q('#gqjob') || {}).value || '').trim().slice(0, 40);
+          if (jb.length >= 3 && jb !== A0.jobSent) { A0.job = jb; A0.jobSent = jb; try { fetch('/api/pl/profask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: jb }), keepalive: true }).catch(function () {}) } catch (e) {} } }   // only the job title, nothing about the person (Sam, 22 Dec 2026)
         else if (x.id === 'acts') { if (!A0.acts.length) return msg('Pick at least one.') }
         else if (x.id === 'win') { var wv = (q('#gqwn').value || '').trim(), pv = (q('#gqpr').value || '').trim(); if (wv.length < 2) return msg('Name your win, e.g. Operations.'); A0.win = wv.slice(0, 30); A0.pre = pv.slice(0, 30); if (A0.pk === 'other') A0.rn = A0.win }
         else if (x.id === 'meter') { if (!A0.pick.length) return msg('Pick at least one activity.') }
@@ -360,7 +361,7 @@
       return c;
     }
     function apply() { if (A0.want && !+g.amt) { g.amt = A0.want; g.unit = 'AED' } var c = build(); g.chain = c; if (k && k.save) k.save() }
-    function save(ok) { D.prof.gq = { pick: A0.pick, win: A0.win, pre: A0.pre, pk: A0.pk, prof: A0.prof, ind: A0.ind, pay: A0.pay, rn: A0.rn, acts: A0.acts, hw: A0.hw, wd: A0.wd, dh: A0.dh, raise: A0.raise };
+    function save(ok) { D.prof.gq = { job: A0.job, pick: A0.pick, win: A0.win, pre: A0.pre, pk: A0.pk, prof: A0.prof, ind: A0.ind, pay: A0.pay, rn: A0.rn, acts: A0.acts, hw: A0.hw, wd: A0.wd, dh: A0.dh, raise: A0.raise };
       if (A0.pk === 'other' && A0.prof && !D.prof.role) { D.prof.role = A0.prof; D.prof.ind = A0.ind } if (k && k.save) k.save() }
     function result() {
       var keep = g.chain, ka = g.amt, ku = g.unit; if (A0.want && !+g.amt) { g.amt = A0.want; g.unit = 'AED' }

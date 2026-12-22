@@ -23,6 +23,7 @@ export default {
     if (p === "/api/pl/team") return teamApi(request, env);
     if (p === "/api/pl/hh") return hhApi(request, env);   // 👫 household: share the money view with a partner   // 🧭 Manager Command Centre teams
     if (p === "/api/pl/co") return coApi(request, env);   // company packages   // push notifications to all members   // Planner logins, loads and saves (D1)
+    if (p === "/api/pl/profask" || p === "/api/pl/profasks") return profAsk(request, env, url);   // professions people looked for and did not find (job title only)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
       const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
@@ -801,6 +802,34 @@ async function acPush(db, r) {   // copy one member's latest data back to the sh
   const j = await acSheet({ a: "pl_save", t: r.t, d: acLite(plain), level: r.lvl || "", stage: r.stage || "", goal: r.goal || "", sum: r.sum || "" });
   if (j && j.ok) await db.prepare("UPDATE acct SET dirty = 0, sync_at = ?2 WHERE t = ?1 AND upd <= ?3").bind(r.t, Date.now(), r.upd).run();
   return j && j.ok;
+}
+
+// 🧑‍💼 Professions people typed because they weren't in the goal interview (Sam, 22 Dec 2026).
+// Only the job title is kept (no name, email, phone or account), cleaned, with a count and dates.
+// GET /api/pl/profasks?since=YYYY-MM-DD lists them for the daily "new professions" check.
+function profClean(t) {
+  t = String(t || "").replace(/\S+@\S+/g, " ").replace(/[+\d][\d\s-]{6,}/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/[^A-Za-z\u00C0-\u024F\u0600-\u06FF &/'().,-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  return t.length >= 3 && t.length <= 40 ? t : "";
+}
+async function profAsk(request, env, url) {
+  if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
+  const db = env.DB; await db.prepare("CREATE TABLE IF NOT EXISTS prof_ask (job TEXT PRIMARY KEY, n INTEGER DEFAULT 1, first TEXT, last TEXT)").run();
+  if (request.method === "POST") {
+    let b = {}; try { b = await request.json(); } catch (e) {}
+    const job = profClean(b.job); if (!job) return J({ ok: false, err: "bad" });
+    const day = new Date().toISOString().slice(0, 10), ip = request.headers.get("cf-connecting-ip") || "";
+    // a little flood guard: one count per job per IP per day, without keeping the IP
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + "|" + job + "|" + day)))].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
+    await db.prepare("CREATE TABLE IF NOT EXISTS prof_seen (h TEXT PRIMARY KEY, day TEXT)").run();
+    const seen = await db.prepare("INSERT INTO prof_seen (h, day) VALUES (?1, ?2) ON CONFLICT(h) DO NOTHING").bind(h, day).run();
+    if (seen.meta && seen.meta.changes === 0) return J({ ok: true });
+    await db.prepare("INSERT INTO prof_ask (job, n, first, last) VALUES (?1, 1, ?2, ?2) ON CONFLICT(job) DO UPDATE SET n = n + 1, last = ?2").bind(job, day).run();
+    await db.prepare("DELETE FROM prof_seen WHERE day < ?1").bind(new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)).run();
+    return J({ ok: true });
+  }
+  const since = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("since") || "") ? url.searchParams.get("since") : "2000-01-01";
+  const r = await db.prepare("SELECT job, n, first, last FROM prof_ask WHERE last >= ?1 ORDER BY n DESC, last DESC LIMIT 200").bind(since).all();
+  return J({ ok: true, since, list: r.results || [] });
 }
 async function acSync(env) {   // cron: anything not yet copied to the sheet
   if (!env.DB) return; AC_ENV = env; const db = env.DB; await acInit(db);
