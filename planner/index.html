@@ -2048,23 +2048,23 @@ html.lt .hauth .ha-up{color:#8A6A10}
     'Proverb of the day: Well begun is half done. Plan your first three calls now.',
     'Proverb of the day: Today\'s effort is tomorrow\'s reward. Do the work nobody sees.'
   ];
-  function scold(n,done,all,open,sub,dk){
+  function scold(n,done,all,open,sub,dk){   // harsh on purpose (Sam, 23 Dec 2026): blunt truth, no insults
     var lines;
     if(all&&!open&&sub) lines=[
-      n+', good day, but don\'t get comfortable. Yesterday\'s wins don\'t pay tomorrow\'s bills.',
-      'All done today, '+n+'. Now raise the bar. Comfortable agents stay average.',
-      'Nice work, '+n+'. But the target hasn\'t moved. Same fire tomorrow, no excuses.'];
+      'Don\'t pat yourself on the back, '+n+'. One good day pays nothing. Do it again tomorrow or it means nothing.',
+      'Finished today? Good. That\'s the minimum, '+n+', not a medal. Raise the bar.',
+      n+', average agents stop when the list is done. Winners make one more call. Which one are you?'];
     else lines=[
-      (all?n+', '+open+' of '+all+' tasks are still open. Excuses':n+', excuses')+' don\'t pay the bills. Commissions do.',
-      'Be honest, '+n+': did you really give today everything? Your family is counting on the answer.',
-      n+', the market didn\'t stop today, so why did you? '+(open?'Finish what you planned.':'Pick up the phone.'),
-      'You told yourself you would do it today, '+n+'. Tomorrow is not a plan.',
-      n+', scrolling your phone never closed a deal. Calling did.',
-      'Nobody is coming to save you, '+n+'. Your pipeline is your job.',
-      (sub?'':'No report yet, '+n+'. ')+'What gets measured gets done. Log your numbers before bed.',
-      n+', other agents are calling your buyers right now. Are you?',
-      'Comfort is the enemy, '+n+'. One more call before you rest.',
-      n+', you didn\'t come this far to only come this far. Get back to work.'];
+      (all?n+', '+open+' of '+all+' tasks still not done. Stop talking':n+', stop talking')+' about the life you want and go earn it. Excuses don\'t pay the bills.',
+      'Look in the mirror, '+n+'. You didn\'t give today everything, and you know it. Your family deserves better than that.',
+      n+', the market worked all day. You didn\'t. '+(open?'Finish what you promised yourself, now.':'Pick up the phone, now.'),
+      '"Tomorrow" is the word broke people love, '+n+'. You said today. Prove it.',
+      n+', your phone has made someone else rich today. Your scrolling made you nothing. Call.',
+      'Nobody is coming to save you, '+n+'. No buyer, no boss, no luck. Only you. Act like it.',
+      (sub?n+', ':'No report again, '+n+'? ')+'If you can\'t even count your numbers, how will you grow them? Log them before bed.',
+      n+', right now another agent is talking to YOUR buyer. While you rest, he gets paid.',
+      'You want the big commission but not the hard calls, '+n+'? That\'s not how it works. Get up.',
+      n+', you didn\'t come this far to be average. Stop wasting your days.'];
     return lines[(dk*3)%lines.length];
   }
   function briefing(){
@@ -2172,7 +2172,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
       '<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" id="bon"'+(B.on?' checked':'')+'> Show my briefings</label>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap">'+[0,1,2].map(function(i){return '<label style="flex:1 1 100%"><span class="lbl">'+['Morning','Midday','Evening'][i]+'</span><input class="in" type="time" id="bt'+i+'" value="'+(B.times[i]||'')+'"></label>'}).join('')+'</div>'+
       '<label style="display:block;margin-top:12px"><span class="lbl">💛 My promises and reasons (one per line)</span><textarea class="in" id="bprom" rows="5" placeholder="e.g. Remember your promise to your mum&#10;A home for my parents&#10;Give my family the life they deserve">'+esc((D.prom||[]).join('\n'))+'</textarea></label>'+
-      '<p class="sub" style="font-size:12px;margin-top:4px">SamAI reads one of these at your midday briefing, a different one each day and in different words. Mornings bring a sales proverb, evenings a straight-talk push.</p>'+
+      '<p class="sub" style="font-size:12px;margin-top:4px">SamAI reads one of these at your midday briefing, a different one each day and in different words. Mornings bring a sales proverb, evenings a harsh straight-talk push.</p>'+
       '<button class="btn full" id="bcal" style="margin-top:12px">📅 Add the reminders to my phone calendar</button>'+
       '<p class="sub" style="font-size:12px;margin-top:6px">Your phone then pops up a reminder at each time, every day, plus a 10:30 pm reminder for your end-of-day report. Tap it to open your briefing. Change the times? Add them again and delete the old ones.</p><div class="msg s" id="bm"></div>');
     $('bon').onchange=function(){B.on=this.checked;save();$('bm').textContent='Saved ✓'};
