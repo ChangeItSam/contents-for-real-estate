@@ -780,14 +780,16 @@ html.lt .hauth .ha-up{color:#8A6A10}
     h+='<div class="msg '+(msg&&msg[1]?'s':'e')+'" id="am">'+(msg?esc(msg[0]):'')+'</div></section>';
     c.innerHTML=h;
     [].forEach.call(c.querySelectorAll('[data-m]'),function(a){a.onclick=function(){var m=a.getAttribute('data-m');if(m==='resend'){post({a:'pl_resend',email:ld('pl_em')}).then(function(){auth('verify',['New code sent ✓',1])});return}auth(m)}});
-    var go=$('go'), say=function(t,ok){var m=$('am');m.className='msg '+(ok?'s':'e');m.textContent=t};
-    var E={login:'Wrong email or password.',exists:'This email already has a Planner. Log in instead.',short:'Password needs 8+ characters.',email:'Please enter a valid email.',name:'Please add your name.',wrong:'Wrong code. Try again.',expired:'Code expired. Send a new one.',nouser:'No Planner with this email.'};
+    var go=$('go'); (function(){var am=$('am');if(am&&go&&go.parentNode){go.parentNode.insertBefore(am,go.nextSibling);am.style.marginTop='10px'}})();   /* (Sam, 23 Dec 2026) the message sits right under the button, not at the bottom of the page */
+    var say=function(t,ok,fid){var m=$('am');m.className='msg '+(ok?'s':'e');m.textContent=(ok?'':'⚠️ ')+t;[].forEach.call(c.querySelectorAll('.in'),function(x){x.style.borderColor=''});var f=fid&&$(fid);if(f){f.style.borderColor='#ff6b6b';try{f.focus()}catch(e){}}try{m.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}};
+    var E={login:'Wrong email or password.',exists:'This email already has a Planner. Tap "Log in" instead, or "Forgot password?" if you don\'t remember it.',short:'The password is too short: use at least 8 characters.',email:'This email doesn\'t look right. Check for typos, e.g. name@gmail.com.',name:'Please add your name (at least 2 letters).',phone:'This WhatsApp number looks too short. Add your country code, e.g. +971 50 123 4567.',consent:'Please tick the box above the button to agree, then tap again.',wrong:'Wrong code. Try again.',expired:'Code expired. Send a new one.',nouser:'No Planner with this email.',sheet:'Our sign-up server didn\'t answer this time. Nothing was lost: wait a minute and tap again. If it keeps happening, WhatsApp Sam on +971 52 872 8248.',bad:'Something in the form couldn\'t be read. Please check every box and try again.',auth:'Your session ran out. Please try again.'};
+    var FF={name:'fn',email:'fe',short:'fw',phone:'fp',exists:'fe',login:'fw',wrong:'fk',nouser:'fe'};
     function busy(b){go.disabled=b;go.style.opacity=b?.6:1}
-    function done(j){busy(false);if(j&&j.ok&&j.s){start(j.s)}else if(j&&j.need==='verify'){auth('verify')}else say(E[(j&&j.err)||'']||'Something went wrong. Please try again.')}
+    function done(j){busy(false);if(j&&j.ok&&j.s){start(j.s)}else if(j&&j.need==='verify'){auth('verify')}else{var er=(j&&j.err)||'';say(E[er]||('Sign-up didn\'t go through'+(er?' (reason: '+er+')':'')+'. Please try again in a minute, or WhatsApp Sam on +971 52 872 8248 with this message.'),0,FF[er])}}
     go.onclick=function(){
       var em=$('fe')?$('fe').value.trim():ld('pl_em'); if($('fe')) sv('pl_em',em);
       if(mode==='up'){ var n=$('fn').value.trim(),ph=$('fp').value.trim(),pw=$('fw').value;
-        if(n.length<2)return say(E.name); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say(E.email); if(pw.length<8)return say(E.short); if(!$('fc').checked)return say('Please tick the box.');
+        if(n.length<2)return say(E.name,0,'fn'); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say(E.email,0,'fe'); if(ph&&ph.replace(/\D/g,'').length<7)return say(E.phone,0,'fp'); if(pw.length<8)return say(E.short,0,'fw'); if(!$('fc').checked)return say(E.consent,0,'fc');
         D=D||blank(); var g=D.goal, p=P(); busy(true);
         post({a:'pl_signup',name:n,email:em,phone:ph,password:pw,level:L[lvl()].n,stage:'Stage '+p.stage+' '+SN[p.stage-1],goal:g.text,d:JSON.stringify(D)}).then(done).catch(function(){busy(false);say('No connection. Please try again.')}); }
       else if(mode==='in'){ busy(true); post({a:'pl_login',email:em,password:$('fw').value}).then(done).catch(function(){busy(false);say('No connection.')}); }
