@@ -38,7 +38,8 @@
       (C.tasks || []).forEach(function (t) { if (t.st === 'done' && t.kind !== 'first') add(t.end, 'fu') });
       Object.keys(cnt).forEach(function (d) { Object.keys(cnt[d]).forEach(function (k2) { if (k2) up(d, k2, cnt[d][k2]) }) }) }
     // EOI and deal records (Goals › EOIs and deals) and the commission they carry
-    var rec = {}; (P.deals || []).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') rec[r.date].comm += +r.comm || 0 });
+    var eids = {}; (P.deals || []).forEach(function (r) { if (r && r.t === 'eoi') eids[r.id] = r }); var hasE = function (r) { return (r.eoi && eids[r.eoi]) || (r.crm && (P.deals || []).some(function (e) { return e.t === 'eoi' && e.crm === r.crm })) };
+    var rec = {}; (P.deals || []).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') { rec[r.date].comm += +r.comm || 0; if (!hasE(r)) rec[r.date].eoi++ } });   // every deal had an EOI: a deal recorded without one counts its EOI on the booking date (Sam, 23 Dec 2026)
     Object.keys(rec).forEach(function (d) { up(d, 'eoi', rec[d].eoi); up(d, 'deal', rec[d].deal); if (rec[d].comm) day(d).comm = rec[d].comm });
     Object.keys(tileX).forEach(function (d) { if (d < from) return; var x = day(d); Object.keys(tileX[d]).forEach(function (k2) { x[k2] += tileX[d][k2] }) });
     // (Sam, 23 Dec 2026) when real EOI / deal records exist, they ARE the count: one record = one EOI or deal. Daily logs, goal-tile taps and
@@ -200,14 +201,15 @@
     var R = (P.deals || []).filter(function (r) { return r && (r.t === 'eoi' || r.t === 'deal') && inM(r.date) }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) });
     var won = {}; (P.deals || []).forEach(function (r) { if (r && r.t === 'deal' && r.eoi) won[r.eoi] = r });
     var st = function (r) { if (r.t === 'deal') return r.cf ? '✅ confirmed' : '🤝 in progress'; return r.st === 'won' || won[r.id] ? '→ became a deal' : r.st === 'lost' ? '✖ lost' : '⏳ open' };
-    var noE = R.filter(function (r) { return r.t === 'deal' && !r.eoi && !(P.deals || []).some(function (e) { return e.t === 'eoi' && e.crm && e.crm === r.crm }) }).length;
+    var eids = {}; (P.deals || []).forEach(function (r) { if (r && r.t === 'eoi') eids[r.id] = 1 });
+    var noE = R.filter(function (r) { return r.t === 'deal' && !(r.eoi && eids[r.eoi]) && !(r.crm && (P.deals || []).some(function (e) { return e.t === 'eoi' && e.crm === r.crm })) }).length;
     var lg = { eoi: 0, deal: 0 }; Object.keys(P.log || {}).forEach(function (d) { if (!inM(d)) return; lg.eoi += +P.log[d].eoi || 0; lg.deal += +P.log[d].deals || 0 });
     var tl = { eoi: 0, deal: 0 }; (D.goals || []).concat(D.goal ? [D.goal] : []).forEach(function (g) { var B2 = g && (g.lad || g.pm); if (!B2 || !B2.params) return; (B2.log || []).forEach(function (l) { var p = B2.params[l.i]; if (!p || !inM(l.d)) return; var k2 = catN((p.n || '') + ' ' + (p.u || '')); if (k2 === 'eoi' || k2 === 'deal') tl[k2] += +l.n || 0 }) });
-    var nE = R.filter(function (r) { return r.t === 'eoi' }).length, nD = R.filter(function (r) { return r.t === 'deal' }).length;
+    var nE = R.filter(function (r) { return r.t === 'eoi' }).length + noE, nD = R.filter(function (r) { return r.t === 'deal' }).length;
     return '<details class="mr-cd"><summary style="cursor:pointer;font:800 16px Montserrat,system-ui,sans-serif">🔎 Check: where the ' + nE + ' EOIs and ' + nD + ' deals come from ▾</summary>' +
       '<p class="mr-foot" style="margin-top:8px">Counted from your records in Goals › EOIs and deals (dated ' + A.title + '). One record = one EOI or one deal.</p>' +
       (R.length ? R.map(function (r) { return '<div class="mr-row" style="grid-template-columns:1fr auto"><span>' + (r.t === 'deal' ? '⭐ Deal' : '📝 EOI') + ' · ' + esc(String(r.date).slice(8, 10) + ' ' + MON[A.m].slice(0, 3)) + ' · ' + esc(r.proj || r.dev || '(no project)') + (r.beds ? ' · ' + esc(r.beds) : '') + '</span><b style="font-size:12px">' + st(r) + '</b></div>' }).join('') : '<p>No EOI or deal records dated this month.</p>') +
-      (noE ? '<p class="mr-foot">⚠️ ' + noE + ' deal' + (noE > 1 ? 's were' : ' was') + ' recorded without its EOI, so EOIs look lower than deals. Add the EOI in Goals › EOIs and deals if you want it counted.</p>' : '') +
+      (noE ? '<p class="mr-foot">📝 ' + noE + ' deal' + (noE > 1 ? 's were' : ' was') + ' recorded without a separate EOI. Every deal starts with an EOI, so each one also counts as 1 EOI on its booking date.</p>' : '') +
       '<p class="mr-foot">Why Goals › EOIs and deals can show a different number: its 📝 EOIs tab lists only EOIs still open, from any month (now ' + (P.deals || []).filter(function (r) { return r && r.t === 'eoi' && (!r.st || r.st === 'submitted') && !won[r.id] }).length + '). An EOI that became a deal moves to 🤝 Deals or 🏁 Past, but this report still counts it as an EOI in the month it was made.</p>' +
       '<p class="mr-foot">Also logged this month, <b>not added on top</b> (same work counted once): daily reports ' + lg.eoi + ' EOIs, ' + lg.deal + ' deals · goal tile taps ' + tl.eoi + ' EOIs, ' + tl.deal + ' deals.</p></details>';
   }
