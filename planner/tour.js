@@ -8,7 +8,7 @@
   var td = function (o) { var d = new Date(); d.setDate(d.getDate() + (o || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) };
   var ym = function (k) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (k || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) };
   var K = function () { return window.PLK };
-  var REAL = null, CUR = null;
+  var REAL = null, CUR = null, SAMP = null, WD = null;
 
   // ---------- the sample member ----------
   function sample(kd) {
@@ -107,7 +107,7 @@
     '.tr-bub b.t{display:block;font:800 16px Montserrat,system-ui,sans-serif;color:#F3DC97;margin-bottom:4px}.tr-row{display:flex;gap:8px;align-items:center;margin-top:10px}.tr-row .tr-b{margin:0;padding:10px}.tr-row .tr-g{flex:0 0 auto;width:auto;padding:10px 12px}.tr-n{color:#AFC0D8;font-size:12px;flex:1}' +
     '.tr-hl{outline:3px solid #F3C448!important;outline-offset:3px;box-shadow:0 0 0 9999px rgba(3,8,20,.35),0 0 24px rgba(243,196,72,.65)!important;position:relative;z-index:2;border-radius:18px}' +
     '.tr-bar{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10070;background:#0E1F3D;color:#fff;border:1px solid #D4AF37;border-radius:14px;padding:6px 8px 6px 12px;font:700 12.5px Montserrat,system-ui,sans-serif;display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 16px)}.tr-bar button{border:0;border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;font:700 12px Montserrat,system-ui,sans-serif;cursor:pointer}';
-  CSS += '.tr-bub.tr-at{bottom:auto}.tr-ar{position:absolute;top:-9px;width:16px;height:16px;background:#0E1F3D;border-left:1px solid #D4AF37;border-top:1px solid #D4AF37;transform:rotate(45deg)}.tr-ch{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(243,196,72,.1);border:1px dashed rgba(243,196,72,.55);font-size:13.5px}.tr-ch s{opacity:.7}.tr-d{margin-top:3px}.tr-w{animation:trb 1s infinite}@keyframes trb{50%{opacity:.45}}' +
+  CSS += 'body.trON #festc{display:none!important}.tr-bub.tr-at{bottom:auto}.tr-ar{position:absolute;top:-9px;width:16px;height:16px;background:#0E1F3D;border-left:1px solid #D4AF37;border-top:1px solid #D4AF37;transform:rotate(45deg)}.tr-ch{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(243,196,72,.1);border:1px dashed rgba(243,196,72,.55);font-size:13.5px}.tr-ch s{opacity:.7}.tr-d{margin-top:3px}.tr-w{animation:trb 1s infinite}@keyframes trb{50%{opacity:.45}}' +
     '.tr-tab{box-shadow:0 0 0 3px #F3C448,0 0 22px rgba(243,196,72,.8)!important;outline:0!important;z-index:3}@keyframes trp{0%,100%{box-shadow:0 0 0 0 rgba(243,196,72,0)}40%{box-shadow:0 0 0 6px rgba(243,196,72,.75);background:rgba(243,196,72,.28)}}.tr-pulse{animation:trp 1.1s ease 3;border-radius:6px}';
   function css() { if (document.getElementById('trcss')) return; var s = document.createElement('style'); s.id = 'trcss'; s.setAttribute('data-nolt', ''); s.textContent = CSS; document.head.appendChild(s) }
   function pop(html, bind) { css(); var o = document.createElement('div'); o.className = 'tr-pop'; o.setAttribute('data-nolt', ''); o.innerHTML = '<div class="tr-card" data-nolt>' + html + '</div>'; document.body.appendChild(o); bind(o); return o }
@@ -146,15 +146,17 @@
     var ar = b.querySelector('.tr-ar'); if (ar) ar.style.left = Math.max(16, Math.min(W - 30, r.left + r.width / 2 - L - 9)) + 'px' }
   function start(sec, kd, label) {
     var S = SEC[sec], k = K(); if (!S || !k) return;
-    REAL = k.getD(); CUR = sec; window.PLTOURON = 1; document.body.classList.add('trON'); k.setD(sample(kd));
+    REAL = k.getD(); CUR = sec; window.PLTOURON = 1; document.body.classList.add('trON'); SAMP = sample(kd); k.setD(SAMP);
     var bar = document.createElement('div'); bar.className = 'tr-bar'; bar.setAttribute('data-nolt', ''); bar.innerHTML = '<span>👀 Sample data' + (label ? ' · ' + esc(label.replace(/^\S+\s/, '')) : '') + '</span><button data-x>✕ Exit</button>'; css(); document.body.appendChild(bar);
     bar.querySelector('[data-x]').onclick = function () { finish(false) };
-    var steps = S.tabs.slice(), i = 0, tok = 0;
+    var steps = S.tabs.slice(), i = 0, tok = 0, busy = 0;
+    // (Sam, 24 Dec 2026) the tour holds the screen: if anything swaps the sample for the saved data, the sample and the step come straight back
+    clearInterval(WD); WD = setInterval(function () { if (!window.PLTOURON) { clearInterval(WD); return } if (SAMP && k.getD() !== SAMP) { k.setD(SAMP); show() } else if (!document.querySelector('.tr-bub') && !document.querySelector('.tr-pop') && !busy) show(); if (!document.body.contains(bar)) document.body.appendChild(bar) }, 700);
     var tabEl = function (st) { return document.querySelector(TABSEL[sec].replace('{v}', st[0])) };
-    var render = function (st) { VIEW[sec](k.getD(), st[0]); window.__navTop = 1; k.go(S.tab) };
+    var render = function (st) { if (SAMP && k.getD() !== SAMP) k.setD(SAMP); VIEW[sec](k.getD(), st[0]); window.__navTop = 1; k.go(S.tab) };
     var show = function (back) {
-      var my = ++tok; clear(); [].forEach.call(document.querySelectorAll('.ob-wel,.msheet'), function (x) { x.remove() });
-      if (i >= steps.length) { done(sec); return }
+      var my = ++tok; busy = 1; clear(); [].forEach.call(document.querySelectorAll('.ob-wel,.msheet'), function (x) { x.remove() });
+      if (i >= steps.length) { busy = 0; done(sec); return }
       render(steps[i]);
       setTimeout(function () { if (my !== tok) return;
         var el = tabEl(steps[i]); if (!el) { if (back) { i--; if (i < 0) i = 0 } else i++; show(back); return }
@@ -164,7 +166,7 @@
         el.classList.add('tr-hl', 'tr-tab');
         var b = document.createElement('div'); b.className = 'tr-bub tr-at'; b.setAttribute('data-nolt', '');
         b.innerHTML = '<i class="tr-ar"></i><b class="t">' + esc(st[1]) + '</b><div>' + esc(st[2]) + '</div><div class="tr-ch" hidden></div><div class="tr-row"><span class="tr-n">Tab ' + at + ' of ' + n + '</span>' + (at > 1 ? '<button class="tr-b tr-g" data-pv>‹</button>' : '') + (st[3] ? '<button class="tr-b tr-g" data-rp hidden>↻</button>' : '') + '<button class="tr-b" data-nx style="flex:0 0 auto;width:auto;padding:10px 18px">' + (at === n ? 'Finish ✓' : 'Next tab ›') + '</button></div>';
-        document.body.appendChild(b); setTimeout(function () { place(b, el) }, 30);
+        document.body.appendChild(b); busy = 0; setTimeout(function () { place(b, el) }, 30);
         b.querySelector('[data-nx]').onclick = function () { i++; show() };
         var pv = b.querySelector('[data-pv]'); if (pv) pv.onclick = function () { i--; show(true) };
         if (st[3]) { var play = function () { var ch = b.querySelector('.tr-ch'); ch.hidden = false; ch.innerHTML = '<span class="tr-w">▶ Watch: ' + esc(st[3]) + '…</span>'; place(b, el);
@@ -200,7 +202,7 @@
   }
   // put the member's own data back, then (if they said yes) open this section's questions
   function finish(setup) {
-    var k = K(), sec = CUR; clear(); var bar = document.querySelector('.tr-bar'); if (bar) bar.remove(); [].forEach.call(document.querySelectorAll('.tr-pop'), function (x) { x.remove() });
+    var k = K(), sec = CUR; clearInterval(WD); SAMP = null; clear(); var bar = document.querySelector('.tr-bar'); if (bar) bar.remove(); [].forEach.call(document.querySelectorAll('.tr-pop'), function (x) { x.remove() });
     if (REAL) k.setD(REAL); REAL = null; window.PLTOURON = 0; document.body.classList.remove('trON'); mark(sec, setup ? 'mine' : 'seen');
     if (setup) setTimeout(function () { questions(sec) }, 900);
     try { k.go(SEC[sec] ? SEC[sec].tab : 'home') } catch (e) {}
