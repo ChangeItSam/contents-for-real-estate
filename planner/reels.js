@@ -327,7 +327,7 @@
   var LIPO = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], LIPI = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
 
   function prompter(r, s, cam, save) {
-    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.v4) { set.v4 = 1; set.wps = Math.min(5, Math.max(3.8, set.wps)); set.speed = Math.min(160, Math.max(75, set.speed || 55)) } if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
+    var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.v4) { set.v4 = 1; set.wps = Math.min(5, Math.max(3.8, set.wps)); set.speed = Math.min(160, Math.max(75, set.speed || 55)) } if (!set.v5) { set.v5 = 1; set.wps = 2.3; if (set.mode === 'auto') set.mode = '' }   /* (Sam, 23 Dec 2026) too fast: follow the voice, 3 words ahead, then wait */ if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
     if (!set.cd) set.cd = 3; if (set.beep == null) set.beep = 1; if (set.trim == null) set.trim = 1; if (!set.fx) set.fx = 'off'; if (set.fxs == null) set.fxs = 70; if (!set.who) set.who = 'off';
     var hooks = (s.hooks || []).filter(function (x) { return String(x).trim() }), part = 0; // 0 = full script, 1.. = hook n
     var partText = function () { return part ? hooks[part - 1] : s.text || '' };
@@ -365,7 +365,7 @@
       sp = t.querySelectorAll('span[data-i]'); y = 0; cur = 0; curF = 0; shown = -1; t.style.transform = ''; mark();
       var pb = $('.tppart'); pb.textContent = '📄 ' + partName() + (hooks.length ? ' ▾' : ''); pb.hidden = !hooks.length;
     };
-    var mark = function () { if (cur === shown) return; shown = cur; for (var i = 0; i < sp.length; i++) sp[i].className = i < cur - 1 ? 'rd' : (i === cur - 1 ? 'now' : '') };
+    var mark = function () { if (cur === shown) return; shown = cur; for (var i = 0; i < sp.length; i++) sp[i].className = set.mode === 'words' ? (i < cur - 1 ? 'rd' : (i === cur - 1 ? 'now' : (i < cur + 3 ? 'nx' : ''))) : '' };   // (Sam, 23 Dec 2026) words are marked only after he says them; without word tracking nothing is marked, the text just scrolls   // the next 3 words to say
     $('.tppart').onclick = function () {
       if (rec) return tip('Stop recording first.'); if (!hooks.length) return;
       var m = document.createElement('div'); m.className = 'tpmenu';
@@ -443,8 +443,8 @@
         flushQ();
         if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         var deaf = set.mode === 'words' && srOn && performance.now() - Math.max(lastSR, window.__srFirst || 0) > 1200;   // recognition silent while he talks (Sam, 10 Dec 2026)
-        if (deaf && tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)); if (performance.now() - (window.__srKick || 0) > 6000) { window.__srKick = performance.now(); stopSR(); startSR() } }
-        else if (set.mode === 'words' && srOn && tk && performance.now() - lastSR > 150) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 6); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
+        if (deaf && tk) { if (performance.now() - (window.__srKick || 0) > 6000) { window.__srKick = performance.now(); stopSR(); startSR() } }   /* the words wait for him: no moving ahead on its own (Sam, 23 Dec 2026) */
+        else if (false) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 6); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
         var el = sp[Math.max(0, Math.min(cur - 1 + (cur ? 3 : 0), sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
         if (!dg) y += (ty - y) * Math.min(1, dt * 16);
@@ -796,7 +796,7 @@
     '.tprec{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;background:#e11;color:#fff;font:800 14px Montserrat,system-ui,sans-serif;padding:6px 10px;border-radius:20px}' +
     '.tpb{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,rgba(0,0,0,.85) 30%)}' +
     '.tpb button{min-width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font:800 15px Montserrat,system-ui,sans-serif;padding:0 12px;cursor:pointer}' +
-    '.tpt span{transition:color .2s}.tpt span.rd{color:rgba(255,255,255,.4)}.tpt span.now{color:#F3DC97;text-shadow:0 0 18px rgba(243,220,151,.6)}' +
+    '.tpt span{transition:color .2s}.tpt span.rd{color:rgba(255,255,255,.4)}.tpt span.now{color:#F3DC97;text-shadow:0 0 18px rgba(243,220,151,.6)}.tpt span.nx{color:#fff;text-decoration:underline;text-decoration-color:rgba(243,220,151,.7);text-underline-offset:6px}' +
     '.tpcam{position:absolute;left:0;right:0;top:55%;text-align:center;font:700 16px Montserrat,system-ui,sans-serif;color:#fff;padding:0 20px}' +
     '.tpvu{position:absolute;left:14px;right:14px;top:calc(44% + 6px);height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.tpvu i{display:block;height:100%;width:0;background:#888;transition:width .08s}.tpvu.on i{background:#3ce6d2}' +
     '.tpb button.wide{font-size:13px}' +
