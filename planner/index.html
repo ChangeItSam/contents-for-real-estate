@@ -400,6 +400,18 @@ html.lt .hauth .ha-up{color:#8A6A10}
 .sw a[data-m=in]{display:inline-block;background:#2F80ED;color:#fff!important;padding:5px 14px;border-radius:10px;font-weight:800;margin-left:4px}</style>
   <div id="side"></div>
 </header>
+<style data-nolt>.hk-h{font:900 22px Montserrat,system-ui,sans-serif;text-align:center;margin:2px 0 12px}.hk-h span{background:linear-gradient(135deg,#F3C448,#C9932E);color:#0B1F3A;border-radius:10px;padding:2px 10px;margin-left:4px;font-size:15px;vertical-align:middle}
+.hk{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hkt{border-radius:18px;border:1px solid rgba(243,220,151,.45);color:#fff!important;padding:14px 12px;box-shadow:0 6px 16px rgba(0,0,0,.14);cursor:pointer}
+.hkt summary{list-style:none;display:flex;flex-direction:column;gap:3px}.hkt summary::-webkit-details-marker{display:none}.hkt i{font-style:normal;font-size:30px;line-height:1.1}.hkt b{font:800 15.5px Montserrat,system-ui,sans-serif;color:#fff!important}.hkt small{font:600 12.5px Montserrat,system-ui,sans-serif;color:#F3DC97!important}.hkt u{text-decoration:none;font:800 11.5px Montserrat,system-ui,sans-serif;color:rgba(255,255,255,.85);margin-top:4px}.hkt[open] u{display:none}
+.hkt p{margin:8px 0 0;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#fff!important}.hkt[open]{grid-column:1/-1}
+.hs{display:flex;flex-direction:column;gap:5px;margin:8px 0 2px;padding:8px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}.hk-lt .hs{background:#fff;border-color:#E6DCC4}
+.hs-chip{align-self:flex-start;background:linear-gradient(135deg,#F3C448,#C9932E);color:#0B1F3A!important;font:800 11px Montserrat,system-ui,sans-serif;border-radius:20px;padding:3px 9px}.hs-dots{display:flex;gap:4px}.hs-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}.hs-dots i.ok{background:#3ce6d2}.hs-dots i.on{background:#ffd23f;box-shadow:0 0 6px #ffd23f}
+.hs-t{font:800 12.5px Montserrat,system-ui,sans-serif;color:#fff}.hs-row{display:flex;gap:6px;align-items:center;font:600 11.5px Montserrat,system-ui,sans-serif;color:#fff}.hs-row em{font-style:normal;width:14px;height:14px;border-radius:4px;border:1.5px solid #3ce6d2;color:#3ce6d2;font-size:10px;line-height:12px;text-align:center}
+.hs-play{width:26px;height:26px;border-radius:50%;background:#ffd23f;color:#140a30;font-size:12px;line-height:26px;text-align:center}.hs-wave{display:flex;gap:3px;align-items:flex-end;height:16px}.hs-wave i{width:4px;border-radius:2px;background:#C9B6FF}.hs:has(.hs-play){flex-direction:row;align-items:center;gap:10px}
+.hs-big{font:900 17px Montserrat,system-ui,sans-serif;color:#ffd23f}.hs-s{font:600 11px Montserrat,system-ui,sans-serif;color:#C9D3E3}.hs-bar{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}.hs-bar span{display:block;height:100%;border-radius:4px}.hs-up{font:800 12px Montserrat,system-ui,sans-serif;color:#2FA36F}
+.hk-lt{color:#0B1F3A!important;border-color:#D4AF37}.hk-lt b,.hk-lt p{color:#0B1F3A!important}.hk-lt small{color:#8A6A10!important}.hk-lt u{color:#8A6A10!important}.hk-lt .hs-s{color:#0B1F3A}.hk-lt .hs-bar{background:#EEE6D3}
+.hk-l{margin-top:12px;display:flex;flex-direction:column;gap:8px}.rm{border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:10px 12px;background:rgba(243,196,72,.08)}.rm summary{list-style:none;cursor:pointer;font:600 14px Montserrat,system-ui,sans-serif;display:flex;justify-content:space-between;gap:8px;align-items:center}.rm summary::-webkit-details-marker{display:none}
+.rmx{flex:none;font:800 12px Montserrat,system-ui,sans-serif;color:#2F80ED}.rm[open] .rmx{visibility:hidden}.rmb{margin-top:8px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;opacity:.9}.hk-f{text-align:center;font:800 14px Montserrat,system-ui,sans-serif;color:#B8860B;margin-top:4px}</style>
 <div id="auth"></div>
 <div id="app" hidden></div>
 <p class="fine" id="privl" style="display:none">🔐 Your financial details are encrypted and stored securely on Cloudflare. 🔒 Your money is your business. Wealth Path Planner only sees your progress: your goals, your level, and how long and how often you use the app, so it can help you move to your next stage. It does not view your income, savings, debts, properties or other personal details. Your contact details are used only to sign you in and to help you. For motivation and goal setting only, not financial advice.</p>
@@ -736,6 +748,29 @@ html.lt .hauth .ha-up{color:#8A6A10}
     else h+='<p class="sub" style="margin-top:10px;color:#ffd23f;font-weight:700">⭐ Founding members join free today.</p>';
     return h;
   }
+  // 🌈 the first screen before log-in (Sam, 23 Dec 2026): two buttons first, then short colourful hooks; details only on "Read more"
+  function hooks(){
+    // each tile wears one of the app's own colour themes and shows a tiny snapshot of the screen inside (Sam, 23 Dec 2026)
+    var TH={night:'radial-gradient(120% 90% at 50% 0%,#1b2f5c 0%,#0b1a38 55%,#050B18 100%)',sapphire:'radial-gradient(120% 90% at 50% 0%,#1d3f8f 0%,#0c2460 50%,#06143a 100%)',emerald:'radial-gradient(120% 90% at 50% 0%,#155e4b 0%,#0a3a2f 50%,#03201a 100%)',ruby:'radial-gradient(120% 90% at 50% 0%,#6e1830 0%,#40101f 50%,#1f0710 100%)',
+      amethyst:'radial-gradient(120% 90% at 50% 0%,#4b2a8a 0%,#2a1757 50%,#140a30 100%)',dusk:'radial-gradient(120% 90% at 50% 0%,#5a3a1c 0%,#33210f 50%,#170e06 100%)',privatebank:'linear-gradient(160deg,#1a1a1c,#0B0B0C)',ivory:'linear-gradient(160deg,#FFFDF7,#F7F3EA)'};
+    var bar=function(p,c){return '<span class="hs-bar"><span style="width:'+p+'%;background:'+(c||'linear-gradient(90deg,#C9932E,#F3C448)')+'"></span></span>'};
+    var row=function(ok,t){return '<span class="hs-row"><em>'+(ok?'✓':'')+'</em>'+t+'</span>'};
+    var T=[['🧭','Find your level','8 levels, Dreamer to Legacy','5 quick taps put you on the 8-level Wealth Path, from Dreamer to Legacy, and show your next step.','sapphire','<span class="hs-chip">Level 4 · Owner</span><span class="hs-dots">'+[1,1,1,2,0,0,0,0].map(function(x){return '<i class="'+(x===2?'on':x?'ok':'')+'"></i>'}).join('')+'</span>'],
+      ['🎯','A goal with a date','Not a wish. A plan.','What you want, a number and a date, then this month, this year, 3, 5 and 10 years.','ruby','<span class="hs-t">My first Dubai apartment</span><span class="hs-chip">by Dec 2029</span>'],
+      ['📅','Daily steps','On your calendar','Your goal becomes daily, weekly and monthly steps on your calendar, with reminders on your phone.','emerald',row(1,'Save AED 500')+row(1,'Call the bank')+row(0,'Visit a project')],
+      ['🤖','SamAI talks to you','3 briefings a day','A morning briefing read out loud, a midday check-in and an evening push, with a proverb and your own promises.','amethyst','<span class="hs-play">▶</span><span class="hs-wave">'+[6,12,8,15,9,13,7,11].map(function(h){return '<i style="height:'+h+'px"></i>'}).join('')+'</span>'],
+      ['💰','Your money, clear','See your number','Net worth, income, savings and debts in one place, and the month you reach your number.','night','<span class="hs-big">AED 3.2M</span><span class="hs-s">net worth · 65% of my number</span>'+bar(65)],
+      ['🏠','Your property, tracked','Payments · build % · value','Payment reminders, construction % from Dubai Land Department data, value from real sales and landlord tools.','ivory','<span class="hs-s">🏗️ 48% built</span>'+bar(48,'linear-gradient(90deg,#0F5C52,#2FA36F)')+'<span class="hs-up">▲ +18.3%</span>'],
+      ['🔥','5 minutes a day','Routine · habits · journal','Tick your routine, grow your streak and write a 2-minute journal: win, gratitude, lesson.','dusk','<span class="hs-big">🔥 12 days</span><span class="hs-s">streak · routine 6 of 8</span>'],
+      ['🎓','Learn as you grow','1-minute lessons','A short lesson and quiz for every level, a monthly challenge and a report card.','privatebank','<span class="hs-s">Lesson 3 · Good debt vs bad debt</span><span class="hs-chip">Quiz 4/5 ✓</span>']];
+    var rm=function(sum,body){return '<details class="rm"><summary><span>'+sum+'</span><span class="rmx">Read more ▾</span></summary><div class="rmb">'+body+'</div></details>'};
+    var B=[['Decide exactly what you want','One clear goal, with a number.'],['Write it down','This month, this year, 3, 5 and 10 years.'],['Set a deadline','For the big goal and the steps.'],['List everything you need to do','Tasks, skills and people.'],['Organise it into a plan','It goes on your calendar.'],['Take action right away','Even a small step today.'],['Do something every day','Routine, steps and SamAI keep you moving.']];
+    return '<div class="hk-h">What you get <span data-nolt>FREE</span></div><div class="hk" data-nolt>'+T.map(function(t){return '<details class="hkt'+(t[4]==='ivory'?' hk-lt':'')+'" data-nolt style="background:'+TH[t[4]]+'"><summary><i>'+t[0]+'</i><b>'+t[1]+'</b><small>'+t[2]+'</small><span class="hs">'+t[5]+'</span><u>More ▾</u></summary><p>'+t[3]+'</p></details>'}).join('')+'</div>'+
+      '<div class="hk-l">'+rm('🏆 <b>Brian Tracy\'s 7-step goal formula</b>','<ol class="hw" style="padding:0;margin:6px 0 0">'+B.map(function(b,i){return '<li><em>'+(i+1)+'</em><span><b>'+b[0]+'</b>'+b[1]+'</span></li>'}).join('')+'</ol>')+
+      rm('👋 <b>Built by Sam Surya</b> · 200+ buyers · AED 600M+','Dubai property advisor (BRN 58987), 15 years in real estate. This is the planning system he uses every day, and gives to his buyers.')+
+      '<div class="hk-f">⭐ Founding members join free today</div></div>'+
+      '<button class="btn full" data-hkgo style="margin-top:12px">✨ Create my free Planner</button>';
+  }
   function howWorks(){
     var B=[['Decide exactly what you want','One clear goal, with a number. The 5-tap test shows where you start.'],['Write it down','Your goal ladder: this month, this year, 3, 5 and 10 years.'],['Set a deadline','A date for the big goal and smaller ones on the way.'],
       ['List everything you need to do','Every task, skill and person it takes.'],['Organise it into a plan','What comes first. It goes on your calendar and goal flowchart.'],['Take action right away','Do the first step today, even a small one.'],['Do something every day','Your routine, daily steps and SamAI keep you moving.']];
@@ -761,8 +796,9 @@ html.lt .hauth .ha-up{color:#8A6A10}
       '<label class="lbl">WhatsApp</label><input class="in" id="fp" type="tel" value="'+esc(en('ph')||me.phone||'')+'" autocomplete="tel">'+
       '<label class="lbl">Password (8+ characters)</label><input class="in" id="fw" type="password" autocomplete="new-password">'+
       '<label class="row" style="margin-top:12px;font-size:13px;color:#C9D3E3;align-items:flex-start"><input type="checkbox" id="fc" style="margin-top:3px"> I agree Sam Surya may see my progress and contact me on WhatsApp or email to help me with my goal.</label>'+
-      '<p class="sub" style="font-size:12px;line-height:1.5;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(232,207,142,.35);border-radius:12px">'+esc((document.getElementById('privl')||{}).textContent||'')+'</p><button class="btn full" id="go">Create my free Planner →</button><p class="sub" style="font-size:11.5px;text-align:center;margin:8px 0 0">By creating an account you agree to the <a href="/planner/terms/" target="_blank" style="color:#E8CF8E">Terms</a> and <a href="/planner/privacy/" target="_blank" style="color:#E8CF8E">Privacy policy</a>. For education and planning only, not financial advice.</p><div class="sw">Already have one? <a data-m="in">Log in</a></div>';
-    if(mode==='up'&&!EMB) h+='</section><section class="card why">'+whyJoin()+'</section><section class="card why">'+howWorks();
+      '<button class="btn full" id="go">Create my free Planner →</button><p class="sub" style="font-size:11.5px;text-align:center;margin:8px 0 0">By creating an account you agree to the <a href="/planner/terms/" target="_blank" style="color:#E8CF8E">Terms</a> and <a href="/planner/privacy/" target="_blank" style="color:#E8CF8E">Privacy policy</a>. For education and planning only, not financial advice.</p><div class="sw">Already have one? <a data-m="in">Log in</a></div>';
+    if(mode==='up'&&!EMB) h+='</section><section class="card why">'+hooks();
+    else if(mode==='home') h+=hooks();
     else if(mode==='in') h+='<div class="h2">Welcome back 👋</div><p class="sub">Log in to your Wealth Path Planner.</p>'+
       '<label class="lbl">Email</label><input class="in" id="fe" type="email" autocomplete="email" value="'+esc(ld('pl_em')||'')+'">'+
       '<label class="lbl">Password</label><input class="in" id="fw" type="password" autocomplete="current-password">'+
@@ -779,6 +815,8 @@ html.lt .hauth .ha-up{color:#8A6A10}
       '<button class="btn full" id="go">Save and log in →</button><div class="sw"><a data-m="in">Back</a></div>';
     h+='<div class="msg '+(msg&&msg[1]?'s':'e')+'" id="am">'+(msg?esc(msg[0]):'')+'</div></section>';
     c.innerHTML=h;
+    [].forEach.call(c.querySelectorAll('[data-hkgo]'),function(b){b.onclick=function(){auth('up');setTimeout(function(){var a=$('auth');if(a)a.scrollIntoView({behavior:'smooth',block:'start'})},60)}});
+    if(mode==='home') return;
     [].forEach.call(c.querySelectorAll('[data-m]'),function(a){a.onclick=function(){var m=a.getAttribute('data-m');if(m==='resend'){post({a:'pl_resend',email:ld('pl_em')}).then(function(){auth('verify',['New code sent ✓',1])});return}auth(m)}});
     var go=$('go'); (function(){var am=$('am');if(am&&go&&go.parentNode){go.parentNode.insertBefore(am,go.nextSibling);am.style.marginTop='10px'}})();   /* (Sam, 23 Dec 2026) the message sits right under the button, not at the bottom of the page */
     var say=function(t,ok,fid){var m=$('am');m.className='msg '+(ok?'s':'e');m.textContent=(ok?'':'⚠️ ')+t;[].forEach.call(c.querySelectorAll('.in'),function(x){x.style.borderColor=''});var f=fid&&$(fid);if(f){f.style.borderColor='#ff6b6b';try{f.focus()}catch(e){}}try{m.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}};
@@ -1600,6 +1638,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
     if(window.MONEY)MONEY.sync(D,save);
     if(window.MONEY&&MONEY.pullSpends)MONEY.pullSpends(D,S,function(){save();if(tab==='money')go('money')});
     var APP=$('app'), first=APP.lastElementChild, LG0=monthLedger(), DASH=moneyDash(LG0), KEEP=[DASH];
+    try{if(DASH&&DASH.parentNode&&!EMB){var pv=document.createElement('details');pv.className='rm';pv.style.margin='0 0 12px';pv.innerHTML='<summary><span>🔐 <b>Your money stays private</b></span><span class="rmx">Read more ▾</span></summary><div class="rmb">'+esc(($('privl')||{}).textContent||'')+'</div>';DASH.insertBefore(pv,DASH.firstChild)}}catch(e){}   // shown where financial details are entered, not at sign-up (Sam, 23 Dec 2026)
     var MGR=window.MONEY?MONEY.render(D,{card:card,save:save,go:go,LG:LG0,S:S}):[]; KEEP=KEEP.concat(MGR);
     var hasComm=!!(window.PLAN&&PLAN.commCard&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'));
     if(hasComm)PLAN.commCard(D,{card:card,save:save,go:go});
@@ -2477,7 +2516,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
     post({a:'pl_load',t:S.t}).then(function(j){if(j&&j.ok&&j.s){S.note=j.s.note;if(j.s.admin!==undefined)S.admin=j.s.admin;window.PLADMIN=!!S.admin;S.ck=j.s.ck;S.st=j.s.st;sv('pl_s',S);if(j.s.d&&j.s.d.deleted){logout();return}if(j.s.d&&j.s.d.v&&acctNewer(j.s.d)){takeAcct(j.s.d);return}if(j.s.d&&j.s.d.v&&!dirty){if(D&&D.v&&((+D._at||0)>(+j.s.d._at||0)||(+D.langAt||0)>(+j.s.d.langAt||0)||(+D.curAt||0)>(+j.s.d.curAt||0))){window.__baseD=JSON.stringify(j.s.d);window.__base=+j.s.d._at||0;setTimeout(function(){try{save()}catch(e){}},500)}   // this phone has newer changes that did not reach the server yet: keep them and send them
       else{D=j.s.d;var fx2=fixDup(D);sv('pl_d',D);window.__baseD=JSON.stringify(j.s.d);if(fx2)setTimeout(function(){try{save()}catch(e){}},800);curFromD()}}window.__base=+(D&&D._at)||0;if(D&&D.photo&&window.WW&&WW.photo)WW.photo(D.photo);nav();go(tab);if(!dirty)fix1209();daily();briefPing()}else if(j&&j.err==='auth')logout()}).catch(function(){});
   }
-  else auth(q.get('m')==='in'?'in':'up');
+  else auth(q.get('m')==='in'?'in':q.get('m')==='up'||/[?&]unit=/.test(location.search)||(function(){try{return !!sessionStorage.getItem('pl_unit')}catch(e){return false}})()?'up':'home');
 })();
 </script>
 <script src="/assets/permit.js?v=20" defer></script>
