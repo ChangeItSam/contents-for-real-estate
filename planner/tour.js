@@ -70,6 +70,33 @@
         ['My dream life plan', '🌴 Dream life', 'The life he wants and what it costs: that becomes his Ultimate Goal number.']] }
   };
 
+  // (Sam, 23 Dec 2026) tab by tab: [tab, title, what it is, what changes, the change made on the sample, a note after]
+  var asset = function (D, n) { return ((D.port || {}).assets || []).filter(function (x) { return x.n === n })[0] || {} };
+  SEC.money.tabs = [
+    ['sum', '📊 Summary', 'Ali\'s whole month on one screen: what came in, what went out and what\'s left.', 'Ali spends AED 300 at Carrefour', function (D) { D.money.tx.push({ id: 'tz1', d: td(), c: 'Food & groceries', v: 300, n: 'Carrefour' }) }, 'One spend, and every total updates by itself.'],
+    ['inc', '💵 Income', 'His salary, rent and any commission or bonus, all in one place.', 'a AED 10,000 commission lands', function (D) { D.money.bonus.push({ n: 'Commission', v: 10000, d: td(), how: 'bank', acct: 'Savings account' }) }, 'Income this month goes up straight away.'],
+    ['exp', '🧾 Expenses', 'Every spend counts against his monthly budget, so he always sees what\'s left to spend.', 'Ali adds a AED 250 dinner out', function (D) { D.money.tx.push({ id: 'tz2', d: td(), c: 'Fun & eating out', v: 250, n: 'Dinner out' }) }, 'Spent goes up, left to spend goes down.'],
+    ['man', '🧮 Manage', 'Budgets, bills with reminders and subscriptions: the tools that keep the month under control.', 'he cancels his AED 300 gym', function (D) { D.money.subs = (D.money.subs || []).filter(function (x) { return x.n !== 'Gym' }) }, 'Less going out each month means more left over.'],
+    ['sav', '🏦 Savings', 'What sits in his bank and how much he saves each month.', 'he moves AED 5,000 into savings', function (D) { var a = asset(D, 'Savings account'); a.v = (+a.v || 0) + 5000 }, 'His savings grow, and so does his net worth.'],
+    ['inv', '📈 Invest', 'Money that works for him: rent from his 2 flats and his investments.', 'he invests AED 20,000 in a fund', function (D) { D.port.assets.push({ n: 'Index fund', cat: 'shares', v: 20000, r: 8 }) }, 'Investments grow while he sleeps.']];
+  SEC.port.tabs = [
+    ['sum', '📈 Summary', 'His net worth: everything he owns minus everything he owes.', 'his Marina flat goes up AED 100,000 in value', function (D) { var a = asset(D, 'Marina 1BR · rented'); a.v = (+a.v || 0) + 100000 }, 'Property values follow real sales in each building.'],
+    ['prop', '🏠 Properties', 'His 2 flats: value, rent coming in and the return on each.', 'the JVC rent goes up to AED 56,000 a year', function (D) { var a = asset(D, 'JVC 1BR · rented'); if (a.rent) a.rent.a = 56000; a.cin = 4667 }, 'More rent means more passive income every month.'],
+    ['own', '✅ I own', 'Bank, property, gold and shares in one list.', 'he buys AED 12,000 more gold', function (D) { var a = asset(D, 'Gold 50 g'); a.v = (+a.v || 0) + 12000 }, ''],
+    ['owe', '⚠️ I owe', 'His debts, what they cost him and how to clear them.', 'he pays AED 3,000 off his credit card', function (D) { var d = (D.port.debts || [])[0]; if (d) d.bal = Math.max(0, (+d.bal || 0) - 3000) }, 'Less debt, higher net worth.'],
+    ['goals', '🎯 Goals', 'His money goals, each with a date and how far he is.', '', null, ''],
+    ['truth', '⚖️ In vs out', 'The moment of truth: does more come in than goes out?', '', null, ''],
+    ['rich', '📘 Rich Dad', 'Assets put money in his pocket; liabilities take it out.', '', null, '']];
+  SEC.future.tabs = [
+    ['proj', '🏆 My freedom', 'When work becomes optional: passive income covers his costs.', 'he saves AED 9,000 a month instead of 6,000', function (D) { D.port.set.monthly = 9000 }, 'Saving more brings his freedom date closer.'],
+    ['fun', '🌪️ Wealth funnel', 'Year by year: income flows into savings, then property and investments.', 'his salary goes up to AED 30,000', function (D) { D.port.set.earned = 30000; if (D.money.inc[0]) { D.money.inc[0].v = 30000; D.money.inc[0].basic = 30000 } }, 'More income, a wider funnel.'],
+    ['fam', '👨‍👩‍👧 Family freedom', 'What his family needs to be free too.', '', null, ''],
+    ['sci', '🧠 Why it works', 'Why seeing your future keeps you going.', '', null, '']];
+  SEC.plan.tabs = [
+    ['mine', '🎯 My goals', 'His 4 goals (1, 3, 5 and 10 years), each with the numbers to do every day, week and month.', 'Ali logs today\'s work', function (D) { var G = (D.goals || []).concat(D.goal ? [D.goal] : []); for (var j = 0; j < G.length; j++) { var B = G[j] && (G[j].lad || G[j].pm); if (B && B.params && B.params.length) { B.log = B.log || []; B.params.forEach(function (p2, ix) { if (p2.u !== 'AED') B.log.push({ i: ix, d: td(), n: Math.max(1, Math.round((+p2.of || 5) / 2)) }) }); break } } }, 'His goal meter fills up as he logs.'],
+    ['set', '➕ Set a goal', 'A new goal in a few taps: what, how much and by when.', '', null, ''],
+    ['done', '🏆 Achieved', 'Goals he has reached, kept as proof of progress.', '', null, '']];
+
   // ---------- pop-ups and the step bubble ----------
   var CSS = 'body.trON #setupc,body.trON #setupn,body.trON .setupn{display:none!important}.tr-pop{position:fixed;inset:0;z-index:10080;background:rgba(3,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}' +
     '.tr-card{background:#0E1F3D;color:#fff;border:1px solid #D4AF37;border-radius:20px;max-width:420px;width:100%;padding:20px 18px;font:15px/1.5 Inter,Montserrat,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.45)}' +
@@ -80,16 +107,22 @@
     '.tr-bub b.t{display:block;font:800 16px Montserrat,system-ui,sans-serif;color:#F3DC97;margin-bottom:4px}.tr-row{display:flex;gap:8px;align-items:center;margin-top:10px}.tr-row .tr-b{margin:0;padding:10px}.tr-row .tr-g{flex:0 0 auto;width:auto;padding:10px 12px}.tr-n{color:#AFC0D8;font-size:12px;flex:1}' +
     '.tr-hl{outline:3px solid #F3C448!important;outline-offset:3px;box-shadow:0 0 0 9999px rgba(3,8,20,.35),0 0 24px rgba(243,196,72,.65)!important;position:relative;z-index:2;border-radius:18px}' +
     '.tr-bar{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10070;background:#0E1F3D;color:#fff;border:1px solid #D4AF37;border-radius:14px;padding:6px 8px 6px 12px;font:700 12.5px Montserrat,system-ui,sans-serif;display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 16px)}.tr-bar button{border:0;border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;font:700 12px Montserrat,system-ui,sans-serif;cursor:pointer}';
+  CSS += '.tr-bub.tr-at{bottom:auto}.tr-ar{position:absolute;top:-9px;width:16px;height:16px;background:#0E1F3D;border-left:1px solid #D4AF37;border-top:1px solid #D4AF37;transform:rotate(45deg)}.tr-ch{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(243,196,72,.1);border:1px dashed rgba(243,196,72,.55);font-size:13.5px}.tr-ch s{opacity:.7}.tr-d{margin-top:3px}.tr-w{animation:trb 1s infinite}@keyframes trb{50%{opacity:.45}}' +
+    '.tr-tab{box-shadow:0 0 0 3px #F3C448,0 0 22px rgba(243,196,72,.8)!important;outline:0!important;z-index:3}@keyframes trp{0%,100%{box-shadow:0 0 0 0 rgba(243,196,72,0)}40%{box-shadow:0 0 0 6px rgba(243,196,72,.75);background:rgba(243,196,72,.28)}}.tr-pulse{animation:trp 1.1s ease 3;border-radius:6px}';
   function css() { if (document.getElementById('trcss')) return; var s = document.createElement('style'); s.id = 'trcss'; s.setAttribute('data-nolt', ''); s.textContent = CSS; document.head.appendChild(s) }
   function pop(html, bind) { css(); var o = document.createElement('div'); o.className = 'tr-pop'; o.setAttribute('data-nolt', ''); o.innerHTML = '<div class="tr-card" data-nolt>' + html + '</div>'; document.body.appendChild(o); bind(o); return o }
   function find(spec) { if (spec.charAt(0) === '#') return document.getElementById(spec.slice(1)); var A = document.getElementById('app'); if (!A) return null;
     return [].filter.call(A.querySelectorAll('.card'), function (c) { var h = c.querySelector('.h2,h2'); return h && h.textContent.indexOf(spec) >= 0 })[0] || null }
-  function clear() { [].forEach.call(document.querySelectorAll('.tr-hl'), function (x) { x.classList.remove('tr-hl') }); var b = document.querySelector('.tr-bub'); if (b) b.remove() }
+  function clear() { [].forEach.call(document.querySelectorAll('.tr-hl,.tr-pulse'), function (x) { x.classList.remove('tr-hl', 'tr-tab', 'tr-pulse') }); var b = document.querySelector('.tr-bub'); if (b) b.remove() }
 
   // ---------- run a tour ----------
+  // (Sam, 23 Dec 2026) the tour goes tab by tab: the pop-up sits on the tab it explains, the sample changes in front of you
+  // (before → after), Next moves to the next tab, and at the end the sample is gone and the section is back to normal.
+  var VIEW = { money: function (D, v) { D.ui = D.ui || {}; D.ui.mtab = v }, port: function (D, v) { D.ui = D.ui || {}; D.ui.v_port = v }, future: function (D, v) { D.ui = D.ui || {}; D.ui.v_future = v }, plan: function (D, v) { window.__gview = v } };
+  var TABSEL = { money: '.mtabs [data-mt="{v}"]', port: '[data-vt="{v}"]', future: '[data-vt="{v}"]', plan: '[data-gv="{v}"]' };
   function intro(sec, auto) {
     var S = SEC[sec]; if (!S || window.PLTOURON) return;
-    pop('<div style="font-size:40px;text-align:center">' + S.ic + '</div><h3 style="text-align:center">See how ' + S.name + ' works</h3><p>I\'ll fill it with <b>sample data</b> (a sample member, Ali) and walk you through each part, one step at a time. Nothing is saved, and your own data stays as it is.</p>' +
+    pop('<div style="font-size:40px;text-align:center">' + S.ic + '</div><h3 style="text-align:center">See how ' + S.name + ' works</h3><p>I\'ll fill it with <b>sample data</b> (a sample member, Ali) and go through each tab, one at a time, showing what changes. Nothing is saved, and at the end your own data comes back exactly as it was.</p>' +
       '<button class="tr-b" data-go>👀 Show me how it works</button><button class="tr-b tr-g" data-no>' + (auto ? 'Skip, I\'ll fill in mine' : 'Not now') + '</button>', function (o) {
       o.querySelector('[data-go]').onclick = function () { o.remove(); if (S.prof) profession(sec); else start(sec) };
       o.querySelector('[data-no]').onclick = function () { o.remove(); mark(sec, 'skip') } });
@@ -100,29 +133,57 @@
       [].forEach.call(o.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { o.remove(); start(sec, P[+b.getAttribute('data-p')][0], P[+b.getAttribute('data-p')][1]) } });
       o.querySelector('[data-no]').onclick = function () { o.remove() } });
   }
+  // the numbers on screen, so a change can be shown as before → after
+  function nums() { var A = document.getElementById('app'), out = []; if (!A) return out;
+    [].forEach.call(A.querySelectorAll('b,strong,.big'), function (e) { if (!e.offsetParent || e.querySelector('b,strong')) return; var t = e.textContent.replace(/\s+/g, ' ').trim(); if (!/\d/.test(t) || t.length > 22) return;
+      var c = e.closest('section,.card,.stat') || A, h = c.querySelector('.h2,h2,small'), lab = ''; var st = e.closest('.stat'); if (st) { var sm = st.querySelector('small'); lab = sm ? sm.textContent.trim() : '' } if (!lab) { var nx = e.nextElementSibling; lab = nx && nx.tagName === 'SMALL' ? nx.textContent.trim() : '' } if (!lab && h) lab = h.textContent.trim();
+      out.push({ e: e, t: t, lab: lab.replace(/\s+/g, ' ').slice(0, 40), k: (h ? h.textContent.trim().slice(0, 30) : '') + '|' + lab }) }); return out }
+  function diff(A0, A1) { var by = {}, ch = []; A0.forEach(function (x) { (by[x.k] = by[x.k] || []).push(x.t) }); var seen = {};
+    A1.forEach(function (x) { var L = by[x.k], i = seen[x.k] = (seen[x.k] || 0); seen[x.k]++; if (L && L[i] != null && L[i] !== x.t) ch.push({ e: x.e, from: L[i], to: x.t, lab: x.lab }) }); return ch }
+  function place(b, el) {   // the bubble sits right under the tab, with an arrow pointing at it
+    var r = el.getBoundingClientRect(), W = Math.min(440, innerWidth - 20), L = Math.max(10, Math.min(innerWidth - W - 10, r.left + r.width / 2 - W / 2));
+    b.style.left = L + 'px'; b.style.transform = 'none'; b.style.bottom = 'auto'; b.style.top = Math.min(innerHeight - b.offsetHeight - 10, r.bottom + 14) + 'px';
+    var ar = b.querySelector('.tr-ar'); if (ar) ar.style.left = Math.max(16, Math.min(W - 30, r.left + r.width / 2 - L - 9)) + 'px' }
   function start(sec, kd, label) {
     var S = SEC[sec], k = K(); if (!S || !k) return;
     REAL = k.getD(); CUR = sec; window.PLTOURON = 1; document.body.classList.add('trON'); k.setD(sample(kd));
     var bar = document.createElement('div'); bar.className = 'tr-bar'; bar.setAttribute('data-nolt', ''); bar.innerHTML = '<span>👀 Sample data' + (label ? ' · ' + esc(label.replace(/^\S+\s/, '')) : '') + '</span><button data-x>✕ Exit</button>'; css(); document.body.appendChild(bar);
     bar.querySelector('[data-x]').onclick = function () { finish(false) };
-    k.go(S.tab);
-    var steps = S.steps.slice(), i = 0;
-    var show = function () {
-      clear(); [].forEach.call(document.querySelectorAll('.ob-wel'), function (x) { x.remove() });
-      while (i < steps.length && !find(steps[i][0])) i++;
-      if (i >= steps.length) { clear(); end(sec); return }
-      var st = steps[i], el = find(st[0]); el.classList.add('tr-hl'); if (el.classList.contains('hcol')) el.classList.add('hopen');
-      var dt = el.querySelector('[data-gddet]'); if (dt) dt.hidden = false;
-      try { scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 140), behavior: 'smooth' }) } catch (e) { el.scrollIntoView() }
-      var shown = steps.filter(function (s2) { return !!find(s2[0]) }).length, at = steps.slice(0, i + 1).filter(function (s2) { return !!find(s2[0]) }).length;
-      var b = document.createElement('div'); b.className = 'tr-bub'; b.setAttribute('data-nolt', '');
-      b.innerHTML = '<b class="t">' + esc(st[1]) + '</b>' + esc(st[2]) + '<div class="tr-row"><span class="tr-n">' + at + ' of ' + shown + '</span>' + (at > 1 ? '<button class="tr-b tr-g" data-pv>‹</button>' : '') + '<button class="tr-b" data-nx style="flex:0 0 auto;width:auto;padding:10px 18px">' + (at === shown ? 'Finish ›' : 'Next ›') + '</button></div>';
-      document.body.appendChild(b);
-      b.querySelector('[data-nx]').onclick = function () { i++; show() };
-      var pv = b.querySelector('[data-pv]'); if (pv) pv.onclick = function () { i--; while (i > 0 && !find(steps[i][0])) i--; show() };
+    var steps = S.tabs.slice(), i = 0, tok = 0;
+    var tabEl = function (st) { return document.querySelector(TABSEL[sec].replace('{v}', st[0])) };
+    var render = function (st) { VIEW[sec](k.getD(), st[0]); window.__navTop = 1; k.go(S.tab) };
+    var show = function (back) {
+      var my = ++tok; clear(); [].forEach.call(document.querySelectorAll('.ob-wel,.msheet'), function (x) { x.remove() });
+      if (i >= steps.length) { done(sec); return }
+      render(steps[i]);
+      setTimeout(function () { if (my !== tok) return;
+        var el = tabEl(steps[i]); if (!el) { if (back) { i--; if (i < 0) i = 0 } else i++; show(back); return }
+        try { var row = el.parentElement; row.scrollLeft = Math.max(0, el.offsetLeft - row.offsetLeft - 40) } catch (e) {}
+        try { scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 92), behavior: 'auto' }) } catch (e) {}
+        var st = steps[i], n = steps.length, at = i + 1;
+        el.classList.add('tr-hl', 'tr-tab');
+        var b = document.createElement('div'); b.className = 'tr-bub tr-at'; b.setAttribute('data-nolt', '');
+        b.innerHTML = '<i class="tr-ar"></i><b class="t">' + esc(st[1]) + '</b><div>' + esc(st[2]) + '</div><div class="tr-ch" hidden></div><div class="tr-row"><span class="tr-n">Tab ' + at + ' of ' + n + '</span>' + (at > 1 ? '<button class="tr-b tr-g" data-pv>‹</button>' : '') + (st[3] ? '<button class="tr-b tr-g" data-rp hidden>↻</button>' : '') + '<button class="tr-b" data-nx style="flex:0 0 auto;width:auto;padding:10px 18px">' + (at === n ? 'Finish ✓' : 'Next tab ›') + '</button></div>';
+        document.body.appendChild(b); setTimeout(function () { place(b, el) }, 30);
+        b.querySelector('[data-nx]').onclick = function () { i++; show() };
+        var pv = b.querySelector('[data-pv]'); if (pv) pv.onclick = function () { i--; show(true) };
+        if (st[3]) { var play = function () { var ch = b.querySelector('.tr-ch'); ch.hidden = false; ch.innerHTML = '<span class="tr-w">▶ Watch: ' + esc(st[3]) + '…</span>'; place(b, el);
+            setTimeout(function () { if (my !== tok) return; var A0 = nums(); try { st[4](k.getD()) } catch (e) {} render(st);
+              setTimeout(function () { if (my !== tok) return; var e2 = tabEl(st); if (e2) { e2.classList.add('tr-hl', 'tr-tab'); try { scrollTo({ top: Math.max(0, e2.getBoundingClientRect().top + scrollY - 92), behavior: 'auto' }) } catch (e) {} } var C = diff(A0, nums());
+                C.slice(0, 6).forEach(function (c) { c.e.classList.add('tr-pulse') });
+                ch.innerHTML = '<b style="color:#F3DC97">✔ ' + esc(st[3]) + '</b>' + (C.length ? C.slice(0, 3).map(function (c) { return '<div class="tr-d">' + (c.lab ? esc(c.lab) + ': ' : '') + '<s>' + esc(c.from) + '</s> → <b>' + esc(c.to) + '</b></div>' }).join('') : '') + (st[5] ? '<div class="tr-d">' + esc(st[5]) + '</div>' : '');
+                var rp = b.querySelector('[data-rp]'); if (rp) rp.hidden = true; if (e2) place(b, e2) }, 700) }, 1400) };
+          play() }
+      }, 650);
     };
-    setTimeout(show, 900);
+    setTimeout(show, 700);
   }
+  // the end: the sample is gone and the section is back to normal, with the member's own data
+  function done(sec) { var S = SEC[sec]; finish(false);
+    setTimeout(function () { pop('<div style="font-size:40px;text-align:center">🎉</div><h3 style="text-align:center">That\'s how ' + S.name + ' works</h3><p>The sample is gone: this is your own ' + S.name + ' again, exactly as it was. Want it to work like that with <b>your</b> numbers?</p>' +
+      '<button class="tr-b" data-mine>✨ Make it mine</button><button class="tr-b tr-g" data-later>Close</button>', function (o) {
+      o.querySelector('[data-mine]').onclick = function () { o.remove(); howLong(sec) };
+      o.querySelector('[data-later]').onclick = function () { o.remove() } }) }, 900) }
   function end(sec) {
     var S = SEC[sec];
     pop('<div style="font-size:40px;text-align:center">🎉</div><h3 style="text-align:center">That\'s how ' + S.name + ' works</h3><p>Now picture it with <b>your</b> numbers.</p>' +
@@ -134,8 +195,8 @@
     var S = SEC[sec];
     pop('<div style="font-size:40px;text-align:center">⏱️</div><h3 style="text-align:center">' + esc(S.time.charAt(0).toUpperCase() + S.time.slice(1)) + '</h3><p>A few questions about ' + esc(S.what) + '.</p><p>' + esc(S.get) + '</p><p><small>💾 Every answer saves as you go. You can stop and carry on later.</small></p>' +
       '<button class="tr-b" data-yes>✅ Yes, let me start</button><button class="tr-b tr-g" data-no>Not now</button>', function (o) {
-      o.querySelector('[data-yes]').onclick = function () { o.remove(); finish(true) };
-      o.querySelector('[data-no]').onclick = function () { o.remove(); finish(false) } });
+      o.querySelector('[data-yes]').onclick = function () { o.remove(); if (window.PLTOURON) finish(true); else { mark(sec, 'mine'); setTimeout(function () { questions(sec) }, 300) } };
+      o.querySelector('[data-no]').onclick = function () { o.remove(); if (window.PLTOURON) finish(false) } });
   }
   // put the member's own data back, then (if they said yes) open this section's questions
   function finish(setup) {
@@ -165,7 +226,7 @@
   // a small "How it works" button at the top of each section, any time
   function chip(tab) {
     if (!SEC[tab] || window.PLTOURON) return; var A = document.getElementById('app'); if (!A || A.querySelector('.tr-chip')) return; css();
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'tr-chip'; b.setAttribute('data-nolt', ''); b.textContent = '🎓 How ' + SEC[tab].name + ' works';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'tr-chip'; b.setAttribute('data-nolt', ''); b.textContent = '👀 Show me how ' + SEC[tab].name + ' works · with sample data';
     // at the bottom of the section, quiet and still: added at the top it pushed the whole page down after it had drawn, so the screen jumped (Sam, 19 Dec 2026)
     b.style.cssText = 'display:block;margin:18px auto 8px;border:1px solid rgba(212,175,55,.6);background:transparent;color:inherit;opacity:.85;border-radius:999px;padding:6px 14px;font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer;grid-column:1/-1;animation:none;transition:none';
     b.onclick = function () { intro(tab, false) }; A.appendChild(b);

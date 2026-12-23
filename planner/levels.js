@@ -171,7 +171,8 @@
   // EOIs, deals, meetings, calls… logged in Lead to Deal, the EOIs & deals form or the daily log count on the goal's own tiles too
   function workCat(p) { if (!p || p.u === 'AED') return ''; var n = String(p.n || '') + ' ' + String(p.u || ''); return /\beoi|booking|reserv/i.test(n) ? 'eoi' : /\bdeal|clos|\bsale/i.test(n) ? 'deal' : /referr/i.test(n) ? 'ref' : /follow/i.test(n) ? 'fu' : /whats|message|\bsms|e-?mail/i.test(n) ? 'msg' : /meet|viewing|appointment/i.test(n) ? 'meet' : /\bcall/i.test(n) ? 'call' : '' }
   var WC = null;
-  function work(D, from) { if (!window.MREP || !MREP.source) return null; var now = Date.now(); if (WC && WC.D === D && WC.from === from && now - WC.t < 300) return WC.S; var S = null; try { S = MREP.source(D, from) } catch (e) {} WC = { D: D, from: from, t: now, S: S }; return S }
+  var WBUSY = 0;
+  function work(D, from) { if (!window.MREP || !MREP.source) return null; var now = Date.now(); if (WC && WC.D === D && WC.from === from && now - WC.t < 300) return WC.S; if (WBUSY) return null; var S = null; WBUSY = 1; try { S = MREP.source(D, from) } catch (e) {} WBUSY = 0; WC = { D: D, from: from, t: now, S: S }; return S }   // no loop: the report's targets read the goal meters, which read the report (23 Dec 2026)
   function meters(D) {
     var out = [], G = (D.goals || []).concat(D.goal ? [Object.assign({ id: 'main' }, D.goal)] : []).filter(function (g) { var B = g && (g.lad || g.pm); return B && B.params && B.params.length && !g.done });   // goals in levels, and any goal with 5 parameters (Sam, 14 Dec 2026)
     var now = new Date(), ds = td(), wk = new Date(now); wk.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ws = wk.getFullYear() + '-' + ('0' + (wk.getMonth() + 1)).slice(-2) + '-' + ('0' + wk.getDate()).slice(-2), ms = ds.slice(0, 7);
