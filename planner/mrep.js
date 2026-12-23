@@ -41,6 +41,10 @@
     var rec = {}; (P.deals || []).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') rec[r.date].comm += +r.comm || 0 });
     Object.keys(rec).forEach(function (d) { up(d, 'eoi', rec[d].eoi); up(d, 'deal', rec[d].deal); if (rec[d].comm) day(d).comm = rec[d].comm });
     Object.keys(tileX).forEach(function (d) { if (d < from) return; var x = day(d); Object.keys(tileX[d]).forEach(function (k2) { x[k2] += tileX[d][k2] }) });
+    // (Sam, 23 Dec 2026) when real EOI / deal records exist, they ARE the count: one record = one EOI or deal. Daily logs, goal-tile taps and
+    // Lead to Deal can hold the same deal again, so they no longer add up to more deals than were really closed.
+    var hasRec = { eoi: 0, deal: 0 }; Object.keys(rec).forEach(function (d) { if (rec[d].eoi) hasRec.eoi = 1; if (rec[d].deal) hasRec.deal = 1 });
+    ['eoi', 'deal'].forEach(function (k2) { if (!hasRec[k2]) return; Object.keys(days).forEach(function (d) { days[d][k2] = rec[d] ? rec[d][k2] : 0 }); Object.keys(rec).forEach(function (d) { day(d)[k2] = rec[d][k2] }) });
     Object.keys(days).forEach(function (d) { var x = days[d]; if (!Object.keys(x).some(function (k2) { return x[k2] })) delete days[d] });
     var dl = D.dial || {}, avg = +dl.avg || 0; if (!avg) { var dd = (P.deals || []).filter(function (r) { return r.t === 'deal' && +r.comm > 0 }); avg = dd.length ? dd.reduce(function (t, r) { return t + (+r.comm) }, 0) / dd.length : 0 }
     return { __D: D, v: 1, days: days, wd: wdays(D), tg: targets(D), cpm: +dl.cpm || 60, mpd: +dl.mpd || 4, avg: Math.round(avg), crm: crmCheck(D) };
