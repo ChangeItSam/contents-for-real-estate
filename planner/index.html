@@ -1827,6 +1827,30 @@ html.lt .hauth .ha-up{color:#8A6A10}
           sl.querySelector('[data-snslot]').onclick=function(){r=(r+1)%SN.length;try{sessionStorage.setItem('pl_expsnap',r)}catch(e){}draw()};
           [].forEach.call(dt.querySelectorAll('[data-snx]'),function(bt){bt.onclick=function(){var i=+bt.getAttribute('data-snx');if(SN[i][3]){D.ui=D.ui||{};D.ui.mtab='sav';save();window.__subJump='.mtabs [data-mt]';go('money');return}r=i;try{sessionStorage.setItem('pl_expsnap',r)}catch(e){}draw()}})};
         draw()})()}catch(e){}
+      // 💵 income tiles (Sam, 24 Dec 2026): 2 fixed (commission on the way, vs last month) + 1 that rotates on tap, the others under "See more"
+      try{(function(){var yr=ym.slice(0,4),DL=((D.plan&&D.plan.deals)||[]).filter(function(x){return x.t==='deal'}),got=function(x){return (x.parts||(x.rcv?[{d:x.rcv,amt:+x.rcvAmt||+x.comm||0}]:[])).reduce(function(t,q){return t+(+q.amt||0)},0)};
+        var due=DL.map(function(x){return {x:x,left:Math.max(0,(+x.comm||0)-got(x)),d:x.due||''}}).filter(function(o){return o.left>0}),dueT=due.reduce(function(t,o){return t+o.left},0),nx=due.map(function(o){return o.d}).filter(Boolean).sort()[0]||'';
+        var rcvY=0;DL.forEach(function(x){(x.parts||(x.rcv?[{d:x.rcv,amt:+x.rcvAmt||+x.comm||0}]:[])).forEach(function(q){if(String(q.d||'').slice(0,4)===yr)rcvY+=+q.amt||0})});
+        var P0=(LG0.past||[]),lm=P0[0]?((+P0[0].v.i||0)+(+P0[0].v.p||0)+(+P0[0].v.c||0)):0,lmn=P0[0]?new Date(+P0[0].m.slice(0,4),+P0[0].m.slice(5,7)-1,1).toLocaleString('en-US',{month:'long'}):'last month',dif=inc-lm;
+        var all=P0.map(function(r){return (+r.v.i||0)+(+r.v.p||0)+(+r.v.c||0)}).concat([inc]).filter(function(v){return v>0}),avg=all.length?Math.round(all.reduce(function(t,v){return t+v},0)/all.length):0;
+        var pas=+cm.p||0,costs=plan+dbt,cov=costs?Math.round(inc/costs*10)/10:0,nmd=function(d){if(!d)return '';var x=new Date(d+'T12:00:00');return x.toLocaleString('en-US',{day:'numeric',month:'short'})};
+        var G=X.inc.querySelector('.grid2');if(!G)return;
+        var btn=function(attr,v,l,c,corner){return '<button type="button" class="stat" '+attr+' style="text-align:center;padding:10px 6px;cursor:pointer;border:inherit;font:inherit;width:100%;position:relative"><b style="color:'+c+';font-size:19px">'+v+'</b><small style="display:block;font-size:11px">'+l+'</small>'+(corner?'<small style="position:absolute;top:4px;right:7px;font-size:10px;opacity:.6">'+corner+'</small>':'')+'</button>'};
+        var fx=document.createElement('div');fx.style.display='contents';
+        fx.innerHTML=btn('data-icom',fmt(dueT),'💰 commission on the way · '+due.length+' deal'+(due.length===1?'':'s')+(nx?' · next by '+nmd(nx):'')+' ›','#ffd23f')+
+          st((dif>0?'+':dif<0?'−':'')+fmt(Math.abs(dif)),'📈 vs '+lmn+(lm?' (whole month)':' (no data)'),dif>=0?'#3ce6d2':'#ff5d7a');
+        G.appendChild(fx);var cb=fx.querySelector('[data-icom]');if(cb)cb.onclick=function(){if(window.PLAN&&PLAN.pipe)PLAN.pipe(D,{save:save,go:go,cur:'money'},'deal')};
+        var SN=[[fmt(pas),'🏠 passive income this month'+(costs?' · covers '+Math.round(pas/costs*100)+'% of costs':''),'#3ce6d2'],
+          [fmt(avg),'📆 average month ('+all.length+' month'+(all.length===1?'':'s')+')','#fff'],
+          [fmt(rcvY),'🏆 commission received in '+yr,'#ffd23f'],
+          [cov+'×','🛡️ this month\'s income covers your monthly costs',cov>=1?'#3ce6d2':'#ff5d7a']];
+        var r=0;try{r=(+sessionStorage.getItem('pl_incsnap')||0)%SN.length}catch(e){}
+        var sl=document.createElement('div'),dt=document.createElement('details');sl.style.display='contents';G.appendChild(sl);dt.className='rm';dt.style.marginTop='10px';X.inc.appendChild(dt);
+        var draw=function(){var x=SN[r];sl.innerHTML=btn('data-isl',x[0],x[1],x[2],'↻ '+(r+1)+'/'+SN.length);var o=[];for(var j=1;j<SN.length;j++)o.push((r+j)%SN.length);var op=dt.open;
+          dt.innerHTML='<summary><span>📸 <b>See more</b> · '+o.length+' more snapshots</span><span class="rmx">More ▾</span></summary><div class="grid2" style="margin-top:8px">'+o.map(function(i){return btn('data-isx="'+i+'"',SN[i][0],SN[i][1],SN[i][2])}).join('')+'</div>';dt.open=op;
+          sl.querySelector('[data-isl]').onclick=function(){r=(r+1)%SN.length;try{sessionStorage.setItem('pl_incsnap',r)}catch(e){}draw()};
+          [].forEach.call(dt.querySelectorAll('[data-isx]'),function(bt){bt.onclick=function(){r=+bt.getAttribute('data-isx');try{sessionStorage.setItem('pl_incsnap',r)}catch(e){}draw()}})};
+        draw()})()}catch(e){console.error(e)}
       [].forEach.call(X.inc.querySelectorAll('[data-mlst]'),function(b){b.onclick=function(){var kd=b.getAttribute('data-mlst');if(window.PLAN&&PLAN.pipe)PLAN.pipe(D,{save:save,go:go,cur:'money'},kd==='deal'?'deal':'eoi');else dmList(kd,PDM)}});
       Object.keys(X).forEach(function(k4){if(by[k4]){by[k4].unshift(X[k4]);mine.push(X[k4])}})})();
     mine.forEach(function(x){x.style.display='none'});
