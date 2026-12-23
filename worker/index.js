@@ -20,9 +20,9 @@ export default {
     if (p === "/api/pl/sig") return plSig(env, url);
     if (p === "/api/pl/sheetping") {   // is the Google Sheet script answering? only "json" or the error page's title, never anyone's data (Sam, 23 Dec 2026)
       try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_ver", t: "x" }), redirect: "follow" }); const tx = await r.text(); let ok = false; try { JSON.parse(tx); ok = true; } catch (e) {}
-        const m = tx.match(/<title>([^<]{0,120})<\/title>/i), b = tx.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").match(/(Exception|Error|Service|quota|Authorization|limit)[^.]{0,140}/i);
+        const m = tx.match(/<title>([^<]{0,120})<\/title>/i), b = tx.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").match(/(Exception|Error|Service|quota|Authorization|limit)[^.]{0,140}/i);
         let n = 0; try { n = env.DB ? ((await env.DB.prepare("SELECT COUNT(*) c FROM plsignq").first()) || {}).c || 0 : 0; } catch (e) {}
-        return new Response(JSON.stringify({ sheet: ok ? "json" : "not-json", status: r.status, title: m ? m[1] : "", why: ok ? "" : (b ? b[0] : tx.slice(0, 160)), local_signups: n }), { headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
+        return new Response(JSON.stringify({ sheet: ok ? "json" : "not-json", status: r.status, title: m ? m[1] : "", why: ok ? "" : (b ? b[0] : tx.replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200)), local_signups: n }), { headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
       catch (e) { return new Response(JSON.stringify({ sheet: "unreachable", why: String(e).slice(0, 160) }), { headers: { "content-type": "application/json" } }); }
     }   // tiny "is there a new version?" answer instead of the whole 430 KB page (audit M4)
     if (p === "/api/pl/acct") return acApi(request, env, ctx);
