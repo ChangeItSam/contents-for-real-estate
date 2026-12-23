@@ -39,7 +39,7 @@
       Object.keys(cnt).forEach(function (d) { Object.keys(cnt[d]).forEach(function (k2) { if (k2) up(d, k2, cnt[d][k2]) }) }) }
     // EOI and deal records (Goals › EOIs and deals) and the commission they carry
     var eids = {}; (P.deals || []).forEach(function (r) { if (r && r.t === 'eoi') eids[r.id] = r }); var hasE = function (r) { return (r.eoi && eids[r.eoi]) || (r.crm && (P.deals || []).some(function (e) { return e.t === 'eoi' && e.crm === r.crm })) };
-    var rec = {}; (P.deals || []).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') { rec[r.date].comm += +r.comm || 0; if (!hasE(r)) rec[r.date].eoi++ } });   // every deal had an EOI: a deal recorded without one counts its EOI on the booking date (Sam, 23 Dec 2026)
+    var rec = {}; (P.deals || []).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') rec[r.date].comm += +r.comm || 0 });
     Object.keys(rec).forEach(function (d) { up(d, 'eoi', rec[d].eoi); up(d, 'deal', rec[d].deal); if (rec[d].comm) day(d).comm = rec[d].comm });
     Object.keys(tileX).forEach(function (d) { if (d < from) return; var x = day(d); Object.keys(tileX[d]).forEach(function (k2) { x[k2] += tileX[d][k2] }) });
     // (Sam, 23 Dec 2026) when real EOI / deal records exist, they ARE the count: one record = one EOI or deal. Daily logs, goal-tile taps and
@@ -205,19 +205,32 @@
     var noE = R.filter(function (r) { return r.t === 'deal' && !(r.eoi && eids[r.eoi]) && !(r.crm && (P.deals || []).some(function (e) { return e.t === 'eoi' && e.crm === r.crm })) }).length;
     var lg = { eoi: 0, deal: 0 }; Object.keys(P.log || {}).forEach(function (d) { if (!inM(d)) return; lg.eoi += +P.log[d].eoi || 0; lg.deal += +P.log[d].deals || 0 });
     var tl = { eoi: 0, deal: 0 }; (D.goals || []).concat(D.goal ? [D.goal] : []).forEach(function (g) { var B2 = g && (g.lad || g.pm); if (!B2 || !B2.params) return; (B2.log || []).forEach(function (l) { var p = B2.params[l.i]; if (!p || !inM(l.d)) return; var k2 = catN((p.n || '') + ' ' + (p.u || '')); if (k2 === 'eoi' || k2 === 'deal') tl[k2] += +l.n || 0 }) });
-    var nE = R.filter(function (r) { return r.t === 'eoi' }).length + noE, nD = R.filter(function (r) { return r.t === 'deal' }).length;
+    var nE = R.filter(function (r) { return r.t === 'eoi' }).length, nD = R.filter(function (r) { return r.t === 'deal' }).length;
     return '<details class="mr-cd"><summary style="cursor:pointer;font:800 16px Montserrat,system-ui,sans-serif">🔎 Check: where the ' + nE + ' EOIs and ' + nD + ' deals come from ▾</summary>' +
       '<p class="mr-foot" style="margin-top:8px">Counted from your records in Goals › EOIs and deals (dated ' + A.title + '). One record = one EOI or one deal.</p>' +
       (R.length ? R.map(function (r) { return '<div class="mr-row" style="grid-template-columns:1fr auto"><span>' + (r.t === 'deal' ? '⭐ Deal' : '📝 EOI') + ' · ' + esc(String(r.date).slice(8, 10) + ' ' + MON[A.m].slice(0, 3)) + ' · ' + esc(r.proj || r.dev || '(no project)') + (r.beds ? ' · ' + esc(r.beds) : '') + '</span><b style="font-size:12px">' + st(r) + '</b></div>' }).join('') : '<p>No EOI or deal records dated this month.</p>') +
-      (noE ? '<p class="mr-foot">📝 ' + noE + ' deal' + (noE > 1 ? 's were' : ' was') + ' recorded without a separate EOI. Every deal starts with an EOI, so each one also counts as 1 EOI on its booking date.</p>' : '') +
+       +
       '<p class="mr-foot">Why Goals › EOIs and deals can show a different number: its 📝 EOIs tab lists only EOIs still open, from any month (now ' + (P.deals || []).filter(function (r) { return r && r.t === 'eoi' && (!r.st || r.st === 'submitted') && !won[r.id] }).length + '). An EOI that became a deal moves to 🤝 Deals or 🏁 Past, but this report still counts it as an EOI in the month it was made.</p>' +
       '<p class="mr-foot">Also logged this month, <b>not added on top</b> (same work counted once): daily reports ' + lg.eoi + ' EOIs, ' + lg.deal + ' deals · goal tile taps ' + tl.eoi + ' EOIs, ' + tl.deal + ' deals.</p></details>';
+  }
+  // 📝 EOI outcomes for the month (Sam, 23 Dec 2026): converted to deals, cancelled, still pending; deals done direct without an EOI shown apart
+  function eoiOut(A) {
+    var P = (A.D || {}).plan || {}, mo = A.y + '-' + ('0' + (A.m + 1)).slice(-2), inM = function (d) { return String(d || '').slice(0, 7) === mo }, all = P.deals || [];
+    var won = {}, eids = {}; all.forEach(function (r) { if (r && r.t === 'deal' && r.eoi) won[r.eoi] = 1; if (r && r.t === 'eoi') eids[r.id] = r });
+    var E = all.filter(function (r) { return r && r.t === 'eoi' && inM(r.date) }), D2 = all.filter(function (r) { return r && r.t === 'deal' && inM(r.date) });
+    var cv = E.filter(function (r) { return r.st === 'won' || r.st === 'allocated' || won[r.id] }).length, cn = E.filter(function (r) { return !(r.st === 'won' || r.st === 'allocated' || won[r.id]) && (r.st === 'lost' || r.st === 'cancelled') }).length, pd = E.length - cv - cn;
+    var viaE = D2.filter(function (r) { return (r.eoi && eids[r.eoi]) || (r.crm && all.some(function (e) { return e.t === 'eoi' && e.crm === r.crm })) }).length, dir = D2.length - viaE;
+    if (!E.length && !D2.length) return '';
+    var box = function (ic, n, l, c) { return '<div><i>' + ic + '</i><b style="color:' + c + '">' + n + '</b><small>' + l + '</small></div>' };
+    return '<div class="mr-cd"><h2>📝 EOIs this month: ' + E.length + '</h2><div class="mr-kp">' + box('🤝', cv, 'converted to deals', '#3ce67a') + box('✖', cn, 'cancelled', '#ff6b6b') + box('⏳', pd, 'still pending', '#F3C448') + '</div>' +
+      '<p class="mr-foot" style="margin-top:8px">⭐ Deals this month: ' + D2.length + (D2.length ? ' · ' + viaE + ' from an EOI · ' + dir + ' direct (no EOI)' : '') + (E.length ? ' · EOI conversion ' + Math.round(cv / E.length * 100) + '%' : '') + '</p></div>';
   }
   function blocks(A, lite, mgr) {
     var T = A.tot, B = [], per = function (a, b) { return b ? (a / b).toFixed(a / b >= 10 ? 0 : 1) : '–' }, tg = A.tgSoFar;
     B.push('<div class="mr-hero"><div class="mr-k">📊 Monthly results report' + (mgr ? ' · ' + esc(mgr) : '') + '</div><h1>' + A.title + (A.isCur ? ' <span style="font-size:14px;color:var(--gd)">(so far)</span>' : '') + '</h1><p>' + A.wdPast + ' of ' + A.wdAll + ' working days · ' + A.active + ' days with work logged</p>' +
       '<div class="mr-sc">' + ring(A.score, A.grade[1]) + '<div><div class="mr-g" style="color:' + A.grade[1] + '">' + A.grade[0] + '</div><p>Score out of 100: activity, consistency, conversion and results.' + (A.WS[0] ? ' Main weak spot: <b style="color:#ffb3b3">' + esc(A.WS[0].t) + '</b>.' : '') + '</p></div></div></div>');
     B.push('<div class="mr-kp">' + ['call', 'msg', 'meet', 'fu', 'ref', 'eoi', 'deal', 'lead'].map(function (c) { var t = tg[c]; return '<div><i>' + LAB[c][0] + '</i><b>' + f(T[c]) + '</b><small>' + LAB[c][1].replace(' / SMS / email', '') + '</small>' + (t ? '<em style="color:' + (T[c] >= t ? 'var(--ok)' : 'var(--bad)') + '">plan ' + f(t) + '</em>' : '') + '</div>' }).join('') + '</div>' + (T.comm ? '<p style="text-align:center;margin-top:8px">💰 Commission on deals this month: <b>AED ' + f(T.comm) + '</b></p>' : ''));
+    try { var eo = eoiOut(A); if (eo) B.push(eo) } catch (e) {}
     try { B.push(recon(A)) } catch (e) {}
     if (Object.keys(tg).length) B.push('<div class="mr-cd"><h2>🎯 Plan vs done' + (A.isCur ? ' (plan so far)' : '') + '</h2>' + CAT.filter(function (c) { return tg[c] }).map(function (c) { return bar(LAB[c][0] + ' ' + LAB[c][1].replace(' / SMS / email', ''), T[c], tg[c]) }).join('') + '</div>');
     B.push('<div class="mr-cd"><h2>🔻 Lead to deal funnel</h2>' + [['call', T.call], ['meet', T.meet], ['eoi', T.eoi], ['deal', T.deal]].map(function (x, i, a) { var mx = Math.max(1, a[0][1]); return '<div class="mr-row"><span>' + LAB[x[0]][0] + ' ' + LAB[x[0]][1].split(' /')[0] + '</span><div class="mr-bar" style="height:22px"><i style="width:' + Math.max(x[1] ? 4 : 0, Math.min(100, Math.sqrt(x[1] / mx) * 100)) + '%;background:' + COL[x[0]] + '"></i></div><b>' + f(x[1]) + '</b></div>' }).join('') +
