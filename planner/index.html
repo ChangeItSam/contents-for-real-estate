@@ -2141,6 +2141,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   function hush(){try{speechSynthesis.cancel()}catch(e){}}
   function samVoice(){
     var v=(window.speechSynthesis&&speechSynthesis.getVoices())||[], pick=function(re){return v.filter(function(x){return re.test(x.name+' '+x.lang)})[0]};
+    var mine=ld('pl_voice'); if(mine){var mv=v.filter(function(x){return x.voiceURI===mine||x.name===mine})[0]; if(mv) return mv}   // 🗣️ the voice picked in Settings → Daily briefings (Sam, 23 Dec 2026)
     return pick(/Daniel|Google UK English Male|en-GB.*Male|Arthur|Rishi/i)||pick(/Aaron|Fred|Google US English|Alex/i)||pick(/^en|en[-_]/i)||null;
   }
   function say(b){
@@ -2149,7 +2150,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
     var txt=('This is Sam A I, with your '+b.tag.toLowerCase()+'. '+b.h+'. '+b.L.map(function(x){return x[1]}).join('. ')+'. '+(/Evening/.test(b.tag)?'Good night, see you tomorrow.':'Let\'s make it count.'))
       .replace(/\s+[\u{1F300}-\u{1FAFF}\u2600-\u27BF]\uFE0F?\s+(?=[A-Z])/gu,'. ').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,'').replace(/ · /g,', ').replace(/\b(\d{2}):(\d{2})\b/g,function(_,h,m){h=+h;return (h%12||12)+(m!=='00'?' '+m:'')+(h<12?' A M':' P M')}).replace(/\s+/g,' ').replace(/\s+\./g,'.').replace(/\.(\s*\.)+/g,'.').replace(/([!?])\./g,'$1');
     var u=new SpeechSynthesisUtterance(txt), vo=samVoice(); if(vo){u.voice=vo;u.lang=vo.lang}else u.lang='en-GB';
-    u.rate=1; u.pitch=0.95; u.onend=function(){var x=$('bfv');if(x)x.textContent='🔊 SamAI, read it to me'}; speechSynthesis.speak(u);
+    u.rate=+(ld('pl_vrate')||1); u.pitch=ld('pl_voice')?1:0.95; u.onend=function(){var x=$('bfv');if(x)x.textContent='🔊 SamAI, read it to me'}; speechSynthesis.speak(u);
   }
   if(window.speechSynthesis) speechSynthesis.onvoiceschanged=function(){};
   function briefPing(){   // while the Planner is open: pop the briefing when a briefing time arrives
@@ -2171,11 +2172,26 @@ html.lt .hauth .ha-up{color:#8A6A10}
     var c=card('<div class="h2" id="brset">🤖 Daily briefings</div><p class="sub">SamAI, your Planner assistant, briefs you on your day out loud: the plan in the morning, a check-in at midday and a wrap-up in the evening.</p>'+
       '<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" id="bon"'+(B.on?' checked':'')+'> Show my briefings</label>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap">'+[0,1,2].map(function(i){return '<label style="flex:1 1 100%"><span class="lbl">'+['Morning','Midday','Evening'][i]+'</span><input class="in" type="time" id="bt'+i+'" value="'+(B.times[i]||'')+'"></label>'}).join('')+'</div>'+
+      '<label style="display:block;margin-top:12px"><span class="lbl">🗣️ SamAI voice (this phone)</span><select class="in" id="bvoice"><option value="">Automatic</option></select></label>'+
+      '<label style="display:block;margin-top:8px"><span class="lbl">Speed</span><select class="in" id="bvrate">'+[['0.85','Slower'],['0.95','A bit slower'],['1','Normal'],['1.1','A bit faster']].map(function(r){return '<option value="'+r[0]+'"'+((ld('pl_vrate')||'1')===r[0]?' selected':'')+'>'+r[1]+'</option>'}).join('')+'</select></label>'+
+      '<button class="btn ghost sm" id="bvtest" style="margin-top:8px">▶️ Hear this voice</button>'+
+      '<p class="sub" style="font-size:12px;margin-top:4px">For a more natural voice on iPhone: Settings → Accessibility → Read & Speak → Voices → English, download an Enhanced or Premium voice, then pick it here (⭐ marks them). Android: Settings → Text-to-speech → install voice data.</p>'+
       '<label style="display:block;margin-top:12px"><span class="lbl">💛 My promises and reasons (one per line)</span><textarea class="in" id="bprom" rows="5" placeholder="e.g. Remember your promise to your mum&#10;A home for my parents&#10;Give my family the life they deserve">'+esc((D.prom||[]).join('\n'))+'</textarea></label>'+
       '<p class="sub" style="font-size:12px;margin-top:4px">SamAI reads one of these at your midday briefing, a different one each day and in different words. Mornings bring a sales proverb, evenings a harsh straight-talk push.</p>'+
       '<button class="btn full" id="bcal" style="margin-top:12px">📅 Add the reminders to my phone calendar</button>'+
       '<p class="sub" style="font-size:12px;margin-top:6px">Your phone then pops up a reminder at each time, every day, plus a 10:30 pm reminder for your end-of-day report. Tap it to open your briefing. Change the times? Add them again and delete the old ones.</p><div class="msg s" id="bm"></div>');
     $('bon').onchange=function(){B.on=this.checked;save();$('bm').textContent='Saved ✓'};
+    (function(){var sel=$('bvoice');if(!sel||!window.speechSynthesis)return;
+      var fill=function(){var v=speechSynthesis.getVoices()||[];if(!v.length)return;var cur=ld('pl_voice')||'';
+        var q=function(x){return /premium/i.test(x.name)?0:/enhanced|neural|natural|online/i.test(x.name)?1:2};
+        var en=v.filter(function(x){return /^en/i.test(x.lang)}).sort(function(a,b){return q(a)-q(b)||a.name.localeCompare(b.name)}), oth=v.filter(function(x){return !/^en/i.test(x.lang)}).sort(function(a,b){return a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name)});
+        var op=function(x){return '<option value="'+esc(x.voiceURI)+'"'+(x.voiceURI===cur||x.name===cur?' selected':'')+'>'+(q(x)<2?'⭐ ':'')+esc(x.name)+' · '+esc(x.lang)+'</option>'};
+        sel.innerHTML='<option value="">Automatic</option><optgroup label="English">'+en.map(op).join('')+'</optgroup>'+(oth.length?'<optgroup label="Other languages">'+oth.map(op).join('')+'</optgroup>':'')};
+      fill(); try{speechSynthesis.addEventListener('voiceschanged',fill)}catch(e){} setTimeout(fill,600);
+      sel.onchange=function(){sv('pl_voice',this.value);$('bm').textContent='Saved ✓'};
+      $('bvrate').onchange=function(){sv('pl_vrate',this.value);$('bm').textContent='Saved ✓'};
+      $('bvtest').onclick=function(){hush();var u=new SpeechSynthesisUtterance('Hi '+((S.name||'').split(' ')[0]||'there')+', this is Sam A I. Remember why you started. Let\'s make today count.'),vo=samVoice();if(vo){u.voice=vo;u.lang=vo.lang}u.rate=+(ld('pl_vrate')||1);speechSynthesis.speak(u)};
+    })();
     $('bprom').onchange=function(){D.prom=this.value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,40);save();$('bm').textContent='Saved ✓'};
     [0,1,2].forEach(function(i){$('bt'+i).onchange=function(){var v=[0,1,2].map(function(k){return $('bt'+k).value}).filter(Boolean);if(v.length){B.times=v;save();$('bm').textContent='Saved ✓'}}});
     $('bcal').onclick=function(){
