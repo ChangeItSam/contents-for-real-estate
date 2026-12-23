@@ -17,7 +17,14 @@ export default {
     const p = url.pathname;
     // Home Like Home preview lives at hlh.samsuryarealty.com (and samsuryarealty.com/hlh/): the subdomain's root serves /hlh/.
     // Planner calendar feed (Google Calendar / iPhone subscribe here): proxies the Apps Script .ics so calendars get a plain URL.
-    if (p === "/api/pl/sig") return plSig(env, url);   // tiny "is there a new version?" answer instead of the whole 430 KB page (audit M4)
+    if (p === "/api/pl/sig") return plSig(env, url);
+    if (p === "/api/pl/sheetping") {   // is the Google Sheet script answering? only "json" or the error page's title, never anyone's data (Sam, 23 Dec 2026)
+      try { const r = await fetch(PL_API, { method: "POST", body: new URLSearchParams({ a: "pl_ver", t: "x" }), redirect: "follow" }); const tx = await r.text(); let ok = false; try { JSON.parse(tx); ok = true; } catch (e) {}
+        const m = tx.match(/<title>([^<]{0,120})<\/title>/i), b = tx.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").match(/(Exception|Error|Service|quota|Authorization|limit)[^.]{0,140}/i);
+        let n = 0; try { n = env.DB ? ((await env.DB.prepare("SELECT COUNT(*) c FROM plsignq").first()) || {}).c || 0 : 0; } catch (e) {}
+        return new Response(JSON.stringify({ sheet: ok ? "json" : "not-json", status: r.status, title: m ? m[1] : "", why: ok ? "" : (b ? b[0] : tx.slice(0, 160)), local_signups: n }), { headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
+      catch (e) { return new Response(JSON.stringify({ sheet: "unreachable", why: String(e).slice(0, 160) }), { headers: { "content-type": "application/json" } }); }
+    }   // tiny "is there a new version?" answer instead of the whole 430 KB page (audit M4)
     if (p === "/api/pl/acct") return acApi(request, env, ctx);
     if (p === "/api/pl/push") return pushApi(request, env, url);
     if (p === "/api/pl/team") return teamApi(request, env);
@@ -1039,11 +1046,25 @@ async function acApi(request, env, ctx) {
     if (j && j.ok && j.s && acTok(j.s.t)) { const ot = await db.prepare("SELECT t FROM acct WHERE em = ?1 AND t != ?2 ORDER BY upd DESC LIMIT 1").bind(em, j.s.t).first(); if (ot) await acMove(db, ot.t, j.s.t); }
     if (j && j.ok && j.s) { await acStore(db, j.s, { pw }); await db.prepare("UPDATE acct SET iss = ?2 WHERE t = ?1 AND (iss IS NULL OR iss = 0 OR ?3 = 1)").bind(j.s.t, now, j.s.prev ? 1 : 0).run(); await db.prepare("DELETE FROM acct_fail WHERE em = ?1").bind(em).run(); }
     else if (j && j.err === "login") await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = ?2").bind(em, now + 15 * 60000, now).run();
+    if ((!j || j.err === "sheet") && r && r.hash) { await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = ?2").bind(em, now + 15 * 60000, now).run(); return J({ ok: false, err: "login" }); }   // sheet down but we know this member: it's the password (Sam, 23 Dec 2026)
     return J(j);
   }
   if (a === "pl_signup") {   // the sheet creates the account and sends the email code; keep the password hash for later logins here
-    const j = await acSheet(p);
+    let j = null; try { j = await acSheet(p); } catch (e) { j = { ok: false, err: "sheet" }; }
     const em = acMail(p.email), pw = String(p.password || "");
+    // (Sam, 23 Dec 2026) the sheet didn't answer: open the Planner here anyway, so nobody is turned away; it is listed for Sam to check later
+    if ((!j || j.err === "sheet") && em && pw.length >= 8 && String(p.name || "").trim().length >= 2) {
+      const ex = await db.prepare("SELECT t FROM acct WHERE em = ?1 LIMIT 1").bind(em).first();
+      if (ex) return J({ ok: false, err: "exists" });
+      const t = acHex(crypto.getRandomValues(new Uint8Array(20)));
+      let d = {}; try { d = JSON.parse(p.d || "{}") || {}; } catch (e) { d = {}; }
+      const s = { t, em, name: String(p.name || "").trim().slice(0, 80), ph: String(p.phone || "").slice(0, 40), d, st: { lvl: p.level || "", stage: p.stage || "" } };
+      await acStore(db, s, { pw });
+      await db.prepare("UPDATE acct SET iss = ?2, dirty = 1 WHERE t = ?1").bind(t, now).run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS plsignq (em TEXT PRIMARY KEY, name TEXT, ph TEXT, at INTEGER)").run();
+      await db.prepare("INSERT INTO plsignq (em, name, ph, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(em) DO UPDATE SET at = excluded.at").bind(em, s.name, s.ph, now).run();
+      return J({ ok: true, s: { t, em, name: s.name, ph: s.ph, d: s.d, st: s.st, local: 1 } });
+    }
     if (j && j.ok && em && pw.length >= 8) { const salt = acHex(crypto.getRandomValues(new Uint8Array(16))); await db.prepare("INSERT INTO acct_pend (em, hash, salt, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(em) DO UPDATE SET hash = excluded.hash, salt = excluded.salt, at = excluded.at").bind(em, await acHash(pw, salt), salt, now).run(); }
     return J(j);
   }
