@@ -84,7 +84,7 @@
   function line(f) { var L = f.L, s = L[Math.floor(Math.random() * L.length)], n = nm(); return s.replace(/,? ?\{n\}/g, function (m) { return n ? m.replace('{n}', n) : '' }).replace(/^\s*,\s*/, '').replace(/\s+([!.,?])/g, '$1') }
   function home(D, k) {
     [].forEach.call(document.querySelectorAll('#festc'), function (o) { o.__gone = 1; o.remove() }); var f = today(D); if (!f) return;   // only one card: an older one is never put back (Sam, 24 Dec 2026)
-    var dk = 'pl_fest_x_' + td(); try { if (localStorage.getItem(dk)) return } catch (e) {}
+    var dk = 'pl_fest_x2_' + td();   // new key 24 Dec 2026: a card closed while it showed twice comes back once try { if (localStorage.getItem(dk)) return } catch (e) {}
     var c = k.card('<div style="position:relative;margin:-4px;padding:16px 16px 14px;border-radius:16px;background:' + f.bg + ';color:#fff;overflow:hidden">' +
       '<button type="button" id="festx" aria-label="Hide for today" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font:800 15px system-ui;cursor:pointer">✕</button>' +
       '<div style="font-size:40px;line-height:1">' + f.ic + '</div><div style="font:800 21px/1.2 Montserrat,system-ui;margin:8px 40px 6px 0;color:#FFE08A">' + esc(f.title) + (nm() ? ', ' + esc(nm()) : '') + '!</div>' +
