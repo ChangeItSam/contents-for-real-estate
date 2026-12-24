@@ -71,7 +71,7 @@
           var w = document.createElement('div'); w.className = 'ds-goalwrap'; w.style.gridColumn = '1/-1';
           w.innerHTML = '<section class="card ds-navy ds-goal nw-gold" data-nolt>' + goalCard(D) + '</section>' + tilesHTML() + (document.getElementById('bsai') ? '<button class="btn full ds-ai" type="button" style="margin-top:12px;min-height:50px;font-size:16px">✨ Let AI plan my next steps →</button>' : '');
           var first = app.querySelector(':scope>.card,:scope>section') ; app.insertBefore(w, first || null);
-          var ai = w.querySelector('.ds-ai'); if (ai) ai.onclick = function () { var b = document.getElementById('bsai'); if (b) b.click() };
+          var ai = w.querySelector('.ds-ai'); if (ai) ai.onclick = function () { if (window.PLAIPLAN) return PLAIPLAN(); var b = document.getElementById('bsai'); if (b) b.click() };
         }
       }
     } catch (e) { console.error(e) } finally { setTimeout(function () { busy = 0 }, 0) }
