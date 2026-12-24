@@ -606,7 +606,7 @@
         if (!PP()) lines.push('<a href="#" data-unl="1" style="color:#ffd23f;font-weight:800">🔒 Live value, construction % and rents: for ' + ADV() + '\'s buyers · unlock ›</a>');
         return card(a, i, lines, r, gain, gp, kd);
       }).join('');
-      h += '<button class="btn full" id="opadd" style="margin-top:12px">➕ ' + (L.length ? 'Add another property' : 'Add my property') + '</button>' + (window.UNIT ? '<button class="btn ghost full" id="opcode" style="margin-top:6px">🔖 I have a code from my agent</button>' : '');   // agent-shared unit (Sam, 21 Dec 2026)
+      h += '<button class="btn full" id="opadd" style="margin-top:12px">➕ ' + (L.length ? 'Add another property' : 'Add my property') + '</button>' + (window.UNIT ? '<button class="btn ghost full" id="opcode" style="margin-top:6px">🔖 I have a code from my agent</button>' + (UNIT.mine ? '<button class="btn ghost full" id="opotp" style="margin-top:6px">📄 Scan my offer to purchase</button>' : '') : '');   // agent-shared unit (Sam, 21 Dec 2026)
       if (L.length) h += '<div class="lbl" style="margin-top:14px">🤝 ' + ADV() + ' can help you with</div><div class="grid2">' + SVC.map(function (x) { return '<button class="stat" data-sv="' + x[0] + '" style="text-align:left;cursor:pointer;color:inherit;font:inherit;padding:10px 12px"><b style="font-size:13.5px;display:block">' + x[1] + '</b></button>' }).join('') + '</div>';
       var RQ = p.req || []; if (RQ.length) h += '<div class="stat" style="text-align:left;margin-top:10px;padding:12px"><b>⏳ Waiting for your agent</b>' + RQ.map(function (x) { return '<div class="sub" style="font-size:13px;margin-top:4px">🏠 ' + esc(x.n) + ' · sent ' + nice(x.at) + '</div>' }).join('') + '<small class="sub" style="display:block;margin-top:4px">It shows in your portfolio once your agent confirms it.</small></div>';
       if (!PP()) h += freeHTML();
@@ -621,7 +621,7 @@
       var go = function (id, a) { var x = SVC.filter(function (y) { return y[0] === id })[0]; if (id === 'buy') { if (window.ONB && ONB.propNeeds) ONB.propNeeds(D, 'My next property with ' + ADV() + '', function () {}); return } svc(D, a, x[1], x[2]) };
       [].forEach.call(el.querySelectorAll('[data-os]'), function (b) { b.onclick = function () { menu(L[+b.getAttribute('data-os')]) } });
       [].forEach.call(el.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-sv'); if (id === 'buy') return go('buy'); pick(function (a) { go(id, a) }) } });
-      el.querySelector('#opadd').onclick = function () { wizard(D, k, p) }; if (el.querySelector('#opcode')) el.querySelector('#opcode').onclick = function () { UNIT.claim(D, k) };
+      el.querySelector('#opadd').onclick = function () { wizard(D, k, p) }; if (el.querySelector('#opcode')) el.querySelector('#opcode').onclick = function () { UNIT.claim(D, k) }; if (el.querySelector('#opotp')) el.querySelector('#opotp').onclick = function () { UNIT.mine(D, k) };
       // ✏️ edit / 🗑️ remove a property right here (Sam, 13 Dec 2026)
       [].forEach.call(el.querySelectorAll('[data-oed]'), function (b) { b.onclick = function () { var a = L[+b.getAttribute('data-oed')];
         if (a.cat === 'land') { var ix0 = p.assets.indexOf(a); D.ui = D.ui || {}; D.ui.v_port = 'own'; if (k.save) k.save(); if (k.go) k.go('port'); setTimeout(function () { var eb = document.querySelector('[data-aed="' + ix0 + '"]'); if (eb) { eb.scrollIntoView({ block: 'center' }); eb.click() } }, 500); return }
@@ -762,5 +762,5 @@
     var fin = function (txt) { var R = readPlan(txt, start || td()); R.txt = txt; R.rows = R.exact || (R.found ? build({ price: 0, start: R.o.start || start || td(), book: R.o.book, dur: R.o.dur, each: R.o.each, every: R.o.every, ho: R.o.ho, post: R.o.post, pm: R.o.pm }).map(function (r) { return { d: r.d, pct: r.pct, n: r.n } }) : []); return R };
     ocr(src, msg, function (txt, err) { if (txt == null) return cb(null, err); var R = fin(txt); if (R.exact || R.found >= 3) return cb(R);
       ocr(src, msg, function (t2) { var R2 = t2 == null ? null : fin(t2); cb(R2 && (R2.exact || R2.found > R.found) ? R2 : R) }) }, '4') }
-  window.OWN = { readProof: readProof, open: open, badge: badge, section: section, wizard: wizard, remind: remind, scan: scan, data: data, search: function (q) { return DATA ? search(DATA, q) : [] } };
+  window.OWN = { ocr: ocr2, readProof: readProof, open: open, badge: badge, section: section, wizard: wizard, remind: remind, scan: scan, data: data, search: function (q) { return DATA ? search(DATA, q) : [] } };
 })();
