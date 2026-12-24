@@ -1,7 +1,7 @@
 // Wealth Path Planner service worker: makes the Planner installable as an app and shows its notifications.
 self.addEventListener('install', function (e) { self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
-var CN = 'wpp-v1';   // sw 2026-12-16b
+var CN = 'wpp-v2';   // sw 2026-12-24 forced update (Sam): old saved copies are dropped once, open screens load the new version
+self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CN }).map(function (k) { return caches.delete(k) })) }).then(function () { return self.clients.claim() }).then(function () { return self.clients.matchAll({ type: 'window' }) }).then(function (cs) { cs.forEach(function (c) { if ('navigate' in c) c.navigate(c.url).catch(function () {}) }) })); });
 // Fast start (Sam, 9 Dec 2026): versioned files (?v=) come from the phone's cache; the page itself is fetched fresh,
 // but if the network is slow the last saved copy shows after 2.5 s and the fresh one is saved for next time.
 self.addEventListener('fetch', function (e) {
