@@ -1672,8 +1672,8 @@ html.lt .hauth .ha-up{color:#8A6A10}
     var hasComm=!!(window.PLAN&&PLAN.commCard&&D.plan&&(D.plan.pro==='realestate'||D.plan.pro==='sales'));
     /* 🤝 my pipeline right above the Commission meter, in its own blue box so it stands out (Sam, 24 Dec 2026) */
     if(hasComm&&window.PLAN&&PLAN.pipe){try{if(PLAN.sync)PLAN.sync(D)}catch(e){}var PA=((D.plan&&D.plan.deals)||[]),pE=PA.filter(function(x){return x.t==='eoi'&&(!x.st||x.st==='submitted')}).length,pD=PA.filter(function(x){return x.t==='deal'&&!(x.cf||(!x.ds&&x.rcv))}).length;
-      var pbx=card('<div class="h2" style="margin-bottom:8px">🤝 My deal pipeline</div><div class="grid2"><button type="button" class="stat" data-pls="eoi" style="text-align:center;cursor:pointer;font:inherit;width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.35)"><b style="font-size:24px;color:#fff">📝 '+pE+'</b><small style="display:block;color:#E6EEFF">Open EOIs ›</small></button><button type="button" class="stat" data-pls="deal" style="text-align:center;cursor:pointer;font:inherit;width:100%;background:rgba(255,210,63,.16);border:1px solid #ffd23f"><b style="font-size:24px;color:#ffd23f">🤝 '+pD+'</b><small style="display:block;color:#FFF3C4">Deals in progress ›</small></button></div>');
-      pbx.id='mpipe';pbx.style.setProperty('background','linear-gradient(135deg,rgba(30,64,175,.96),rgba(37,99,235,.92))','important');pbx.style.setProperty('border','2px solid #F5B841','important');
+      var pbx=card('<div class="h2" style="margin-bottom:8px">🤝 My deal pipeline</div><div class="grid2"><button type="button" class="stat" data-pls="eoi" style="text-align:center;cursor:pointer;font:inherit;width:100%"><b style="font-size:24px;color:#4DA3FF">📝 '+pE+'</b><small style="display:block">Open EOIs ›</small></button><button type="button" class="stat" data-pls="deal" style="text-align:center;cursor:pointer;font:inherit;width:100%"><b style="font-size:24px;color:#ffd23f">🤝 '+pD+'</b><small style="display:block">Deals in progress ›</small></button></div>');
+      pbx.id='mpipe';
       [].forEach.call(pbx.querySelectorAll('[data-pls]'),function(b){b.onclick=function(){PLAN.pipe(D,{save:save,go:go,cur:'money'},b.getAttribute('data-pls'))}})}
     if(hasComm)PLAN.commCard(D,{card:card,save:save,go:go});
     // master income (Sam, 9 Dec 2026): Income opens with what each member mainly lives on: the commission meter for agents, otherwise their main income
@@ -1688,7 +1688,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
         :'<div class="grid2" style="margin-top:8px"><div class="stat"><b style="color:#9FB2CF">'+fmt(0)+'</b><small>this month</small></div><div class="stat"><b style="color:#9FB2CF">'+fmt(ytd)+'</b><small>so far in '+y+'</small></div></div><p class="sub" style="font-size:12.5px;margin-top:8px">No income added yet. Add your salary (what reaches your bank after tax) and it fills itself in every month. Commission, bonus and other money can be added any time.</p>')+
         '<button class="btn full" id="mi_add" style="margin-top:10px">➕ Add income</button>');
       mc.querySelector('#mi_add').onclick=addIncome;
-      mc.__sec='inc';})();
+      mc.__sec='inc';var mpx=document.getElementById('mpipe');if(mpx&&mc.parentNode){mpx.__sec='inc';mc.parentNode.insertBefore(mpx,mc)}/* pipeline box right above My main income (Sam, 24 Dec 2026) */})();
     var M=D.money, tot=savedTotal(), inc=M.inc.reduce(function(a,b){return a+(+b.v||0)},0), exp=M.exp.reduce(function(a,b){return a+(+b.v||0)},0);
     var as=M.assets.reduce(function(a,b){return a+(+b.v||0)},0), db=M.debts.reduce(function(a,b){return a+(+b.v||0)},0);
     var c=card('<div class="h2">💰 My savings goal</div><div class="grid2"><div class="stat"><b>'+fmt(tot)+'</b><small>Saved so far</small></div><div class="stat"><b>'+(M.target?Math.min(100,Math.round(tot/M.target*100))+'%':'–')+'</b><small>of '+(M.target?fmt(M.target):'your target')+'</small></div></div>'+
@@ -1817,7 +1817,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
     var V=(D.ui&&D.ui.mtab)||'sum', TILES={exp:[['soa','acct','auto','spend','sort','budget','bills','subs','debt','card','rent','remit','import'],'🧾 Expense managers'],man:[['soa','acct','flow','house','buy','astro','report','coach','multi','import','budget'],'🧮 Manage my money'],inv:[['buy','astro'],'🛒 Before you spend big'],sav:[['pots','emerg','chal','grat'],'🏦 Savings managers']};
     if(TILES[V]&&window.MONEY){mk.S=S;mine.push(MONEY.tiles(D,mk,TILES[V][0],TILES[V][1]))}
     var by={sum:[],inc:[],exp:[],man:[],sav:[],inv:[]};mine.forEach(function(x){var k2=x.__sec||(TILES[V]&&x===mine[mine.length-1]?V:sec(x));by[k2].push(x)});
-    by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /main income/i.test(h)?0:/Bonus|Commission &/i.test(h)?1:/ommission|deal/i.test(h)?2:/Income/.test(h)&&!/online/i.test(h)?3:/online|side income|earn/i.test(h)?4:5};return r(a)-r(b)});
+    by.inc.sort(function(a,b){var r=function(x){var h=hd(x);return /deal pipeline/i.test(h)?-1:/main income/i.test(h)?0:/Bonus|Commission &/i.test(h)?1:/ommission|deal/i.test(h)?2:/Income/.test(h)&&!/online/i.test(h)?3:/online|side income|earn/i.test(h)?4:5};return r(a)-r(b)});
     // every tab opens with the box named like the tab (Expenses → 🧾 Expenses first, then the budget…) (Sam, 13 Dec 2026)
     (function(){var LB={exp:'Expenses',man:'Manage',sav:'Saving',inv:'Invest'};Object.keys(LB).forEach(function(k3){var A2=by[k3];if(!A2||A2.length<2)return;var lb=LB[k3],t=function(x){return hd(x).replace(/[^\p{L}\p{N}&' ]/gu,'').trim()},
       i0=A2.findIndex(function(x){return t(x).toLowerCase()===lb.toLowerCase()});if(i0<0)i0=A2.findIndex(function(x){return t(x).toLowerCase().indexOf(lb.toLowerCase())>=0});if(i0>0)A2.unshift(A2.splice(i0,1)[0])})})();
