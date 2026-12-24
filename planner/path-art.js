@@ -1,7 +1,7 @@
 // 🎨 Drawn banners for the Path page (Sam, 24 Dec 2026): 3D-style SVG pictures that match each card's title,
 // so Path looks like Home without loading any photos. The rings, gauge and counts use the numbers on the card.
 (function () {
-  var M = Math, R = function (d) { return d * M.PI / 180 }, f = function (n) { return (M.round(n * 10) / 10) };
+  var UID = 0, M = Math, R = function (d) { return d * M.PI / 180 }, f = function (n) { return (M.round(n * 10) / 10) };
   var DEFS = '<defs><linearGradient id="pa-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".5" stop-color="#E2B652"/><stop offset="1" stop-color="#A8741F"/></linearGradient>' +
     '<linearGradient id="pa-goldh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A8741F"/><stop offset=".5" stop-color="#F6DE8D"/><stop offset="1" stop-color="#C8942F"/></linearGradient>' +
     '<linearGradient id="pa-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7EF0DD"/><stop offset="1" stop-color="#1E9E8A"/></linearGradient>' +
@@ -47,5 +47,5 @@
     return n }
   window.PATHART = function (title, text) { var k = 'any'; KEY.some(function (x) { if (x[0].test(title)) { k = x[1]; return true } }); var n = nums(String(text || ''));
     if (k === 'chal') { var m = String(title).match(/(\d)\s*of\s*4/); if (m) n.done = +m[1] }
-    return ('<svg viewBox="0 0 360 160" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" data-nolt>' + DEFS + A[k](n) + '</svg>').replace(/(fill|stroke)="(var\([^"]+\))"/g, 'style="$1:$2"') };
+    return ('<svg viewBox="0 0 360 160" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" data-nolt>' + DEFS + A[k](n) + '</svg>').replace(/(fill|stroke)="(var\([^"]+\))"/g, 'style="$1:$2"').replace(/pa-(goldh|gold|teal|blue|glow|sh)\b/g, 'pa-$1-' + (++UID)) };   // own colour ids per picture: a hidden picture must not take the others' colours with it
 })();
