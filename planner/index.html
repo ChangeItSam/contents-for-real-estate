@@ -1296,7 +1296,19 @@ html.lt .hauth .ha-up{color:#8A6A10}
       c.setAttribute('data-calm','1');
       var has=function(e,q){return e.matches&&e.matches(q)||!!(e.querySelector&&e.querySelector(q))};
       var hd=K.filter(function(e){return has(e,'.h2,h2,h3')})[0],im=K.filter(function(e){return has(e,'img')})[0],sb=K.filter(function(e){return e!==hd&&has(e,'p.sub,p')})[0];
-      if(!hd)hd=K[0];[hd,im,sb].forEach(function(e){if(e)e.classList.add('hk')});if(sb)sb.classList.add('hsub');
+      if(!hd)hd=K[0];
+      /* a card with only its title gets a short hook line, so people want to open it (Sam, 24 Dec 2026) */
+      if(!sb||!String(sb.textContent||'').trim()){var ht=String(hd.textContent||''),dd=new Date().getDate()%2,HK=[
+        [/money meter/i,['Where did your money go this month? One look tells you.','Are you saving or leaking money? Your meter knows.']],
+        [/goal meter|my goal/i,['How close are you, really? Your next step is inside.','On pace or falling behind? See it in 5 seconds.']],
+        [/home screen/i,['Open your Planner in one tap, just like an app.','One tap from your home screen. No searching.']],
+        [/renew/i,['Something expires soon. Don\'t get caught out.','A date is coming up. Check it before it costs you.']],
+        [/portfolio|net worth|whole picture/i,['What are you really worth today? The number may surprise you.','See everything you own and owe in one place.']],
+        [/deal|commission|pipeline/i,['How much commission is on its way to you?','Your next deal could already be in here.']],
+        [/routine|habit|today/i,['Small wins today, big results this year.','What\'s still open today? Finish strong.']]],hk=null;
+        HK.forEach(function(x){if(!hk&&x[0].test(ht))hk=x[1][dd]});hk=hk||'Your latest numbers are inside. Take a quick look.';
+        sb=document.createElement('p');sb.className='sub hkln';sb.style.margin='4px 0 0';sb.textContent=hk;hd.after(sb)}
+      [hd,im,sb].forEach(function(e){if(e)e.classList.add('hk')});if(sb)sb.classList.add('hsub');
       if(K.filter(function(e){return !e.classList.contains('hk')}).length===0){c.removeAttribute('data-calm');return}
       c.classList.add('hcol');var b=document.createElement('button');b.type='button';b.className='hmore hk';b.textContent='More ›';
       b.onclick=function(e){e.stopPropagation();var o=c.classList.toggle('hopen');b.textContent=o?'‹ Less':'More ›';if(o)c.appendChild(b);else c.scrollIntoView({block:'nearest'})};c.appendChild(b)});
