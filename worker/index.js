@@ -395,7 +395,9 @@ async function plApi(request, env, url) {
     const q = {
       welcome: await pick(base + "NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'welcome') LIMIT 40"),
       // used it, then stopped for 4+ days: one gentle nudge (again only after they come back and stop again)
-      nudge: await pick(base + "u.last < ?1 AND u.last > ?2 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'nudge' AND m.at > u.first AND m.at > ?3) LIMIT 40", ago(4), ago(30), ago(21)),
+      // not back for 1 week, then 2 weeks, then 1 month: one email at each step, once per absence; coming back starts it again (Sam, 25 Dec 2026)
+      nudge: (await pick("SELECT u.em, u.name, u.days, u.secs, u.last, u.first, (SELECT m.at FROM mails m WHERE m.em = u.em AND m.kind = 'nudge') AS lastn FROM users u WHERE u.mail = 1 AND u.last < ?1 AND u.last > ?2 LIMIT 300", ago(7), ago(45)))
+        .map(r => { const l = Date.parse(r.last), away = (Date.now() - l) / 864e5, stage = away >= 30 ? 30 : away >= 14 ? 14 : 7; return (!r.lastn || Date.parse(r.lastn) < l + stage * 864e5) ? Object.assign(r, { stage, away: Math.floor(away) }) : null }).filter(Boolean).slice(0, 40),
       // weekly progress for people active in the last 7 days (Sundays only, decided by the script)
       weekly: await pick(base + "u.last >= ?1 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'weekly' AND m.at > ?2) LIMIT 80", ago(7), ago(6)),
       // regular users (10+ days, 2+ hours in total): candidates for the later "support the app" email

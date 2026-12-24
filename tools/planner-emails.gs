@@ -7,7 +7,7 @@
  *   3. Run setup() once and allow the permissions. It sends you a test email and schedules a daily run at 10:00 Dubai.
  * What it sends (each person at most one email a day, everyone can unsubscribe with one tap):
  *   welcome  - once, after their first visit
- *   nudge    - once, if they used it and then stopped for 4+ days (again only after 3 weeks)
+ *   nudge    - if they stop opening it: after 1 week, then 2 weeks, then 1 month (once each; starts again when they come back)
  *   weekly   - Sundays, to people active in the last 7 days: their minutes and days that week
  *   remind   - every day: reminders a member switched on (rent cheques 2 weeks before the date), one email per person
  *   news     - once a month, only after Sam approves that month's news: big positive news for the communities his buyers own in
@@ -99,8 +99,14 @@ function wrap(body, unsub) {
 var MAIL = {
   welcome: function (n) { return { s: 'Welcome to your Wealth Path Planner, ' + n,
     h: '<p>Hi ' + n + ',</p><p>Thanks for starting your Planner. Three things that make the biggest difference in the first week:</p><ol><li>Add one goal with a date.</li><li>Open <b>📐 My goal flow</b> and see what it means for today.</li><li>Log today\'s numbers before bed. It takes a minute.</li></ol>' + btn('Open my Planner') + '<p>It\'s free. If anything is confusing, just reply to this email.</p>' }; },
-  nudge: function (n) { return { s: n + ', your goal is still waiting',
-    h: '<p>Hi ' + n + ',</p><p>You haven\'t opened your Planner for a few days. Your goals and numbers are saved exactly where you left them.</p><p>Two minutes today is enough: open it, tick one step, log one number.</p>' + btn('Pick up where I left off') }; },
+  // not back for 1 week, 2 weeks, 1 month (the server sends u.stage = 7, 14 or 30)
+  nudge: function (n, u) { var st = +(u && u.stage) || 7;
+    if (st >= 30) return { s: n + ', a month already. Shall we start again together?',
+      h: '<p>Hi ' + n + ',</p><p>It has been about a month since you last opened your Planner. Life gets busy, that\'s normal. Everything you saved is still there: your goals, your numbers and your renewals.</p><p>Start fresh with one thing today: open it and check what is due this month.</p>' + btn('Start again today') + '<p>If the Planner isn\'t helping you, reply and tell me why. I read every message.</p>' };
+    if (st >= 14) return { s: n + ', two weeks away. Your goal misses you',
+      h: '<p>Hi ' + n + ',</p><p>You haven\'t opened your Planner for two weeks. Small steps add up only when we keep taking them.</p><p>Take 2 minutes: tick one step, log one number, and see if any renewal or payment is coming up.</p>' + btn('Pick up where I left off') };
+    return { s: n + ', your goal is still waiting',
+      h: '<p>Hi ' + n + ',</p><p>You haven\'t opened your Planner for a week. Your goals and numbers are saved exactly where you left them.</p><p>Two minutes today is enough: open it, tick one step, log one number.</p>' + btn('Pick up where I left off') }; },
   weekly: function (n, u) { return { s: 'Your week in the Planner, ' + n,
     h: '<p>Hi ' + n + ',</p><p>Since you started you\'ve used your Planner on <b>' + u.days + ' days</b> (' + mins(u.secs) + ' in total). Small daily steps are how big goals get done.</p><p>This week: check your goal flow and set your numbers for Monday.</p>' + btn('Plan my week') }; },
   support: function (n, u) { return { s: n + ', can you help keep the Planner free?',

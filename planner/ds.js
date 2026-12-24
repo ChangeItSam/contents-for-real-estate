@@ -17,6 +17,7 @@
     day: ['', 'My Routine', 'Small habits, big results', '/planner/img/goals/cat_life.jpg'],
     jr: ['', 'My Journal', 'A clear head makes better decisions', '/planner/img/goals/cat_learn.jpg'],
     health: ['', 'Health & Fitness', 'The energy to reach your goal', '/planner/img/goals/cat_health.jpg'],
+    ren: ['', 'My Renewals', 'Never miss an expiry date', '/planner/img/goals/life_2.jpg'],
     kff: ['', 'Kids\' Future Fund', 'Plan their education · Know the gap · Put family assets to work', '/planner/img/goals/family_0.jpg'],
     learn: ['', 'Tutorial', 'Learn every feature, step by step', '/planner/img/goals/cat_learn.jpg']
   };
