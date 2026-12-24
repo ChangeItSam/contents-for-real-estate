@@ -1049,6 +1049,13 @@ async function acApi(request, env, ctx) {
     if ((!j || j.err === "sheet") && r && r.hash) { await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = ?2").bind(em, now + 15 * 60000, now).run(); return J({ ok: false, err: "login" }); }   // sheet down but we know this member: it's the password (Sam, 23 Dec 2026)
     return J(j);
   }
+  // 📱 members who joined while the Google Sheet was down: listed for Sam in Admin › Members (Sam, 24 Dec 2026). Admins only.
+  if (a === "pl_admin_local") {
+    if (!(await plIsAdmin(p.t))) return J({ ok: false, err: "auth" });
+    let rows = []; try { rows = (await db.prepare("SELECT q.em, q.name, q.ph, q.at, a.at AS last FROM plsignq q LEFT JOIN acct a ON a.em = q.em ORDER BY q.at DESC LIMIT 200").all()).results || []; } catch (e) {}
+    if (p.done) { try { await db.prepare("DELETE FROM plsignq WHERE em = ?1").bind(acMail(p.done)).run(); } catch (e) {} return J({ ok: true }); }
+    return J({ ok: true, users: rows.map(r => ({ name: r.name || "", em: r.em, ph: r.ph || "", since: new Date(+r.at).toISOString(), last: r.last ? new Date(+r.last).toISOString() : "" })) });
+  }
   if (a === "pl_signup") {   // the sheet creates the account and sends the email code; keep the password hash for later logins here
     let j = null; try { j = await acSheet(p); } catch (e) { j = { ok: false, err: "sheet" }; }
     const em = acMail(p.email), pw = String(p.password || "");
