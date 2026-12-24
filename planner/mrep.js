@@ -39,7 +39,7 @@
       Object.keys(cnt).forEach(function (d) { Object.keys(cnt[d]).forEach(function (k2) { if (k2) up(d, k2, cnt[d][k2]) }) }) }
     // EOI and deal records (Goals › EOIs and deals) and the commission they carry
     var eids = {}; (P.deals || []).forEach(function (r) { if (r && r.t === 'eoi') eids[r.id] = r }); var hasE = function (r) { return (r.eoi && eids[r.eoi]) || (r.crm && (P.deals || []).some(function (e) { return e.t === 'eoi' && e.crm === r.crm })) };
-    var rec = {}; (P.deals || []).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') rec[r.date].comm += +r.comm || 0 });
+    var rec = {}; (P.deals || []).concat((P.pastc || []).map(function (z) { return { t: 'deal', date: z.cd || z.date, comm: +z.comm || 0 } })).forEach(function (r) { if (!r || !r.date || r.date < from) return; var k2 = r.t === 'eoi' ? 'eoi' : r.t === 'deal' ? 'deal' : ''; if (!k2) return; rec[r.date] = rec[r.date] || { eoi: 0, deal: 0, comm: 0 }; rec[r.date][k2]++; if (k2 === 'deal') rec[r.date].comm += +r.comm || 0 });
     Object.keys(rec).forEach(function (d) { up(d, 'eoi', rec[d].eoi); up(d, 'deal', rec[d].deal); if (rec[d].comm) day(d).comm = rec[d].comm });
     Object.keys(tileX).forEach(function (d) { if (d < from) return; var x = day(d); Object.keys(tileX[d]).forEach(function (k2) { x[k2] += tileX[d][k2] }) });
     // (Sam, 23 Dec 2026) when real EOI / deal records exist, they ARE the count: one record = one EOI or deal. Daily logs, goal-tile taps and
@@ -198,7 +198,7 @@
   // 🔎 (Sam, 23 Dec 2026) which EOIs and deals the numbers come from, and what else was logged for the same month (not added on top)
   function recon(A) {
     var D = A.D || {}, P = D.plan || {}, mo = A.y + '-' + ('0' + (A.m + 1)).slice(-2), inM = function (d) { return String(d || '').slice(0, 7) === mo };
-    var R = (P.deals || []).filter(function (r) { return r && (r.t === 'eoi' || r.t === 'deal') && inM(r.date) }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) });
+    var R = (P.deals || []).concat((P.pastc || []).map(function (z) { return { t: 'deal', date: z.cd || z.date, proj: (z.proj || '') + ' (past deal)', beds: z.beds, cf: 1, eoi: 1 } })).filter(function (r) { return r && (r.t === 'eoi' || r.t === 'deal') && inM(r.date) }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) });
     var won = {}; (P.deals || []).forEach(function (r) { if (r && r.t === 'deal' && r.eoi) won[r.eoi] = r });
     var st = function (r) { if (r.t === 'deal') return r.cf ? '✅ confirmed' : '🤝 in progress'; return r.st === 'won' || won[r.id] ? '→ became a deal' : r.st === 'lost' ? '✖ lost' : '⏳ open' };
     var eids = {}; (P.deals || []).forEach(function (r) { if (r && r.t === 'eoi') eids[r.id] = 1 });
