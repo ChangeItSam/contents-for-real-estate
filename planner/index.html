@@ -1306,6 +1306,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
     [].forEach.call(A.querySelectorAll('.card'),function(c){
       if(c.hasAttribute('data-calm')||c.closest('.hcol')&&c.closest('.hcol')!==c)return;
       if(c.closest('.ds-goalwrap')||c.classList.contains('ds-goal')||c.querySelector('.orb')||c.id==='gdpanel'||c.classList.contains('ob-wel'))return;
+      if(PATHM&&/My Wealth Path/i.test(String((c.querySelector('.h2,h2,h3')||{}).textContent||''))){c.setAttribute('data-calm','1');return}   /* My Wealth Path stays open (Sam, 24 Dec 2026) */
       var C0=c;if(PATHM&&c.children.length===1&&c.children[0].children.length>=3&&c.offsetHeight>170){c.setAttribute('data-calm','1');c=c.children[0]}   /* Path cards keep their content in one inner box: fold that box */
       var K=[].slice.call(c.children);if(K.length<3||C0.offsetHeight<=170)return;
       c.setAttribute('data-calm','1');
