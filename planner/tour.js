@@ -110,7 +110,8 @@
   CSS += 'body.trON #festc{display:none!important}.tr-bub.tr-at{bottom:auto}.tr-ar{position:absolute;top:-9px;width:16px;height:16px;background:#0E1F3D;border-left:1px solid #D4AF37;border-top:1px solid #D4AF37;transform:rotate(45deg)}.tr-ch{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(243,196,72,.1);border:1px dashed rgba(243,196,72,.55);font-size:13.5px}.tr-ch s{opacity:.7}.tr-d{margin-top:3px}.tr-w{animation:trb 1s infinite}@keyframes trb{50%{opacity:.45}}' +
     '.tr-tab{box-shadow:0 0 0 3px #F3C448,0 0 22px rgba(243,196,72,.8)!important;outline:0!important;z-index:3}@keyframes trp{0%,100%{box-shadow:0 0 0 0 rgba(243,196,72,0)}40%{box-shadow:0 0 0 6px rgba(243,196,72,.75);background:rgba(243,196,72,.28)}}.tr-pulse{animation:trp 1.1s ease 3;border-radius:6px}';
   // (Sam, 24 Dec 2026) the tour bubble is golden and 5% see-through, so it stands out from the app behind it
-  CSS += '.tr-bub{background:linear-gradient(160deg,rgba(255,233,168,.95),rgba(246,196,92,.95) 55%,rgba(226,164,56,.95))!important;color:#13233F!important;border:1.5px solid #FFF0BF!important;box-shadow:0 0 26px rgba(245,184,65,.6),0 16px 40px rgba(0,0,0,.45)!important}' +
+  CSS += '.tr-bub.tr-at{transition:top .35s ease,left .35s ease}.tr-bub>*{transition:opacity .22s ease}.tr-bub.tr-swap>*{opacity:0;transition:none}.tr-bub .tr-ar{transition:left .35s ease}' +
+    '.tr-bub{background:linear-gradient(160deg,rgba(255,233,168,.95),rgba(246,196,92,.95) 55%,rgba(226,164,56,.95))!important;color:#13233F!important;border:1.5px solid #FFF0BF!important;box-shadow:0 0 26px rgba(245,184,65,.6),0 16px 40px rgba(0,0,0,.45)!important}' +
     '.tr-bub b.t{color:#0B1A33!important}.tr-bub .tr-ar{background:#FFE6A3!important;border-color:#FFF0BF!important}.tr-bub .tr-n{color:#5A4512!important}' +
     '.tr-bub .tr-ch{background:rgba(11,26,51,.1)!important;border-color:rgba(11,26,51,.45)!important;color:#13233F!important}.tr-bub .tr-ch b{color:#0B1A33!important}' +
     '.tr-bub .tr-b:not(.tr-g){background:linear-gradient(160deg,#183462,#0B1A33)!important;color:#FFD166!important;border:1px solid #0B1A33!important;box-shadow:0 4px 12px rgba(11,26,51,.35)!important}' +
@@ -119,6 +120,7 @@
   function pop(html, bind) { css(); var o = document.createElement('div'); o.className = 'tr-pop'; o.setAttribute('data-nolt', ''); o.innerHTML = '<div class="tr-card" data-nolt>' + html + '</div>'; document.body.appendChild(o); bind(o); return o }
   function find(spec) { if (spec.charAt(0) === '#') return document.getElementById(spec.slice(1)); var A = document.getElementById('app'); if (!A) return null;
     return [].filter.call(A.querySelectorAll('.card'), function (c) { var h = c.querySelector('.h2,h2'); return h && h.textContent.indexOf(spec) >= 0 })[0] || null }
+  function unhl() { [].forEach.call(document.querySelectorAll('.tr-hl,.tr-pulse'), function (x) { x.classList.remove('tr-hl', 'tr-tab', 'tr-pulse') }) }
   function clear() { [].forEach.call(document.querySelectorAll('.tr-hl,.tr-pulse'), function (x) { x.classList.remove('tr-hl', 'tr-tab', 'tr-pulse') }); var b = document.querySelector('.tr-bub'); if (b) b.remove() }
 
   // ---------- run a tour ----------
@@ -159,30 +161,30 @@
     // (Sam, 24 Dec 2026) the tour holds the screen: if anything swaps the sample for the saved data, the sample and the step come straight back
     clearInterval(WD); WD = setInterval(function () { if (!window.PLTOURON) { clearInterval(WD); return } if (SAMP && k.getD() !== SAMP) { k.setD(SAMP); show() } else if (!document.querySelector('.tr-bub') && !document.querySelector('.tr-pop') && !busy) show(); if (!document.body.contains(bar)) document.body.appendChild(bar) }, 700);
     var tabEl = function (st) { return document.querySelector(TABSEL[sec].replace('{v}', st[0])) };
-    var render = function (st) { if (SAMP && k.getD() !== SAMP) k.setD(SAMP); VIEW[sec](k.getD(), st[0]); window.__navTop = 1; k.go(S.tab) };
+    var render = function (st) { if (SAMP && k.getD() !== SAMP) k.setD(SAMP); VIEW[sec](k.getD(), st[0]); window.__navTop = 0; k.go(S.tab); var e = tabEl(st); if (e) jump(e) };   // (Sam, 24 Dec 2026) no flicker: the page is redrawn and put back at the tab in the same frame
+    var jump = function (el) { try { var row = el.parentElement; row.scrollLeft = Math.max(0, el.offsetLeft - row.offsetLeft - 40) } catch (e) {} try { scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 92), behavior: 'instant' }) } catch (e) { scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 92)) } };
     var show = function (back) {
-      var my = ++tok; busy = 1; clear(); [].forEach.call(document.querySelectorAll('.ob-wel,.msheet'), function (x) { x.remove() });
-      if (i >= steps.length) { busy = 0; done(sec); return }
+      var my = ++tok; busy = 1; unhl(); [].forEach.call(document.querySelectorAll('.ob-wel,.msheet'), function (x) { x.remove() });
+      if (i >= steps.length) { busy = 0; clear(); done(sec); return }
       render(steps[i]);
-      setTimeout(function () { if (my !== tok) return;
-        var el = tabEl(steps[i]); if (!el) { if (back) { i--; if (i < 0) i = 0 } else i++; show(back); return }
-        try { var row = el.parentElement; row.scrollLeft = Math.max(0, el.offsetLeft - row.offsetLeft - 40) } catch (e) {}
-        try { scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 92), behavior: 'auto' }) } catch (e) {}
+      (function () {
+        var el = tabEl(steps[i]); if (!el) { if (back) { i--; if (i < 0) i = 0 } else i++; setTimeout(function () { show(back) }, 0); return }
         var st = steps[i], n = steps.length, at = i + 1;
         el.classList.add('tr-hl', 'tr-tab');
-        var b = document.createElement('div'); b.className = 'tr-bub tr-at'; b.setAttribute('data-nolt', '');
+        var b = document.querySelector('.tr-bub'); if (!b) { b = document.createElement('div'); b.className = 'tr-bub tr-at'; b.setAttribute('data-nolt', ''); document.body.appendChild(b) }
+        b.classList.add('tr-swap');
         b.innerHTML = '<i class="tr-ar"></i><b class="t">' + esc(st[1]) + '</b><div>' + esc(st[2]) + '</div><div class="tr-ch" hidden></div><div class="tr-row"><span class="tr-n">Tab ' + at + ' of ' + n + '</span>' + (at > 1 ? '<button class="tr-b tr-g" data-pv>‹</button>' : '') + (st[3] ? '<button class="tr-b tr-g" data-rp hidden>↻</button>' : '') + '<button class="tr-b" data-nx style="flex:0 0 auto;width:auto;padding:10px 18px">' + (at === n ? 'Finish ✓' : 'Next tab ›') + '</button></div>';
-        document.body.appendChild(b); busy = 0; setTimeout(function () { place(b, el) }, 30);
+        place(b, el); busy = 0; requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.remove('tr-swap') }) });
         b.querySelector('[data-nx]').onclick = function () { i++; show() };
         var pv = b.querySelector('[data-pv]'); if (pv) pv.onclick = function () { i--; show(true) };
         if (st[3]) { var play = function () { var ch = b.querySelector('.tr-ch'); ch.hidden = false; ch.innerHTML = '<span class="tr-w">▶ Watch: ' + esc(st[3]) + '…</span>'; place(b, el);
             setTimeout(function () { if (my !== tok) return; var A0 = nums(); try { st[4](k.getD()) } catch (e) {} render(st);
-              setTimeout(function () { if (my !== tok) return; var e2 = tabEl(st); if (e2) { e2.classList.add('tr-hl', 'tr-tab'); try { scrollTo({ top: Math.max(0, e2.getBoundingClientRect().top + scrollY - 92), behavior: 'auto' }) } catch (e) {} } var C = diff(A0, nums());
+              (function () { if (my !== tok) return; var e2 = tabEl(st); if (e2) e2.classList.add('tr-hl', 'tr-tab'); var C = diff(A0, nums());
                 C.slice(0, 6).forEach(function (c) { c.e.classList.add('tr-pulse') });
                 ch.innerHTML = '<b style="color:#F3DC97">✔ ' + esc(st[3]) + '</b>' + (C.length ? C.slice(0, 3).map(function (c) { return '<div class="tr-d">' + (c.lab ? esc(c.lab) + ': ' : '') + '<s>' + esc(c.from) + '</s> → <b>' + esc(c.to) + '</b></div>' }).join('') : '') + (st[5] ? '<div class="tr-d">' + esc(st[5]) + '</div>' : '');
-                var rp = b.querySelector('[data-rp]'); if (rp) rp.hidden = true; if (e2) place(b, e2) }, 700) }, 1400) };
-          play() }
-      }, 650);
+                var rp = b.querySelector('[data-rp]'); if (rp) rp.hidden = true; if (e2) place(b, e2) })() }, 1400) };
+          setTimeout(function () { if (my === tok) play() }, 900) }
+      })();
     };
     setTimeout(show, 700);
   }
