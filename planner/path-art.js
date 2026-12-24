@@ -104,7 +104,7 @@
     day: [[/daily routine|routine/i, 'sun'], [/habit/i, 'habits'], [/success/i, 'trophy']],
     money: [[/worked out|my month/i, 'pie'], [/budget/i, 'gauge'], [/so far/i, 'coins'], [/commission|bonus/i, 'bars'], [/online income/i, 'laptop'], [/main income/i, 'up'], [/income/i, 'split'], [/expense/i, 'receipt'], [/manage my money/i, 'scale'], [/linked|portfolio/i, 'link'], [/payday|split/i, 'split'], [/savings goal/i, 'target'], [/safety|emergency/i, 'shield'], [/family/i, 'family'], [/saving/i, 'jar'], [/invest/i, 'bars'], [/afford/i, 'calc'], [/spend big|before you/i, 'cart']],
     port: [[/net worth/i, 'scale'], [/future/i, 'crystal'], [/propert.*summary/i, 'towers'], [/propert/i, 'family'], [/own.*summary/i, 'coins'], [/what i own|i own/i, 'jar'], [/owe.*summary/i, 'down'], [/what i owe|i owe/i, 'receipt'], [/goal.*summary/i, 'target'], [/goal/i, 'bars'], [/moment of truth|in vs out/i, 'inout'], [/quadrant/i, 'quad'], [/money map/i, 'map'], [/rich dad/i, 'book']],
-    future: [[/dream life|freedom plan|my freedom/i, 'palm'], [/funnel/i, 'funnel'], [/income vs expenses/i, 'inout'], [/family/i, 'family'], [/why|seeing your future/i, 'bulb'], [/projection/i, 'bars']],
+    future: [[/dream life|freedom plan|my freedom/i, 'palm'], [/funnel/i, 'funnel'], [/income vs expenses/i, 'inout'], [/family/i, 'family'], [/research/i, 'report'], [/vision to result/i, 'map'], [/woop/i, 'target'], [/why|seeing your future/i, 'bulb'], [/projection/i, 'bars']],
     jr: [[/today.s journal|journal/i, 'book'], [/daily log/i, 'clip'], [/statement/i, 'report'], [/sms|whatsapp|bulk/i, 'phone'], [/past entr/i, 'pages'], [/also done|done today/i, 'checks']]
   };
   function nums(t) { var n = {}, m;
