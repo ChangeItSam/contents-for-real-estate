@@ -2567,5 +2567,19 @@ html.lt .hauth .ha-up{color:#8A6A10}
 </script>
 <script src="/assets/permit.js?v=20" defer></script>
 <script src="/planner/samai.js?v=1" defer></script>
+<script>/* 🔊 once, after the first few taps: tell new members they can turn the click sound off, with a shortcut (Sam, 24 Dec 2026) */
+(function(){var K='pl_sndtip',n=0;try{if(localStorage.getItem(K))return}catch(e){return}
+  function tip(){if(window.PLPOPUP&&PLPOPUP()||document.getElementById('acm')){setTimeout(tip,3000);return}try{if(localStorage.getItem(K))return;localStorage.setItem(K,String(Date.now()))}catch(e){}var o=document.createElement('div');o.id='sndtip';o.setAttribute('data-nolt','');
+    o.style.cssText='position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10060;width:min(420px,calc(100vw - 24px));background:#0f1d36;color:#fff;border:1.5px solid #D4AF37;border-radius:18px;padding:14px 14px 12px;box-shadow:0 14px 40px rgba(0,0,0,.45);font:500 14.5px Inter,system-ui,sans-serif;animation:sndin .35s ease';
+    o.innerHTML='<style>@keyframes sndin{from{opacity:0;transform:translate(-50%,16px)}}#sndtip button{border:0;border-radius:12px;padding:10px 8px;font:800 13.5px Montserrat,system-ui,sans-serif;cursor:pointer}</style><div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:26px">🔊</span><div><b style="color:#F3DC97;font-size:15.5px">Don\'t like the click sound?</b><div style="margin-top:3px;color:#D7E0EE">Turn it off here, or any time in <b>⚙️ Settings › 🔊 Sound</b>.</div></div></div>'+
+      '<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin-top:10px"><button data-s="off" style="background:linear-gradient(135deg,#F3DC97,#D4AF37);color:#0a1730">🔇 Turn off</button><button data-s="show" style="background:transparent;color:#F3DC97;border:1px solid rgba(243,220,151,.5)">⚙️ Show me</button><button data-s="keep" style="background:transparent;color:#9FB2CF;border:1px solid rgba(159,178,207,.35)">Keep it</button></div>';
+    document.body.appendChild(o);
+    var close=function(){o.remove()};
+    o.querySelector('[data-s=off]').onclick=function(){if(window.FX&&FX.on())FX.toggle();o.querySelector('div').innerHTML='<span style="font-size:26px">🔇</span><div><b style="color:#F3DC97">Sound off.</b> <span style="color:#D7E0EE">Turn it back on in ⚙️ Settings › Sound.</span></div>';o.querySelector('[data-s=off]').parentNode.remove();setTimeout(close,2600)};
+    o.querySelector('[data-s=keep]').onclick=close;
+    o.querySelector('[data-s=show]').onclick=function(){close();var b=document.getElementById('bme');if(b)b.click();setTimeout(function(){var x=document.querySelector('#acm [data-mi=bsnd]');if(!x)return;x.scrollIntoView({block:'center'});x.style.transition='box-shadow .3s';var k=0,iv=setInterval(function(){x.style.boxShadow=(k++%2)?'none':'0 0 0 3px #F3C448,0 0 18px rgba(243,196,72,.8)';if(k>7){clearInterval(iv);x.style.boxShadow='0 0 0 2px #F3C448'}},350)},250)};
+  }
+  document.addEventListener('click',function(e){if(!document.body.classList.contains('in')||window.PLTOURON||!window.FX||!FX.on())return;if(!e.target.closest||!e.target.closest('button,a,[role=button],.btn'))return;if(e.target.closest('#sndtip'))return;if(++n===5){setTimeout(function(){try{if(!localStorage.getItem(K))tip()}catch(er){}},600)}},true);
+})();</script>
 </body>
 </html>
