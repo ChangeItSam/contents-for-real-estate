@@ -881,7 +881,7 @@ async function acSync(env) {   // cron: anything not yet copied to the sheet
 }
 async function acApi(request, env, ctx) {
   if (!env.DB) return J({ ok: false, err: "no-db" }, 503);
-  AC_ENV = env; const db = env.DB; await acInit(db); if (env.PL_API_TEST) globalThis.__plapi = env.PL_API_TEST;   // local load tests only
+  AC_ENV = env; const db = env.DB; await acInit(db); globalThis.__acdb = globalThis.__acdb || db; if (env.PL_API_TEST) globalThis.__plapi = env.PL_API_TEST;   // local load tests only
   let p = {}; try { const ct = request.headers.get("content-type") || ""; p = ct.includes("json") ? await request.json() : Object.fromEntries(new URLSearchParams(await request.text())); } catch (e) { return J({ ok: false, err: "bad" }, 400); }
   const a = String(p.a || ""), now = Date.now(), bg = f => { try { ctx && ctx.waitUntil ? ctx.waitUntil(f) : f.catch(() => {}); } catch (e) {} };
   // is encryption switched on? only yes/no and counts, never the key or anyone's data (Sam, 19 Dec 2026)
@@ -1056,6 +1056,18 @@ async function acApi(request, env, ctx) {
     return J(j);
   }
   // 📱 members who joined while the Google Sheet was down: listed for Sam in Admin › Members (Sam, 24 Dec 2026). Admins only.
+  // 🔑 app access codes (Sam, 25 Dec 2026): the HR Desk is open to HR / recruiter members; anyone else asks Sam for a code made for their email.
+  if (a === "pl_appcode_make" || a === "pl_appcode_ok") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS appsec (k TEXT PRIMARY KEY, v TEXT)").run();
+    let sec = await db.prepare("SELECT v FROM appsec WHERE k = 'code'").first();
+    if (!sec) { const v = acHex(crypto.getRandomValues(new Uint8Array(24))); await db.prepare("INSERT OR IGNORE INTO appsec (k, v) VALUES ('code', ?1)").bind(v).run(); sec = await db.prepare("SELECT v FROM appsec WHERE k = 'code'").first(); }
+    const app = String(p.app || "hr").replace(/[^a-z0-9_]/g, "").slice(0, 20) || "hr";
+    const mk = async em => { const h = (await sha(sec.v + "|" + app + "|" + em)).slice(0, 8).toUpperCase(); return h.slice(0, 4) + "-" + h.slice(4); };
+    if (a === "pl_appcode_make") { if (!(await plIsAdmin(p.t))) return J({ ok: false, err: "auth" }); const em = acMail(p.em); if (!em) return J({ ok: false, err: "email" }); return J({ ok: true, em, app, code: await mk(em) }); }
+    const r = acTok(p.t) ? await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(p.t).first() : null; if (!r || !r.em) return J({ ok: false, err: "auth" });
+    const want = await mk(acMail(r.em)), got = String(p.code || "").toUpperCase().replace(/[^0-9A-F]/g, "");
+    return J(got.length === 8 && got === want.replace("-", "") ? { ok: true, app } : { ok: false, err: "code" });
+  }
   if (a === "pl_admin_local") {
     if (!(await plIsAdmin(p.t))) return J({ ok: false, err: "auth" });
     let rows = []; try { rows = (await db.prepare("SELECT q.em, q.name, q.ph, q.at, a.at AS last FROM plsignq q LEFT JOIN acct a ON a.em = q.em ORDER BY q.at DESC LIMIT 200").all()).results || []; } catch (e) {}
@@ -1083,18 +1095,20 @@ async function acApi(request, env, ctx) {
   }
   // 🔑 forgot password (Sam, 25 Dec 2026): members who joined while the sheet was down live only here, so the sheet had no row and sent nothing.
   // Give them a sheet row first (it emails the code), then the usual reset; their Planner moves to the sheet's login token on reset.
-  if (a === "pl_forgot") {
+  if (a === "pl_forgot" || a === "pl_admin_forgot") {   // pl_admin_forgot: Sam sends the code for a member from Admin and sees what happened
+    const adm = a === "pl_admin_forgot"; if (adm && !(await plIsAdmin(p.t))) return J({ ok: false, err: "auth" });
     const em = acMail(p.email); if (!em) return J({ ok: false, err: "email" });
     let j = null; try { j = await acSheet({ a: "pl_forgot", email: em }); } catch (e) { j = { ok: false, err: "sheet" }; }
     if (j && j.err === "sent") {
       const r = await db.prepare("SELECT name, ph FROM acct WHERE em = ?1 ORDER BY upd DESC LIMIT 1").bind(em).first();
-      if (!r) return J({ ok: true, err: "none" });
+      if (!r) return J({ ok: true, err: "none", how: adm ? "none" : undefined });
       const nm = String(r.name || "").trim().length >= 2 ? String(r.name).trim() : "Member";
       let k = null; try { k = await acSheet({ a: "pl_signup", email: em, name: nm, phone: r.ph || "", password: acHex(crypto.getRandomValues(new Uint8Array(16))) }); } catch (e) { k = { ok: false, err: "sheet" }; }
-      if (k && (k.ok || k.need)) return J({ ok: true, sent: 1 });
+      if (k && (k.ok || k.need)) return J({ ok: true, sent: 1, how: adm ? "made" : undefined });
       if (k && k.err === "exists") { try { j = await acSheet({ a: "pl_forgot", email: em }); } catch (e) { j = { ok: false, err: "sheet" }; } return J(j || { ok: false, err: "sheet" }); }
       return J({ ok: false, err: "sheet" });
     }
+    if (adm && j && j.ok) j.how = j.err === "wait" ? "wait" : "sheet";
     return J(j || { ok: false, err: "sheet" });
   }
   if (a === "pl_verify" || a === "pl_reset") {   // email codes stay on the sheet; keep the session it returns
