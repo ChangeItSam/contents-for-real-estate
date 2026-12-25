@@ -229,16 +229,6 @@
    "src": "fäm Properties new projects list (registered 17 Nov 2026, handover Q4 2029), read 20 Nov 2026; DLD record not found"
   },
   {
-   "name": "Ventana Residences",
-   "dev": "Zedor",
-   "area": "Warsan 4",
-   "comm": "Warsan 4",
-   "near": "Dragon Mart",
-   "tags": "warsan zedor ventana dragon mart silicon oasis",
-   "added": "2026-11-22",
-   "src": "Developers News Magazine / Zawya, 20 Nov 2026 (Zedor's first Dubai project: 127 apartments + 3 retail, from AED 520k, 50% booked before formal launch, handover Q1 2028)"
-  },
-  {
    "name": "W Residences Dubai - JLT (Phase 3)",
    "dev": "Signature Developers",
    "area": "Jumeirah Lakes Towers",
@@ -398,19 +388,6 @@
    "tags": "y a s developers yas al furjan boutique",
    "added": "2026-12-01",
    "src": "Khaleej Times, 16 Feb 2026 (launch: 72 residences, 1-3 BR); Property Finder new-projects page read 1 Dec 2026 (handover Q2 2029)"
-  },
-  {
-   "name": "The Collective",
-   "dev": "Bold Developer",
-   "area": "Dubai South Residential District",
-   "comm": "Dubai South",
-   "ll": [
-    24.94354,
-    55.2199
-   ],
-   "tags": "bold developer bold living the collective by bold dubai south dwc",
-   "added": "2026-12-01",
-   "src": "Property Finder new-projects page, read 1 Dec 2026 (Dubai South Residential District, handover Q1 2028)"
   },
   {
    "name": "Siora by Beyond",
