@@ -22,7 +22,7 @@ html:not([data-th=daylight]):not([data-th=bold]):not([data-th=blush]) .tabs butt
 
 /* page header with title, subtitle and picture (added by ds.js) */
 .ds-ph{display:flex;position:relative;align-items:center;min-height:112px;margin:4px 0 12px;padding:14px 18px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(243,220,151,.3);grid-column:1/-1}
-.ds-ph img{position:absolute;right:0;top:0;height:100%;width:62%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 45%);mask-image:linear-gradient(90deg,transparent 0,#000 45%)}
+.ds-ph img{position:absolute;right:0;top:0;height:100%;width:62%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 40%,#000 58%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 40%,#000 58%,transparent 100%)}/* both sides of the banner photo fade into the background (Sam, 25 Dec 2026) */
 .ds-ph div{position:relative;z-index:1;max-width:62%}
 .ds-ph small{display:block;font:600 13px var(--ds-sans);color:#E0C072;letter-spacing:.02em}
 .ds-ph h1{margin:0;font:700 34px/1.08 var(--ds-serif);color:#FFFFFF}
