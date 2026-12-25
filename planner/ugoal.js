@@ -81,13 +81,17 @@
   // the wheel at the top of the Apps page: spinning pie, tap a slice to pull it out and read why
   function mount(box, go, D) {
     var sel = null, open = false; sideCss();
+    // the slice's story opens below the wheel: bring it up above the bottom menu and meters, so it is never hidden (Sam, 25 Dec 2026)
+    var show = function () { var d = box.querySelector('.ugdet'); if (!d) return; var r = d.getBoundingClientRect(), vb = innerHeight, vt = 0;
+      [].forEach.call(document.querySelectorAll('body *'), function (e) { if (e.offsetHeight < 20 || e.offsetHeight > innerHeight * 0.5) return; var cs = getComputedStyle(e); if (cs.position !== 'fixed' && cs.position !== 'sticky') return; var q = e.getBoundingClientRect(); if (q.bottom < 0 || q.top > innerHeight || q.width < innerWidth * 0.5) return; if (q.top > innerHeight * 0.5) vb = Math.min(vb, q.top); else if (cs.position === 'fixed') vt = Math.max(vt, q.bottom) });
+      var need = r.bottom - (vb - 12); if (need > 0) { var room = r.top - (vt + 12); scrollBy({ top: Math.min(need, Math.max(0, room)), behavior: 'smooth' }) } };
     var draw = function () {
       var x = sel ? BY[sel] : null;
       var sd = D ? sides(D, sel) : ['', ''];
       box.innerHTML = '<div class="ugwrap' + (open ? ' open' : '') + '"><div class="ugl1">' + sd[0] + '</div><div style="text-align:center"><div style="font:900 13px Montserrat;letter-spacing:.12em;color:#ffd23f">🎯 MY ULTIMATE GOAL</div><div style="font-weight:800;font-size:16px;margin:2px 0 2px">Financial freedom & retirement · 100%</div><div class="sub" style="font-size:12.5px;margin:0 0 4px">' + (x ? x.ic + ' ' + esc(x.n) + ' = <b>' + x.p + '%</b> of the goal' : 'Every app adds its slice. Tap a slice.') + '</div>' + svg(sel, 240, true) + (D ? '<br><button class="btn ghost sm ugmore" data-ugm>' + (open ? '▲ Hide' : '📊 Today in your apps · This week\'s focus ▸') + '</button>' : '') + '</div><div class="ugr1">' + sd[1] + '</div></div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0">' + P.map(function (y) { return '<button data-ug="' + y.k + '" class="btn ' + (sel === y.k ? '' : 'ghost ') + 'sm" style="flex:none;padding:6px 10px"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + y.c + ';margin-right:5px" data-nolt></i>' + y.ic + ' ' + y.p + '%</button>' }).join('') + '</div>' +
-        (x ? '<div class="stat" style="text-align:left;margin-top:8px">' + detail(x) + '<button class="btn sm" data-ugo="' + x.tab + '" style="margin-top:8px">Open ' + esc(x.app.split(',')[0].split(' and ')[0]) + ' ›</button></div>' : '') + NOTE;
-      [].forEach.call(box.querySelectorAll('[data-ug]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-ug'); sel = sel === k ? null : k; draw() } });
+        (x ? '<div class="stat ugdet" style="text-align:left;margin-top:8px">' + detail(x) + '<button class="btn sm" data-ugo="' + x.tab + '" style="margin-top:8px">Open ' + esc(x.app.split(',')[0].split(' and ')[0]) + ' ›</button></div>' : '') + NOTE;
+      [].forEach.call(box.querySelectorAll('[data-ug]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-ug'); sel = sel === k ? null : k; draw(); if (sel) setTimeout(show, 30) } });
       [].forEach.call(box.querySelectorAll('[data-ugo]'), function (o) { o.onclick = function () { if (window.FX && FX.open) FX.open(); go(o.getAttribute('data-ugo')) } });
       var mo = box.querySelector('[data-ugm]'); if (mo) mo.onclick = function () { open = !open; draw() } };
     draw();
