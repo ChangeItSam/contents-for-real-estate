@@ -60,6 +60,35 @@
   function dmy(s) { var m = String(s || '').match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); if (!m) return ''; return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) }
   function half(v) { v = String(v || '').replace(/\s+/g, ' ').trim(); var w = v.split(' '); if (w.length % 2 === 0 && w.length > 1 && w.slice(0, w.length / 2).join(' ').toLowerCase() === w.slice(w.length / 2).join(' ').toLowerCase()) return w.slice(0, w.length / 2).join(' '); return v }
   function plusD(d, n) { var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
+  // 📄 Reservation Form layout (Nshama and others, Sam 25 Dec 2026): labels without colons, dates like 20-Jan-2025, often a scan (OCR noise such as "10 'Ml" for 10%).
+  // Fills only what the main reader left empty; plan % worked out from each amount ÷ price, kept only when the rows add up to about 100%.
+  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function dmon(s) { var m = String(s || '').match(/(\d{1,2})[\s-]([A-Za-z]{3})[a-z]*[\s-](\d{4})/); if (!m) return ''; var mo = MON[m[2].toLowerCase()]; if (!mo) return ''; return m[3] + '-' + ('0' + mo).slice(-2) + '-' + ('0' + m[1]).slice(-2) }
+  function cap(v) { return String(v || '').replace(/\s+/g, ' ').trim().replace(/\b([A-Z])([A-Z]+)\b/g, function (m, a, b) { return a + b.toLowerCase() }) }
+  function resv(u, F) { var x = u.x, g = function (re) { var m = F.match(re); return m ? (m[1] || '').trim() : '' }, D = '(\\d{1,2}-[A-Za-z]{3}-\\d{4})';
+    if (!u.bk) u.bk = dmon(g(new RegExp('\\b(?:Reservation |Booking )?Date\\s*[:.]?\\s*' + D, 'i'))) || dmon(g(new RegExp('RESERVATION\\s+Date\\s*[:.]?\\s*' + D, 'i')));
+    if (!u.proj) { var bn = g(/Building Name\s*[:.]?\s*([A-Za-z0-9 '&-]{2,40}?)\s+(?:Property|Unit|No\.)/i); if (bn) u.proj = cap(bn) }
+    var pj = g(/\bProject\s*[:.]?\s*([A-Za-z0-9 '&-]{2,40}?)\s+(?:Building|Property|Unit)/i); if (pj) { if (!u.proj) u.proj = cap(pj); else if (!u.area && cap(pj) !== u.proj) u.area = cap(pj) }
+    if (!u.unit) u.unit = g(/Property \(Unit\)\s*[:.]?\s*([A-Z0-9][A-Z0-9 \/-]{2,22}?)\s+(?:No\.|Parking|Total|Bed)/i) || g(/\bUnit\s*[:.]?\s*([A-Z0-9]{1,6}[-\/ ][A-Z0-9\/ -]{1,16}?)\s+(?:No\.|Parking|Total|Bed)/);
+    if (u.br == null) { var bd = g(/No\.?\s*of\s*Bed\s*rooms\s*[:.]?\s*(\d|Studio)/i); if (bd) { u.br = /studio/i.test(bd) ? 0 : +bd; if (!u.type) u.type = u.br ? u.br + ' BR' : 'Studio' } }
+    if (!x.park) x.park = g(/\bParking\s*[:.]?\s*(\d{1,2})\b/i);
+    if (x.vat && /^\d$/.test(x.vat)) delete x.vat;
+    if (!x.b1) { var nm = F.match(/\bName\s*[.:]+\s*([A-Z][A-Za-z .'-]{2,60}?)\s+Name\s*[.:]+\s*([A-Z][A-Za-z .'-]{2,60}?)\s*(?:[.:]\s*)*License/); if (nm) { x.b1 = cap(nm[1].replace(/[ .]+$/, '')); x.b2 = cap(nm[2].replace(/[ .]+$/, '')) }
+      else { var n1 = g(/\bName\s*[.:]+\s*([A-Z][A-Za-z .'-]{2,60}?)\s*(?:[.:]\s*)*(?:License|Nationality|Passport)/); if (n1) x.b1 = cap(n1.replace(/[ .]+$/, '')) }
+      if (x.b1) u.cn = x.b1 + (x.b2 ? ' & ' + x.b2 : '') }
+    if (!x.agency) x.agency = cap(g(/Agency Name\s*[.:\s]*(?:Yes\s*[.:\s]*)?([A-Z][A-Z0-9 .&'-]{3,60}?(?:L\.L\.C|LLC|FZE|FZCO|BROKERAGE))/));
+    if (!u.rows.length && u.price) { var re = new RegExp(D + '\\s+(.{0,80}?)\\s(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?)\\b', 'g'), m, seen = {}, R = [];
+      while ((m = re.exec(F))) { var d = dmon(m[1]), amt = +m[3].replace(/,/g, ''); if (!d || seen[d] || amt >= u.price * 0.95 || amt < u.price * 0.005) continue; seen[d] = 1;
+        var n = m[2].replace(/[^A-Za-z0-9% ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/(?:\s+(?:\d+\s*%?|%|Ml|Payment Percentage|Amount))+$/i, '').trim(), back = F.slice(Math.max(0, m.index - 60), m.index);
+        if (/^th\b|^_?$|^\W*$/i.test(n) || n.length < 3) n = /Complet/i.test(back) ? 'On completion' : /Handover/i.test(back) ? 'On handover' : '';
+        R.push({ d: d, amt: amt, n: n }) }
+      var sum = R.reduce(function (t, r) { return t + r.amt }, 0);
+      if (R.length >= 2 && Math.abs(sum - u.price) <= u.price * 0.03) { R.sort(function (a, b) { return a.d < b.d ? -1 : 1 });
+        u.rows = R.map(function (r, i) { var nn = r.n || (i === R.length - 1 ? 'On completion' : (i + 1) + (i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th') + ' instalment'); nn = nn.replace(/installment/i, 'instalment');
+          return { d: r.d, pct: Math.round(r.amt / u.price * 1000) / 10, n: nn.charAt(0).toUpperCase() + nn.slice(1).toLowerCase() } });
+        var cm = u.rows.filter(function (r) { return /complet|handover/i.test(r.n) })[0] || u.rows[u.rows.length - 1]; u.ho = cm.d } }
+    if (u.bk && !u.fees.length) u.fees.push({ n: 'DLD (Land Department fee)', pct: 4, d: plusD(u.bk, 7) });
+  }
   function otp(raw) {
     var T = String(raw || '').replace(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+/g, ' ').replace(/[\u00A0\t]/g, ' ').replace(/\bN (?=[a-z])/g, 'N'), F = T.replace(/\s+/g, ' '), g = function (re, i) { var m = F.match(re); return m ? (m[i || 1] || '').trim() : '' };
     var LN = T.split(/\n/), lv = function (re, cont, from) { re = re.replace(/ /g, '\\s+'); for (var i = from || 0; i < LN.length; i++) { var m = LN[i].match(new RegExp('^\\s*' + re + '\\s*:\\s*(.*)$', 'i')); if (!m) continue; var v = m[1].split(/\s{2,}|\s:\s|\s:$/)[0].trim(); v = v.replace(/(\s+[A-Z])+$/, function (z) { return /^(\s+[IL])+$/.test(z) ? '' : z }).trim();
@@ -97,6 +126,7 @@
     var lp = F.match(/rate of (\w+) percent \((\d+(?:\.\d+)?)%\) for.{0,140}?the first month and (\w+) percent \((\d+(?:\.\d+)?)%\)/i); if (lp) x.late = lp[2] + '% for the first month, then ' + lp[4] + '% a month (compounded)';
     if (/Purchaser shall sign the SPA no later than/i.test(F)) x.spaDays = +g(/sign the SPA no later than\s*\w+\s*\((\d+)\)\s*days/i) || 7;
     x.b1 = x.b1.replace(/\b([A-Z])([A-Z]+)\b/g, function (m, a, b) { return a + b.toLowerCase() }); if (x.b2) x.b2 = x.b2.replace(/\b([A-Z])([A-Z]+)\b/g, function (m, a, b) { return a + b.toLowerCase() }); if (x.b1) u.cn = x.b1 + (x.b2 ? ' & ' + x.b2 : '');
+    resv(u, F);
     Object.keys(x).forEach(function (k2) { if (x[k2] === '' || x[k2] == null) delete x[k2] }); u.src = 'otp';
     return u;
   }
