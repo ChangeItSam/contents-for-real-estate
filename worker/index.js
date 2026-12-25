@@ -1081,9 +1081,28 @@ async function acApi(request, env, ctx) {
     if (j && j.ok && em && pw.length >= 8) { const salt = acHex(crypto.getRandomValues(new Uint8Array(16))); await db.prepare("INSERT INTO acct_pend (em, hash, salt, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(em) DO UPDATE SET hash = excluded.hash, salt = excluded.salt, at = excluded.at").bind(em, await acHash(pw, salt), salt, now).run(); }
     return J(j);
   }
+  // 🔑 forgot password (Sam, 25 Dec 2026): members who joined while the sheet was down live only here, so the sheet had no row and sent nothing.
+  // Give them a sheet row first (it emails the code), then the usual reset; their Planner moves to the sheet's login token on reset.
+  if (a === "pl_forgot") {
+    const em = acMail(p.email); if (!em) return J({ ok: false, err: "email" });
+    let j = null; try { j = await acSheet({ a: "pl_forgot", email: em }); } catch (e) { j = { ok: false, err: "sheet" }; }
+    if (j && j.err === "sent") {
+      const r = await db.prepare("SELECT name, ph FROM acct WHERE em = ?1 ORDER BY upd DESC LIMIT 1").bind(em).first();
+      if (!r) return J({ ok: true, err: "none" });
+      const nm = String(r.name || "").trim().length >= 2 ? String(r.name).trim() : "Member";
+      let k = null; try { k = await acSheet({ a: "pl_signup", email: em, name: nm, phone: r.ph || "", password: acHex(crypto.getRandomValues(new Uint8Array(16))) }); } catch (e) { k = { ok: false, err: "sheet" }; }
+      if (k && (k.ok || k.need)) return J({ ok: true, sent: 1 });
+      if (k && k.err === "exists") { try { j = await acSheet({ a: "pl_forgot", email: em }); } catch (e) { j = { ok: false, err: "sheet" }; } return J(j || { ok: false, err: "sheet" }); }
+      return J({ ok: false, err: "sheet" });
+    }
+    return J(j || { ok: false, err: "sheet" });
+  }
   if (a === "pl_verify" || a === "pl_reset") {   // email codes stay on the sheet; keep the session it returns
     const j = await acSheet({ a, email: p.email || "", code: p.code || "", password: p.password || "" });
+    let moved = false;
+    if (j && j.ok && j.s && acTok(j.s.t)) { const ot = await db.prepare("SELECT t FROM acct WHERE em = ?1 AND t != ?2 ORDER BY upd DESC LIMIT 1").bind(acMail(j.s.em), j.s.t).first(); if (ot) { await acMove(db, ot.t, j.s.t); moved = true; } }   // a member who was only here keeps their Planner under the new login
     if (j && j.ok && j.s) await acStore(db, j.s, a === "pl_reset" ? { pw: String(p.password || "") } : null);
+    if (moved) { const r3 = await db.prepare("SELECT * FROM acct WHERE t = ?1").bind(j.s.t).first(); if (r3) { try { r3.d = await acDec(r3.d); return J({ ok: true, s: acSession(r3) }); } catch (e) {} } }
     if (j && j.ok && j.s && a === "pl_verify") { const pe = await db.prepare("SELECT hash, salt FROM acct_pend WHERE em = ?1").bind(acMail(j.s.em)).first();
       if (pe) { await db.prepare("UPDATE acct SET hash = ?2, salt = ?3 WHERE t = ?1 AND hash IS NULL").bind(j.s.t, pe.hash, pe.salt).run(); await db.prepare("DELETE FROM acct_pend WHERE em = ?1").bind(acMail(j.s.em)).run(); } }
     return J(j);
