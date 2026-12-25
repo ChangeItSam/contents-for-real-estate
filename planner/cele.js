@@ -164,7 +164,7 @@
       sec.innerHTML = '<div class="ct">' + (c.t === 'deal' ? '🎉 Deal closed today!' : '🎉 ' + esc(c.msg)) + '</div><div class="cs">' + esc(c.t === 'deal' ? [c.proj, c.dev, c.beds].filter(Boolean).join(' · ') + (c.comm ? ' · AED ' + fmt(c.comm) + ' commission' : '') : c.sub || '') + '</div>' +
         (L.length ? L.map(function (x) { return '<div class="li"><span style="font-size:20px">' + x[0] + '</span><span class="tx">' + x[1] + '</span></div>' }).join('') : '') +
         '<p class="sub" style="margin-top:8px">' + (c.t === 'deal' ? 'This is a great job. Enjoy today, then follow up the next one. 💪' : 'One milestone down. On to the next one! 🚀') + (todays.length > 1 ? ' · ' + todays.length + ' wins today' : '') + '</p>';
-      var anchor = app.querySelector('section.card'); if (anchor) app.insertBefore(sec, anchor); else app.appendChild(sec);
+      var anchor = [].filter.call(app.children, function (e) { return e.matches && e.matches('section.card') })[0]; if (anchor) app.insertBefore(sec, anchor); else app.appendChild(sec);   // a direct child only: a nested card made insertBefore throw (25 Dec 2026)
     }
     // EOI: a corner card for one hour
     var e = C.filter(function (c) { return c.t === 'eoi' && now - new Date(c.at) < 36e5 && !c.closed }).pop(), old = document.getElementById('cetoast');
