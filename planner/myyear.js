@@ -34,12 +34,41 @@
     ['bin', '✅', 'Done or not done', 'e.g. buy a property, take a holiday', 'none'], ['ms', '🪜', 'Milestones', 'progress = steps completed', 'none']];
   var MTI = {}; MT.forEach(function (m) { MTI[m[0]] = m });
   var PRI = { h: ['High', 3], m: ['Medium', 2], l: ['Low', 1] };
+  // 🔗 auto-tracked resolutions (Sam, 26 Dec 2026): progress comes straight from the Goal Meter's deals, commission and money coming in
+  var SRC = { deals: ['🤝', 'Deals closed (Goal Meter)', 'rep', 'deals'], comm: ['💼', 'Commission earned: received + on the way', 'fin', 'AED'], 'in': ['📥', 'My income: money coming in', 'fin', 'AED'] };
+  function rng(r) { var a = r.sd || (Y.sel + '-01-01'), b = r.td || (Y.sel + '-12-31'); return [a, b] }
+  function moneyIn(st, en) {   // same rule as Goals: commission actually received (each part, by date) + monthly income and rent per month passed + one-off income
+    var P = D.plan || {}, S = (D.port && D.port.set) || {}, today = td(), to = en < today ? en : today, rec = 0; if (to < st) return 0;
+    (P.deals || []).forEach(function (x) { if (x.t !== 'deal') return; (x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : [])).forEach(function (q) { var d = String(q.d || '').slice(0, 10); if (d >= st && d <= to) rec += +q.amt || 0 }) });
+    var agent = P.pro === 'realestate' || P.pro === 'sales' || (D.prof || {}).pay === 'comm' || /real ?estate|realtor|broker|propert/i.test(String((D.prof || {}).role || '')), pas = 0;
+    try { if (window.PORT && PORT.money) pas = +PORT.money(D).pas || 0 } catch (e) {}
+    var mo = (agent ? 0 : +S.earned || 0) + (+S.otherin || 0); if (!mo && !agent) mo = ((D.money && D.money.inc) || []).reduce(function (t, x) { return t + (+x.v || 0) }, 0); mo += pas;
+    var a = new Date(st + 'T00:00:00'), b = new Date(to + 'T00:00:00'), months = Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0));
+    ((D.money && D.money.bonus) || []).forEach(function (x) { var d = String(x.d || '').slice(0, 10); if (d >= st && d <= to) rec += +x.v || 0 });
+    return Math.round(rec + mo * months);
+  }
+  function auto(r) {
+    if (!r.src || !SRC[r.src]) return null; var R = rng(r), inR = function (d) { d = String(d || '').slice(0, 10); return d >= R[0] && d <= R[1] };
+    try { if (window.PLAN && PLAN.sync) PLAN.sync(D) } catch (e) {}
+    var ds = ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'deal' && inR(x.date) });
+    if (r.src === 'deals') return ds.length + ((D.plan && D.plan.pastc) || []).filter(function (x) { return inR(x.cd || x.date) }).length;
+    if (r.src === 'comm') return Math.round(ds.reduce(function (t, x) { return t + (+x.comm || 0) }, 0));
+    return moneyIn(R[0], R[1]);
+  }
+  function linkGuess(r) {   // resolutions written before the link existed: deals / commission / income titles link themselves once
+    if (r.src !== undefined) return; r.src = '';
+    if (r.mt === 'bin' || r.mt === 'ms' || r.mt === 'dec' || r.mt === 'pct' || r.mt === 'dur') return; if (r.mt === 'inc' && +num(r.start) > 0) return;
+    var t = String(r.title || '') + ' ' + String(r.unit || '');
+    if (/deal/i.test(t)) r.src = 'deals'; else if (/commission/i.test(t)) r.src = 'comm'; else if (/income|earn|money (coming )?in/i.test(t)) r.src = 'in';
+    if (r.src) { r.mt = SRC[r.src][2]; if (!r.unit) r.unit = SRC[r.src][3] }
+  }
   var STT = { draft: '📝 Draft', active: '▶️ Active', paused: '⏸️ Paused', done: '🏆 Completed', cancel: '✖️ Cancelled', arch: '🗄️ Archived' };
 
   function defYear() { var d = new Date(); return String(d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear()) }
   function init(d) {
     Y = d.year = d.year || {}; Y.plans = Y.plans || {}; Y.sel = Y.sel || defYear(); Y.f = Y.f || { cat: '', st: 'live', q: '' };
     if (!Y.plans[Y.sel]) Y.plans[Y.sel] = { theme: '', obj: '', res: [], at: td() };
+    Y.plans[Y.sel].res.forEach(linkGuess);
     return Y.plans[Y.sel];
   }
   function plan() { return Y.plans[Y.sel] }
@@ -48,7 +77,7 @@
 
   // ---------- progress engine (blueprint §8) ----------
   function prog(r) {
-    var s = num(r.start), t = num(r.target), c = num(r.cur), p = 0;
+    var s = num(r.start), t = num(r.target), c = num(r.cur), p = 0, av = auto(r); if (av != null) { c = av; if (r.mt === 'inc') s = 0 }
     if (r.st === 'done') return { p: 100, over: 0 };
     if (r.mt === 'bin') p = 0;
     else if (r.mt === 'ms') { var M = r.ms || [], tw = M.reduce(function (a, m) { return a + (+m.w || 1) }, 0), dw = M.filter(function (m) { return m.done }).reduce(function (a, m) { return a + (+m.w || 1) }, 0); p = tw ? dw / tw * 100 : 0 }
@@ -81,7 +110,7 @@
       '.my-cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.my-cats button{display:flex;gap:8px;align-items:center;text-align:left;padding:10px;border-radius:14px;border:1px solid rgba(212,175,55,.35);background:rgba(255,255,255,.04);color:inherit;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}.my-cats button.on{border-color:#ffd23f;box-shadow:0 0 0 1px #ffd23f}.my-cats span{font-size:20px}' +
       '.my-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.my-chips button{border:1px solid rgba(212,175,55,.4);background:rgba(255,255,255,.05);color:inherit;border-radius:999px;padding:6px 12px;font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer}.my-chips button.on{background:linear-gradient(135deg,#F3DC97,#ffd23f);color:#08142a}' +
       '.my-ms{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13.5px}.my-ms input{width:18px;height:18px}.my-ov{position:fixed;inset:0;z-index:9999;background:rgba(5,10,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}.my-ov>.card{max-width:520px;width:100%;margin:auto 0}' +
-      '.my-ov .row>div{min-width:0}.my-ov input[type=date]{width:100%;min-width:0;box-sizing:border-box}.my-cb{display:flex;justify-content:space-between;font-size:12.5px;margin:6px 0 3px}';
+      '.my-ov .row>div{min-width:0}.my-ov input[type=date]{width:100%;min-width:0;box-sizing:border-box}.mymeter{grid-column:1/-1;margin:0 0 12px}.my-cb{display:flex;justify-content:space-between;font-size:12.5px;margin:6px 0 3px}';
     document.head.appendChild(s);
   }
 
@@ -144,6 +173,7 @@
 
   function resHTML(r) {
     var p = prog(r), m = MTI[r.mt] || MT[0], c = CI[r.cat] || CATS[0], nx = (r.ms || []).filter(function (x) { return !x.done })[0];
+    var av = auto(r); if (av != null) return resHTMLa(r, p, av, c);
     var pos = r.mt === 'bin' || r.mt === 'ms' ? '' : '<small class="sub" style="display:block">' + (r.mt === 'inc' || r.mt === 'dec' ? 'Start ' + fmt(num(r.start)) + ' → now ' + fmt(num(r.cur) == null ? num(r.start) : num(r.cur)) + ' → target ' + fmt(num(r.target)) : 'Done so far ' + fmt(num(r.cur) || 0) + ' of ' + fmt(num(r.target))) + (r.unit ? ' ' + esc(r.unit) : '') + (p.over ? ' · 🎉 ' + Math.round(p.over) + '% over target' : '') + '</small>';
     return '<div class="my-r" data-rid="' + r.id + '"><div class="my-rt"><b>' + c[1] + ' ' + esc(r.title) + '</b><b style="color:#ffd23f">' + Math.round(p.p) + '%</b></div>' +
       '<div class="my-bar" style="margin:6px 0"><i style="width:' + p.p + '%"></i></div>' + pos +
@@ -151,6 +181,14 @@
       (r.why ? '<p class="sub" style="font-size:12.5px;margin:6px 0 0">💛 ' + esc(r.why) + '</p>' : '') +
       ((r.ms || []).length ? '<div style="margin-top:6px">' + r.ms.map(function (x, i) { return '<label class="my-ms"><input type="checkbox" data-msd="' + r.id + '|' + i + '"' + (x.done ? ' checked' : '') + (r.st === 'active' || r.st === 'draft' ? '' : ' disabled') + '><span style="flex:1' + (x.done ? ';text-decoration:line-through;opacity:.7' : '') + '">' + esc(x.t) + (x.due ? ' <small class="sub">· ' + nice(x.due) + '</small>' : '') + '</span></label>' }).join('') + '</div>' : '') +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + actBtns(r) + '</div></div>';
+  }
+  function resHTMLa(r, p, av, c) {
+    var S0 = SRC[r.src];
+    return '<div class="my-r" data-rid="' + r.id + '"><div class="my-rt"><b>' + c[1] + ' ' + esc(r.title) + '</b><b style="color:#ffd23f">' + Math.round(p.p) + '%</b></div>' +
+      '<div class="my-bar" style="margin:6px 0"><i style="width:' + p.p + '%"></i></div><small class="sub" style="display:block">' + S0[0] + ' ' + fmt(av) + (r.unit ? ' ' + esc(r.unit) : '') + ' of ' + fmt(num(r.target)) + (p.over ? ' · 🎉 ' + Math.round(p.over) + '% over target' : '') + '</small>' +
+      '<span class="my-tag my-ok">🔗 Auto: ' + esc(S0[1]) + '</span><span class="my-tag">' + STT[r.st] + '</span><span class="my-tag">' + (PRI[r.pri] || PRI.m)[0] + ' priority</span>' + (r.td ? '<span class="my-tag">🗓️ ' + nice(r.td) + '</span>' : '') + (risk(r) ? '<span class="my-tag my-risk">⚠️ At risk</span>' : '') +
+      (r.why ? '<p class="sub" style="font-size:12.5px;margin:6px 0 0">💛 ' + esc(r.why) + '</p>' : '') +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + actBtns(r).replace(/<button[^>]*data-ra="ck\|[^"]*"[^>]*>[^<]*<\/button>/, '') + '</div></div>';
   }
   function actBtns(r) {
     var B = [];
@@ -218,7 +256,7 @@
   // ---------- goal creation wizard (blueprint §4.2) ----------
   function wizard(ed) {
     css(); init(D);
-    var r = ed ? JSON.parse(JSON.stringify(ed)) : { id: uid(), cat: '', title: '', why: '', mt: 'inc', start: '', target: '', cur: '', unit: '', sd: td() > Y.sel + '-01-01' ? td() : Y.sel + '-01-01', td: Y.sel + '-12-31', pri: 'm', w: '', st: 'active', ms: [], ck: [] };
+    var r = ed ? JSON.parse(JSON.stringify(ed)) : { id: uid(), src: '', cat: '', title: '', why: '', mt: 'inc', start: '', target: '', cur: '', unit: '', sd: td() > Y.sel + '-01-01' ? td() : Y.sel + '-01-01', td: Y.sel + '-12-31', pri: 'm', w: '', st: 'active', ms: [], ck: [] };
     var step = ed ? 2 : 1, m = document.createElement('div'); m.className = 'my-ov'; document.body.appendChild(m);
     m.onclick = function (e) { if (e.target === m) m.remove() };
     var draw = function () {
@@ -231,7 +269,7 @@
           '<label class="lbl" for="wt">Title</label><input class="in" id="wt" maxlength="80" value="' + esc(r.title) + '" placeholder="What do you want this year?">' +
           '<label class="lbl" for="ww">Why it matters to me</label><input class="in" id="ww" maxlength="140" value="' + esc(r.why) + '" placeholder="e.g. So my family feels safe">';
       } else if (step === 3) {
-        h += '<div class="lbl">3. How will you measure it?</div><select class="sel" id="wm">' + MT.map(function (x) { return '<option value="' + x[0] + '"' + (r.mt === x[0] ? ' selected' : '') + '>' + x[1] + ' ' + x[2] + '</option>' }).join('') + '</select><p class="sub" id="wmh" style="font-size:12px;margin:4px 0 0">' + esc(MTI[r.mt][3]) + '</p>' +
+        h += '<div class="lbl">3. How will you measure it?</div><label class="lbl" for="wsrc">🔗 Track it automatically</label><select class="sel" id="wsrc"><option value="">No, I log it myself</option>' + Object.keys(SRC).map(function (x) { return '<option value="' + x + '"' + (r.src === x ? ' selected' : '') + '>' + SRC[x][0] + ' ' + SRC[x][1] + '</option>' }).join('') + '</select>' + (r.src ? '<p class="sub" style="font-size:12px;margin:4px 0 0">Progress fills by itself from your Goal Meter and Money between the start and target dates. Just set the target.</p>' : '') + '<label class="lbl" for="wm">Measured as</label><select class="sel" id="wm"' + (r.src ? ' disabled' : '') + '>' + MT.map(function (x) { return '<option value="' + x[0] + '"' + (r.mt === x[0] ? ' selected' : '') + '>' + x[1] + ' ' + x[2] + '</option>' }).join('') + '</select><p class="sub" id="wmh" style="font-size:12px;margin:4px 0 0">' + esc(MTI[r.mt][3]) + '</p>' +
           '<div id="wnum"' + (r.mt === 'bin' || r.mt === 'ms' ? ' style="display:none"' : '') + '><div class="row" style="gap:6px"><div id="wsc" style="flex:1' + (r.mt === 'inc' || r.mt === 'dec' ? '' : ';display:none') + '"><label class="lbl" for="ws">Starting value</label><input class="in" id="ws" inputmode="decimal" value="' + esc(r.start) + '"></div><div style="flex:1"><label class="lbl" for="wg">Target</label><input class="in" id="wg" inputmode="decimal" value="' + esc(r.target) + '"></div></div>' +
           '<label class="lbl" for="wu">Unit</label><input class="in" id="wu" maxlength="20" value="' + esc(r.unit) + '" placeholder="AED, kg, books, sessions…"></div>' +
           '<div class="row" style="gap:6px"><div style="flex:1"><label class="lbl" for="wsd">Start</label><input class="in" id="wsd" type="date" value="' + esc(r.sd) + '"></div><div style="flex:1"><label class="lbl" for="wtd">Target date</label><input class="in" id="wtd" type="date" value="' + esc(r.td) + '"></div></div>';
@@ -247,9 +285,10 @@
       var bk = m.querySelector('[data-wb]'); if (bk) bk.onclick = function () { keep(); step--; draw() };
       var nx = m.querySelector('[data-wn]'); if (nx) nx.onclick = function () { keep(); var e = check(); if (e) { alert(e); return } step++; draw() };
       [].forEach.call(m.querySelectorAll('[data-wc]'), function (b) { b.onclick = function () { r.cat = b.getAttribute('data-wc'); step = 2; draw() } });
-      [].forEach.call(m.querySelectorAll('[data-wi]'), function (b) { b.onclick = function () { var x = CI[r.cat][3][+b.getAttribute('data-wi')]; r.title = x[0]; r.mt = x[1]; r.unit = x[2]; if (x[3]) r.target = x[3]; draw() } });
+      [].forEach.call(m.querySelectorAll('[data-wi]'), function (b) { b.onclick = function () { var x = CI[r.cat][3][+b.getAttribute('data-wi')]; r.title = x[0]; r.mt = x[1]; r.unit = x[2]; if (x[3]) r.target = x[3]; r.src = /deal/i.test(x[0]) ? 'deals' : /income/i.test(x[0]) && x[1] !== 'dec' ? 'in' : ''; if (r.src) { r.mt = SRC[r.src][2]; r.unit = SRC[r.src][3] } draw() } });
       [].forEach.call(m.querySelectorAll('[data-wp]'), function (b) { b.onclick = function () { r.pri = b.getAttribute('data-wp'); draw() } });
       var wm = m.querySelector('#wm'); if (wm) wm.onchange = function () { keep(); r.mt = wm.value; draw() };
+      var wsr = m.querySelector('#wsrc'); if (wsr) wsr.onchange = function () { keep(); r.src = wsr.value; if (r.src) { r.mt = SRC[r.src][2]; r.unit = SRC[r.src][3]; r.start = '' } draw() };
       [].forEach.call(m.querySelectorAll('[data-ws]'), function (b) {
         b.onclick = function () {
           var how = b.getAttribute('data-ws'), P = plan();
@@ -268,7 +307,7 @@
         if (r.mt === 'bin' || r.mt === 'ms') return '';
         var s = num(r.start), t = num(r.target);
         if (t == null) return 'Type the target number.';
-        if (r.mt === 'inc' && s != null && t <= s) return 'For "Grow a number" the target must be bigger than the start.';
+        if (!r.src && r.mt === 'inc' && s != null && t <= s) return 'For "Grow a number" the target must be bigger than the start.';
         if (r.mt === 'dec' && (s == null || t >= s)) return 'For "Bring a number down" type a start that is bigger than the target.';
         if (r.mt !== 'inc' && r.mt !== 'dec' && t <= 0) return 'The target must be more than 0.';
       }
@@ -277,5 +316,16 @@
     draw();
   }
 
-  window.MYYEAR = { render: render, homeCard: homeCard, add: function (d, kit) { D = d; k = kit; wizard(null) } };
+  // 🎆 the full-width meter under the greeting on Home (Sam, 26 Dec 2026)
+  function meter(d, kit) {
+    D = d; k = kit; css(); var P = init(d), L = P.res, live = L.filter(function (r) { return LIVE[r.st] }), sc = Math.round(score(L)), au = live.filter(function (r) { return auto(r) != null });
+    var el = document.createElement('section'); el.className = 'card mymeter'; el.id = 'mymeter';
+    var bits = au.slice(0, 3).map(function (r) { return SRC[r.src][0] + ' ' + fmt(auto(r)) + (r.unit ? ' ' + esc(r.unit) : '') + ' of ' + fmt(num(r.target)) });
+    el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="h2" style="margin:0">🎆 My New Year Resolution ' + esc(Y.sel) + ' Progress Meter</div><b style="font-size:26px;color:#ffd23f">' + sc + '%</b></div>' +
+      '<div class="my-bar" style="height:16px;margin:10px 0 6px"><i style="width:' + sc + '%"></i></div>' +
+      '<p class="sub" style="margin:0;font-size:13px">' + (live.length ? live.length + ' resolution' + (live.length === 1 ? '' : 's') + ' on the go' + (bits.length ? ' · ' + bits.join(' · ') : '') : 'No resolutions yet. Tap here to set your ' + esc(Y.sel) + ' resolutions.') + '</p>';
+    el.style.cursor = 'pointer'; el.onclick = function () { window.__navTop = 1; k.go('year') };
+    return el;
+  }
+  window.MYYEAR = { meter: meter, render: render, homeCard: homeCard, add: function (d, kit) { D = d; k = kit; wizard(null) } };
 })();
