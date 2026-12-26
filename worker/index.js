@@ -547,8 +547,8 @@ async function plApi(request, env, url) {
         body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 900, system: sys, tools: [{ name: "report", description: "Cosmetic appearance report", input_schema: schema }], tool_choice: { type: "tool", name: "report" },
           messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/" + mt[1], data: img.slice(mt[0].length) } }, { type: "text", text: usr }] }] }) });
       const j = await r.json(); if (!r.ok) return J({ ok: false, err: "ai", code: r.status, msg: cut(j && j.error && j.error.message, 160) }, 502);
-      const tu = (j.content || []).find(c => c.type === "tool_use"); out = tu && tu.input; if (!out) return J({ ok: false, err: "ai" }, 502);
-    } catch (e) { return J({ ok: false, err: "ai" }, 502); }
+      const tu = (j.content || []).find(c => c.type === "tool_use"); out = tu && tu.input; if (!out) return J({ ok: false, err: "ai", msg: "no report: " + cut(j.stop_reason, 40) }, 502);
+    } catch (e) { return J({ ok: false, err: "ai", msg: cut(String(e && e.message || e), 160) }, 502); }
     // server-side check of the AI's answer: allowed values only, short texts, no diagnosis / medicine words
     const BAD = /\b(acne|eczema|rosacea|psoriasis|melasma|dermatitis|infect|cancer|melanoma|carcinoma|allerg|fung|bacteri|disease|disorder|diagnos|prescri|antibiot|steroid|cortiso|retino|tretinoin|isotretinoin|accutane|benzoyl|hydroquinone|medicat|cure|treat(ment)?s?\b|severity|probabilit|ugly|unhealthy|defect|age\b|years old)/i;
     const tx = (v, n) => { v = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n || 140); return BAD.test(v) ? "" : v };

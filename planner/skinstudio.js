@@ -173,7 +173,7 @@
         im.onload = function () { var m = 1024, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
           c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); var data = c.toDataURL('image/jpeg', .85); c.width = c.height = 0;
           var s = S(); fetch('/api/pl/skinai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok(), img: data, prof: s.prof || {} }) })
-            .then(function (r) { return r.json() }).then(function (j) { data = null; if (!j || !j.ok) { st.textContent = { nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photo too big. Try again.' }[j && j.err] || '⚠️ Could not read. Try again.'; return }
+            .then(function (r) { return r.json() }).then(function (j) { data = null; if (!j || !j.ok) { st.textContent = { nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photo too big. Try again.' }[j && j.err] || ('⚠️ Could not read' + (j && (j.code || j.msg) ? ' (' + (j.code || '') + ' ' + String(j.msg || j.err || '').slice(0, 120) + ')' : '') + '. Try again.'); return }
               o.remove(); aiShow(j.r) }).catch(function () { st.textContent = '📶 No connection. Try again.' });
         };
         im.onerror = function () { st.textContent = '🖼️ Could not open that photo.' }; im.src = url;
