@@ -686,6 +686,43 @@ async function plApi(request, env, url) {
     const since = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
     return J({ ok: true, on, days: (r.results || []).map(x => [x.k.slice(-10), +x.v || 0]).filter(x => x[0] >= since) });
   }
+  // 📞 auto call counter (Sam, 26 Dec 2026): an Android automation app (MacroDroid) pings this link when a call ends.
+  // Only the count is kept, per day: outgoing (o), answered incoming (i), missed (m). No phone numbers or names are sent or stored.
+  if (route === "calls") {
+    if (b.k || url.searchParams.get("k")) {
+      const k = cut(url.searchParams.get("k") || b.k, 80); if (!k || k.length < 20) return J({ ok: false, err: "key" }, 403);
+      const row = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("clk:" + await sha(k)).first(); if (!row) return J({ ok: false, err: "key" }, 403);
+      const uid = row.v; let tz = 240; try { const u = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("clu:" + uid).first(); const o = JSON.parse((u && u.v) || "{}"); if (typeof o.tz === "number") tz = o.tz; } catch (e) {}
+      const dir0 = String(url.searchParams.get("dir") || b.dir || "out").toLowerCase(), dur = Math.max(0, Math.round(+String(url.searchParams.get("dur") ?? b.dur ?? "").replace(/[^0-9.]/g, "") || 0));
+      const dir = /miss|reject|declin/.test(dir0) ? "m" : /in/.test(dir0) ? (dur > 0 || /answer/.test(dir0) ? "i" : "m") : "o";
+      const d = new Date(Date.now() + tz * 60e3).toISOString().slice(0, 10), key = "cls:" + uid + ":" + d;
+      const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind(key).first(); let o = { o: 0, i: 0, m: 0, at: 0 }; try { if (old) o = Object.assign(o, JSON.parse(old.v)); } catch (e) {}
+      if (Date.now() - (+o.at || 0) < 3000 && o.ld === dir) return J({ ok: true, date: d, dup: 1, calls: o.o + o.i });   // the same call reported twice
+      o[dir] = (+o[dir] || 0) + 1; o.at = Date.now(); o.ld = dir;
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(key, JSON.stringify(o)).run();
+      return J({ ok: true, date: d, calls: o.o + o.i });
+    }
+    const t = cut(b.t, 80); if (!(await plValid(t))) return J({ ok: false, err: "auth" }, 403);
+    const uid = (await sha("u:" + t)).slice(0, 32);
+    const tzIn = Math.max(-720, Math.min(840, Math.round(+b.tz || 240)));
+    if (b.act === "key") {
+      const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("clu:" + uid).first(); if (old) { try { await db.prepare("DELETE FROM conf WHERE k = ?1").bind("clk:" + JSON.parse(old.v).kh).run(); } catch (e) {} }
+      const k = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, "0")).join(""), kh = await sha(k);
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("clu:" + uid, JSON.stringify({ kh, tz: tzIn })).run();
+      await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2)").bind("clk:" + kh, uid).run();
+      return J({ ok: true, k });
+    }
+    if (b.act === "del") {
+      const old = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("clu:" + uid).first(); if (old) { try { await db.prepare("DELETE FROM conf WHERE k = ?1").bind("clk:" + JSON.parse(old.v).kh).run(); } catch (e) {} }
+      await db.prepare("DELETE FROM conf WHERE k = ?1 OR (k >= ?2 AND k < ?2 || char(65535))").bind("clu:" + uid, "cls:" + uid + ":").run();
+      return J({ ok: true });
+    }
+    const u = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("clu:" + uid).first();
+    if (u && b.tz != null) { try { const o = JSON.parse(u.v); if (o.tz !== tzIn) { o.tz = tzIn; await db.prepare("UPDATE conf SET v = ?2 WHERE k = ?1").bind("clu:" + uid, JSON.stringify(o)).run(); } } catch (e) {} }
+    const r = await db.prepare("SELECT k, v FROM conf WHERE k >= ?1 AND k < ?1 || char(65535)").bind("cls:" + uid + ":").all();
+    const since = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+    return J({ ok: true, on: !!u, days: (r.results || []).map(x => { let o = {}; try { o = JSON.parse(x.v); } catch (e) {} return [x.k.slice(-10), +o.o || 0, +o.i || 0, +o.m || 0]; }).filter(x => x[0] >= since) });
+  }
   if (route === "pp" && request.method === "POST") {
     const t = cut(b.t, 80); if (!t) return J({ ok: false, err: "auth" }, 403);
     const adm = await plIsAdmin(t);
