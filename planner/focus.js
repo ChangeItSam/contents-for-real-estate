@@ -44,16 +44,20 @@
   var SLOT = { d: ['☀️', 'Day', 'The whole day'], h1: ['🌅', '1st half', 'Morning'], h2: ['🌇', '2nd half', 'Afternoon'] };
   function topics(g) { var o = {}; Object.keys(TOP).forEach(function (k) { o[k] = TOP[k] }); (g.tp || []).forEach(function (t) { o[t.id] = [t.ic || '✅', t.n] }); return o }
   function fuKey(D, make) { var Pp = D.plan = D.plan || {}, cm = Pp.cm = Pp.cm || [], c = cm.filter(function (x) { return !x.off && /follow/i.test(x.n || '') })[0]; if (!c && make) { c = { id: 'c_fu' + Date.now().toString(36), n: 'Follow-ups' }; cm.push(c) } return c ? c.id : '' }
+  function cmEnsure(D, id, n) { var Pp = D.plan = D.plan || {}, cm = Pp.cm = Pp.cm || [], c = cm.filter(function (x) { return x.id === id })[0]; if (!c) cm.push({ id: id, n: n }); else if (c.off) delete c.off; return id }   // 📒 own topics live in the one daily log (Sam, 26 Dec 2026)
+  function conKey(D, make) { var Pp = D.plan = D.plan || {}, cm = Pp.cm = Pp.cm || [], c = cm.filter(function (x) { return !x.off && /consult/i.test(x.n || '') })[0]; if (!c && make) { c = { id: 'c_con' + Date.now().toString(36), n: 'Consultations' }; cm.push(c) } return c ? c.id : '' }
   function tval(D, t, day) { var L = ((D.plan || {}).log || {})[day] || {}, sk = function (k) { try { return SUBC.keyOf(D, k) } catch (e) { return k } };
     if (t === 'call' || t === 'meet' || t === 'ref') return +L[sk(t)] || 0;
     if (t === 'wa' || t === 'sms' || t === 'email') return +(((L.sb || {}).msg || {})[t]) || 0;
     if (t === 'fu') { var k = fuKey(D); return k ? +L[k] || 0 : 0 }
-    return +((L.fx || {})[t]) || 0 }
+    if (t === 'consult') { var kc = conKey(D); return (kc ? +L[kc] || 0 : 0) + (+((L.fx || {}).consult) || 0) }
+    return (+L[t] || 0) + (+((L.fx || {})[t]) || 0) }
   function tadd(D, t, n) { if (!n) return; var Pp = D.plan = D.plan || {}, d = ld(), L = ((Pp.log = Pp.log || {})[d] = Pp.log[d] || {});
     if ((t === 'call' || t === 'meet' || t === 'ref') && window.SUBC) return SUBC.logToday(D, t, n, {});
     if ((t === 'wa' || t === 'sms' || t === 'email') && window.SUBC) { var o = {}; o[t] = n; return SUBC.logToday(D, 'msg', n, o) }
     if (t === 'fu') { var k = fuKey(D, 1); L[k] = Math.max(0, (+L[k] || 0) + n); if (Pp.draft && Pp.draft.date === d) Pp.draft[k] = L[k]; return }
-    var fx = L.fx = L.fx || {}; fx[t] = Math.max(0, (+fx[t] || 0) + n) }
+    var key = t === 'consult' ? conKey(D, 1) : t; if (t !== 'consult') { var tp0 = null; goals(D).forEach(function (x) { var r = x.main ? D.goal : real(D, x.id); (r && r.tp || []).forEach(function (y) { if (y.id === t) tp0 = y }) }); cmEnsure(D, t, tp0 ? tp0.n : t) }
+    L[key] = Math.max(0, (+L[key] || 0) + n); if (Pp.draft && Pp.draft.date === d) Pp.draft[key] = L[key] }
   function slotsOf(D, g) {   // the person's own choice, or the starting choice for their work
     if (g.sl) return g.sl; var B = g.lad || g.pm || {}, P0 = (B.params || []), txt = P0.map(function (p) { return p.n + ' ' + p.u }).join(' ') + ' ' + (g.text || '') + ' ' + String(((D.plan || {}).pro) || '');
     var sales = /deal|commission|lead|client|sale|broker|agent|realestate|property/i.test(txt);
@@ -80,7 +84,7 @@
   function edit(gid) {
     var D = P(); if (!D) return; var g = real(D, gid); if (!g) return; var B = box(g), ALL = B.params.map(function (p) { return Object.assign({}, p) }), L = ALL.slice(0, 3), S = JSON.parse(JSON.stringify(slotsOf(D, g))), TP = (g.tp || []).slice(), mpd = +g.mpd || +((D.dial || {}).mpd) || 0, mode = '';
     if (!g.sl) ALL.slice(3).forEach(function (p) { var n = String(p.n || '') + ' ' + String(p.u || ''), t = /\bcall/i.test(n) ? 'call' : /whats|message|sms|e-?mail/i.test(n) ? 'wa' : /follow/i.test(n) ? 'fu' : /referr/i.test(n) ? 'ref' : /meet|viewing/i.test(n) ? 'meet' : '', k = t === 'wa' ? 'h1' : t === 'fu' || t === 'ref' ? 'h2' : 'd';   // steps past the first 3 move into the day boxes
-      if (!t) { t = 'x' + Math.random().toString(36).slice(2, 7); TP.push({ id: t, ic: p.ic || '✅', n: p.n }) } if (S[k].t.indexOf(t) < 0) S[k].t.push(t); if (k === 'd' && p.per === 'd' && !S[k].of) S[k].of = +p.of || 0 });
+      if (!t) { t = 'c_t' + Math.random().toString(36).slice(2, 8); TP.push({ id: t, ic: p.ic || '✅', n: p.n }) } if (S[k].t.indexOf(t) < 0) S[k].t.push(t); if (k === 'd' && p.per === 'd' && !S[k].of) S[k].of = +p.of || 0 });
     var tps = function () { var o = topics({ tp: TP }); return o };
     var sugg = function () { var ks = null; try { ks = window.GSUG && (GSUG.keysOf(g.prof || '') || GSUG.keysOf(GSUG.guess(D, g.text || ''))) } catch (e) {} if (!ks && window.GSUG) ks = Object.keys(GSUG.PD); var have = L.map(function (p) { return p.n }); return (ks || []).map(function (k) { var d = GSUG.PD[k]; return d ? { id: k, ic: d[0], n: d[1], of: d[2], per: d[3], u: d[4] } : null }).filter(function (p) { return p && have.indexOf(p.n) < 0 }).slice(0, 24) };
     var broker = L.some(function (p) { return /meet|viewing/i.test(p.n) }) || ['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf('meet') >= 0 });
@@ -106,7 +110,7 @@
       all('[data-fd]', function (e) { e.onclick = function () { var i = +e.getAttribute('data-fd'); L.splice(i + 1, 0, L.splice(i, 1)[0]); draw() } });
       all('[data-sof]', function (e) { e.oninput = function () { S[e.getAttribute('data-sof')].of = Math.max(0, +String(e.value).replace(/[^\d.]/g, '') || 0) } });
       all('[data-st]', function (e) { e.onclick = function () { var a = e.getAttribute('data-st').split('|'), z = S[a[0]], j = z.t.indexOf(a[1]); if (j >= 0) z.t.splice(j, 1); else z.t.push(a[1]); draw() } });
-      all('[data-snew]', function (e) { e.onclick = function () { var k = e.getAttribute('data-snew'), n = prompt('What do you want to count in ' + SLOT[k][1] + '? e.g. Site visits, Proposals sent'); n = String(n || '').trim().slice(0, 30); if (!n) return; var id = 'x' + Date.now().toString(36); TP.push({ id: id, ic: '✅', n: n }); S[k].t.push(id); draw() } });
+      all('[data-snew]', function (e) { e.onclick = function () { var k = e.getAttribute('data-snew'), n = prompt('What do you want to count in ' + SLOT[k][1] + '? e.g. Site visits, Proposals sent'); n = String(n || '').trim().slice(0, 30); if (!n) return; var id = 'c_t' + Date.now().toString(36); TP.push({ id: id, ic: '✅', n: n }); S[k].t.push(id); draw() } });
       var Sg = mode === 'add' ? sugg() : null; all('[data-fa]', function (e) { e.onclick = function () { if (L.length >= 3) return; var p = Sg[+e.getAttribute('data-fa')]; L.push({ id: p.id, ic: p.ic, n: p.n, of: p.of, per: p.per, u: p.u }); mode = ''; draw() } });
       all('[data-fi]', function (e) { e.onclick = function () { icn = e.getAttribute('data-fi'); all('[data-fi]', function (x) { x.classList.toggle('on', x === e) }) } });
       if (q('#fcadd')) q('#fcadd').onclick = function () { mode = 'add'; draw() };
@@ -118,7 +122,7 @@
         var old = B.params, map = L.map(function (p) { return old.indexOf(old.filter(function (o) { return o.n === p.n })[0]) }), log2 = [];
         (B.log || []).forEach(function (e) { var ni = map.indexOf(e.i); if (ni >= 0) log2.push(Object.assign({}, e, { i: ni })) });
         B.params = L.map(function (p) { var o = { ic: p.ic, n: p.n, of: +p.of || 1, per: p.per || 'w', u: p.u || '' }; if (p.id) o.id = p.id; return o }); B.log = log2;
-        g.sl = S; g.tp = TP.filter(function (t) { return ['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf(t.id) >= 0 }) });
+        g.sl = S; g.tp = TP.filter(function (t) { return ['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf(t.id) >= 0 }) }); g.tp.forEach(function (t) { if (/^c_/.test(t.id)) cmEnsure(D, t.id, t.n) }); if (['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf('consult') >= 0 })) conKey(D, 1); if (['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf('fu') >= 0 })) fuKey(D, 1);
         var mi = q('#fcmpd'); if (mi) { g.mpd = Math.max(1, Math.round(+mi.value || 10)); if (gid === 'main' || (D.dial && D.dial.gid === gid)) { D.dial = D.dial || {}; D.dial.mpd = g.mpd } }
         if (g.chain && !g.chain.auto && B.params.length) g.chain.auto = 1;
         save(); m.remove(); redraw(); try { PLK.go(window.TAB || 'plan') } catch (e) {} if (window.FX && FX.toast) FX.toast('✅ Goal meter updated') };
@@ -172,7 +176,7 @@
     if (p.u !== 'AED' && /\beoi|booking|reserv/i.test(n)) return (((D.plan || {}).deals) || []).filter(function (x) { return x.t === 'eoi' && (x.date || '') >= from && (x.date || '') <= to }).length + (B.log || []).filter(function (l) { return l.i === i && l.d >= from && l.d <= to }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
     var kind = window.SUBC && p.u !== 'AED' ? (/meet|viewing|appoint/i.test(n) ? 'meet' : /\bcall/i.test(n) ? 'call' : '') : '';
     if (kind) return sumK(SUBC.keyOf(D, kind));
-    return (B.log || []).filter(function (l) { return l.i === i && l.d >= from && l.d <= to }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
+    var bl = (B.log || []).filter(function (l) { return l.i === i && l.d >= from && l.d <= to }).reduce(function (t, l) { return t + (+l.n || 0) }, 0); return p.cm ? Math.max(bl, sumK(p.cm)) : bl;
   }
   function report(gid, ym) {
     var D = P(), g = real(D, gid); if (!g) return; var B = box(g), now = new Date(), y = ym ? +ym.slice(0, 4) : now.getFullYear(), mo = ym ? +ym.slice(5, 7) - 1 : now.getMonth(), first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0), from = ld(first), to = ld(last), isNow = y === now.getFullYear() && mo === now.getMonth(), dim = last.getDate(), work = Math.round(dim * 26 / 30.4);

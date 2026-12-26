@@ -178,6 +178,7 @@
     var now = new Date(), ds = td(), wk = new Date(now); wk.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ws = wk.getFullYear() + '-' + ('0' + (wk.getMonth() + 1)).slice(-2) + '-' + ('0' + wk.getDate()).slice(-2), ms = ds.slice(0, 7);
     G.forEach(function (g) { var src = g.id === 'main' ? D.goal : g, B = src.lad || src.pm; B.params.forEach(function (p, i) { var from = p.per === 'd' ? ds : p.per === 'w' ? ws : ms + '-01', v = (B.log || []).filter(function (l) { return l.i === i && l.d >= from }).reduce(function (t, l) { return t + (+l.n || 0) }, 0);
       var kc = workCat(p); if (kc) { var W = work(D, ws < ms + '-01' ? ws : ms + '-01'); if (W) v = Object.keys(W.days).filter(function (d) { return d >= from }).reduce(function (t, d) { return t + (+W.days[d][kc] || 0) }, 0) }   // one count for the day's work, wherever it was logged (Sam, 20 Dec 2026)   // the same work recorded anywhere else counts too (Sam, 20 Dec 2026)
+      if (!kc && p.cm) { var LG = (D.plan || {}).log || {}, dv = Object.keys(LG).filter(function (d) { return d >= from && d <= ds }).reduce(function (t, d) { return t + (+LG[d][p.cm] || 0) }, 0); v = Math.max(v, dv) }   // typed into the daily log counts too
       if (String(p.u || '') !== 'AED' && /\bdeal|clos/i.test(String(p.n || '') + ' ' + String(p.u || ''))) v = (((D.plan || {}).deals) || []).filter(function (d2) { return d2.t === 'deal' && d2.date >= from && d2.date <= ds }).length;   // deals = the real deals in the Deals list (Sam, 22 Dec 2026)
       out.push({ k: p.per, ic: p.ic, v: v, of: +p.of || 1, col: ['#4DA3FF', '#3CE6D2', '#F3C448', '#B98CFF', '#7CF29C'][i % 5], lg: 'lv', nm: p.n, u: p.u, gid: g.id, pi: i, gt: src.text, pm: !src.lad }) }) });
     return out;
@@ -188,7 +189,9 @@
   function log(D, r, n) { var g = r.gid === 'main' ? D.goal : (D.goals || []).filter(function (x) { return x.id === r.gid })[0], B = g && (g.lad || g.pm); if (!B) return; var e = { d: td(), i: r.pi, n: n, h: new Date().getHours() < 13 ? 1 : 2 };   // which half of the day it was logged in (Sam, 16 Dec 2026)
     if (r.u === 'AED') { var fa = gacc(D, g, r.gid, 1), fn = r.from != null ? r.from : B.from, fr = fn ? banks(D).filter(function (a) { return a.n === fn })[0] : null; if (fr) { fr.v = Math.round(((+fr.v || 0) - n) * 100) / 100; e.f = fr.n; B.from = fr.n } fa.v = Math.round(((+fa.v || 0) + n) * 100) / 100; B.fund = (+B.fund || 0) + n }
     (B.log = B.log || []).push(e); if (B.log.length > 3000) B.log.splice(0, B.log.length - 3000);
-    var p = (B.params || [])[r.pi], kc = workCat(p || { n: r.nm, u: r.u }); if (kc && kc !== 'eoi' && kc !== 'deal') toDaily(D, kc, n); WC = null }
+    var p = (B.params || [])[r.pi], kc = workCat(p || { n: r.nm, u: r.u }); if (kc && kc !== 'eoi' && kc !== 'deal') toDaily(D, kc, n);
+    else if (!kc && p && p.u !== 'AED') { var P2 = D.plan = D.plan || {}, cm2 = P2.cm = P2.cm || [], id2 = p.cm || (p.cm = 'c_g' + Date.now().toString(36)), c2 = cm2.filter(function (x) { return x.id === id2 })[0]; if (!c2) cm2.push({ id: id2, n: p.n }); else if (c2.off) delete c2.off; var d2 = td(), L2 = (P2.log = P2.log || {})[d2] = P2.log[d2] || {}; L2[id2] = (+L2[id2] || 0) + n; if (P2.draft && P2.draft.date === d2) P2.draft[id2] = L2[id2] }   // 📒 the goal's own steps (e.g. Contracts signed) are in the daily log too (Sam, 26 Dec 2026)
+    WC = null }
   // the daily log is the one place the day's work lives: calls, meetings, messages, follow-ups and referrals logged on a goal also land there
   function toDaily(D, kc, n) { var P = D.plan = D.plan || {}, d = td(), L = (P.log = P.log || {})[d] = (P.log || {})[d] || {}, key;
     if (kc === 'call') key = window.PLCALLKEY ? PLCALLKEY(D) : 'c_calls'; else if (kc === 'meet') key = 'meet';

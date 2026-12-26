@@ -35,7 +35,11 @@
   var MTI = {}; MT.forEach(function (m) { MTI[m[0]] = m });
   var PRI = { h: ['High', 3], m: ['Medium', 2], l: ['Low', 1] };
   // 🔗 auto-tracked resolutions (Sam, 26 Dec 2026): progress comes straight from the Goal Meter's deals, commission and money coming in
-  var SRC = { deals: ['🤝', 'Deals closed (Goal Meter)', 'rep', 'deals'], comm: ['💼', 'Commission earned: received + on the way', 'fin', 'AED'], 'in': ['📥', 'My income: money coming in', 'fin', 'AED'] };
+  var SRC = { deals: ['🤝', 'Deals closed (Goal Meter)', 'rep', 'deals'], comm: ['💼', 'Commission earned: received + on the way', 'fin', 'AED'], 'in': ['📥', 'My income: money coming in', 'fin', 'AED'],
+    eoi: ['✍️', 'EOIs / bookings (deal pipeline)', 'rep', 'EOIs'], meet: ['👥', 'Meetings / viewings (daily log)', 'rep', 'meetings'], calls: ['📞', 'Calls (daily log)', 'rep', 'calls'], msgs: ['💬', 'WhatsApp, SMS & email (daily log)', 'rep', 'messages'] };   // the goal meter's numbers fill resolutions too (Sam, 26 Dec 2026)
+  function GL() { var o = []; try { if (D.goal && String(D.goal.text || '').trim()) o.push(['main', D.goal]); (D.goals || []).forEach(function (g) { if (!g.done && g.id) o.push([g.id, g]) }) } catch (e) {} return o }
+  function S_(k) { if (SRC[k]) return SRC[k]; if (/^g:/.test(String(k || ''))) { var id = String(k).slice(2), g = GL().filter(function (x) { return x[0] === id })[0]; return g ? ['🎯', 'Goal: ' + String(g[1].text || 'my goal').slice(0, 50), 'pct', '%'] : null } return null }
+  function SK() { return Object.keys(SRC).concat(GL().map(function (x) { return 'g:' + x[0] })) }
   function rng(r) { var a = r.sd || (Y.sel + '-01-01'), b = r.td || (Y.sel + '-12-31'); return [a, b] }
   function moneyIn(st, en) {   // same rule as Goals: commission actually received (each part, by date) + monthly income and rent per month passed + one-off income
     var P = D.plan || {}, S = (D.port && D.port.set) || {}, today = td(), to = en < today ? en : today, rec = 0; if (to < st) return 0;
@@ -48,7 +52,15 @@
     return Math.round(rec + mo * months);
   }
   function auto(r) {
-    if (!r.src || !SRC[r.src]) return null; var R = rng(r), inR = function (d) { d = String(d || '').slice(0, 10); return d >= R[0] && d <= R[1] };
+    if (!r.src || !S_(r.src)) return null; var R = rng(r), inR = function (d) { d = String(d || '').slice(0, 10); return d >= R[0] && d <= R[1] };
+    var LGx = (D.plan && D.plan.log) || {}, sumL = function (key) { return key ? Object.keys(LGx).filter(inR).reduce(function (t, d) { return t + (+(LGx[d] || {})[key] || 0) }, 0) : 0 }, kOf = function (k) { try { return window.SUBC ? SUBC.keyOf(D, k) : k } catch (e) { return k } };
+    if (r.src === 'eoi') return ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'eoi' && inR(x.date) }).length + ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'deal' && x.from === 'eoi' && inR(x.date) }).length;
+    if (r.src === 'meet') return sumL(kOf('meet'));
+    if (r.src === 'calls') return sumL(kOf('call'));
+    if (r.src === 'msgs') return Object.keys(LGx).filter(inR).reduce(function (t, d) { var m = ((LGx[d] || {}).sb || {}).msg || {}; return t + (+m.wa || 0) + (+m.sms || 0) + (+m.email || 0) + (+m.camp || 0) }, 0) || sumL(kOf('msg'));
+    if (/^g:/.test(r.src)) { var gid = r.src.slice(2), g = GL().filter(function (x) { return x[0] === gid })[0]; if (!g) return 0; g = g[1];   // a goal's progress, in %
+      if (+g.amt > 0 && window.GPLAN && GPLAN.track) { var tk = GPLAN.track(D, g) || {}; return Math.min(100, Math.round((+tk.got || 0) / +g.amt * 100)) }
+      try { var MS = window.LVL ? LVL.meters(D).filter(function (m) { return m.gid === gid }) : []; if (MS.length) return Math.round(MS.reduce(function (t, m) { return t + Math.min(1, m.v / (m.of || 1)) }, 0) / MS.length * 100) } catch (e) {} return 0 }
     try { if (window.PLAN && PLAN.sync) PLAN.sync(D) } catch (e) {}
     var ds = ((D.plan && D.plan.deals) || []).filter(function (x) { return x.t === 'deal' && inR(x.date) });
     if (r.src === 'deals') return ds.length + ((D.plan && D.plan.pastc) || []).filter(function (x) { return inR(x.cd || x.date) }).length;
@@ -59,8 +71,8 @@
     if (r.src !== undefined) return; r.src = '';
     if (r.mt === 'bin' || r.mt === 'ms' || r.mt === 'dec' || r.mt === 'pct' || r.mt === 'dur') return; if (r.mt === 'inc' && +num(r.start) > 0) return;
     var t = String(r.title || '') + ' ' + String(r.unit || '');
-    if (/deal/i.test(t)) r.src = 'deals'; else if (/commission/i.test(t)) r.src = 'comm'; else if (/income|earn|money (coming )?in/i.test(t)) r.src = 'in';
-    if (r.src) { r.mt = SRC[r.src][2]; if (!r.unit) r.unit = SRC[r.src][3] }
+    if (/\beoi|booking/i.test(t)) r.src = 'eoi'; else if (/deal/i.test(t)) r.src = 'deals'; else if (/commission/i.test(t)) r.src = 'comm'; else if (/income|earn|money (coming )?in/i.test(t)) r.src = 'in'; else if (/meeting|viewing/i.test(t)) r.src = 'meet'; else if (/\bcalls?\b/i.test(t)) r.src = 'calls';
+    if (r.src) { r.mt = S_(r.src)[2]; if (!r.unit) r.unit = S_(r.src)[3] }
   }
   var STT = { draft: '📝 Draft', active: '▶️ Active', paused: '⏸️ Paused', done: '🏆 Completed', cancel: '✖️ Cancelled', arch: '🗄️ Archived' };
 
@@ -77,7 +89,7 @@
 
   // ---------- progress engine (blueprint §8) ----------
   function prog(r) {
-    var s = num(r.start), t = num(r.target), c = num(r.cur), p = 0, av = auto(r); if (av != null) { c = av; if (r.mt === 'inc') s = 0 }
+    var s = num(r.start), t = num(r.target), c = num(r.cur), p = 0, av = auto(r); if (av != null) { c = av; if (r.mt === 'inc') s = 0 } if (/^g:/.test(String(r.src || '')) && !t) t = 100;   // a goal's % fills a resolution to 100%
     if (r.st === 'done') return { p: 100, over: 0 };
     if (r.mt === 'bin') p = 0;
     else if (r.mt === 'ms') { var M = r.ms || [], tw = M.reduce(function (a, m) { return a + (+m.w || 1) }, 0), dw = M.filter(function (m) { return m.done }).reduce(function (a, m) { return a + (+m.w || 1) }, 0); p = tw ? dw / tw * 100 : 0 }
@@ -183,7 +195,7 @@
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + actBtns(r) + '</div></div>';
   }
   function resHTMLa(r, p, av, c) {
-    var S0 = SRC[r.src];
+    var S0 = S_(r.src);
     return '<div class="my-r" data-rid="' + r.id + '"><div class="my-rt"><b>' + c[1] + ' ' + esc(r.title) + '</b><b style="color:#ffd23f">' + Math.round(p.p) + '%</b></div>' +
       '<div class="my-bar" style="margin:6px 0"><i style="width:' + p.p + '%"></i></div><small class="sub" style="display:block">' + S0[0] + ' ' + fmt(av) + (r.unit ? ' ' + esc(r.unit) : '') + ' of ' + fmt(num(r.target)) + (p.over ? ' · 🎉 ' + Math.round(p.over) + '% over target' : '') + '</small>' +
       '<span class="my-tag my-ok">🔗 Auto: ' + esc(S0[1]) + '</span><span class="my-tag">' + STT[r.st] + '</span><span class="my-tag">' + (PRI[r.pri] || PRI.m)[0] + ' priority</span>' + (r.td ? '<span class="my-tag">🗓️ ' + nice(r.td) + '</span>' : '') + (risk(r) ? '<span class="my-tag my-risk">⚠️ At risk</span>' : '') +
@@ -269,7 +281,7 @@
           '<label class="lbl" for="wt">Title</label><input class="in" id="wt" maxlength="80" value="' + esc(r.title) + '" placeholder="What do you want this year?">' +
           '<label class="lbl" for="ww">Why it matters to me</label><input class="in" id="ww" maxlength="140" value="' + esc(r.why) + '" placeholder="e.g. So my family feels safe">';
       } else if (step === 3) {
-        h += '<div class="lbl">3. How will you measure it?</div><label class="lbl" for="wsrc">🔗 Track it automatically</label><select class="sel" id="wsrc"><option value="">No, I log it myself</option>' + Object.keys(SRC).map(function (x) { return '<option value="' + x + '"' + (r.src === x ? ' selected' : '') + '>' + SRC[x][0] + ' ' + SRC[x][1] + '</option>' }).join('') + '</select>' + (r.src ? '<p class="sub" style="font-size:12px;margin:4px 0 0">Progress fills by itself from your Goal Meter and Money between the start and target dates. Just set the target.</p>' : '') + '<label class="lbl" for="wm">Measured as</label><select class="sel" id="wm"' + (r.src ? ' disabled' : '') + '>' + MT.map(function (x) { return '<option value="' + x[0] + '"' + (r.mt === x[0] ? ' selected' : '') + '>' + x[1] + ' ' + x[2] + '</option>' }).join('') + '</select><p class="sub" id="wmh" style="font-size:12px;margin:4px 0 0">' + esc(MTI[r.mt][3]) + '</p>' +
+        h += '<div class="lbl">3. How will you measure it?</div><label class="lbl" for="wsrc">🔗 Track it automatically</label><select class="sel" id="wsrc"><option value="">No, I log it myself</option>' + SK().map(function (x) { return '<option value="' + x + '"' + (r.src === x ? ' selected' : '') + '>' + S_(x)[0] + ' ' + esc(S_(x)[1]) + '</option>' }).join('') + '</select>' + (r.src ? '<p class="sub" style="font-size:12px;margin:4px 0 0">Progress fills by itself from your Goal Meter and Money between the start and target dates. Just set the target.</p>' : '') + '<label class="lbl" for="wm">Measured as</label><select class="sel" id="wm"' + (r.src ? ' disabled' : '') + '>' + MT.map(function (x) { return '<option value="' + x[0] + '"' + (r.mt === x[0] ? ' selected' : '') + '>' + x[1] + ' ' + x[2] + '</option>' }).join('') + '</select><p class="sub" id="wmh" style="font-size:12px;margin:4px 0 0">' + esc(MTI[r.mt][3]) + '</p>' +
           '<div id="wnum"' + (r.mt === 'bin' || r.mt === 'ms' ? ' style="display:none"' : '') + '><div class="row" style="gap:6px"><div id="wsc" style="flex:1' + (r.mt === 'inc' || r.mt === 'dec' ? '' : ';display:none') + '"><label class="lbl" for="ws">Starting value</label><input class="in" id="ws" inputmode="decimal" value="' + esc(r.start) + '"></div><div style="flex:1"><label class="lbl" for="wg">Target</label><input class="in" id="wg" inputmode="decimal" value="' + esc(r.target) + '"></div></div>' +
           '<label class="lbl" for="wu">Unit</label><input class="in" id="wu" maxlength="20" value="' + esc(r.unit) + '" placeholder="AED, kg, books, sessions…"></div>' +
           '<div class="row" style="gap:6px"><div style="flex:1"><label class="lbl" for="wsd">Start</label><input class="in" id="wsd" type="date" value="' + esc(r.sd) + '"></div><div style="flex:1"><label class="lbl" for="wtd">Target date</label><input class="in" id="wtd" type="date" value="' + esc(r.td) + '"></div></div>';
@@ -285,10 +297,10 @@
       var bk = m.querySelector('[data-wb]'); if (bk) bk.onclick = function () { keep(); step--; draw() };
       var nx = m.querySelector('[data-wn]'); if (nx) nx.onclick = function () { keep(); var e = check(); if (e) { alert(e); return } step++; draw() };
       [].forEach.call(m.querySelectorAll('[data-wc]'), function (b) { b.onclick = function () { r.cat = b.getAttribute('data-wc'); step = 2; draw() } });
-      [].forEach.call(m.querySelectorAll('[data-wi]'), function (b) { b.onclick = function () { var x = CI[r.cat][3][+b.getAttribute('data-wi')]; r.title = x[0]; r.mt = x[1]; r.unit = x[2]; if (x[3]) r.target = x[3]; r.src = /deal/i.test(x[0]) ? 'deals' : /income/i.test(x[0]) && x[1] !== 'dec' ? 'in' : ''; if (r.src) { r.mt = SRC[r.src][2]; r.unit = SRC[r.src][3] } draw() } });
+      [].forEach.call(m.querySelectorAll('[data-wi]'), function (b) { b.onclick = function () { var x = CI[r.cat][3][+b.getAttribute('data-wi')]; r.title = x[0]; r.mt = x[1]; r.unit = x[2]; if (x[3]) r.target = x[3]; r.src = /deal/i.test(x[0]) ? 'deals' : /income/i.test(x[0]) && x[1] !== 'dec' ? 'in' : ''; if (r.src) { r.mt = S_(r.src)[2]; r.unit = S_(r.src)[3] } draw() } });
       [].forEach.call(m.querySelectorAll('[data-wp]'), function (b) { b.onclick = function () { r.pri = b.getAttribute('data-wp'); draw() } });
       var wm = m.querySelector('#wm'); if (wm) wm.onchange = function () { keep(); r.mt = wm.value; draw() };
-      var wsr = m.querySelector('#wsrc'); if (wsr) wsr.onchange = function () { keep(); r.src = wsr.value; if (r.src) { r.mt = SRC[r.src][2]; r.unit = SRC[r.src][3]; r.start = '' } draw() };
+      var wsr = m.querySelector('#wsrc'); if (wsr) wsr.onchange = function () { keep(); r.src = wsr.value; if (r.src) { r.mt = S_(r.src)[2]; r.unit = S_(r.src)[3]; r.start = '' } draw() };
       [].forEach.call(m.querySelectorAll('[data-ws]'), function (b) {
         b.onclick = function () {
           var how = b.getAttribute('data-ws'), P = plan();
@@ -320,7 +332,7 @@
   function meter(d, kit) {
     D = d; k = kit; css(); var P = init(d), L = P.res, live = L.filter(function (r) { return LIVE[r.st] }), sc = Math.round(score(L)), au = live.filter(function (r) { return auto(r) != null });
     var el = document.createElement('section'); el.className = 'card mymeter'; el.id = 'mymeter';
-    var bits = au.slice(0, 3).map(function (r) { return SRC[r.src][0] + ' ' + fmt(auto(r)) + (r.unit ? ' ' + esc(r.unit) : '') + ' of ' + fmt(num(r.target)) });
+    var bits = au.slice(0, 3).map(function (r) { return S_(r.src)[0] + ' ' + fmt(auto(r)) + (r.unit ? ' ' + esc(r.unit) : '') + ' of ' + fmt(num(r.target)) });
     el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap"><div class="h2 mm-t" style="margin:0;flex:1;min-width:0">🎆 My New Year Resolution ' + esc(Y.sel) + ' Progress Meter</div><b style="font-size:26px;color:#ffd23f">' + sc + '%</b></div>' +
       '<div class="my-bar" style="height:16px;margin:10px 0 6px"><i style="width:' + sc + '%"></i></div>' +
       '<p class="sub" style="margin:0;font-size:13px">' + (live.length ? live.length + ' resolution' + (live.length === 1 ? '' : 's') + ' on the go' + (bits.length ? ' · ' + bits.join(' · ') : '') : 'No resolutions yet. Tap here to set your ' + esc(Y.sel) + ' resolutions.') + '</p>';
