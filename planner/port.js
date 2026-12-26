@@ -345,7 +345,7 @@
   // Ivory Gold look (Sam's approved reference, 13 Dec 2026): allocation by type, then my properties as cards
   function apieIvory(p) {
     var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) };
-    var G = { prop: 'Real Estate', land: 'Real Estate', shares: 'Shares / Funds', inv: 'Shares / Funds', crypto: 'Shares / Funds', bank: 'Cash & Savings', ret: 'Cash & Savings' }, C = { 'Real Estate': '#0F5C52', 'Shares / Funds': '#2FA36F', 'Cash & Savings': '#D9C46A', 'Other Assets': '#C9932E' };
+    var G = { prop: 'Real Estate', land: 'Real Estate', shares: 'Shares / Funds', inv: 'Shares / Funds', crypto: 'Shares / Funds', bank: 'Cash & Savings', ret: 'Cash & Savings' }, C = { 'Real Estate': '#2ECC71', 'Shares / Funds': '#4F8EF7', 'Cash & Savings': '#D9C46A', 'Other Assets': '#C9932E' };
     var sums = {}, tot = 0; p.assets.forEach(function (a) { var v = +a.v || 0; if (v <= 0) return; var g = G[a.cat] || 'Other Assets'; sums[g] = (sums[g] || 0) + v; tot += v });
     if (!tot) return '';
     var L = ['Real Estate', 'Shares / Funds', 'Cash & Savings', 'Other Assets'].filter(function (g) { return sums[g] }).map(function (g) { return { n: g, v: sums[g], c: C[g] } });
