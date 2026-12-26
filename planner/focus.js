@@ -22,11 +22,12 @@
 
   // 1 · the box on each goal card (Goals tab)
   function html(D, x) {
-    var g = x.main ? D.goal : x; if (!g || x.done) return ''; var B = g.lad || g.pm, L = (B && B.params) || [], M = mx(g), ex = [M.calls ? '📞 Calls today' : '', M.h1 ? '🌅 1st half' : '', M.h2 ? '🌇 2nd half' : ''].filter(Boolean);
-    return '<div class="fc-box" data-fcb="' + esc(x.id) + '"><div class="fc-h"><b>🪜 What gets me there?</b><button type="button" class="btn ghost sm" data-fce="' + esc(x.id) + '">✏️ Change</button></div>' +
+    var g = x.main ? D.goal : x; if (!g || x.done) return ''; var B = g.lad || g.pm, L = ((B && B.params) || []).slice(0, 3), S = slotsOf(D, g), T = topics(g);
+    var sl = ['d', 'h1', 'h2'].filter(function (k) { return S[k] && S[k].t && S[k].t.length }).map(function (k) { return SLOT[k][0] + ' ' + SLOT[k][1] + ': ' + S[k].t.map(function (t) { return (T[t] || ['', t])[1] }).join(', ') });
+    return '<div class="fc-box" data-fcb="' + esc(x.id) + '"><div class="fc-h"><b>⚙️ What gets me there?</b><button type="button" class="btn ghost sm" data-fce="' + esc(x.id) + '">✏️ Edit</button></div>' +
       (L.length ? '<div class="fc-l">' + L.map(function (p, i) { return '<span class="fc-s"><i>' + (i + 1) + '</i>' + esc(p.ic || '•') + ' ' + esc(p.n) + ' <small>' + stepTxt(p) + '</small></span>' }).join('') + '</div>'
-        : '<p class="sub" style="margin:4px 0 0">No focus steps yet. Add the steps that lead to this goal: they become the boxes at the bottom of your screen.</p><button type="button" class="btn sm full" data-fce="' + esc(x.id) + '" style="margin-top:6px">＋ Add my focus steps</button>') +
-      (ex.length ? '<small class="sub" style="display:block;margin-top:4px">Also on the meter: ' + ex.join(' · ') + '</small>' : '') +
+        : '<p class="sub" style="margin:4px 0 0">Add the 3 steps closest to this goal: they become the boxes at the bottom of your screen.</p><button type="button" class="btn sm full" data-fce="' + esc(x.id) + '" style="margin-top:6px">＋ Add my steps</button>') +
+      (sl.length ? '<small class="sub" style="display:block;margin-top:6px;line-height:1.45">' + sl.map(esc).join('<br>') + '</small>' : '') +
       '<button type="button" class="btn ghost sm full" data-fcr="' + esc(x.id) + '" style="margin-top:6px">📊 This month\'s goal report</button></div>';
   }
   function css() { if (document.getElementById('fccss')) return; var s = document.createElement('style'); s.id = 'fccss';
@@ -38,46 +39,87 @@
     document.head.appendChild(s) }
   function sheet(inner) { css(); var m = document.createElement('div'); m.className = 'ob-wel'; m.setAttribute('data-noclamp', '1'); m.innerHTML = '<div style="max-width:480px;margin:0 auto;text-align:left">' + inner + '</div>'; document.body.appendChild(m); m.addEventListener('click', function (e) { if (e.target === m) m.remove() }); return m }
 
-  // the editor: steps (edit, reorder, remove, add from the list or create my own) + extras + the meetings-per-deal number
+  // ---------- the 3 day boxes: ☀️ Day · 🌅 1st half · 🌇 2nd half, each counting the topics the person picks (Sam, 26 Dec 2026)
+  var TOP = { call: ['📞', 'Calls'], wa: ['💬', 'WhatsApp'], sms: ['📱', 'SMS'], email: ['✉️', 'Email'], meet: ['👥', 'Meetings / viewings'], fu: ['🔁', 'Follow-ups'], ref: ['🤝', 'Referrals'], consult: ['🗣️', 'Consultations'] };
+  var SLOT = { d: ['☀️', 'Day', 'The whole day'], h1: ['🌅', '1st half', 'Morning'], h2: ['🌇', '2nd half', 'Afternoon'] };
+  function topics(g) { var o = {}; Object.keys(TOP).forEach(function (k) { o[k] = TOP[k] }); (g.tp || []).forEach(function (t) { o[t.id] = [t.ic || '✅', t.n] }); return o }
+  function fuKey(D, make) { var Pp = D.plan = D.plan || {}, cm = Pp.cm = Pp.cm || [], c = cm.filter(function (x) { return !x.off && /follow/i.test(x.n || '') })[0]; if (!c && make) { c = { id: 'c_fu' + Date.now().toString(36), n: 'Follow-ups' }; cm.push(c) } return c ? c.id : '' }
+  function tval(D, t, day) { var L = ((D.plan || {}).log || {})[day] || {}, sk = function (k) { try { return SUBC.keyOf(D, k) } catch (e) { return k } };
+    if (t === 'call' || t === 'meet' || t === 'ref') return +L[sk(t)] || 0;
+    if (t === 'wa' || t === 'sms' || t === 'email') return +(((L.sb || {}).msg || {})[t]) || 0;
+    if (t === 'fu') { var k = fuKey(D); return k ? +L[k] || 0 : 0 }
+    return +((L.fx || {})[t]) || 0 }
+  function tadd(D, t, n) { if (!n) return; var Pp = D.plan = D.plan || {}, d = ld(), L = ((Pp.log = Pp.log || {})[d] = Pp.log[d] || {});
+    if ((t === 'call' || t === 'meet' || t === 'ref') && window.SUBC) return SUBC.logToday(D, t, n, {});
+    if ((t === 'wa' || t === 'sms' || t === 'email') && window.SUBC) { var o = {}; o[t] = n; return SUBC.logToday(D, 'msg', n, o) }
+    if (t === 'fu') { var k = fuKey(D, 1); L[k] = Math.max(0, (+L[k] || 0) + n); if (Pp.draft && Pp.draft.date === d) Pp.draft[k] = L[k]; return }
+    var fx = L.fx = L.fx || {}; fx[t] = Math.max(0, (+fx[t] || 0) + n) }
+  function slotsOf(D, g) {   // the person's own choice, or the starting choice for their work
+    if (g.sl) return g.sl; var B = g.lad || g.pm || {}, P0 = (B.params || []), txt = P0.map(function (p) { return p.n + ' ' + p.u }).join(' ') + ' ' + (g.text || '') + ' ' + String(((D.plan || {}).pro) || '');
+    var sales = /deal|commission|lead|client|sale|broker|agent|realestate|property/i.test(txt);
+    var inMain = function (re) { return P0.slice(0, 3).some(function (p) { return re.test(String(p.n || '') + ' ' + String(p.u || '')) }) }, dT = !inMain(/\bcall/i) ? 'call' : !inMain(/meet|viewing/i) ? 'meet' : 'consult';   // not twice: what is already one of the main 3 isn't the Day box too
+    return sales ? { d: { t: [dT], of: 0 }, h1: { t: ['wa', 'sms', 'email'], of: 0 }, h2: { t: ['fu', 'ref'], of: 0 } } : { d: { t: [], of: 0 }, h1: { t: [], of: 0 }, h2: { t: [], of: 0 } } }
+  function slotTiles(D, g, fmtN) { var S = slotsOf(D, g), T = topics(g), day = ld(), fm = fmtN || fmt;
+    return ['d', 'h1', 'h2'].map(function (k) { var z = S[k] || { t: [] }; if (!z.t || !z.t.length) return ''; var v = z.t.reduce(function (a, t) { return a + tval(D, t, day) }, 0), of = +z.of || 0, ic = z.t.map(function (t) { return (T[t] || ['•'])[0] }).join('');
+      return '<div class="gd-mb gd-hv" data-gdslot="' + k + '" data-gid="' + esc(g.__id || '') + '" style="cursor:pointer;box-shadow:inset 0 -2px 0 ' + (k === 'd' ? '#3ce6d2' : k === 'h1' ? '#FFB547' : '#9B8CFF') + '" title="Tap to log"><small>' + SLOT[k][0] + ' ' + SLOT[k][1] + '</small><strong style="color:' + (of && v >= of ? '#3ce67a' : k === 'd' ? '#3ce6d2' : k === 'h1' ? '#4DA3FF' : '#B98CFF') + '">' + fm(v) + (of ? ' / ' + fm(of) : '') + '</strong><em>' + ic + '</em></div>' }).join('') }
+  function slotLog(gid, k) { var D = P(), g = real(D, gid); if (!g) return; var S = slotsOf(D, g), z = S[k] || { t: [] }, T = topics(g), day = ld(), add = {};
+    if (!z.t.length) return edit(gid);
+    var m = sheet(''), b = m.firstChild, draw = function () { var tot = z.t.reduce(function (a, t) { return a + tval(D, t, day) + (add[t] || 0) }, 0);
+      b.innerHTML = '<h2 style="text-align:center;margin:0">' + SLOT[k][0] + ' ' + SLOT[k][1] + '</h2><p class="sub" style="text-align:center">' + SLOT[k][2] + ' · today: <b>' + fmt(tot) + (z.of ? ' of ' + fmt(z.of) : '') + '</b>. Add what you did; it all goes to today\'s log and your report.</p>' +
+        z.t.map(function (t) { var c = tval(D, t, day) + (add[t] || 0); return '<div class="fc-x"><span>' + esc((T[t] || ['•', t])[0] + ' ' + (T[t] || ['•', t])[1]) + '<br><small class="sub" style="font-weight:600">today: ' + fmt(c) + '</small></span><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn ghost sm" data-sm="' + t + '">−</button><b style="min-width:28px;text-align:center;font-size:17px">' + (add[t] ? (add[t] > 0 ? '+' : '') + add[t] : '0') + '</b><button type="button" class="btn sm" data-sp="' + t + '">＋</button></span></div>' }).join('') +
+        '<button class="btn full" id="slok" style="margin-top:12px">✓ Log</button><button class="btn ghost full sm" id="sled" style="margin-top:6px">⚙️ Change what this box counts</button><button class="btn ghost full" id="slx" style="margin-top:6px">Close</button>';
+      [].forEach.call(b.querySelectorAll('[data-sp]'), function (e) { e.onclick = function () { var t = e.getAttribute('data-sp'); add[t] = (add[t] || 0) + 1; draw() } });
+      [].forEach.call(b.querySelectorAll('[data-sm]'), function (e) { e.onclick = function () { var t = e.getAttribute('data-sm'); if (tval(D, t, day) + (add[t] || 0) <= 0) return; add[t] = (add[t] || 0) - 1; draw() } });
+      b.querySelector('#slx').onclick = function () { m.remove() }; b.querySelector('#sled').onclick = function () { m.remove(); edit(gid) };
+      b.querySelector('#slok').onclick = function () { var any = 0; Object.keys(add).forEach(function (t) { if (add[t]) { tadd(D, t, add[t]); any = 1 } }); m.remove(); if (!any) return; save(); redraw(); if (window.FX && FX.toast) FX.toast('✅ Logged'); if (add.meet > 0) setTimeout(function () { feedback(add.meet) }, 400) } };
+    draw() }
+
+  // the editor: ⭐ main 3 (closest to the goal) + ☀️ Day · 🌅 1st half · 🌇 2nd half (what each counts, own topics too) + meetings for one deal
   function edit(gid) {
-    var D = P(); if (!D) return; var g = real(D, gid); if (!g) return; var B = box(g), L = B.params.map(function (p) { return Object.assign({}, p) }), M = Object.assign({ calls: 1, h1: 1, h2: 1 }, g.mx || {}), mpd = +g.mpd || +((D.dial || {}).mpd) || 0, mode = '';
+    var D = P(); if (!D) return; var g = real(D, gid); if (!g) return; var B = box(g), ALL = B.params.map(function (p) { return Object.assign({}, p) }), L = ALL.slice(0, 3), S = JSON.parse(JSON.stringify(slotsOf(D, g))), TP = (g.tp || []).slice(), mpd = +g.mpd || +((D.dial || {}).mpd) || 0, mode = '';
+    if (!g.sl) ALL.slice(3).forEach(function (p) { var n = String(p.n || '') + ' ' + String(p.u || ''), t = /\bcall/i.test(n) ? 'call' : /whats|message|sms|e-?mail/i.test(n) ? 'wa' : /follow/i.test(n) ? 'fu' : /referr/i.test(n) ? 'ref' : /meet|viewing/i.test(n) ? 'meet' : '', k = t === 'wa' ? 'h1' : t === 'fu' || t === 'ref' ? 'h2' : 'd';   // steps past the first 3 move into the day boxes
+      if (!t) { t = 'x' + Math.random().toString(36).slice(2, 7); TP.push({ id: t, ic: p.ic || '✅', n: p.n }) } if (S[k].t.indexOf(t) < 0) S[k].t.push(t); if (k === 'd' && p.per === 'd' && !S[k].of) S[k].of = +p.of || 0 });
+    var tps = function () { var o = topics({ tp: TP }); return o };
     var sugg = function () { var ks = null; try { ks = window.GSUG && (GSUG.keysOf(g.prof || '') || GSUG.keysOf(GSUG.guess(D, g.text || ''))) } catch (e) {} if (!ks && window.GSUG) ks = Object.keys(GSUG.PD); var have = L.map(function (p) { return p.n }); return (ks || []).map(function (k) { var d = GSUG.PD[k]; return d ? { id: k, ic: d[0], n: d[1], of: d[2], per: d[3], u: d[4] } : null }).filter(function (p) { return p && have.indexOf(p.n) < 0 }).slice(0, 24) };
-    var broker = L.some(function (p) { return /meet|viewing/i.test(p.n) }) && L.some(function (p) { return /\bdeal|clos/i.test(p.n) });
-    var m = sheet(''), box2 = m.firstChild;
+    var broker = L.some(function (p) { return /meet|viewing/i.test(p.n) }) || ['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf('meet') >= 0 });
+    var m = sheet(''), box2 = m.firstChild, icn = ICONS[0];
     var draw = function () {
-      var full = L.length >= MAX;
-      box2.innerHTML = '<h2 style="text-align:center;margin:0">🪜 What gets me there?</h2><p class="sub" style="text-align:center;margin:4px 0 0">' + esc(g.text || 'My goal') + '</p>' +
-        '<p class="sub" style="font-size:12.5px">Your focus steps, from the result down to the small daily actions. Each one is a box at the bottom of your screen: tap it to add what you did. Up to ' + MAX + '.</p>' +
+      var T = tps();
+      box2.innerHTML = '<h2 style="text-align:center;margin:0">⚙️ What gets me there?</h2><p class="sub" style="text-align:center;margin:4px 0 0">' + esc(g.text || 'My goal') + '</p>' +
+        '<div class="fc-q">⭐ My main 3 · closest to the goal</div><p class="sub" style="font-size:12.5px;margin:0">The first 3 boxes at the bottom of your screen. Change them, or write your own.</p>' +
         L.map(function (p, i) { return '<div class="fc-row"><div class="fc-ar"><button type="button" class="btn ghost sm" data-fu="' + i + '"' + (i ? '' : ' disabled') + '>▲</button><button type="button" class="btn ghost sm" data-fd="' + i + '"' + (i < L.length - 1 ? '' : ' disabled') + '>▼</button></div><div style="font-size:22px;text-align:center">' + esc(p.ic || '•') + '</div><div><div class="fc-n">' + esc(p.n) + '</div><div class="fc-t"><input class="in" inputmode="numeric" data-fo="' + i + '" value="' + esc(p.of) + '"><select class="in" data-fp="' + i + '">' + ['d', 'w', 'm'].map(function (k) { return '<option value="' + k + '"' + (p.per === k ? ' selected' : '') + '>' + PER[k] + '</option>' }).join('') + '</select></div></div><button type="button" class="x" data-fx="' + i + '" aria-label="Remove" style="font-size:18px">✕</button></div>' }).join('') +
-        (mode === 'add' ? '<div class="fc-q">Pick a step</div>' + sugg().map(function (p, i) { return '<button type="button" class="fc-ch" data-fa="' + i + '">' + esc(p.ic) + ' ' + esc(p.n) + '</button>' }).join('') + '<div style="margin-top:8px"><button type="button" class="btn ghost sm" id="fcown">✍️ Create my own</button> <button type="button" class="btn ghost sm" id="fccx">Close list</button></div>'
-          : mode === 'own' ? '<div class="fc-q">✍️ My own step</div><div style="display:flex;flex-wrap:wrap;gap:2px" id="fcic">' + ICONS.map(function (c, i) { return '<button type="button" class="fc-ch' + (i === 0 ? ' on' : '') + '" data-fi="' + c + '" style="padding:5px 8px;font-size:17px">' + c + '</button>' }).join('') + '</div><input class="in" id="fcon" placeholder="What is it? e.g. Contracts signed, Site visits, Reviews" style="margin-top:8px"><div class="fc-t"><input class="in" id="fcoo" inputmode="numeric" placeholder="How many"><select class="in" id="fcop"><option value="d">a day</option><option value="w" selected>a week</option><option value="m">a month</option></select></div><div style="margin-top:8px;display:flex;gap:6px"><button type="button" class="btn sm" id="fcoa">＋ Add it</button><button type="button" class="btn ghost sm" id="fccx">Cancel</button></div>'
-          : (full ? '<p class="sub" style="text-align:center">That\'s ' + MAX + ' steps, the most that fit. Remove one to add another.</p>' : '<button type="button" class="btn ghost full" id="fcadd" style="margin-top:8px">＋ Add a step</button>')) +
-        '<div class="fc-q">Also on my goal meter</div>' +
-        [['calls', '📞 Calls today', 'Counted from your phone or typed in'], ['h1', '🌅 1st half', 'Morning messages: WhatsApp, SMS, email'], ['h2', '🌇 2nd half', 'Afternoon follow-ups and referrals']].map(function (x) { return '<div class="fc-x"><span>' + x[1] + '<br><small class="sub" style="font-weight:600">' + x[2] + '</small></span><button type="button" class="fc-sw' + (M[x[0]] ? ' on' : '') + '" data-fs="' + x[0] + '" aria-label="' + x[1] + '"></button></div>' }).join('') +
-        (broker ? '<div class="fc-q">Meetings for one deal</div><p class="sub" style="font-size:12.5px;margin:2px 0 4px">How many meetings or viewings usually make one deal for you? I\'ll ask "where is the deal?" when you reach it. Once you have a few deals, your real rate is used.</p><input class="in" id="fcmpd" inputmode="numeric" value="' + (mpd || 10) + '" style="max-width:120px">' : '') +
+        (mode === 'add' ? '<div class="fc-q">Pick one</div>' + sugg().map(function (p, i) { return '<button type="button" class="fc-ch" data-fa="' + i + '">' + esc(p.ic) + ' ' + esc(p.n) + '</button>' }).join('') + '<div style="margin-top:8px"><button type="button" class="btn ghost sm" id="fcown">✍️ Write my own</button> <button type="button" class="btn ghost sm" id="fccx">Close list</button></div>'
+          : mode === 'own' ? '<div class="fc-q">✍️ My own</div><div style="display:flex;flex-wrap:wrap;gap:2px">' + ICONS.map(function (c, i) { return '<button type="button" class="fc-ch' + (c === icn ? ' on' : '') + '" data-fi="' + c + '" style="padding:5px 8px;font-size:17px">' + c + '</button>' }).join('') + '</div><input class="in" id="fcon" placeholder="What is it? e.g. Contracts signed, Site visits" style="margin-top:8px"><div class="fc-t"><input class="in" id="fcoo" inputmode="numeric" placeholder="How many"><select class="in" id="fcop"><option value="d">a day</option><option value="w" selected>a week</option><option value="m">a month</option></select></div><div style="margin-top:8px;display:flex;gap:6px"><button type="button" class="btn sm" id="fcoa">＋ Add it</button><button type="button" class="btn ghost sm" id="fccx">Cancel</button></div>'
+          : (L.length >= 3 ? '' : '<button type="button" class="btn ghost full" id="fcadd" style="margin-top:8px">＋ Add (' + (3 - L.length) + ' left)</button>')) +
+        '<div class="fc-q" style="margin-top:16px">🕐 My day · the last 3 boxes</div><p class="sub" style="font-size:12.5px;margin:0">Pick what each box counts. Tap one on the meter to log each part; it all goes into your daily log and the monthly report.</p>' +
+        ['d', 'h1', 'h2'].map(function (k) { var z = S[k]; return '<div style="margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(128,140,160,.3)"><b>' + SLOT[k][0] + ' ' + SLOT[k][1] + '</b> <small class="sub">' + SLOT[k][2] + '</small><div>' + Object.keys(T).map(function (t) { return '<button type="button" class="fc-ch' + (z.t.indexOf(t) >= 0 ? ' on' : '') + '" data-st="' + k + '|' + t + '">' + (z.t.indexOf(t) >= 0 ? '✓ ' : '') + esc(T[t][0] + ' ' + T[t][1]) + '</button>' }).join('') + '<button type="button" class="fc-ch" data-snew="' + k + '">＋ My own</button></div>' +
+          '<div class="fc-t" style="align-items:center;margin-top:6px"><span class="sub" style="margin:0;font-size:12.5px">Daily target (total)</span><input class="in" inputmode="numeric" data-sof="' + k + '" value="' + (z.of || '') + '" placeholder="optional"></div></div>' }).join('') +
+        (broker ? '<div class="fc-q">Meetings for one deal</div><p class="sub" style="font-size:12.5px;margin:2px 0 4px">How many meetings or viewings usually make one deal for you? I\'ll ask "where is the deal?" when you reach it.</p><input class="in" id="fcmpd" inputmode="numeric" value="' + (mpd || 10) + '" style="max-width:120px">' : '') +
         '<button class="btn full" id="fcok" style="margin-top:12px">✅ Save</button><button class="btn ghost full" id="fcno" style="margin-top:6px">Cancel</button>';
-      var q = function (s) { return box2.querySelector(s) }, all = function (s, f) { [].forEach.call(box2.querySelectorAll(s), f) };
+      var q = function (s2) { return box2.querySelector(s2) }, all = function (s2, f) { [].forEach.call(box2.querySelectorAll(s2), f) };
       all('[data-fo]', function (e) { e.oninput = function () { L[+e.getAttribute('data-fo')].of = Math.max(0, +String(e.value).replace(/[^\d.]/g, '') || 0) } });
       all('[data-fp]', function (e) { e.onchange = function () { L[+e.getAttribute('data-fp')].per = e.value } });
       all('[data-fx]', function (e) { e.onclick = function () { L.splice(+e.getAttribute('data-fx'), 1); draw() } });
       all('[data-fu]', function (e) { e.onclick = function () { var i = +e.getAttribute('data-fu'); L.splice(i - 1, 0, L.splice(i, 1)[0]); draw() } });
       all('[data-fd]', function (e) { e.onclick = function () { var i = +e.getAttribute('data-fd'); L.splice(i + 1, 0, L.splice(i, 1)[0]); draw() } });
-      all('[data-fs]', function (e) { e.onclick = function () { var k = e.getAttribute('data-fs'); M[k] = M[k] ? 0 : 1; e.classList.toggle('on', !!M[k]) } });
-      var S = mode === 'add' ? sugg() : null; all('[data-fa]', function (e) { e.onclick = function () { if (L.length >= MAX) return; var p = S[+e.getAttribute('data-fa')]; L.push({ id: p.id, ic: p.ic, n: p.n, of: p.of, per: p.per, u: p.u }); mode = L.length >= MAX ? '' : 'add'; draw() } });
-      var icn = ICONS[0]; all('[data-fi]', function (e) { e.onclick = function () { icn = e.getAttribute('data-fi'); all('[data-fi]', function (x) { x.classList.toggle('on', x === e) }) } });
+      all('[data-sof]', function (e) { e.oninput = function () { S[e.getAttribute('data-sof')].of = Math.max(0, +String(e.value).replace(/[^\d.]/g, '') || 0) } });
+      all('[data-st]', function (e) { e.onclick = function () { var a = e.getAttribute('data-st').split('|'), z = S[a[0]], j = z.t.indexOf(a[1]); if (j >= 0) z.t.splice(j, 1); else z.t.push(a[1]); draw() } });
+      all('[data-snew]', function (e) { e.onclick = function () { var k = e.getAttribute('data-snew'), n = prompt('What do you want to count in ' + SLOT[k][1] + '? e.g. Site visits, Proposals sent'); n = String(n || '').trim().slice(0, 30); if (!n) return; var id = 'x' + Date.now().toString(36); TP.push({ id: id, ic: '✅', n: n }); S[k].t.push(id); draw() } });
+      var Sg = mode === 'add' ? sugg() : null; all('[data-fa]', function (e) { e.onclick = function () { if (L.length >= 3) return; var p = Sg[+e.getAttribute('data-fa')]; L.push({ id: p.id, ic: p.ic, n: p.n, of: p.of, per: p.per, u: p.u }); mode = ''; draw() } });
+      all('[data-fi]', function (e) { e.onclick = function () { icn = e.getAttribute('data-fi'); all('[data-fi]', function (x) { x.classList.toggle('on', x === e) }) } });
       if (q('#fcadd')) q('#fcadd').onclick = function () { mode = 'add'; draw() };
       if (q('#fcown')) q('#fcown').onclick = function () { mode = 'own'; draw(); setTimeout(function () { var i = q('#fcon'); if (i) i.focus() }, 50) };
       if (q('#fccx')) q('#fccx').onclick = function () { mode = ''; draw() };
       if (q('#fcoa')) q('#fcoa').onclick = function () { var n = String(q('#fcon').value || '').trim(), of = +String(q('#fcoo').value || '').replace(/[^\d.]/g, '') || 0; if (!n) { q('#fcon').focus(); return } if (!of) { q('#fcoo').focus(); return } L.push({ id: '__o', ic: icn, n: n.slice(0, 40), of: of, per: q('#fcop').value, u: n.toLowerCase().split(' ')[0] }); mode = ''; draw() };
       q('#fcno').onclick = function () { m.remove() };
       q('#fcok').onclick = function () {
-        // keep the logs lined up with their steps when steps move or go (logs point at a step by its place)
-        var old = B.params, map = L.map(function (p) { var j = old.indexOf(old.filter(function (o) { return o.n === p.n })[0]); return j }), log2 = [];
+        var old = B.params, map = L.map(function (p) { return old.indexOf(old.filter(function (o) { return o.n === p.n })[0]) }), log2 = [];
         (B.log || []).forEach(function (e) { var ni = map.indexOf(e.i); if (ni >= 0) log2.push(Object.assign({}, e, { i: ni })) });
         B.params = L.map(function (p) { var o = { ic: p.ic, n: p.n, of: +p.of || 1, per: p.per || 'w', u: p.u || '' }; if (p.id) o.id = p.id; return o }); B.log = log2;
-        g.mx = M; var mi = q('#fcmpd'); if (mi) { g.mpd = Math.max(1, Math.round(+mi.value || 10)); if (gid === 'main' || (D.dial && D.dial.gid === gid)) { D.dial = D.dial || {}; D.dial.mpd = g.mpd } }
-        if (g.chain && !g.chain.auto && B.params.length) g.chain.auto = 1;   // the strip follows these steps now (the flow is kept)
-        save(); m.remove(); redraw(); try { if (PLK.go) PLK.go((window.TAB || 'plan')) } catch (e) {} if (window.FX && FX.toast) FX.toast('✅ Goal meter updated') };
+        g.sl = S; g.tp = TP.filter(function (t) { return ['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf(t.id) >= 0 }) });
+        var mi = q('#fcmpd'); if (mi) { g.mpd = Math.max(1, Math.round(+mi.value || 10)); if (gid === 'main' || (D.dial && D.dial.gid === gid)) { D.dial = D.dial || {}; D.dial.mpd = g.mpd } }
+        if (g.chain && !g.chain.auto && B.params.length) g.chain.auto = 1;
+        save(); m.remove(); redraw(); try { PLK.go(window.TAB || 'plan') } catch (e) {} if (window.FX && FX.toast) FX.toast('✅ Goal meter updated') };
     };
     draw();
   }
@@ -133,8 +175,10 @@
   function report(gid, ym) {
     var D = P(), g = real(D, gid); if (!g) return; var B = box(g), now = new Date(), y = ym ? +ym.slice(0, 4) : now.getFullYear(), mo = ym ? +ym.slice(5, 7) - 1 : now.getMonth(), first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0), from = ld(first), to = ld(last), isNow = y === now.getFullYear() && mo === now.getMonth(), dim = last.getDate(), work = Math.round(dim * 26 / 30.4);
     var rows = B.params.map(function (p, i) { var tgt = p.per === 'm' ? +p.of : p.per === 'w' ? Math.round(+p.of * dim / 7) : Math.round(+p.of * work), v = done(D, g, B, i, p, from, to); return { p: p, v: v, t: Math.max(1, tgt), pc: Math.min(100, Math.round(v / Math.max(1, tgt) * 100)) } });
+    rows = rows.slice(0, 3); var S = slotsOf(D, g), T = topics(g), dd = []; for (var dx = new Date(first); dx <= last; dx.setDate(dx.getDate() + 1)) dd.push(ld(dx));
+    ['d', 'h1', 'h2'].forEach(function (k) { var z = S[k]; if (!z || !z.t || !z.t.length) return; var v = 0; z.t.forEach(function (t) { dd.forEach(function (d) { v += tval(D, t, d) }) }); var tg = (+z.of || 0) * work; rows.push({ p: { ic: SLOT[k][0], n: SLOT[k][1] + ' · ' + z.t.map(function (t) { return (T[t] || ['', t])[1] }).join(', ') }, v: v, t: tg || Math.max(1, v), pc: tg ? Math.min(100, Math.round(v / tg * 100)) : 100, free: !tg }) });   // the 3 day boxes, with each part counted
     var col = ['#F3C448', '#A78BFA', '#2ECC71', '#60A5FA', '#3CE6D2', '#F472B6'], R = (((D.plan || {}).mfb) || []).filter(function (r) { return r.d >= from && r.d <= to }), think = R.filter(function (r) { return (r.o === 'think' || r.o === 'warm' || r.o === 'hot') && (!r.x || r.x === 'none') }).reduce(function (t, r) { return t + (+r.n || 1) }, 0);
-    var short = rows.filter(function (r) { return r.v < r.t }).sort(function (a, b) { return a.pc - b.pc }), mn = first.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    var short = rows.filter(function (r) { return !r.free && r.v < r.t }).sort(function (a, b) { return a.pc - b.pc }), mn = first.toLocaleString('en-US', { month: 'long', year: 'numeric' });
     var m = sheet('<h2 style="text-align:center;margin:0">📊 ' + mn + ': my goal report</h2><p class="sub" style="text-align:center">' + esc(g.text || '') + (isNow ? ' · so far this month' : '') + '</p>' +
       (rows.length ? rows.map(function (r, i) { return '<div class="fc-r"><div class="t"><span>' + esc(r.p.ic || '•') + ' ' + esc(r.p.n) + '</span><span>' + fmt(r.v) + ' / ' + fmt(r.t) + '</span></div><div class="fc-bar"><i style="width:' + r.pc + '%;background:' + (r.v >= r.t ? '#2ECC71' : col[i % col.length]) + '"></i></div></div>' }).join('') : '<p class="sub">This goal has no focus steps yet.</p>') +
       (rows.length ? '<div style="margin-top:12px;padding:10px;border-radius:12px;border:1px solid rgba(255,150,100,.5);background:rgba(255,120,80,.1);font-size:13px;line-height:1.5">' + (short.length ? '📉 <b>What didn\'t happen:</b> ' + short.slice(0, 3).map(function (r) { return fmt(r.t - r.v) + ' ' + esc(String(r.p.n).toLowerCase()) + ' short' }).join(', ') + '.' : '🏆 <b>Every focus step reached its target.</b>') + (think ? '<br>🗣️ ' + think + ' meeting' + (think > 1 ? 's' : '') + ' went well but have no next step yet.' : '') + (short.length ? '<br>🎯 <b>Focus for ' + (isNow ? 'the rest of the month' : 'next month') + ':</b> ' + esc(short[0].p.n) + (think ? ', and chase the ' + think + ' open meetings' : '') + '.' : '') + '</div>' : '') +
@@ -147,12 +191,12 @@
   function monthly() { var D = P(); if (!D || document.querySelector('.ob-wel')) return; var now = new Date(); if (now.getDate() > 3) return; var pm = ld(new Date(now.getFullYear(), now.getMonth() - 1, 1)).slice(0, 7), Pp = D.plan = D.plan || {}; if (Pp.frep === pm) return;
     var g = goals(D).filter(function (x) { var r = x.main ? D.goal : real(D, x.id), B = r && (r.lad || r.pm); return B && (B.params || []).length })[0]; if (!g) return; Pp.frep = pm; save(); report(g.id, pm) }
 
-  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-fce],[data-fcr]'); if (!t) return; e.preventDefault(); e.stopPropagation(); if (t.hasAttribute('data-fce')) edit(t.getAttribute('data-fce')); else report(t.getAttribute('data-fcr')) }, true);
+  document.addEventListener('click', function (e) { var sl = e.target.closest && e.target.closest('[data-gdslot]'); if (sl) { e.preventDefault(); e.stopPropagation(); var D0 = P(), gid0 = (D0 && D0.dial && D0.dial.gid) || 'main'; slotLog(gid0, sl.getAttribute('data-gdslot')); return } var t = e.target.closest && e.target.closest('[data-fce],[data-fcr]'); if (!t) return; e.preventDefault(); e.stopPropagation(); if (t.hasAttribute('data-fce')) edit(t.getAttribute('data-fce')); else report(t.getAttribute('data-fcr')) }, true);
   // meetings / viewings logged from the meter: ask what happened
   function hookSubc() { if (!window.SUBC || SUBC.__fc) return; var s0 = SUBC.sheet; SUBC.sheet = function (D, kind, opt, done0) { if (kind !== 'meet') return s0.apply(this, arguments); return s0.call(this, D, kind, opt, function (n, parts) { var r = done0 && done0.apply(this, arguments); setTimeout(function () { feedback(n) }, 400); return r }) }; SUBC.__fc = 1 }
   var tries = 0; (function wait() { hookSubc(); if ((!window.SUBC || !SUBC.__fc) && ++tries < 40) setTimeout(wait, 500) })();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(function () { nudge(); monthly() }, 2500) });
   setTimeout(function () { monthly(); nudge() }, 6000);
   css();
-  window.FOCUS = { html: html, edit: edit, feedback: feedback, nudge: nudge, report: report, list: list, mx: function (g) { return Object.assign({ calls: 1, h1: 1, h2: 1 }, (g && g.mx) || {}) } };
+  window.FOCUS = { slotTiles: slotTiles, slotLog: slotLog, slotsOf: slotsOf, tval: tval, topics: topics, html: html, edit: edit, feedback: feedback, nudge: nudge, report: report, list: list, mx: function (g) { return Object.assign({ calls: 1, h1: 1, h2: 1 }, (g && g.mx) || {}) } };
 })();
