@@ -62,6 +62,8 @@
   function slotTiles(D, g, fmtN) { var S = slotsOf(D, g), T = topics(g), day = ld(), fm = fmtN || fmt;
     return ['d', 'h1', 'h2'].map(function (k) { var z = S[k] || { t: [] }; if (!z.t || !z.t.length) return ''; var v = z.t.reduce(function (a, t) { return a + tval(D, t, day) }, 0), of = +z.of || 0, ic = z.t.map(function (t) { return (T[t] || ['•'])[0] }).join('');
       return '<div class="gd-mb gd-hv" data-gdslot="' + k + '" data-gid="' + esc(g.__id || '') + '" style="cursor:pointer;box-shadow:inset 0 -2px 0 ' + (k === 'd' ? '#3ce6d2' : k === 'h1' ? '#FFB547' : '#9B8CFF') + '" title="Tap to log"><small>' + SLOT[k][0] + ' ' + SLOT[k][1] + '</small><strong style="color:' + (of && v >= of ? '#3ce67a' : k === 'd' ? '#3ce6d2' : k === 'h1' ? '#4DA3FF' : '#B98CFF') + '">' + fm(v) + (of ? ' / ' + fm(of) : '') + '</strong><em>' + ic + '</em></div>' }).join('') }
+  function slotRows(D, g) { var S = slotsOf(D, g), T = topics(g), day = ld(); return ['d', 'h1', 'h2'].map(function (k) { var z = S[k] || { t: [] }; if (!z.t || !z.t.length) return null; var parts = z.t.map(function (t) { return { t: t, ic: (T[t] || ['•'])[0], n: (T[t] || ['', t])[1], v: tval(D, t, day) } }), v = parts.reduce(function (a, x) { return a + x.v }, 0);
+    return { k: k, ic: SLOT[k][0], lab: SLOT[k][1] + ' · ' + parts.map(function (x) { return x.n }).join(', '), v: v, of: +z.of || 0, col: k === 'd' ? '#3CE6D2' : k === 'h1' ? '#FFB547' : '#B98CFF', sub: parts.map(function (x) { return x.ic + ' ' + x.v }).join(' · ') } }).filter(Boolean) }
   function slotLog(gid, k) { var D = P(), g = real(D, gid); if (!g) return; var S = slotsOf(D, g), z = S[k] || { t: [] }, T = topics(g), day = ld(), add = {};
     if (!z.t.length) return edit(gid);
     var m = sheet(''), b = m.firstChild, draw = function () { var tot = z.t.reduce(function (a, t) { return a + tval(D, t, day) + (add[t] || 0) }, 0);
@@ -198,5 +200,5 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(function () { nudge(); monthly() }, 2500) });
   setTimeout(function () { monthly(); nudge() }, 6000);
   css();
-  window.FOCUS = { slotTiles: slotTiles, slotLog: slotLog, slotsOf: slotsOf, tval: tval, topics: topics, html: html, edit: edit, feedback: feedback, nudge: nudge, report: report, list: list, mx: function (g) { return Object.assign({ calls: 1, h1: 1, h2: 1 }, (g && g.mx) || {}) } };
+  window.FOCUS = { slotRows: slotRows, slotTiles: slotTiles, slotLog: slotLog, slotsOf: slotsOf, tval: tval, topics: topics, html: html, edit: edit, feedback: feedback, nudge: nudge, report: report, list: list, mx: function (g) { return Object.assign({ calls: 1, h1: 1, h2: 1 }, (g && g.mx) || {}) } };
 })();
