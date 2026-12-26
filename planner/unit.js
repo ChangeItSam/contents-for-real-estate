@@ -138,7 +138,7 @@
   function read(file, say, cb) { say = say || function () {}; if (!file) return cb(null);
     if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name || '')) { say('📄 Reading the PDF on your phone…'); pdfText(file, function (t) { if (!t || t.replace(/\s/g, '').length < 80) { say('😕 This PDF has no text inside (it may be a scan). Take a photo of page 1 and the payment plan page instead.'); return cb(null) } cb(otp(t)) }); return }
     var rd = new FileReader(); rd.onload = function () { say('🔎 Reading the photo… (about 20 seconds)'); var go = function () { OWN.ocr(rd.result, say, function (txt) { if (!txt) { say('😕 Could not read the photo. Try a sharper, straight photo.'); return cb(null) } cb(otp(txt)) }) };
-      if (window.OWN && OWN.ocr) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=40'; sc.onload = go; document.head.appendChild(sc) } }; rd.readAsDataURL(file) }
+      if (window.OWN && OWN.ocr) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=41'; sc.onload = go; document.head.appendChild(sc) } }; rd.readAsDataURL(file) }
 
   // the extra OTP fields, shown under "Show more details" (Sam, 24 Dec 2026). priv = kept on this phone, never in the client code
   var XF = [['b1', 'Buyer 1 name', '', 1], ['b2', 'Buyer 2 name', '', 1], ['nat', 'Nationality', '', 1], ['dldName', 'Name on DLD', ''], ['park', 'Parking spaces', 'num'], ['vat', 'VAT', ''],
@@ -234,7 +234,7 @@
             var x = L[+i]; u.proj = x[1]; u.pj = x[0] != null ? String(x[0]) : ''; u.ho = x[8] && x[8].ho ? x[8].ho + '-28' : ''; if (x[7]) u.dev = x[7]; u.area = x[3] || x[13] || ''; var z = preOf(x[1]); u.pre = z ? z.id : ''; if (z) { u.ho = u.ho || z.ho; u.ptype = z.ptype }
             u.info = x[0] != null ? { em: 'Dubai', slug: x[2] || '', st: x[4] || '', pct: x[5], end: x[6] || '', reg: x[11] || '', n12: x[9] || 0, psf: x[8] || 0 } : { em: (x[3] || '').split(', ').pop(), end: (x[8] && x[8].ho) || '', plan: (x[8] && x[8].plan) || '' }; if (x[0] != null && x[6] && !/finish/i.test(x[4] || '')) u.ho = String(x[6]).slice(0, 10); draw() };
             b.addEventListener('pointerdown', pick); b.onclick = pick }) }) }) };
-        if (window.OWN && OWN.data && OWN.search) go(); else { box.innerHTML = '<p class="sub" style="font-size:12px">⏳ Loading Dubai Land Department projects…</p>'; var sc = document.createElement('script'); sc.src = '/planner/own.js?v=40'; sc.onload = go; document.head.appendChild(sc) } }
+        if (window.OWN && OWN.data && OWN.search) go(); else { box.innerHTML = '<p class="sub" style="font-size:12px">⏳ Loading Dubai Land Department projects…</p>'; var sc = document.createElement('script'); sc.src = '/planner/own.js?v=41'; sc.onload = go; document.head.appendChild(sc) } }
       if (q('#udpj')) q('#udpj').onchange = function () { if (st.picked) return; keep(); var z = preOf(u.proj); u.pre = z ? z.id : ''; if (z) { u.dev = u.dev || z.dev; u.ho = u.ho || z.ho; u.area = z.area; u.ptype = z.ptype } draw() };
       [].forEach.call(o.querySelectorAll('[data-udt]'), function (b) { b.onclick = function () { keep(); var t = P.types.filter(function (z) { return z.k === b.getAttribute('data-udt') })[0]; u.tk = t.k; u.type = t.n; u.br = t.br; u.sz = t.sz; if (!+u.price) u.price = t.fr; draw() } });
       if (q('#udpp')) q('#udpp').onclick = function () { keep(); u.plan = P.id; u.rows = P.plan.rows.map(function (r) { var z = String(r[0] || ''); return /^\+\d+$/.test(z) ? { d: '', rel: +z.slice(1), pct: r[1], n: r[2] } : z === 'ho' ? { d: '', ho: 1, pct: r[1], n: r[2] } : { d: z, pct: r[1], n: r[2] } }); if (!u.ho) u.ho = P.ho; draw() };
@@ -249,7 +249,7 @@
             var best = Object.keys(pc).sort(function (a2, b2) { return pc[b2] - pc[a2] })[0]; if (best && pc[best] >= 2) R.o.price = +best;   // price = amount ÷ % on the plan's own rows
             if (!+u.price && +R.o.price) u.price = +R.o.price; if (R.o.hoD && !u.ho) u.ho = R.o.hoD; var b0 = R.rows[0] && R.rows[0].d; if (b0 && !opt.past) u.bk = u.bk || b0;
             st.msg = '📷 Read ' + u.rows.length + ' payments · ' + Math.round(R.total * 100) / 100 + '%' + (Math.abs(R.total - 100) > 0.6 ? ' (not 100%: please check)' : '') + (+R.o.price ? ' · price AED ' + fmt(R.o.price) : '') + '. Please check the dates and % below.'; draw() }) };
-          if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=40'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
+          if (window.OWN && OWN.scan) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=41'; sc.onload = go; sc.onerror = function () { say('😕 No connection. Try again.') }; document.head.appendChild(sc) } }; im.src = rd.result }; rd.readAsDataURL(fl) };
       // ➗ type a % and the rest moves to the next payment, so the plan keeps adding up to 100% (Sam, 21 Dec 2026)
       [].forEach.call(o.querySelectorAll('[data-udp]'), function (e) { e.onchange = function () { keep(); var i = +e.getAttribute('data-udp'), r = u.rows[i]; if (!r) return; r.au = 0; u.plan = '';
         if (num(e.value) > 100) { alert('A payment can\'t be more than 100%.'); }
@@ -314,7 +314,7 @@
     var a = { n: d.proj + (d.unit ? ' · ' + d.unit : ''), cat: 'prop', op: +d.price, v: +d.price, kind: 'off', ptype: d.ptype || (/town ?house/i.test(d.type) ? 'Townhouse' : /villa/i.test(d.type) ? 'Villa' : 'Apartment'), unit: d.unit || '', dev: d.dev || '', bought: d.bk || t, auto: 0, r: 5, hoD: d.ho || undefined, fromAgent: 1,
       uid: Math.random().toString(36).slice(2, 8), pj: d.pj || undefined, est: { sz: +d.sz || 0, src: 'Agent', at: t, q: { br: d.br, sz: +d.sz || 0, st: 'off' } } };
     a.pp = { price: +d.price, rows: (d.rows || []).map(function (r) { return { d: r.d, pct: +r.pct, v: Math.round(+d.price * (+r.pct) / 100), n: r.n, paid: r.paid != null ? (+r.paid ? 1 : 0) : (paidPast && r.d <= t ? 1 : 0) } }) }; if (d.fees && d.fees.length) a.pp.fees = d.fees; if (d.x && Object.keys(d.x).length) a.otp = d.x;
-    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=40'; sc.onload = go; document.head.appendChild(sc) } }
+    p.assets.push(a); if (rem) { a.pp.cal = 1; var go = function () { try { OWN.remind(D, a, true); k.save() } catch (e) {} }; if (window.OWN && OWN.remind) go(); else { var sc = document.createElement('script'); sc.src = '/planner/own.js?v=41'; sc.onload = go; document.head.appendChild(sc) } }
     try { k.save() } catch (e) {} return a }
   // link: /planner/?unit=CODE → kept until the member is logged in, then the claim opens
   function boot() { try { var m = location.search.match(/[?&]unit=([A-Za-z0-9-]{6,24})/); if (m) { sessionStorage.setItem('pl_unit', m[1].toUpperCase()); history.replaceState(null, '', location.pathname + location.hash) } } catch (e) {}
