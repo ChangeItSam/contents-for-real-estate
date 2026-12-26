@@ -504,6 +504,30 @@
       if (id === 'learn' && gi === 0) books(next); else if (id === 'prop' && [0, 1, 3, 4].indexOf(gi) >= 0) propNeeds(D, x[1], next); else next() } });
     m.querySelector('[data-gown]').onclick = function () { m.remove(); addGoal(D, k, null, { type: id === 'work' ? 'pro' : 'per', text: '', cat: id }) };
   }
+  // one long "Set a goal" button under the guide: pick Personal or Professional, then any category and sub-category from one list (Sam, 26 Dec 2026)
+  function setBox(D, k) {
+    css(); var tp = null, m = document.createElement('div'); m.className = 'ob-wel';
+    var opts = '<option value="">Choose a category and goal…</option>' + GCATS.map(function (c) { return '<optgroup label="' + c[1] + ' ' + esc(c[2]) + '">' + c[4].map(function (x, i) { return '<option value="' + c[0] + ':' + i + '">' + x[0] + ' ' + esc(x[1]) + '</option>' }).join('') + '<option value="' + c[0] + ':own">✍️ My own ' + esc(c[2].toLowerCase()) + ' goal</option></optgroup>' }).join('');
+    m.innerHTML = '<div style="text-align:left"><h2 style="text-align:center">➕ Set a goal</h2><p class="sub" style="text-align:center">1. Is it about your life or your work?</p>' +
+      '<div class="ob-ch" style="display:flex;gap:8px;margin:10px 0"><button type="button" data-st="per" style="flex:1;padding:14px 8px">🏠 Personal<br><small style="font-weight:600;opacity:.8">home, family, health, savings</small></button><button type="button" data-st="pro" style="flex:1;padding:14px 8px">💼 Professional<br><small style="font-weight:600;opacity:.8">career, sales, team, business</small></button></div>' +
+      '<label class="lbl" for="sgsel">2. Pick a category and goal</label><select class="sel" id="sgsel" style="width:100%">' + opts + '</select>' +
+      '<button class="btn full" data-sgo style="margin-top:14px">Next ›</button>' +
+      '<div style="text-align:center;margin-top:10px"><a href="#" data-sgx class="sub" style="color:#9FB2CF">Close</a></div></div>';
+    document.body.appendChild(m);
+    var close = function () { m.remove() };
+    m.querySelector('[data-sgx]').onclick = function (e) { e.preventDefault(); close() };
+    m.onclick = function (e) { if (e.target === m) close() };
+    [].forEach.call(m.querySelectorAll('[data-st]'), function (b) { b.onclick = function () { tp = b.getAttribute('data-st'); [].forEach.call(m.querySelectorAll('[data-st]'), function (x) { x.classList.toggle('on', x === b) }) } });
+    m.querySelector('[data-sgo]').onclick = function () {
+      var v = m.querySelector('#sgsel').value;
+      if (!tp) { alert('Choose Personal or Professional first.'); return }
+      if (!v) { alert('Pick a category and goal from the list.'); return }
+      var id = v.split(':')[0], gi = v.split(':')[1], c = GCATS.filter(function (x) { return x[0] === id })[0]; close();
+      if (gi === 'own') { addGoal(D, k, null, { type: tp, text: '', cat: id }); return }
+      gi = +gi; var x = c[4][gi];
+      var next = function () { addGoal(D, k, null, { type: tp, text: x[2], unit: x[3] || 'AED', amt: +((x[2].match(/(\d[\d,]*)/) || [])[1] || '').replace(/,/g, '') || '', cat: id, tip: x[5] || 'Change the words and the number to make it yours.' }) };
+      if (id === 'learn' && gi === 0) books(next); else if (id === 'prop' && [0, 1, 3, 4].indexOf(gi) >= 0) propNeeds(D, x[1], next); else next() };
+  }
   function btEnd(app, k) {   // the Brian Tracy formula as a full card at the very end of both Goals tabs, just above the footer (Sam, 10 Dec 2026)
     var bt = k.card('<div class="h2">🏆 Brian Tracy Goal Formula</div><p class="sub">7 steps to reach any goal. Tap a step to learn it.</p>'); bt.classList.add('gbtz', 'full');
     var row = strip(k).querySelector('.ob-sr'); bt.appendChild(row);
@@ -932,7 +956,7 @@
     [].forEach.call(seg.querySelectorAll('[data-gv]'), function (b) { b.onclick = function () { window.__gview = b.getAttribute('data-gv'); k.go('plan') } });
     if (view === 'set') {
       var ct = cats(D, k); app.appendChild(ct);
-      var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own); var gg = document.createElement('a'); gg.className = 'btn ghost full sm'; gg.href = '/planner/goals-guide.pdf?v=20261214'; gg.target = '_blank'; gg.rel = 'noopener'; gg.style.cssText = 'display:block;text-align:center;margin:4px 0 6px'; gg.textContent = '📘 How to set a goal: open the step-by-step guide'; app.appendChild(gg); gg.textContent = '📘 Learn to set up goals with an example · tap here'; gg.style.margin = '8px 0 10px'; app.insertBefore(gg, ct);   // the guide sits just under Set a goal (Sam, 19 Dec 2026)
+      var own = document.createElement('button'); own.className = 'btn ghost full'; own.style.margin = '10px 0 4px'; own.textContent = '✍️ Write my own goal'; own.onclick = function () { addGoal(D, k) }; app.appendChild(own); var gg = document.createElement('a'); gg.className = 'btn ghost full sm'; gg.href = '/planner/goals-guide.pdf?v=20261214'; gg.target = '_blank'; gg.rel = 'noopener'; gg.style.cssText = 'display:block;text-align:center;margin:4px 0 6px'; gg.textContent = '📘 How to set a goal: open the step-by-step guide'; app.appendChild(gg); gg.textContent = '📘 Learn to set up goals with an example · tap here'; gg.style.margin = '8px 0 10px'; app.insertBefore(gg, ct); var sgb = document.createElement('button'); sgb.className = 'full'; sgb.textContent = '➕ Set a goal'; sgb.style.cssText = 'display:block;width:calc(100% - 24px);margin:0 12px 14px;padding:16px 10px;border:0;border-radius:999px;background:linear-gradient(135deg,#F3DC97,#ffd23f);color:#08142a;font:900 18px Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(255,210,63,.25)'; sgb.onclick = function () { setBox(D, k) }; app.insertBefore(sgb, ct);   // the guide sits just under Set a goal (Sam, 19 Dec 2026)
       btEnd(app, k); return view;
     }
     if (view === 'done') {
