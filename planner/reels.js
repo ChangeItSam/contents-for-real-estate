@@ -63,6 +63,11 @@
       '<div style="display:grid;gap:8px;margin-top:12px">' + (nx != null ? '<button class="btn full" data-rr="' + nx + '">🎥 Record next: ' + esc(r.list[nx].title || 'Untitled') + '</button>' : '<button class="btn full" id="rsf">🎥 Record without a script</button>') +
       '<button class="btn ghost full" id="rsa">📝 Add a script &amp; record now</button>' +
       '<button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + ' reels</button></div>');
+    // ✨ skin check on the Studio's front page too (Sam, 26 Dec 2026): it was only inside the camera's filter panel
+    var skc = k.card('<div class="h2">✨ Skin check</div><p class="sub">One selfie in daylight: your skin type, tone and undertone, with skincare product types and make-up that suit you, and the best camera filter. Read on this phone only, nothing is uploaded.</p>' +
+      '<div style="display:grid;gap:8px;margin-top:12px"><button class="btn full" id="rsskin">✨ Check my skin</button></div>' +
+      '<p class="sub" style="font-size:11.5px;margin-top:8px">General beauty tips, not medical advice. The app does not suggest medicine: for acne, rashes, patches or spots that don\'t go away, see a dermatologist or ask a pharmacist.</p>');
+    try { skc.querySelector('#rsskin').onclick = function () { if (window.SKIN) return SKIN.open(); var s2 = document.createElement('script'); s2.src = '/planner/skin.js?v=1'; s2.onload = function () { SKIN.open() }; s2.onerror = function () { alert('Could not load the skin check. Check your internet and try again.') }; document.head.appendChild(s2) } } catch (e) {}
     // Planner tutorial series: one tap opens the teleprompter on that script (admin)
     var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
     // a tutorial reel is done once its finished video is in the Tutorial tab (tutorials.json), not when a take is recorded
