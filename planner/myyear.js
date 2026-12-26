@@ -110,7 +110,7 @@
       '.my-cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.my-cats button{display:flex;gap:8px;align-items:center;text-align:left;padding:10px;border-radius:14px;border:1px solid rgba(212,175,55,.35);background:rgba(255,255,255,.04);color:inherit;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}.my-cats button.on{border-color:#ffd23f;box-shadow:0 0 0 1px #ffd23f}.my-cats span{font-size:20px}' +
       '.my-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.my-chips button{border:1px solid rgba(212,175,55,.4);background:rgba(255,255,255,.05);color:inherit;border-radius:999px;padding:6px 12px;font:700 12.5px Montserrat,system-ui,sans-serif;cursor:pointer}.my-chips button.on{background:linear-gradient(135deg,#F3DC97,#ffd23f);color:#08142a}' +
       '.my-ms{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13.5px}.my-ms input{width:18px;height:18px}.my-ov{position:fixed;inset:0;z-index:9999;background:rgba(5,10,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}.my-ov>.card{max-width:520px;width:100%;margin:auto 0}' +
-      '.my-ov .row>div{min-width:0}.my-ov input[type=date]{width:100%;min-width:0;box-sizing:border-box}.mymeter{grid-column:1/-1;margin:0 0 12px}.my-cb{display:flex;justify-content:space-between;font-size:12.5px;margin:6px 0 3px}';
+      '.my-ov .row>div{min-width:0}.my-ov input[type=date]{width:100%;min-width:0;box-sizing:border-box}.mymeter{grid-column:1/-1;margin:0 0 12px}@media (max-width:999px){.wrap>.mymeter{margin:0 0 12px;padding:14px 16px!important}html body .wrap>.mymeter .h2.mm-t{font-size:18px!important;line-height:1.25!important;white-space:normal!important}html body .wrap>.mymeter .my-bar{height:12px!important}}.my-cb{display:flex;justify-content:space-between;font-size:12.5px;margin:6px 0 3px}';
     document.head.appendChild(s);
   }
 
@@ -321,7 +321,7 @@
     D = d; k = kit; css(); var P = init(d), L = P.res, live = L.filter(function (r) { return LIVE[r.st] }), sc = Math.round(score(L)), au = live.filter(function (r) { return auto(r) != null });
     var el = document.createElement('section'); el.className = 'card mymeter'; el.id = 'mymeter';
     var bits = au.slice(0, 3).map(function (r) { return SRC[r.src][0] + ' ' + fmt(auto(r)) + (r.unit ? ' ' + esc(r.unit) : '') + ' of ' + fmt(num(r.target)) });
-    el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="h2" style="margin:0">🎆 My New Year Resolution ' + esc(Y.sel) + ' Progress Meter</div><b style="font-size:26px;color:#ffd23f">' + sc + '%</b></div>' +
+    el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap"><div class="h2 mm-t" style="margin:0;flex:1;min-width:0">🎆 My New Year Resolution ' + esc(Y.sel) + ' Progress Meter</div><b style="font-size:26px;color:#ffd23f">' + sc + '%</b></div>' +
       '<div class="my-bar" style="height:16px;margin:10px 0 6px"><i style="width:' + sc + '%"></i></div>' +
       '<p class="sub" style="margin:0;font-size:13px">' + (live.length ? live.length + ' resolution' + (live.length === 1 ? '' : 's') + ' on the go' + (bits.length ? ' · ' + bits.join(' · ') : '') : 'No resolutions yet. Tap here to set your ' + esc(Y.sel) + ' resolutions.') + '</p>';
     el.style.cursor = 'pointer'; el.onclick = function () { window.__navTop = 1; k.go('year') };

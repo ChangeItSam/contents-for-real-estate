@@ -31,7 +31,7 @@ html.lt .ds-ph{background:#FFFFFF;border:1px solid rgba(0,0,0,.08);box-shadow:0 
 html.lt .ds-ph h1{color:#14181F}html.lt .ds-ph p{color:#4A5260}html.lt .ds-ph small{color:#8E6B25}
 .ds-ph[data-t=home] h1{font-size:30px}.ds-ph[data-t=home] div{max-width:72%}
 .wrap>.ds-ph{margin:10px 12px 4px}
-@media (max-width:999px){.wrap>.ds-ph[data-t=home]{margin-top:66px}}
+@media (max-width:999px){.wrap>.ds-ph{margin:10px 0 8px}.wrap>.ds-ph[data-t=home]{margin-top:10px}}/* phone: greeting as wide as the boxes under it, no empty gap above it (Sam, 26 Dec 2026) */
 @media (min-width:1000px){.ds-ph{min-height:150px}.ds-ph h1{font-size:44px}.wrap>.ds-ph{grid-column:1/-1;margin:0 0 8px}
 body.in .wrap>.ds-ph{grid-row:3}body.in .wrap>.ds-ph~.hero{grid-row:4/span 40!important}body.in .wrap>.ds-ph~#app,body.in .wrap>.ds-ph~#auth{grid-row-start:4!important}
 body.in.hasbn .wrap>.ds-ph{grid-row:4}body.in.hasbn .wrap>.ds-ph~.hero{grid-row:5/span 40!important}body.in.hasbn .wrap>.ds-ph~#app,body.in.hasbn .wrap>.ds-ph~#auth{grid-row-start:5!important}}

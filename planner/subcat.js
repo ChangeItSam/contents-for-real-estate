@@ -10,11 +10,12 @@
   var CATS = {
     call: { t: '📞 Calls', parts: [['cold', '🧊', 'Cold leads'], ['warm', '🌤️', 'Warm leads'], ['hot', '🔥', 'Hot leads'], ['ref', '🤝', 'Referral calls']] },
     msg: { t: '💬 Messages', parts: [['wa', '💬', 'WhatsApp'], ['sms', '📱', 'SMS'], ['email', '✉️', 'Email'], ['camp', '📣', 'Other campaign']] },
+    meet: { t: '👥 Viewings & meetings', parts: [['view', '🏠', 'Property viewings'], ['office', '🏢', 'Office meetings'], ['video', '💻', 'Video / Zoom meetings'], ['site', '🏗️', 'Site / sales-gallery visits'], ['prop', '📄', 'Proposals sent']] },   // 👥 the meetings tile gets its own log too (Sam, 26 Dec 2026)
     ref: { t: '🤝 Referrals', parts: [['client', '👤', 'From an existing client'], ['company', '🏢', 'From a company lead / client'], ['friend', '🧑‍🤝‍🧑', 'From a friend'], ['mutual', '🔗', 'From a friend of a friend']] }
   };
-  function kindOfName(n) { n = String(n || ''); return /referr/i.test(n) ? 'ref' : /whats|message|\bsms|e-?mail|campaign/i.test(n) ? 'msg' : /\bcall/i.test(n) ? 'call' : '' }
-  function kindOfKey(D, key) { var P = D.plan || {}, ck = window.PLCALLKEY ? PLCALLKEY(D) : 'q'; if (key === 'q' || key === ck) return 'call'; var c = (P.cm || []).filter(function (x) { return x.id === key })[0]; return c ? kindOfName(c.n) : '' }
-  function keyOf(D, kind) { var P = D.plan = D.plan || {}; if (kind === 'call') return window.PLCALLKEY ? PLCALLKEY(D) : 'q'; var cm = P.cm = P.cm || [], c = cm.filter(function (x) { return !x.off && kindOfName(x.n) === kind })[0]; if (!c) { c = { id: 'c_' + kind + Date.now().toString(36), n: kind === 'msg' ? 'Messages' : 'Referrals' }; cm.push(c) } return c.id }
+  function kindOfName(n) { n = String(n || ''); return /referr/i.test(n) ? 'ref' : /whats|message|\bsms|e-?mail|campaign/i.test(n) ? 'msg' : /\bcall/i.test(n) ? 'call' : /viewing|meeting|proposal/i.test(n) ? 'meet' : '' }
+  function kindOfKey(D, key) { var P = D.plan || {}, ck = window.PLCALLKEY ? PLCALLKEY(D) : 'q'; if (key === 'q' || key === ck) return 'call'; if (key === 'meet') return 'meet'; var c = (P.cm || []).filter(function (x) { return x.id === key })[0]; return c ? kindOfName(c.n) : '' }
+  function keyOf(D, kind) { var P = D.plan = D.plan || {}; if (kind === 'call') return window.PLCALLKEY ? PLCALLKEY(D) : 'q'; if (kind === 'meet' && P.pro !== 'general') return 'meet'; var cm = P.cm = P.cm || [], c = cm.filter(function (x) { return !x.off && kindOfName(x.n) === kind })[0]; if (!c) { c = { id: 'c_' + kind + Date.now().toString(36), n: kind === 'msg' ? 'Messages' : kind === 'meet' ? 'Meetings' : 'Referrals' }; cm.push(c) } return c.id }
   function get(D, day, kind) { var L = ((D.plan || {}).log || {})[day] || {}; return ((L.sb || {})[kind]) || {} }
   function sum(o) { return Object.keys(o || {}).reduce(function (t, k) { var v = o[k]; return t + (typeof v === 'object' ? sum(v) : +v || 0) }, 0) }
   // add a split to a day; parts = {cold: 3, …}; campaigns = {name: n}
@@ -68,7 +69,7 @@
       tg.onclick = function (e) { e.stopPropagation(); box.hidden = !box.hidden; tg.textContent = box.hidden ? '▸ Split' : '▾ Split'; if (!box.hidden) paint() }; if (!box.hidden) { tg.textContent = '▾ Split'; paint() } });
   }
   // totals of the split over a period (for the statement and the monthly report)
-  function totals(D, from, to) { var out = { call: {}, msg: {}, ref: {} }, LG = (D.plan || {}).log || {};
+  function totals(D, from, to) { var out = { call: {}, msg: {}, ref: {}, meet: {} }, LG = (D.plan || {}).log || {};
     Object.keys(LG).forEach(function (d) { if (d < from || d > to) return; var sb = (LG[d] || {}).sb || {}; Object.keys(out).forEach(function (k) { var o = sb[k] || {}; Object.keys(o).forEach(function (p) { if (p === 'campN') { var c = out[k].campN = out[k].campN || {}; Object.keys(o.campN).forEach(function (n) { c[n] = (c[n] || 0) + (+o.campN[n] || 0) }) } else out[k][p] = (out[k][p] || 0) + (+o[p] || 0) }) }) });
     return out }
   window.SUBC = { partsOf: partsOf, CATS: CATS, kindOfName: kindOfName, kindOfKey: kindOfKey, keyOf: keyOf, get: get, add: add, line: line, sheet: sheet, logToday: logToday, enhance: enhance, totals: totals, sum: sum };
