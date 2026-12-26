@@ -121,7 +121,8 @@
       q('#fcok').onclick = function () {
         var old = B.params, map = L.map(function (p) { return old.indexOf(old.filter(function (o) { return o.n === p.n })[0]) }), log2 = [];
         (B.log || []).forEach(function (e) { var ni = map.indexOf(e.i); if (ni >= 0) log2.push(Object.assign({}, e, { i: ni })) });
-        B.params = L.map(function (p) { var o = { ic: p.ic, n: p.n, of: +p.of || 1, per: p.per || 'w', u: p.u || '' }; if (p.id) o.id = p.id; return o }); B.log = log2;
+        B.params = L.map(function (p) { var o = { ic: p.ic, n: p.n, of: +p.of || 1, per: p.per || 'w', u: p.u || '' }; if (p.id) o.id = p.id; if (p.cm) o.cm = p.cm; return o }); B.log = log2;
+        B.params.forEach(function (p) { var nn = String(p.n || '') + ' ' + String(p.u || ''); if (p.u === 'AED' || /\beoi|booking|reserv|\bdeal|clos|\bsale|referr|follow|whats|message|\bsms|e-?mail|meet|viewing|appointment|\bcall/i.test(nn)) return; if (!p.cm) p.cm = 'c_g' + Math.random().toString(36).slice(2, 9); cmEnsure(D, p.cm, p.n) });   // 📒 a new kind of step gets its own place in the log book straight away
         g.sl = S; g.tp = TP.filter(function (t) { return ['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf(t.id) >= 0 }) }); g.tp.forEach(function (t) { if (/^c_/.test(t.id)) cmEnsure(D, t.id, t.n) }); if (['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf('consult') >= 0 })) conKey(D, 1); if (['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf('fu') >= 0 })) fuKey(D, 1);
         var mi = q('#fcmpd'); if (mi) { g.mpd = Math.max(1, Math.round(+mi.value || 10)); if (gid === 'main' || (D.dial && D.dial.gid === gid)) { D.dial = D.dial || {}; D.dial.mpd = g.mpd } }
         if (g.chain && !g.chain.auto && B.params.length) g.chain.auto = 1;
