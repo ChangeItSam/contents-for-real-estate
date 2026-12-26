@@ -33,7 +33,7 @@
   }
   function burstOnce(n) {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;z-index:100060;pointer-events:none'; document.body.appendChild(cv);
+    var cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;z-index:100060;pointer-events:none'; cv.style.setProperty('background', 'transparent', 'important'); document.body.appendChild(cv);
     var W = cv.width = innerWidth, H = cv.height = innerHeight, g = cv.getContext('2d'), C = ['#ffd23f', '#F3DC97', '#ffffff', '#5aa0ff', '#3ce6d2'], P = [];
     [[0.15, 0.95], [0.85, 0.95], [0.5, 0.45]].forEach(function (o, q) { for (var i = 0; i < n; i++) { var a = q === 2 ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (q ? -1 : 1) * (0.15 + Math.random() * 0.5), v = (q === 2 ? 3 : 9) + Math.random() * 7; P.push({ x: W * o[0], y: H * o[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, s: (Math.random() - .5) * .3, w: 5 + Math.random() * 7, h: 3 + Math.random() * 5, c: C[i % C.length], life: 1 }) } });
     var t0 = performance.now(); (function fr(t) { g.clearRect(0, 0, W, H); P = P.filter(function (p) { p.vy += 0.18; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.s; p.life -= 0.006; return p.y < H + 30 && p.life > 0 });
@@ -82,7 +82,7 @@
     var cv = document.getElementById('celebg');
     if (!on) { if (cv) cv.remove(); cancelAnimationFrame(raf); raf = 0; return }
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!cv) { cv = document.createElement('canvas'); cv.id = 'celebg'; document.body.insertBefore(cv, document.body.firstChild) }
+    if (!cv) { cv = document.createElement('canvas'); cv.id = 'celebg'; cv.style.setProperty('background', 'transparent', 'important'); document.body.insertBefore(cv, document.body.firstChild) }
     if (raf) return;
     var g = cv.getContext('2d'), C = ['#ffd23f', '#F3DC97', '#ffffff', '#5aa0ff'], W, H;
     var size = function () { W = cv.width = innerWidth; H = cv.height = innerHeight }; size(); addEventListener('resize', size);
@@ -156,7 +156,8 @@
     var today = day(), now = Date.now(), C = list(D);
     var fresh = milestones(D); if (fresh.length) { if (k && k.save) k.save(); if (window.FX) FX.win(fresh[0].msg, fresh[0].sub) }
     var todays = C.filter(function (c) { return day(c.at) === today && (c.t === 'deal' || c.t === 'goal') });
-    poppers(todays.length > 0 || C.some(function (c) { return c.t === 'eoi' && now - new Date(c.at) < 36e5 })); startTick(D);
+    var lifeDay = !!(D.life && D.life.day === day() && k && k.tab === 'notif');   // 🎟️ lifetime code earned today: poppers on the Settings page (Sam, 26 Dec 2026)
+    poppers(lifeDay || todays.length > 0 || C.some(function (c) { return c.t === 'eoi' && now - new Date(c.at) < 36e5 })); startTick(D);
     // banner on Home (and Goals) for today's deals and goals
     var app = document.getElementById('app');
     if (app && todays.length && k && (k.tab === 'home' || k.tab === 'plan')) {
@@ -217,5 +218,5 @@
     var ref = app.querySelectorAll('section.card')[k.tab === 'future' ? 1 : 0]; if (ref) app.insertBefore(sec, ref); else app.appendChild(sec);
     sec.querySelector('#mcv').onclick = function () { if (window.SAMSAY) SAMSAY({ tag: c.tag, h: c.h, L: c.L.concat(c.A.map(function (x) { return ['', x] })) }) };
   }
-  window.CELE = { add: add, run: run, impact: impact, month: monthCard, surprise: surprise };
+  window.CELE = { add: add, run: run, impact: impact, month: monthCard, surprise: surprise, burst: burstOnce, cheer: cheer, css: css2 };
 })();

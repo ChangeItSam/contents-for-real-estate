@@ -509,7 +509,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/grow.js?v=33"></script><script src="/planner/path2.js?v=8"></script>
 <script src="/planner/gplan.js?v=42"></script><script src="/planner/flowp.js?v=22"></script><script src="/planner/goalq.js?v=11"></script><script src="/planner/wins.js?v=1"></script><script src="/planner/levels.js?v=15"></script><script src="/planner/gsug.js?v=8"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=7"></script>
 <script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=16"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=2"></script><script src="/planner/team.js?v=4"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=91"></script><script src="/planner/meter.js?v=38"></script><script src="/planner/fest.js?v=14"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/guide.js?v=2"></script><script src="/planner/path-art.js?v=11"></script><script src="/planner/tour.js?v=9"></script>
-<script src="/planner/cele.js?v=10"></script>
+<script src="/planner/cele.js?v=11"></script>
 <script src="/planner/money.js?v=58"></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
@@ -2006,31 +2006,41 @@ html.lt .hauth .ha-up{color:#8A6A10}
   }
   // ---------- admin ----------
   /* 🎟️ Lifetime free code (Sam, 26 Dec 2026): 14 days in a row of daily use (at least a minute a day) earns a personal lifetime code for the main Planner.
-     It stays here in Settings; once the Planner charges, it keeps the main Planner free for this account for life. Extra apps need their own codes. */
+     Shown only here in Settings, never on Home. Works only with the email it was issued to. When first seen: a big pop-up with poppers, like a deal. */
   function lifeGet(){return fetch('/api/pl/life',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:S.t,em:S.em||''})}).then(function(r){return r.json()})}
-  function lifeKeep(j){if(j&&j.ok&&j.code&&(!D.life||D.life.code!==j.code)){D.life={code:j.code,at:j.at||''};save();return 1}if(j&&j.ok&&j.off&&D.life){delete D.life;save()}return 0}
+  function lifeKeep(j){if(j&&j.ok&&j.code&&(!D.life||D.life.code!==j.code)){D.life={code:j.code,at:j.at||'',em:S.em||''};save();return 1}if(j&&j.ok&&j.off&&D.life){delete D.life;save()}return 0}
   function lifeCopy(c,el){try{navigator.clipboard.writeText(c).then(function(){if(el)el.textContent='Copied ✓'})}catch(e){if(el)el.textContent=c}}
-  function lifeHTML(code,at){return '<div style="text-align:center;margin:10px 0"><div class="notranslate" style="display:inline-block;padding:14px 20px;border-radius:16px;border:2px dashed #ffd23f;font:900 26px/1 Montserrat,system-ui,sans-serif;letter-spacing:.08em;color:#ffd23f;background:rgba(255,210,63,.08)">'+esc(code)+'</div>'+(at?'<div class="sub" style="font-size:12px;margin-top:6px">Earned '+esc(new Date(at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</div>':'')+'</div>'}
-  var LIFE_NOTE='<p class="sub" style="font-size:12.5px">Covers the main Wealth Path Planner for this account, for life, even after it starts charging. Extra apps in Apps (HR Desk, Lead to Deal and others) are not included: they need their own codes. The code works only with your own login.</p>';
+  function lifeHTML(code,at){return '<div style="text-align:center;margin:10px 0"><div class="notranslate" style="display:inline-block;padding:14px 20px;border-radius:16px;border:2px dashed #ffd23f;font:900 26px/1 Montserrat,system-ui,sans-serif;letter-spacing:.08em;color:#ffd23f;background:rgba(255,210,63,.08)">'+esc(code)+'</div>'+
+    '<div class="sub notranslate" style="font-size:12.5px;margin-top:6px">🔒 For <b>'+esc(S.em||'')+'</b> only'+(at?' · earned '+esc(new Date(at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})):'')+'</div></div>'}
+  function lifeTerms(open){return '<details'+(open?' open':'')+' style="margin-top:10px"><summary style="cursor:pointer;font:800 13px Montserrat,system-ui,sans-serif;color:#ffd23f">📜 Terms of the lifetime code</summary><ol class="sub" style="font-size:12.5px;line-height:1.5;padding-left:18px;margin:8px 0 0">'+
+    '<li>Use Wealth Path Planner every day, for at least a minute, <b>14 days in a row</b>. Miss a day and the count starts again from day 1.</li>'+
+    '<li>The code is personal. It works <b>only with the email it was given to</b> ('+esc(S.em||'your login email')+'). It can\'t be moved to another email, shared or sold.</li>'+
+    '<li>It keeps the <b>main Wealth Path Planner free for life</b> for that email, even when the app starts charging. It stays saved here in Settings.</li>'+
+    '<li><b>Extra apps</b> in the Apps section (for example HR Desk or Lead to Deal) are <b>optional</b> and separate from the main app. They may be charged if you choose to enrol, and the lifetime code doesn\'t cover them.</li>'+
+    '<li>One code per person. A code that is shared or misused may be cancelled.</li></ol></details>'}
   function lifeCard(){
     var c=card('<div class="h2">🎟️ Lifetime free code</div><div id="lfb"><p class="sub">Checking…</p></div>');
     var show=function(j){var b=c.querySelector('#lfb');if(!b)return;
       var code=(j&&j.code)||(D.life&&!(j&&j.off)&&D.life.code)||'';
-      if(code){b.innerHTML='<p class="sub">🎉 You used the Planner every day for 14 days in a row. This is your lifetime code.</p>'+lifeHTML(code,(j&&j.at)||(D.life&&D.life.at))+'<button class="btn full" id="lfcp">📋 Copy my code</button>'+LIFE_NOTE;c.querySelector('#lfcp').onclick=function(){lifeCopy(code,this)};return}
-      if(!j||!j.ok){b.innerHTML='<p class="sub">Couldn\'t check right now. Try again in a minute.</p>';return}
+      if(code){b.innerHTML='<p class="sub">🎉 You used the Planner every day for 14 days in a row. This is your lifetime code.</p>'+lifeHTML(code,(j&&j.at)||(D.life&&D.life.at))+'<button class="btn full" id="lfcp">📋 Copy my code</button>'+lifeTerms(0);c.querySelector('#lfcp').onclick=function(){lifeCopy(code,this)};
+        if(D.life&&!D.life.seen){D.life.seen=1;D.life.day=new Date().toISOString().slice(0,10);save();lifeCele(code);try{celeRun()}catch(e){}}return}
+      if(!j||!j.ok){b.innerHTML='<p class="sub">Couldn\'t check right now. Try again in a minute.</p>'+lifeTerms(0);return}
       var n=j.need||14,k=Math.min(n,j.streak||0),pc=Math.round(k/n*100);
-      b.innerHTML='<p class="sub">Use the Planner every day (at least a minute) for <b>'+n+' days in a row</b> and get a lifetime code: the main Planner stays free for you for life, even when it starts charging.</p>'+
-        '<div style="display:flex;justify-content:space-between;font:800 13px Montserrat,system-ui,sans-serif;margin:10px 0 4px"><span>🔥 '+k+' of '+n+' days</span><span>'+(n-k)+' to go</span></div>'+
+      b.innerHTML='<p class="sub">🔥 Use the Planner <b>every day for '+n+' days in a row</b> and you get a lifetime code: the main Planner stays free for you for life, even when it starts charging.</p>'+
+        '<div style="display:flex;justify-content:space-between;font:800 13px Montserrat,system-ui,sans-serif;margin:10px 0 4px"><span>🔥 Day '+k+' of '+n+'</span><span>'+(n-k)+' to go</span></div>'+
         '<div style="height:12px;border-radius:12px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;height:100%;width:'+pc+'%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)"></i></div>'+
-        '<p class="sub" style="font-size:12.5px;margin-top:8px">'+(j.usedToday?'✅ Today counts.':'⏳ Use it for a minute today to keep your run going.')+' Miss a day and the count starts again from 1.</p>'+LIFE_NOTE};
+        '<p class="sub" style="font-size:12.5px;margin-top:8px">'+(j.usedToday?'✅ Today counts. Come back tomorrow to keep your run.':'⏳ Use the Planner for a minute today to keep your run going.')+' Miss a day and it starts again from day 1.</p>'+lifeTerms(1)};
     if(!S||!S.t||S.demo){show(null);return}
     lifeGet().then(function(j){lifeKeep(j);show(j)}).catch(function(){show(D.life?{ok:1,code:D.life.code,at:D.life.at}:null)})}
-  function lifeCele(code){var m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(5,10,25,.72);display:flex;align-items:center;justify-content:center;padding:18px';
-    m.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center"><div style="font-size:54px">🎉</div><div class="h2" style="margin:6px 0">14 days in a row!</div><p class="sub">You earned a <b>Lifetime free code</b> for Wealth Path Planner. It is saved in Settings.</p>'+lifeHTML(code)+'<button class="btn full" id="lccp">📋 Copy my code</button><button class="btn ghost full" id="lcok" style="margin-top:8px">Great, thanks</button>'+LIFE_NOTE+'</div>';
-    document.body.appendChild(m);m.querySelector('#lccp').onclick=function(){lifeCopy(code,this)};m.querySelector('#lcok').onclick=function(){m.remove()};m.onclick=function(e){if(e.target===m)m.remove()}}
-  /* once a day after the app opens: give the code as soon as the 14th day is reached */
+  function lifeCele(code){if(document.getElementById('lfcele'))return;try{window.CELE&&CELE.css&&CELE.css()}catch(e){}
+    var m=document.createElement('div');m.id='lfcele';m.style.cssText='position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle,rgba(11,31,58,.6),rgba(3,8,20,.85))';
+    m.innerHTML='<div style="position:relative;max-width:420px;width:100%;text-align:center;padding:26px 20px 22px;border-radius:26px;background:linear-gradient(160deg,#13305a,#0b1f3a 60%);border:2px solid #ffd23f;box-shadow:0 0 60px rgba(255,210,63,.45);color:#fff;opacity:1;filter:none"><div style="font-size:56px;line-height:1">🏆</div><div class="ces-t" style="margin-top:6px">YOU DID IT!</div><div class="ces-s">14 days in a row. You earned your<br><b style="color:#ffd23f">Lifetime free code</b> for Wealth Path Planner.</div>'+lifeHTML(code)+
+      '<button class="btn full" id="lccp" style="margin-top:6px">📋 Copy my code</button><button class="btn ghost full" id="lcok" style="margin-top:8px">🎉 Thank you!</button><p class="sub" style="font-size:12px;margin-top:8px">Saved here in Settings for good. See the terms below the code.</p></div>';
+    document.body.appendChild(m);m.querySelector('#lccp').onclick=function(){lifeCopy(code,this)};m.querySelector('#lcok').onclick=function(){m.remove()};
+    try{if(window.CELE&&CELE.burst){CELE.burst(90);setTimeout(function(){CELE.burst(70)},1800);setTimeout(function(){CELE.burst(90)},3800)}if(window.CELE&&CELE.cheer)CELE.cheer(true)}catch(e){}}
+  /* once a day in the background: the code is fetched and kept quietly; the big moment happens when they open Settings */
   setTimeout(function(){try{if(!S||!S.t||S.demo||!D)return;var td=new Date().toISOString().slice(0,10);if(D.life||localStorage.getItem('pl_lifechk')===td+':'+(S.em||''))return;
-    lifeGet().then(function(j){if(!j||!j.ok)return;if(j.code){if(lifeKeep(j))lifeCele(j.code)}else if(j.usedToday)localStorage.setItem('pl_lifechk',td+':'+(S.em||''))}).catch(function(){})}catch(e){}},90000);
+    lifeGet().then(function(j){if(!j||!j.ok)return;if(j.code)lifeKeep(j);else if(j.usedToday)localStorage.setItem('pl_lifechk',td+':'+(S.em||''))}).catch(function(){})}catch(e){}},90000);
   function feedbackCard(){
     var c=card('<div class="h2">💬 Help make this the best planner</div><p class="sub">What would make the Planner better for you? Anything confusing, missing or loved. Sam reads every message.</p><textarea class="in" id="fbt" rows="3" placeholder="e.g. I wish it could…"></textarea><button class="btn full" id="fbs" style="margin-top:8px">Send to Sam on WhatsApp</button><div class="msg s" id="fbm"></div>');
     $('fbs').onclick=function(){var v=$('fbt').value.trim();if(!v)return;D.fb=D.fb||[];D.fb.push({at:new Date().toISOString(),t:v.slice(0,800)});save();window.open(window.__plwa+encodeURIComponent('Planner feedback: '+v),'_blank');$('fbm').textContent='Thank you ✓ Saved and sent.';$('fbt').value=''};

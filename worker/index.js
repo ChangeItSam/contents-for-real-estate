@@ -351,6 +351,13 @@ async function plApi(request, env, url) {
     if (!code) return J({ ok: false, err: "busy" });
     return J({ ok: true, code, at: now, fresh: 1, streak, need: LIFE_DAYS });
   }
+  if (route === "lifeok" && request.method === "POST") {   // redeeming later: the code counts only for the email it was issued to
+    await db.prepare("CREATE TABLE IF NOT EXISTS lifecode (em TEXT PRIMARY KEY, code TEXT UNIQUE, at TEXT, streak INTEGER, st TEXT DEFAULT 'ok')").run();
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    const c = String(b.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
+    const r = await db.prepare("SELECT em, st FROM lifecode WHERE code = ?1").bind(c).first();
+    return J(r && r.em === em && r.st !== "off" ? { ok: true, life: 1 } : { ok: false, err: r && r.em !== em ? "other" : "code" });
+  }
   if (route === "lifeoff" && request.method === "POST") {   // Sam can take a code back (e.g. shared or abused) or give it back
     if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
     await db.prepare("UPDATE lifecode SET st = ?2 WHERE em = ?1").bind(cut(b.em, 120).toLowerCase(), b.on ? "ok" : "off").run();
