@@ -66,7 +66,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 @media (min-width:1000px){body.in #side{display:block;margin-top:6px;text-align:left}body.in #app>.hcol{display:flex;flex-direction:column}body[data-tab=day] #app>.hcol,body[data-tab=jr] #app>.hcol,body[data-tab=money] #app>.hcol,body[data-tab=port] #app>.hcol,body[data-tab=future] #app>.hcol,body[data-tab=plan] #app>.hcol{align-self:start}body.in #app>.hcol>.card{margin-left:0!important;margin-right:0!important}}
 .mo{display:flex;gap:16px;align-items:center;padding:14px;border:1px solid rgba(243,220,151,.25);border-radius:20px;background:rgba(255,255,255,.04)}
 .mo .gz{flex:none;width:118px;height:118px;border-radius:50%;display:grid;place-items:center;position:relative}
-.mo .gz i{position:absolute;inset:10px;border-radius:50%;background:#0b1222}
+.mo .gz i{position:absolute;inset:10px;border-radius:50%;background:rgba(255,255,255,.05)}.gzr{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9.5px))}
 .mo .gz b{position:relative;font:800 30px Montserrat,system-ui,sans-serif;color:#fff;line-height:1;text-align:center}.mo .gz small{display:block;font-size:11px;color:#9FB2CF;font-weight:600}
 .mo h3{margin:0;color:#ffd23f;font:800 17px Montserrat,system-ui,sans-serif}.mo p{margin:4px 0 0;font-size:13px;color:#cfd8e8}
 .mo .bars{margin-top:8px;display:grid;gap:5px}.mo .bars div{font-size:11px;color:#9FB2CF}.mo .bars span{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}.mo .bars span i{display:block;height:100%;background:linear-gradient(90deg,#3ce6d2,#ffd23f)}
@@ -1430,7 +1430,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   function sideHTML(){
     var lv=lvl(),Lv=L[lv],p=P(),gy=+D.goal.year||0,dl=gy?Math.max(0,Math.ceil((new Date(gy,11,31)-new Date())/864e5)):0;
     var pct=Math.round((lv+(p.complete?5:p.stage-1)/5)/L.length*100);
-    var h='<div class="mo"><div class="gz" style="background:conic-gradient(#ffd23f '+(pct*3.6)+'deg,rgba(255,255,255,.08) 0)"><i></i><b>'+(lv+1)+'<small style="font-size:14px;color:#fff">of '+L.length+'</small><small>level</small></b></div><div style="min-width:0"><div style="font-size:26px">'+Lv.ic+'</div><h3>'+esc(Lv.n)+'</h3><p>'+pct+'% of the way to '+esc(L[L.length-1].n)+'</p><p>'+(dl?dl+' days left to my goal year '+gy+'.':'Set your goal year on Home.')+'</p></div></div>'+
+    var h='<div class="mo"><div class="gz"><span class="gzr" style="background:conic-gradient(#ffd23f '+(pct*3.6)+'deg,rgba(255,255,255,.14) 0)"></span><i></i><b>'+(lv+1)+'<small style="font-size:14px;color:#fff">of '+L.length+'</small><small>level</small></b></div><div style="min-width:0"><div style="font-size:26px">'+Lv.ic+'</div><h3>'+esc(Lv.n)+'</h3><p>'+pct+'% of the way to '+esc(L[L.length-1].n)+'</p><p>'+(dl?dl+' days left to my goal year '+gy+'.':'Set your goal year on Home.')+'</p></div></div>'+
       rtBtn('sdrt')+
       '<p class="qt">“'+QT[new Date().getDate()%QT.length]+'”</p><div class="acth">My stages in '+esc(Lv.n)+'</div><div class="acts st5">';
     for(var n=1;n<=5;n++){var a=p.ans['s'+n]||[],c=a.filter(okA).length,done=n<p.stage||p.complete,cur=n===p.stage&&!p.complete;
