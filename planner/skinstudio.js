@@ -113,7 +113,7 @@
       T(icons('con', p.con), 'Improve', p.con.length + ' picked', 2) + T(icons('now', p.now), 'Using', p.now.length && p.now[0] !== 'none' ? p.now.length + ' products' : 'nothing', 3) +
       T('⛔', 'Never suggest', p.av.length ? esc(p.av.slice(0, 3).join(', ')) + (p.av.length > 3 ? ' +' + (p.av.length - 3) : '') : 'none', 5) + T(bu[0] + ' ' + mk[0], 'Budget · shop', bu[1] + ' · ' + mk[1], 7) + '</div>' +
       '<p style="font-size:11px;opacity:.6;text-align:center;margin:6px 0 0">Tap a tile to change it</p>' +
-      '<div style="display:grid;gap:10px;margin-top:14px"><button data-ck style="' + B1 + '">📸 Selfie skin check</button>' +
+      '<div style="display:grid;gap:10px;margin-top:14px">' + (isAdm() ? '<button data-ai style="' + B1 + '">🤖 AI skin scan</button>' : '') + '<button data-ck style="' + (isAdm() ? B2 : B1) + '">📸 Selfie skin check</button>' +
       '<button data-rs style="' + B2 + '">🎬 Go to Reel Studio</button></div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05)"><span style="font-size:26px">🔒</span><span style="flex:1;font-size:12.5px;line-height:1.35">📱 Read on phone · 🚫 Not saved · 🤝 Never shared<br><b>Photo OK: ' + (cons ? '✅ ' + esc(s.cons.img.at || '') : '—') + '</b></span>' +
       (cons ? '<button data-wd style="border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:7px 10px;font:700 12px Montserrat,system-ui">Withdraw</button>' : '') + '</div>' +
@@ -121,7 +121,8 @@
     o.querySelectorAll('[data-st]').forEach(function (t) { t.onclick = function () { o.remove(); form(+t.getAttribute('data-st')) } });
     o.querySelector('[data-rs]').onclick = function () { close(); try { if (window.PLK && PLK.go) PLK.go('studio') } catch (e) {} };
     o.querySelector('[data-ck]').onclick = function () { o.remove(); cons ? runCheck() : consent() };
-    var wd = o.querySelector('[data-wd]'); if (wd) wd.onclick = function () { s.cons.img.off = today(); save(); o.remove(); home() };
+    var ai = o.querySelector('[data-ai]'); if (ai) ai.onclick = function () { o.remove(); aiStart() };
+    var wd = o.querySelector('[data-wd]'); if (wd) wd.onclick = function () { s.cons.img.off = today(); if (s.cons.ai) s.cons.ai.off = today(); save(); o.remove(); home() };
     o.querySelector('[data-del]').onclick = function () { if (!confirm('Delete your skin profile, answers and consents? This cannot be undone.')) return; var d = D(); delete d.skin; save(); close(); if (window.FX && FX.toast) FX.toast('Skin Studio data deleted') };
   }
   // ---------- 4 · separate consent before any photo is read ----------
@@ -141,6 +142,64 @@
     var s = S(); if (!(s && s.cons && s.cons.img && !s.cons.img.off)) return consent();   // no photo is read without consent
     var go = function () { SKIN.open() };
     if (window.SKIN) return go(); var sc = document.createElement('script'); sc.src = '/planner/skin.js?v=1'; sc.onload = go; sc.onerror = function () { alert('Could not load the skin check. Check your internet and try again.') }; document.head.appendChild(sc);
+  }
+
+  // ---------- 5 · 🤖 AI skin scan (admin only for now; Sam pays, key on the server) ----------
+  function isAdm() { try { return !!(window.PLAPI && PLAPI.me && PLAPI.me().admin) } catch (e) { return false } }
+  function tok() { try { var u = JSON.parse(localStorage.getItem('pl_s') || '{}'); return u.t || '' } catch (e) { return '' } }
+  function aiConsent(cb) {
+    var s = S(); if (s.cons && s.cons.ai && !s.cons.ai.off) return cb();
+    var o = sheet('<div style="text-align:center;margin-top:10px"><div style="font-size:46px">🤖</div><h2 style="margin:4px 0 0;font-size:21px">AI skin scan</h2></div>' +
+      '<div class="ic4"><div><i>☁️</i>Sent once to Claude AI</div><div><i>🗑️</i>Not stored anywhere</div><div><i>💄</i>Cosmetic look only</div><div><i>🚫</i>No AI training, never shared</div></div>' +
+      '<p style="font-size:11.5px;opacity:.75;text-align:center;margin:10px 0 0">The photo goes securely to Anthropic\'s Claude to be read, then is discarded. No face recognition, no age or mood guessing.</p>' +
+      '<label style="display:flex;gap:12px;align-items:center;margin:14px 0 0;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);font-size:14.5px;font-weight:700"><input type="checkbox" id="sstai" style="width:24px;height:24px;flex:none;accent-color:' + G + '"> I agree to the AI scan</label>' +
+      '<div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:12px"><button data-n style="' + B2 + '">Not now</button><button data-y style="' + B1 + 'opacity:.45" disabled>📸 Take selfie</button></div>' + FOOT);
+    var c = o.querySelector('#sstai'), y = o.querySelector('[data-y]');
+    c.onchange = function () { y.disabled = !c.checked; y.style.opacity = c.checked ? 1 : .45 };
+    y.onclick = function () { if (!c.checked) return; s.cons = s.cons || {}; s.cons.ai = { v: 1, at: today() }; save(); o.remove(); cb() };
+    o.querySelector('[data-n]').onclick = function () { o.remove(); home() };
+  }
+  function aiStart() {
+    if (!isAdm()) return home();
+    aiConsent(function () {
+      var o = sheet('<div style="text-align:center;margin-top:14px"><div style="font-size:52px">🤳</div><h2 style="margin:6px 0 0;font-size:21px">Face the window</h2></div>' +
+        '<div class="ic4"><div><i>☀️</i>Soft daylight</div><div><i>🚫</i>No filter</div><div><i>🧼</i>Bare skin if you can</div><div><i>📏</i>Arm\'s length</div></div>' +
+        '<label style="display:block;margin-top:16px"><input type="file" accept="image/*" capture="user" id="sstpic" style="display:none"><span style="display:block;text-align:center;' + B1 + '">📸 Take selfie</span></label>' +
+        '<p id="sstst" style="text-align:center;font-weight:800;margin:12px 0 0;min-height:20px"></p>' + FOOT);
+      var inp = o.querySelector('#sstpic'), st = o.querySelector('#sstst');
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0]; if (!f) return; st.textContent = '🔍 Reading your skin…';
+        var im = new Image(), url = URL.createObjectURL(f);
+        im.onload = function () { var m = 1024, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); var data = c.toDataURL('image/jpeg', .85); c.width = c.height = 0;
+          var s = S(); fetch('/api/pl/skinai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok(), img: data, prof: s.prof || {} }) })
+            .then(function (r) { return r.json() }).then(function (j) { data = null; if (!j || !j.ok) { st.textContent = { nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photo too big. Try again.' }[j && j.err] || '⚠️ Could not read. Try again.'; return }
+              o.remove(); aiShow(j.r) }).catch(function () { st.textContent = '📶 No connection. Try again.' });
+        };
+        im.onerror = function () { st.textContent = '🖼️ Could not open that photo.' }; im.src = url;
+      };
+    });
+  }
+  var RG = { forehead: ['🧠', 'Forehead'], nose: ['👃', 'Nose'], cheeks: ['😊', 'Cheeks'], under_eye: ['👁️', 'Under-eyes'], chin: ['🫦', 'Chin'], jawline: ['🧔', 'Jawline'] };
+  var OB = { visible_shine: ['✨', 'Shine'], dry_looking: ['🏜️', 'Dry-looking'], visible_texture: ['🧱', 'Texture'], uneven_looking_tone: ['🌗', 'Uneven tone'], redness: ['🌹', 'Redness'], blemish_like_spots: ['🔘', 'Spots'], visible_pores: ['🔍', 'Pores'], under_eye_shadow: ['🌙', 'Shadows'] };
+  var LT = { good: ['💡', 'Good light'], too_dark: ['🌑', 'Too dark'], too_bright: ['🔆', 'Too bright'], uneven: ['🌓', 'Uneven light'], harsh_overhead: ['⬇️', 'Harsh overhead'] };
+  var CFC = { high: '#3CE67A', moderate: '#F3C448', low: '#FF8FA3' };
+  function aiShow(r) {
+    var s = S(); s.ai = { at: today(), r: r }; save();   // only the result is kept (no photo)
+    var q = r.image_quality, ok = q.status === 'acceptable';
+    var lv = function (l) { return { slight: '●○○', some: '●●○', noticeable: '●●●' }[l] || '●○○' };
+    var o = sheet('<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui">🤖 AI scan · ' + esc(r.at || today()) + '</span><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui;color:' + CFC[q.confidence] + '">● ' + esc(q.confidence) + ' confidence</span></div>' +
+      (!ok ? '<div style="text-align:center;margin-top:16px"><div style="font-size:50px">📸</div><h2 style="margin:4px 0 0;font-size:20px">Let\'s retake it</h2><p style="opacity:.8;font-size:13.5px">' + q.issues.map(function (i) { return { low_light: '🌑 too dark', blur: '🌫️ blurry', filter_detected: '🎭 filter on', face_not_visible: '🙈 face not clear', glare: '🔆 glare', heavy_makeup: '💄 make-up', strong_shadow: '🌓 shadows', compression: '🖼️ low quality' }[i] }).join(' · ') + '</p></div>' :
+        (r.summary ? '<p style="text-align:center;font-size:15px;font-weight:700;margin:14px 0 0;line-height:1.4">' + esc(r.summary) + '</p>' : '') +
+        '<div class="pf">' + (r.observations.length ? r.observations.map(function (x) { var a = OB[x.observation], g = RG[x.region]; return '<div><i>' + a[0] + '</i><small>' + g[0] + ' ' + g[1] + '</small><b>' + a[1] + '</b><small style="color:' + GL + ';letter-spacing:2px">' + lv(x.level) + '</small></div>' }).join('') : '<div style="grid-column:1/-1"><i>🌟</i><b>Nothing stands out</b></div>') + '</div>') +
+      '<div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05)"><span style="font-size:30px">' + (LT[r.lighting.verdict] || LT.good)[0] + '</span><span style="flex:1;font-size:13px"><b>' + (LT[r.lighting.verdict] || LT.good)[1] + '</b>' + (r.lighting.tip ? '<br>' + esc(r.lighting.tip) : '') + '</span></div>' +
+      (r.routine_tips.length ? '<h3 style="margin:16px 0 6px;color:' + GL + ';font-size:16px">🧴 Try this</h3>' + r.routine_tips.map(function (t) { return '<div style="padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px">✅ ' + esc(t) + '</div>' }).join('') : '') +
+      (r.camera_tips.length ? '<h3 style="margin:14px 0 6px;color:' + GL + ';font-size:16px">🎬 On camera</h3>' + r.camera_tips.map(function (t) { return '<div style="padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px">🎥 ' + esc(t) + '</div>' }).join('') : '') +
+      (r.professional_care ? '<p style="margin:12px 0 0;padding:12px;border-radius:16px;background:rgba(255,143,176,.16);font-size:13px;text-align:center">🩺 Something in the photo may be worth a dermatologist\'s look, especially if it\'s painful, persistent or changing. I can\'t tell what it is.</p>' : '') +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button data-ag style="' + B2 + '">🔄 Scan again</button><button data-bk style="' + B1 + '">👤 My profile</button></div>' +
+      '<p style="font-size:11px;opacity:.6;text-align:center;margin:10px 0 0">📷 Photo not kept · ' + r.limitations.map(esc).join(' ') + '</p>' + FOOT);
+    o.querySelector('[data-ag]').onclick = function () { o.remove(); aiStart() };
+    o.querySelector('[data-bk]').onclick = function () { o.remove(); home() };
   }
   function open() { var s = S(); if (!s) return alert('Open the Planner first.'); s.prof ? home() : intro() }
   window.SST = { open: open, home: home, form: form, consent: consent, hasConsent: function () { var s = S(); return !!(s && s.cons && s.cons.img && !s.cons.img.off) }, DISC: DISC };

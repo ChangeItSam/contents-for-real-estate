@@ -514,6 +514,56 @@ async function plApi(request, env, url) {
       .concat([db.prepare("DELETE FROM buddies WHERE em = ?1").bind(em), db.prepare("INSERT INTO dels (em, name, at, done) VALUES (?1, ?2, ?3, NULL) ON CONFLICT(em) DO UPDATE SET at = excluded.at, done = NULL").bind(em, cut(b.name, 40), now)]));
     return J({ ok: true });
   }
+  // 🤖 Skin Studio AI scan (Sam, 27 Dec 2026, blueprint Phase 2): admin only for now, Sam pays (secret SKIN_AI_KEY).
+  // The photo is sent to Claude once, never stored. Structured output, checked here: cosmetic only, no diagnosis words.
+  if (route === "skinai") {
+    if (request.method !== "POST") return J({ ok: true, hasKey: !!env.SKIN_AI_KEY });
+    if (!env.SKIN_AI_KEY) return J({ ok: false, err: "nokey" }, 503);
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    const img = String(b.img || ""); const mt = /^data:image\/(jpeg|png|webp);base64,/.exec(img); if (!mt || img.length > 2.2e6) return J({ ok: false, err: "img" }, 400);
+    await acInit(db); const rk = "skinai:" + today, nowMs = Date.now();
+    const f = await db.prepare("SELECT n FROM acct_fail WHERE em = ?1").bind(rk).first(); if (f && f.n >= 40) return J({ ok: false, err: "limit" }, 429);
+    await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = n + 1").bind(rk, nowMs + 864e5).run();
+    const P = b.prof && typeof b.prof === "object" ? b.prof : {};
+    const REG = ["forehead", "nose", "cheeks", "under_eye", "chin", "jawline"], OBS = ["visible_shine", "dry_looking", "visible_texture", "uneven_looking_tone", "redness", "blemish_like_spots", "visible_pores", "under_eye_shadow"], CF = ["low", "moderate", "high"], ISS = ["low_light", "blur", "filter_detected", "face_not_visible", "glare", "heavy_makeup", "strong_shadow", "compression"];
+    const schema = { type: "object", properties: {
+      image_quality: { type: "object", properties: { status: { type: "string", enum: ["acceptable", "retake_required"] }, issues: { type: "array", items: { type: "string", enum: ISS } }, confidence: { type: "string", enum: CF } }, required: ["status", "issues", "confidence"] },
+      observations: { type: "array", maxItems: 8, items: { type: "object", properties: { region: { type: "string", enum: REG }, observation: { type: "string", enum: OBS }, level: { type: "string", enum: ["slight", "some", "noticeable"] }, confidence: { type: "string", enum: CF } }, required: ["region", "observation", "level", "confidence"] } },
+      lighting: { type: "object", properties: { verdict: { type: "string", enum: ["good", "too_dark", "too_bright", "uneven", "harsh_overhead"] }, tip: { type: "string" } }, required: ["verdict", "tip"] },
+      camera_tips: { type: "array", maxItems: 3, items: { type: "string" } },
+      routine_tips: { type: "array", maxItems: 4, items: { type: "string" } },
+      summary: { type: "string" },
+      professional_care: { type: "boolean" } }, required: ["image_quality", "observations", "lighting", "camera_tips", "routine_tips", "summary", "professional_care"] };
+    const sys = "You are a cosmetic appearance guide inside a creator app. Describe only VISIBLE, non-clinical cosmetic characteristics as they appear in this photo, under its lighting. " +
+      "Never diagnose or name any condition (no acne, eczema, rosacea, psoriasis, melasma, dermatitis, infection, cancer, allergy). Never give severity scores, disease probability, medicines, prescriptions, retinoids, antibiotics, steroids, or medicated treatments. " +
+      "Never estimate age, sex, ethnicity, emotion or identity. Never judge attractiveness. Never use skin colour as a sign of health. A selfie cannot measure hydration, oil production or barrier health: do not claim to. " +
+      "Separate lighting/camera effects from skin: if something may be lighting, say so in lighting, not as a skin observation. If the photo is unclear, filtered, too dark, blurry or the face is not visible, set status retake_required and give no observations. " +
+      "routine_tips: short, gentle cosmetic steps (gentle cleanser, moisturiser, broad-spectrum sunscreen SPF 30+, blotting before filming, patch-test anything new). Respect the user's avoid-list and sensitivity. If they report irritation now, only advise gentle basics and pausing new products. " +
+      "Set professional_care true only if something looks like it could need a professional look (e.g. a very inflamed area or an unusual-looking mark); then say nothing about what it is. Keep every text field under 120 characters, plain and kind. Always answer with the report tool.";
+    const usr = "User says: skin type " + cut(P.type, 20) + ", sensitivity " + cut(P.sens, 20) + ", irritated now " + cut(P.irr, 5) + ", wants to improve " + cut((P.con || []).join(","), 120) + ", avoid " + cut((P.av || []).join(","), 200) + ".";
+    let out;
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.SKIN_AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 900, system: sys, tools: [{ name: "report", description: "Cosmetic appearance report", input_schema: schema }], tool_choice: { type: "tool", name: "report" },
+          messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/" + mt[1], data: img.slice(mt[0].length) } }, { type: "text", text: usr }] }] }) });
+      const j = await r.json(); if (!r.ok) return J({ ok: false, err: "ai", code: r.status, msg: cut(j && j.error && j.error.message, 160) }, 502);
+      const tu = (j.content || []).find(c => c.type === "tool_use"); out = tu && tu.input; if (!out) return J({ ok: false, err: "ai" }, 502);
+    } catch (e) { return J({ ok: false, err: "ai" }, 502); }
+    // server-side check of the AI's answer: allowed values only, short texts, no diagnosis / medicine words
+    const BAD = /\b(acne|eczema|rosacea|psoriasis|melasma|dermatitis|infect|cancer|melanoma|carcinoma|allerg|fung|bacteri|disease|disorder|diagnos|prescri|antibiot|steroid|cortiso|retino|tretinoin|isotretinoin|accutane|benzoyl|hydroquinone|medicat|cure|treat(ment)?s?\b|severity|probabilit|ugly|unhealthy|defect|age\b|years old)/i;
+    const tx = (v, n) => { v = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n || 140); return BAD.test(v) ? "" : v };
+    const q = out.image_quality || {}, safe = {
+      analysis_scope: "cosmetic_appearance_only",
+      image_quality: { status: q.status === "acceptable" ? "acceptable" : "retake_required", issues: (q.issues || []).filter(x => ISS.includes(x)).slice(0, 5), confidence: CF.includes(q.confidence) ? q.confidence : "low" },
+      observations: [], lighting: { verdict: ["good", "too_dark", "too_bright", "uneven", "harsh_overhead"].includes((out.lighting || {}).verdict) ? out.lighting.verdict : "good", tip: tx((out.lighting || {}).tip) },
+      camera_tips: (out.camera_tips || []).map(x => tx(x)).filter(Boolean).slice(0, 3), routine_tips: (out.routine_tips || []).map(x => tx(x)).filter(Boolean).slice(0, 4),
+      summary: tx(out.summary, 200), professional_care: !!out.professional_care,
+      limitations: ["A selfie cannot measure skin hydration or diagnose a condition.", "Lighting, camera and make-up change how skin looks."] };
+    if (safe.image_quality.status === "acceptable") safe.observations = (out.observations || []).filter(o => o && REG.includes(o.region) && OBS.includes(o.observation)).slice(0, 8).map(o => ({ region: o.region, observation: o.observation, level: ["slight", "some", "noticeable"].includes(o.level) ? o.level : "slight", confidence: CF.includes(o.confidence) ? o.confidence : "low" }));
+    if (P.irr === "yes") safe.routine_tips = ["Keep to a gentle cleanser and a plain moisturiser.", "Pause anything new until your skin settles."];
+    const avl = (P.av || []).map(x => String(x).toLowerCase()).filter(Boolean); safe.routine_tips = safe.routine_tips.filter(x => !avl.some(a => x.toLowerCase().includes(a)));
+    return J({ ok: true, r: safe });
+  }
   // ✨ detailed skin analysis waiting list (Sam, 19 Dec 2026): members join; only Sam (admin) reads the list
   if (route === "skinwait" && request.method === "POST") {
     await db.prepare("CREATE TABLE IF NOT EXISTS skinwait (em TEXT PRIMARY KEY, name TEXT, ph TEXT, skin TEXT, at TEXT)").run();
