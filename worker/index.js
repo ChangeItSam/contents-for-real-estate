@@ -196,6 +196,7 @@ async function plRank(db) {
 }
 // Donation ask: members 6+ months in, in the top quarter (or well used), once a month at most, only when Sam has set a donation link
 const DON_DAYS = 180;
+const LIFE_DAYS = 14;   // days in a row for the lifetime free code
 const unsubTok = async (db, em) => (await sha("u:" + (await mailKey(db)) + ":" + em)).slice(0, 20);
 // Planner feed clean-up (Sam, 9 Dec 2026): steps that "Plan it for me" puts on the calendar (UID gp...) show in the
 // phone calendar but no longer pop a reminder, and copies of the same step (same title, start and repeat) appear once.
@@ -320,6 +321,40 @@ async function plApi(request, env, url) {
     }
     const r = await db.prepare("SELECT uid, name, lv, goal, job FROM buddies ORDER BY at DESC LIMIT 60").all();
     return J({ ok: true, buddies: r.results });
+  }
+  // 🎟️ Lifetime free code (Sam, 26 Dec 2026): a member who uses the Planner every day for 14 days in a row (at least a minute a day)
+  // gets a personal lifetime code for the main Planner. It stays in their Settings and, once the Planner starts charging, unlocks it free
+  // for that same account for life. Extra apps (HR Desk, Lead to Deal and the rest) are not included: they need their own codes.
+  if (route === "life" && request.method === "POST") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS lifecode (em TEXT PRIMARY KEY, code TEXT UNIQUE, at TEXT, streak INTEGER, st TEXT DEFAULT 'ok')").run();
+    if (b.all) {   // Sam's list in Admin
+      if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+      const r = await db.prepare("SELECT l.em, l.code, l.at, l.streak, l.st, u.name FROM lifecode l LEFT JOIN users u ON u.em = l.em ORDER BY l.at DESC LIMIT 500").all();
+      return J({ ok: true, list: r.results });
+    }
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    const have = await db.prepare("SELECT code, at, st FROM lifecode WHERE em = ?1").bind(em).first();
+    if (have) return J({ ok: true, code: have.st === "off" ? "" : have.code, at: have.at, off: have.st === "off" ? 1 : 0, need: LIFE_DAYS });
+    const from = new Date(Date.now() - 70 * 864e5).toISOString().slice(0, 10);
+    const r = await db.prepare("SELECT day FROM usage WHERE em = ?1 AND day >= ?2 AND secs >= 60 ORDER BY day DESC").bind(em, from).all();
+    const days = new Set(r.results.map(x => x.day));
+    let d = new Date(today + "T00:00:00Z"); if (!days.has(today)) d = new Date(d.getTime() - 864e5);   // today not used yet: the run is still alive from yesterday
+    let streak = 0; while (days.has(d.toISOString().slice(0, 10))) { streak++; d = new Date(d.getTime() - 864e5); }
+    if (streak < LIFE_DAYS) return J({ ok: true, code: "", streak, usedToday: days.has(today) ? 1 : 0, need: LIFE_DAYS });
+    const AL = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let code = "";
+    for (let i = 0; i < 5 && !code; i++) {
+      const rb = crypto.getRandomValues(new Uint8Array(8)), c = "LIFE-" + [...rb].map(x => AL[x % AL.length]).join("").replace(/^(.{4})/, "$1-");
+      const ins = await db.prepare("INSERT OR IGNORE INTO lifecode (em, code, at, streak) VALUES (?1, ?2, ?3, ?4)").bind(em, c, now, streak).run();
+      if (ins.meta && ins.meta.changes) code = c;
+      else { const h2 = await db.prepare("SELECT code, at FROM lifecode WHERE em = ?1").bind(em).first(); if (h2) return J({ ok: true, code: h2.code, at: h2.at, need: LIFE_DAYS }); }
+    }
+    if (!code) return J({ ok: false, err: "busy" });
+    return J({ ok: true, code, at: now, fresh: 1, streak, need: LIFE_DAYS });
+  }
+  if (route === "lifeoff" && request.method === "POST") {   // Sam can take a code back (e.g. shared or abused) or give it back
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    await db.prepare("UPDATE lifecode SET st = ?2 WHERE em = ?1").bind(cut(b.em, 120).toLowerCase(), b.on ? "ok" : "off").run();
+    return J({ ok: true });
   }
   // usage ping from the Planner (about once a minute while it is open and being used)
   if (route === "ping" && request.method === "POST") {
