@@ -113,7 +113,7 @@
       T(icons('con', p.con), 'Improve', p.con.length + ' picked', 2) + T(icons('now', p.now), 'Using', p.now.length && p.now[0] !== 'none' ? p.now.length + ' products' : 'nothing', 3) +
       T('⛔', 'Never suggest', p.av.length ? esc(p.av.slice(0, 3).join(', ')) + (p.av.length > 3 ? ' +' + (p.av.length - 3) : '') : 'none', 5) + T(bu[0] + ' ' + mk[0], 'Budget · shop', bu[1] + ' · ' + mk[1], 7) + '</div>' +
       '<p style="font-size:11px;opacity:.6;text-align:center;margin:6px 0 0">Tap a tile to change it</p>' +
-      '<div style="display:grid;gap:10px;margin-top:14px">' + (isAdm() ? '<button data-ai style="' + B1 + '">🤖 AI skin scan</button>' : '') + '<button data-ck style="' + (isAdm() ? B2 : B1) + '">📸 Selfie skin check</button>' +
+      '<div style="display:grid;gap:10px;margin-top:14px">' + (isAdm() ? '<button data-ai style="' + B1 + '">🔬 Deep AI skin scan · 5 photos</button>' + (s.ai && s.ai.r && s.ai.r.deep ? '<button data-al style="' + B2 + '">📋 My last scan · ' + esc(s.ai.at) + '</button>' : '') : '') + '<button data-ck style="' + (isAdm() ? B2 : B1) + '">📸 Selfie skin check</button>' +
       '<button data-rs style="' + B2 + '">🎬 Go to Reel Studio</button></div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05)"><span style="font-size:26px">🔒</span><span style="flex:1;font-size:12.5px;line-height:1.35">📱 Read on phone · 🚫 Not saved · 🤝 Never shared<br><b>Photo OK: ' + (cons ? '✅ ' + esc(s.cons.img.at || '') : '—') + '</b></span>' +
       (cons ? '<button data-wd style="border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:7px 10px;font:700 12px Montserrat,system-ui">Withdraw</button>' : '') + '</div>' +
@@ -121,7 +121,7 @@
     o.querySelectorAll('[data-st]').forEach(function (t) { t.onclick = function () { o.remove(); form(+t.getAttribute('data-st')) } });
     o.querySelector('[data-rs]').onclick = function () { close(); try { if (window.PLK && PLK.go) PLK.go('studio') } catch (e) {} };
     o.querySelector('[data-ck]').onclick = function () { o.remove(); cons ? runCheck() : consent() };
-    var ai = o.querySelector('[data-ai]'); if (ai) ai.onclick = function () { o.remove(); aiStart() };
+    var ai = o.querySelector('[data-ai]'); if (ai) ai.onclick = function () { o.remove(); aiStart() }; var al = o.querySelector('[data-al]'); if (al) al.onclick = function () { o.remove(); aiLast() };
     var wd = o.querySelector('[data-wd]'); if (wd) wd.onclick = function () { s.cons.img.off = today(); if (s.cons.ai) s.cons.ai.off = today(); save(); o.remove(); home() };
     o.querySelector('[data-del]').onclick = function () { if (!confirm('Delete your skin profile, answers and consents? This cannot be undone.')) return; var d = D(); delete d.skin; save(); close(); if (window.FX && FX.toast) FX.toast('Skin Studio data deleted') };
   }
@@ -159,48 +159,104 @@
     y.onclick = function () { if (!c.checked) return; s.cons = s.cons || {}; s.cons.ai = { v: 1, at: today() }; save(); o.remove(); cb() };
     o.querySelector('[data-n]').onclick = function () { o.remove(); home() };
   }
+  // 5 guided photos: front, left, right, chin up, close-up (optional). Read together, zone by zone.
+  var VW = [['front', 'Look straight ahead', '🙂', 'Face the window, phone at eye level'], ['left', 'Turn your head to the right', '👉', 'Show your LEFT cheek and jaw'], ['right', 'Turn your head to the left', '👈', 'Show your RIGHT cheek and jaw'], ['chin_up', 'Tilt your chin up', '⬆️', 'Show under the jaw and neck'], ['close_up', 'Close-up of any area you worry about', '🔍', 'Optional: forehead, nose, a spot…', 1]];
+  function shrink(file, cb) { var im = new Image(), url = URL.createObjectURL(file); im.onload = function () { var m = 1024, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); var d = c.toDataURL('image/jpeg', .85); c.width = c.height = 0; cb(d) }; im.onerror = function () { cb(null) }; im.src = url }
+  function guide(v) {   // little head drawing turned the right way for each photo
+    var rot = { front: 0, left: 1, right: -1, chin_up: 0, close_up: 0 }[v], up = v === 'chin_up';
+    return '<svg viewBox="0 0 120 120" style="width:110px;height:110px;display:block;margin:6px auto 0"><circle cx="60" cy="60" r="54" fill="none" stroke="#F3C448" stroke-width="2" stroke-dasharray="5 6"/>' +
+      (v === 'close_up' ? '<circle cx="52" cy="52" r="22" fill="none" stroke="#F3C448" stroke-width="4"/><path d="M68 68l20 20" stroke="#F3C448" stroke-width="6" stroke-linecap="round"/>' :
+      '<g transform="translate(60 ' + (up ? 64 : 60) + ') ' + (up ? 'scale(1 .86)' : '') + '"><ellipse cx="' + (rot * 8) + '" cy="0" rx="' + (rot ? 26 : 30) + '" ry="38" fill="#13294F" stroke="#F3C448" stroke-width="3"/>' +
+      (rot ? '<circle cx="' + (rot * 20) + '" cy="-6" r="3" fill="#F3C448"/><path d="M' + (rot * 30) + ' 2l' + (rot * 6) + ' 6l' + (-rot * 6) + ' 3" stroke="#F3C448" stroke-width="2.5" fill="none"/>' :
+      '<circle cx="-11" cy="-6" r="3" fill="#F3C448"/><circle cx="11" cy="-6" r="3" fill="#F3C448"/><path d="M-9 16q9 7 18 0" stroke="#F3C448" stroke-width="3" fill="none" stroke-linecap="round"/>') + '</g>' +
+      (rot ? '<path d="M' + (60 + rot * 44) + ' 100q' + (rot * 6) + ' -10 0 -20" stroke="#F3C448" stroke-width="3" fill="none"/>' : '') + (up ? '<path d="M60 22v-10M54 18l6-6 6 6" stroke="#F3C448" stroke-width="3" fill="none"/>' : '')) + '</svg>' }
   function aiStart() {
     if (!isAdm()) return home();
     aiConsent(function () {
-      var o = sheet('<div style="text-align:center;margin-top:14px"><div style="font-size:52px">🤳</div><h2 style="margin:6px 0 0;font-size:21px">Face the window</h2></div>' +
-        '<div class="ic4"><div><i>☀️</i>Soft daylight</div><div><i>🚫</i>No filter</div><div><i>🧼</i>Bare skin if you can</div><div><i>📏</i>Arm\'s length</div></div>' +
-        '<label style="display:block;margin-top:16px"><input type="file" accept="image/*" capture="user" id="sstpic" style="display:none"><span style="display:block;text-align:center;' + B1 + '">📸 Take selfie</span></label>' +
-        '<p id="sstst" style="text-align:center;font-weight:800;margin:12px 0 0;min-height:20px"></p>' + FOOT);
-      var inp = o.querySelector('#sstpic'), st = o.querySelector('#sstst');
-      inp.onchange = function () {
-        var f = inp.files && inp.files[0]; if (!f) return; st.textContent = '🔍 Reading your skin…';
-        var im = new Image(), url = URL.createObjectURL(f);
-        im.onload = function () { var m = 1024, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); var data = c.toDataURL('image/jpeg', .85); c.width = c.height = 0;
-          var s = S(); fetch('/api/pl/skinai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok(), img: data, prof: s.prof || {} }) })
-            .then(function (r) { return r.json() }).then(function (j) { data = null; if (!j || !j.ok) { st.textContent = { nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photo too big. Try again.' }[j && j.err] || ('⚠️ Could not read' + (j && (j.code || j.msg) ? ' (' + (j.code || '') + ' ' + String(j.msg || j.err || '').slice(0, 120) + ')' : '') + '. Try again.'); return }
-              o.remove(); aiShow(j.r) }).catch(function () { st.textContent = '📶 No connection. Try again.' });
-        };
-        im.onerror = function () { st.textContent = '🖼️ Could not open that photo.' }; im.src = url;
+      var shots = [], i = 0, o = sheet(''), C = o.querySelector('.sstc');
+      var draw = function () {
+        var v = VW[i];
+        C.innerHTML = '<div class="dots">' + VW.map(function (_, j) { return '<span class="' + (j < i ? 'on' : j === i ? 'on' : '') + '" style="' + (j === i ? 'opacity:1' : j < i ? 'opacity:.55' : '') + '"></span>' }).join('') + '</div>' +
+          '<p style="text-align:center;margin:12px 0 0;font:800 13px Montserrat,system-ui;color:' + GL + '">📸 Photo ' + (i + 1) + ' of ' + VW.length + (v[4] ? ' · optional' : '') + '</p>' +
+          guide(v[0]) + '<h2 style="text-align:center;margin:6px 0 2px;font-size:21px">' + v[1] + '</h2><p style="text-align:center;margin:0;opacity:.8;font-size:13.5px">' + v[3] + '</p>' +
+          '<div style="display:flex;justify-content:center;gap:8px;margin-top:10px;font-size:12px;opacity:.75"><span>☀️ daylight</span><span>🚫 no filter</span><span>🧼 bare skin</span></div>' +
+          (shots.length ? '<div style="display:flex;gap:6px;justify-content:center;margin-top:12px">' + shots.map(function (s) { return '<img src="' + s.img + '" style="width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid ' + G + '">' }).join('') + '</div>' : '') +
+          '<label style="display:block;margin-top:14px"><input type="file" accept="image/*" capture="user" id="sstpic" style="display:none"><span style="display:block;text-align:center;' + B1 + '">📸 Take photo</span></label>' +
+          (v[4] || i >= 1 ? '<button data-skip style="' + B2 + 'margin-top:10px">' + (v[4] ? 'Skip · analyse now' : 'Analyse with ' + shots.length + ' photo' + (shots.length === 1 ? '' : 's')) + '</button>' : '') +
+          '<p id="sstst" style="text-align:center;font-weight:800;margin:12px 0 0;min-height:20px"></p>' + FOOT;
+        var inp = C.querySelector('#sstpic'), st = C.querySelector('#sstst');
+        inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return; st.textContent = '⏳ …'; shrink(f, function (d) { if (!d) { st.textContent = '🖼️ Could not open that photo.'; return } shots.push({ v: v[0], img: d }); if (i < VW.length - 1) { i++; draw() } else send() }) };
+        var sk = C.querySelector('[data-skip]'); if (sk) sk.onclick = function () { if (shots.length) send() };
+        o.scrollTop = 0;
       };
+      var send = function () {
+        C.innerHTML = '<div style="text-align:center;margin:24px 0 8px"><div style="font-size:54px;animation:sstpl 1.2s ease-in-out infinite">🔬</div><h2 style="margin:8px 0 4px;font-size:20px">Studying your skin…</h2><p style="opacity:.8;font-size:13.5px;margin:0">Zone by zone across ' + shots.length + ' photo' + (shots.length === 1 ? '' : 's') + '. About 20–40 seconds.</p><style>@keyframes sstpl{50%{transform:scale(1.15)}}</style></div><p id="sstst" style="text-align:center;font-weight:800;margin:12px 0 0;min-height:20px"></p>';
+        var s = S(), prev = s.ai && s.ai.r && s.ai.r.deep ? { at: s.ai.at, scores: s.ai.r.scores, top_priorities: s.ai.r.top_priorities } : null;
+        fetch('/api/pl/skinai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok(), imgs: shots, prof: s.prof || {}, prev: prev }) })
+          .then(function (r) { return r.json() }).then(function (j) { shots = null; var st = C.querySelector('#sstst');
+            if (!j || !j.ok) { st.innerHTML = ({ nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photos too big. Try again.' }[j && j.err] || ('⚠️ Could not read' + (j && (j.code || j.msg) ? ' (' + (j.code || '') + ' ' + esc(String(j.msg || j.err || '').slice(0, 120)) + ')' : '') + '.')) + '<br><button data-rt style="' + B2 + 'margin-top:10px">🔄 Start again</button>'; var rt = C.querySelector('[data-rt]'); if (rt) rt.onclick = function () { o.remove(); aiStart() }; return }
+            o.remove(); aiShow(j.r) }).catch(function () { var st = C.querySelector('#sstst'); if (st) st.textContent = '📶 No connection. Try again.' });
+      };
+      draw();
     });
   }
-  var RG = { forehead: ['🧠', 'Forehead'], nose: ['👃', 'Nose'], cheeks: ['😊', 'Cheeks'], under_eye: ['👁️', 'Under-eyes'], chin: ['🫦', 'Chin'], jawline: ['🧔', 'Jawline'] };
-  var OB = { visible_shine: ['✨', 'Shine'], dry_looking: ['🏜️', 'Dry-looking'], visible_texture: ['🧱', 'Texture'], uneven_looking_tone: ['🌗', 'Uneven tone'], redness: ['🌹', 'Redness'], blemish_like_spots: ['🔘', 'Spots'], visible_pores: ['🔍', 'Pores'], under_eye_shadow: ['🌙', 'Shadows'] };
+  var ZN = { forehead: ['Forehead', 60, 44], temples: ['Temples', 22, 62], under_eyes: ['Under-eyes', 60, 84], nose: ['Nose', 60, 100], left_cheek: ['Left cheek', 30, 110], right_cheek: ['Right cheek', 90, 110], mouth_area: ['Mouth area', 60, 128], chin: ['Chin', 60, 148], jawline: ['Jawline', 86, 138], neck: ['Neck', 60, 176] };
+  var OB = { visible_shine: ['✨', 'Shine'], dry_looking: ['🏜️', 'Dry-looking'], flaky_looking: ['❄️', 'Flaky-looking'], visible_texture: ['🧱', 'Texture'], uneven_looking_tone: ['🌗', 'Uneven tone'], dark_spots_look: ['🟤', 'Dark spots'], redness: ['🌹', 'Redness'], blemish_like_spots: ['🔘', 'Blemishes'], blackhead_like_dots: ['⚫', 'Blackheads'], visible_pores: ['🔍', 'Pores'], under_eye_shadow: ['🌙', 'Shadows'], puffiness_look: ['🫧', 'Puffiness'], fine_lines_look: ['〰️', 'Fine lines'], dull_look: ['🌫️', 'Dullness'], ingrown_hair_like_bumps: ['🪒', 'Razor bumps'], lip_dryness: ['👄', 'Dry lips'] };
   var LT = { good: ['💡', 'Good light'], too_dark: ['🌑', 'Too dark'], too_bright: ['🔆', 'Too bright'], uneven: ['🌓', 'Uneven light'], harsh_overhead: ['⬇️', 'Harsh overhead'] };
-  var CFC = { high: '#3CE67A', moderate: '#F3C448', low: '#FF8FA3' };
-  function aiShow(r) {
-    var s = S(); s.ai = { at: today(), r: r }; save();   // only the result is kept (no photo)
-    var q = r.image_quality, ok = q.status === 'acceptable';
-    var lv = function (l) { return { slight: '●○○', some: '●●○', noticeable: '●●●' }[l] || '●○○' };
-    var o = sheet('<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui">🤖 AI scan · ' + esc(r.at || today()) + '</span><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui;color:' + CFC[q.confidence] + '">● ' + esc(q.confidence) + ' confidence</span></div>' +
-      (!ok ? '<div style="text-align:center;margin-top:16px"><div style="font-size:50px">📸</div><h2 style="margin:4px 0 0;font-size:20px">Let\'s retake it</h2><p style="opacity:.8;font-size:13.5px">' + q.issues.map(function (i) { return { low_light: '🌑 too dark', blur: '🌫️ blurry', filter_detected: '🎭 filter on', face_not_visible: '🙈 face not clear', glare: '🔆 glare', heavy_makeup: '💄 make-up', strong_shadow: '🌓 shadows', compression: '🖼️ low quality' }[i] }).join(' · ') + '</p></div>' :
-        (r.summary ? '<p style="text-align:center;font-size:15px;font-weight:700;margin:14px 0 0;line-height:1.4">' + esc(r.summary) + '</p>' : '') +
-        '<div class="pf">' + (r.observations.length ? r.observations.map(function (x) { var a = OB[x.observation], g = RG[x.region]; return '<div><i>' + a[0] + '</i><small>' + g[0] + ' ' + g[1] + '</small><b>' + a[1] + '</b><small style="color:' + GL + ';letter-spacing:2px">' + lv(x.level) + '</small></div>' }).join('') : '<div style="grid-column:1/-1"><i>🌟</i><b>Nothing stands out</b></div>') + '</div>') +
+  var CFC = { high: '#3CE67A', moderate: '#F3C448', low: '#FF8FA3' }, LVC = { slight: '#3CE67A', some: '#F3C448', noticeable: '#FF8B5C' }, LVN = { slight: 1, some: 2, noticeable: 3 };
+  function zLevel(z) { return z.findings.reduce(function (m, x) { return Math.max(m, LVN[x.level] || 0) }, 0) }
+  function faceMap(r) {   // a face drawing with each zone coloured by how much shows there; tap a dot to jump to it
+    var col = function (n) { return ['#3CE67A', '#3CE67A', '#F3C448', '#FF8B5C'][n] };
+    return '<svg viewBox="0 0 120 196" style="width:100%;max-width:230px;display:block;margin:10px auto 0"><path d="M60 8C34 8 20 30 20 62c0 34 10 62 22 76 8 9 12 12 18 12s10-3 18-12c12-14 22-42 22-76C100 30 86 8 60 8z" fill="#13294F" stroke="#F3C448" stroke-width="2"/><path d="M44 150v30M76 150v30" stroke="#F3C448" stroke-width="2"/>' +
+      '<path d="M42 78q8-5 14 0M64 78q8-5 14 0" stroke="#F3C448" stroke-width="1.6" fill="none" opacity=".6"/><path d="M60 82v18" stroke="#F3C448" stroke-width="1.4" opacity=".5"/><path d="M50 128q10 6 20 0" stroke="#F3C448" stroke-width="1.6" fill="none" opacity=".6"/>' +
+      r.zones.map(function (z) { var p = ZN[z.zone]; if (!p) return ''; var n = zLevel(z); return '<g data-zj="' + z.zone + '" style="cursor:pointer"><circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + (7 + n * 2) + '" fill="' + col(n) + '" opacity=".28"/><circle cx="' + p[1] + '" cy="' + p[2] + '" r="4.5" fill="' + col(n) + '"/></g>' }).join('') + '</svg>' +
+      '<div style="display:flex;justify-content:center;gap:12px;font-size:11px;opacity:.8;margin-top:4px"><span style="color:#3CE67A">● fine</span><span style="color:#F3C448">● some</span><span style="color:#FF8B5C">● noticeable</span></div>' }
+  function aiShow(r, old) {
+    var s = S(); if (!old) { s.ai = { at: today(), r: r }; s.aiLog = (s.aiLog || []).concat([{ at: today(), sc: r.scores }]).slice(-24); save() }   // only the result is kept (no photo)
+    if (!r.deep) return aiShowBasic(r);
+    var q = r.image_quality, ok = q.status === 'acceptable', H = function (t) { return '<h3 style="margin:18px 0 8px;color:' + GL + ';font-size:17px">' + t + '</h3>' };
+    var box = function (inner, ex) { return '<div style="padding:12px;margin:8px 0;border-radius:16px;background:rgba(255,255,255,.06);font-size:13.5px;line-height:1.45' + (ex || '') + '">' + inner + '</div>' };
+    var SCN = [['evenness', '🌗', 'Even tone'], ['smoothness', '🧱', 'Smooth'], ['oil_balance', '✨', 'Oil balance'], ['radiance', '🌟', 'Glow'], ['under_eye', '👁️', 'Under-eyes']];
+    var bar = function (v) { return '<span style="display:block;height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px;padding:0"><span style="display:block;height:100%;width:' + v * 10 + '%;background:' + (v >= 7 ? '#3CE67A' : v >= 4 ? '#F3C448' : '#FF8B5C') + '"></span></span>' };
+    var step = function (x) { return box('<b>' + esc(x.step) + ':</b> ' + esc(x.what) + '<div style="opacity:.75;font-size:12.5px;margin-top:3px">💡 ' + esc(x.why) + '</div>') };
+    var zs = r.zones.slice().sort(function (a, b) { return zLevel(b) - zLevel(a) });
+    var o = sheet('<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui">🔬 Deep scan · ' + (r.views || []).length + ' photos</span><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui;color:' + CFC[q.confidence] + '">● ' + esc(q.confidence) + ' confidence</span></div>' +
+      (!ok ? '<div style="text-align:center;margin-top:16px"><div style="font-size:50px">📸</div><h2 style="margin:4px 0 0;font-size:20px">Let\'s retake it</h2><p style="opacity:.8;font-size:13.5px">' + q.issues.join(' · ').replace(/_/g, ' ') + '</p></div>' :
+      (r.summary ? '<p style="text-align:center;font-size:15.5px;font-weight:700;margin:14px 0 0;line-height:1.45">' + esc(r.summary) + '</p>' : '') +
+      (r.change_since_last ? box('📈 <b>Since last scan:</b> ' + esc(r.change_since_last), ';border:1px solid rgba(60,230,122,.4)') : '') +
+      (r.top_priorities.length ? H('🎯 Your top 3') + r.top_priorities.map(function (t, i) { return box('<b style="color:' + GL + '">' + (i + 1) + '.</b> ' + esc(t)) }).join('') : '') +
+      H('📊 Skin scores') + '<div class="pf">' + SCN.map(function (x) { var v = r.scores[x[0]]; return '<div><i>' + x[1] + '</i><small>' + x[2] + '</small><b>' + v + '/10</b>' + bar(v) + '</div>' }).join('') + '</div>' +
+      H('🗺️ Face map') + faceMap(r) +
+      H('🔎 Zone by zone') + zs.map(function (z) { var p = ZN[z.zone] || [z.zone]; var n = zLevel(z);
+        return '<details id="sz_' + z.zone + '" style="margin:8px 0;border-radius:16px;background:rgba(255,255,255,.06);padding:12px"' + (n >= 2 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>' + esc(p[0]) + ' ' + (z.findings.map(function (x) { return (OB[x.observation] || ['•'])[0] }).join(' ') || '🌟') + '</span><span style="width:12px;height:12px;border-radius:50%;background:' + ['#3CE67A', '#3CE67A', '#F3C448', '#FF8B5C'][n] + '"></span></summary>' +
+          (z.findings.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + z.findings.map(function (x) { var a = OB[x.observation] || ['•', x.observation]; return '<span style="padding:5px 10px;border-radius:999px;border:1px solid ' + LVC[x.level] + ';font-size:12.5px;font-weight:700">' + a[0] + ' ' + a[1] + ' · ' + x.level + '</span>' }).join('') + '</div>' : '') +
+          (z.note ? '<p style="margin:8px 0 0;font-size:13.5px;line-height:1.45">' + esc(z.note) + '</p>' : '') +
+          (z.likely_factors.length ? '<p style="margin:6px 0 0;font-size:12.5px;opacity:.8">🧩 Likely from: ' + z.likely_factors.map(esc).join(' · ') + '</p>' : '') +
+          (z.fix ? '<p style="margin:8px 0 0;padding:9px 11px;border-radius:12px;background:rgba(60,230,122,.12);font-size:13.5px">✅ <b>Fix:</b> ' + esc(z.fix) + '</p>' : '') + '</details>' }).join('') +
+      H('☀️ Morning routine') + r.routine.am.map(step).join('') +
+      H('🌙 Night routine') + r.routine.pm.map(step).join('') +
+      (r.routine.weekly.length ? H('📅 Once or twice a week') + r.routine.weekly.map(step).join('') : '') +
+      (r.key_ingredients.length ? H('🧪 Ingredients to look for') + '<div class="pf">' + r.key_ingredients.map(function (k) { return '<div style="text-align:left"><b style="color:' + GL + '">' + esc(k.name) + '</b><small style="font-size:12px;opacity:.85;margin-top:4px">🎯 ' + esc(k.for) + '</small><small style="font-size:12px;opacity:.85;margin-top:4px">🕒 ' + esc(k.how) + '</small></div>' }).join('') + '</div>' : '') +
+      (r.avoid.length ? H('🚫 Avoid for now') + r.avoid.map(function (t) { return box('⛔ ' + esc(t)) }).join('') : '') +
+      (r.habits.length ? H('🌱 Daily habits') + r.habits.map(function (t) { return box('💧 ' + esc(t)) }).join('') : '') +
+      (r.timeline ? box('⏳ <b>When you\'ll see change:</b> ' + esc(r.timeline), ';margin-top:14px') : '')) +
       '<div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05)"><span style="font-size:30px">' + (LT[r.lighting.verdict] || LT.good)[0] + '</span><span style="flex:1;font-size:13px"><b>' + (LT[r.lighting.verdict] || LT.good)[1] + '</b>' + (r.lighting.tip ? '<br>' + esc(r.lighting.tip) : '') + '</span></div>' +
-      (r.routine_tips.length ? '<h3 style="margin:16px 0 6px;color:' + GL + ';font-size:16px">🧴 Try this</h3>' + r.routine_tips.map(function (t) { return '<div style="padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px">✅ ' + esc(t) + '</div>' }).join('') : '') +
-      (r.camera_tips.length ? '<h3 style="margin:14px 0 6px;color:' + GL + ';font-size:16px">🎬 On camera</h3>' + r.camera_tips.map(function (t) { return '<div style="padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px">🎥 ' + esc(t) + '</div>' }).join('') : '') +
-      (r.professional_care ? '<p style="margin:12px 0 0;padding:12px;border-radius:16px;background:rgba(255,143,176,.16);font-size:13px;text-align:center">🩺 Something in the photo may be worth a dermatologist\'s look, especially if it\'s painful, persistent or changing. I can\'t tell what it is.</p>' : '') +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button data-ag style="' + B2 + '">🔄 Scan again</button><button data-bk style="' + B1 + '">👤 My profile</button></div>' +
-      '<p style="font-size:11px;opacity:.6;text-align:center;margin:10px 0 0">📷 Photo not kept · ' + r.limitations.map(esc).join(' ') + '</p>' + FOOT);
+      (r.camera_tips.length ? H('🎬 On camera') + r.camera_tips.map(function (t) { return box('🎥 ' + esc(t)) }).join('') : '') +
+      (r.see_dermatologist.flag ? '<p style="margin:14px 0 0;padding:12px;border-radius:16px;background:rgba(255,143,176,.16);font-size:13.5px;text-align:center">🩺 <b>Worth a dermatologist\'s look:</b> ' + esc(r.see_dermatologist.reason || 'something in the photos may need a professional check.') + '</p>' : '') +
+      '<p style="font-size:11.5px;opacity:.65;text-align:center;margin:12px 0 0">🧴 Patch-test anything new on a small area for 2–3 days, and start actives slowly.</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button data-ag style="' + B2 + '">🔄 New scan</button><button data-bk style="' + B1 + '">👤 My profile</button></div>' +
+      '<p style="font-size:11px;opacity:.6;text-align:center;margin:10px 0 0">📷 Photos not kept · ' + r.limitations.map(esc).join(' ') + '</p>' + FOOT);
+    o.querySelectorAll('[data-zj]').forEach(function (g) { g.onclick = function () { var d = o.querySelector('#sz_' + g.getAttribute('data-zj')); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }) } } });
     o.querySelector('[data-ag]').onclick = function () { o.remove(); aiStart() };
     o.querySelector('[data-bk]').onclick = function () { o.remove(); home() };
   }
+  function aiShowBasic(r) {
+    var q = r.image_quality || {};
+    var o = sheet('<p style="text-align:center;margin:14px 0 0;font-weight:700">' + esc(r.summary || '') + '</p>' + (r.routine_tips || []).map(function (t) { return '<div style="padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px">✅ ' + esc(t) + '</div>' }).join('') +
+      '<button data-ag style="' + B1 + 'margin-top:14px">🔬 Try the new deep scan</button>' + FOOT);
+    o.querySelector('[data-ag]').onclick = function () { o.remove(); aiStart() };
+  }
+  function aiLast() { var s = S(); if (s && s.ai && s.ai.r) aiShow(s.ai.r, 1) }
   function open() { var s = S(); if (!s) return alert('Open the Planner first.'); s.prof ? home() : intro() }
   window.SST = { open: open, home: home, form: form, consent: consent, hasConsent: function () { var s = S(); return !!(s && s.cons && s.cons.img && !s.cons.img.off) }, DISC: DISC };
 })();

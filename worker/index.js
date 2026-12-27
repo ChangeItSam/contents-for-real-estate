@@ -514,54 +514,84 @@ async function plApi(request, env, url) {
       .concat([db.prepare("DELETE FROM buddies WHERE em = ?1").bind(em), db.prepare("INSERT INTO dels (em, name, at, done) VALUES (?1, ?2, ?3, NULL) ON CONFLICT(em) DO UPDATE SET at = excluded.at, done = NULL").bind(em, cut(b.name, 40), now)]));
     return J({ ok: true });
   }
-  // 🤖 Skin Studio AI scan (Sam, 27 Dec 2026, blueprint Phase 2): admin only for now, Sam pays (secret SKIN_AI_KEY).
-  // The photo is sent to Claude once, never stored. Structured output, checked here: cosmetic only, no diagnosis words.
+  // 🤖 Skin Studio AI scan (Sam, 27 Dec 2026): owner only for now, Sam pays (secret SKIN_AI_KEY).
+  // Deep scan: up to 5 photos (front, left, right, chin-up, close-up) read together, zone by zone, with a cosmetic routine.
+  // Photos are sent to Claude once, never stored. Output is checked here: cosmetic only, no diagnosis or prescription medicine.
   if (route === "skinai") {
     if (request.method !== "POST") return J({ ok: true, hasKey: !!env.SKIN_AI_KEY });
     if (!env.SKIN_AI_KEY) return J({ ok: false, err: "nokey" }, 503);
     if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
-    const img = String(b.img || ""); const mt = /^data:image\/(jpeg|png|webp);base64,/.exec(img); if (!mt || img.length > 2.2e6) return J({ ok: false, err: "img" }, 400);
+    const VIEWS = ["front", "left", "right", "chin_up", "close_up"];
+    let shots = Array.isArray(b.imgs) ? b.imgs.slice(0, 5) : (b.img ? [{ v: "front", img: b.img }] : []);
+    shots = shots.map(x => ({ v: VIEWS.includes(x && x.v) ? x.v : "front", img: String(x && x.img || ""), m: /^data:image\/(jpeg|png|webp);base64,/.exec(String(x && x.img || "")) })).filter(x => x.m && x.img.length < 2.2e6);
+    if (!shots.length) return J({ ok: false, err: "img" }, 400);
     await acInit(db); const rk = "skinai:" + today, nowMs = Date.now();
-    const f = await db.prepare("SELECT n FROM acct_fail WHERE em = ?1").bind(rk).first(); if (f && f.n >= 40) return J({ ok: false, err: "limit" }, 429);
+    const f = await db.prepare("SELECT n FROM acct_fail WHERE em = ?1").bind(rk).first(); if (f && f.n >= 30) return J({ ok: false, err: "limit" }, 429);
     await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = n + 1").bind(rk, nowMs + 864e5).run();
-    const P = b.prof && typeof b.prof === "object" ? b.prof : {};
-    const REG = ["forehead", "nose", "cheeks", "under_eye", "chin", "jawline"], OBS = ["visible_shine", "dry_looking", "visible_texture", "uneven_looking_tone", "redness", "blemish_like_spots", "visible_pores", "under_eye_shadow"], CF = ["low", "moderate", "high"], ISS = ["low_light", "blur", "filter_detected", "face_not_visible", "glare", "heavy_makeup", "strong_shadow", "compression"];
+    const P = b.prof && typeof b.prof === "object" ? b.prof : {}, prev = b.prev && typeof b.prev === "object" ? b.prev : null;
+    const ZONES = ["forehead", "temples", "under_eyes", "nose", "left_cheek", "right_cheek", "mouth_area", "chin", "jawline", "neck"];
+    const OBS = ["visible_shine", "dry_looking", "flaky_looking", "visible_texture", "uneven_looking_tone", "dark_spots_look", "redness", "blemish_like_spots", "blackhead_like_dots", "visible_pores", "under_eye_shadow", "puffiness_look", "fine_lines_look", "dull_look", "ingrown_hair_like_bumps", "lip_dryness"];
+    const CF = ["low", "moderate", "high"], LV = ["slight", "some", "noticeable"], ISS = ["low_light", "blur", "filter_detected", "face_not_visible", "glare", "heavy_makeup", "strong_shadow", "compression", "angle_missing"];
+    const STEP = { type: "object", properties: { step: { type: "string" }, what: { type: "string" }, why: { type: "string" } }, required: ["step", "what", "why"] };
     const schema = { type: "object", properties: {
       image_quality: { type: "object", properties: { status: { type: "string", enum: ["acceptable", "retake_required"] }, issues: { type: "array", items: { type: "string", enum: ISS } }, confidence: { type: "string", enum: CF } }, required: ["status", "issues", "confidence"] },
-      observations: { type: "array", maxItems: 8, items: { type: "object", properties: { region: { type: "string", enum: REG }, observation: { type: "string", enum: OBS }, level: { type: "string", enum: ["slight", "some", "noticeable"] }, confidence: { type: "string", enum: CF } }, required: ["region", "observation", "level", "confidence"] } },
-      lighting: { type: "object", properties: { verdict: { type: "string", enum: ["good", "too_dark", "too_bright", "uneven", "harsh_overhead"] }, tip: { type: "string" } }, required: ["verdict", "tip"] },
-      camera_tips: { type: "array", maxItems: 3, items: { type: "string" } },
-      routine_tips: { type: "array", maxItems: 4, items: { type: "string" } },
       summary: { type: "string" },
-      professional_care: { type: "boolean" } }, required: ["image_quality", "observations", "lighting", "camera_tips", "routine_tips", "summary", "professional_care"] };
-    const sys = "You are a cosmetic appearance guide inside a creator app. Describe only VISIBLE, non-clinical cosmetic characteristics as they appear in this photo, under its lighting. " +
-      "Never diagnose or name any condition (no acne, eczema, rosacea, psoriasis, melasma, dermatitis, infection, cancer, allergy). Never give severity scores, disease probability, medicines, prescriptions, retinoids, antibiotics, steroids, or medicated treatments. " +
-      "Never estimate age, sex, ethnicity, emotion or identity. Never judge attractiveness. Never use skin colour as a sign of health. A selfie cannot measure hydration, oil production or barrier health: do not claim to. " +
-      "Separate lighting/camera effects from skin: if something may be lighting, say so in lighting, not as a skin observation. If the photo is unclear, filtered, too dark, blurry or the face is not visible, set status retake_required and give no observations. " +
-      "routine_tips: short, gentle cosmetic steps (gentle cleanser, moisturiser, broad-spectrum sunscreen SPF 30+, blotting before filming, patch-test anything new). Respect the user's avoid-list and sensitivity. If they report irritation now, only advise gentle basics and pausing new products. " +
-      "Set professional_care true only if something looks like it could need a professional look (e.g. a very inflamed area or an unusual-looking mark); then say nothing about what it is. Keep every text field under 120 characters, plain and kind. Always answer with the report tool.";
-    const usr = "User says: skin type " + cut(P.type, 20) + ", sensitivity " + cut(P.sens, 20) + ", irritated now " + cut(P.irr, 5) + ", wants to improve " + cut((P.con || []).join(","), 120) + ", avoid " + cut((P.av || []).join(","), 200) + ".";
+      top_priorities: { type: "array", maxItems: 3, items: { type: "string" } },
+      scores: { type: "object", description: "0-10 visible cosmetic levels in these photos, 10 = very even/smooth/balanced", properties: { evenness: { type: "integer" }, smoothness: { type: "integer" }, oil_balance: { type: "integer" }, radiance: { type: "integer" }, under_eye: { type: "integer" } }, required: ["evenness", "smoothness", "oil_balance", "radiance", "under_eye"] },
+      zones: { type: "array", maxItems: 10, items: { type: "object", properties: { zone: { type: "string", enum: ZONES }, findings: { type: "array", maxItems: 4, items: { type: "object", properties: { observation: { type: "string", enum: OBS }, level: { type: "string", enum: LV }, confidence: { type: "string", enum: CF } }, required: ["observation", "level", "confidence"] } }, note: { type: "string" }, likely_factors: { type: "array", maxItems: 3, items: { type: "string" } }, fix: { type: "string" } }, required: ["zone", "findings", "note", "likely_factors", "fix"] } },
+      routine: { type: "object", properties: { am: { type: "array", maxItems: 5, items: STEP }, pm: { type: "array", maxItems: 5, items: STEP }, weekly: { type: "array", maxItems: 3, items: STEP } }, required: ["am", "pm", "weekly"] },
+      key_ingredients: { type: "array", maxItems: 6, items: { type: "object", properties: { name: { type: "string" }, for: { type: "string" }, how: { type: "string" } }, required: ["name", "for", "how"] } },
+      avoid: { type: "array", maxItems: 4, items: { type: "string" } },
+      habits: { type: "array", maxItems: 5, items: { type: "string" } },
+      camera_tips: { type: "array", maxItems: 3, items: { type: "string" } },
+      lighting: { type: "object", properties: { verdict: { type: "string", enum: ["good", "too_dark", "too_bright", "uneven", "harsh_overhead"] }, tip: { type: "string" } }, required: ["verdict", "tip"] },
+      timeline: { type: "string" },
+      change_since_last: { type: "string" },
+      see_dermatologist: { type: "object", properties: { flag: { type: "boolean" }, reason: { type: "string" } }, required: ["flag", "reason"] } },
+      required: ["image_quality", "summary", "top_priorities", "scores", "zones", "routine", "key_ingredients", "avoid", "habits", "camera_tips", "lighting", "timeline", "see_dermatologist"] };
+    const sys = "You are an expert cosmetic skincare advisor inside a creator app. You get up to five photos of the same person (front, left side, right side, chin up, close-up). Study the face ZONE BY ZONE across all angles and describe VISIBLE cosmetic characteristics only, as they appear under this lighting. Be specific and genuinely useful, like a skilled aesthetician's consultation. " +
+      "Rules: never diagnose or name a medical condition (no acne, eczema, rosacea, psoriasis, melasma, dermatitis, infection, cancer, allergy, fungal) - describe what is visible instead (e.g. 'blemish-like spots', 'redness around the nose'). Never recommend prescription medicines (tretinoin, adapalene, antibiotics, steroids, hydroquinone, isotretinoin) or procedures as must-dos. " +
+      "You MAY recommend over-the-counter cosmetic ingredients with sensible strengths and how often (e.g. niacinamide 4-10%, salicylic acid 0.5-2% for visible blackhead-like dots, vitamin C serum, azelaic acid 10% cosmetic, low-strength retinol 0.1-0.3% at night 2-3x a week, ceramides, hyaluronic acid, caffeine eye serum, broad-spectrum SPF 30-50), always with patch-testing and starting slowly. " +
+      "Respect the user's avoid list and sensitivity strictly: never suggest anything on the avoid list; if sensitive, prefer gentle options and fewer actives; if they report irritation now, only gentle basics and pause actives. " +
+      "Never estimate age, sex, ethnicity, emotion or identity. Never judge attractiveness. Never use skin colour as a sign of health. A photo cannot measure hydration or oil production: say 'looks' not 'is'. Separate lighting effects from skin (put them in lighting). " +
+      "likely_factors: everyday contributors only (sun exposure, oil build-up, friction/shaving, dehydration-looking, sleep, screen-time squinting, pillow, touching the face, lighting) - never diseases. " +
+      "If photos are unclear or filtered, set retake_required. If something looks inflamed, painful-looking, bleeding, or an unusual changing mark, set see_dermatologist.flag true with a plain reason that does not name a condition. " +
+      "Write in simple, warm English. Each text under 160 characters. timeline: when to expect visible change with consistent use. change_since_last: compare with the previous result if given, else empty. Answer by calling the report tool only.";
+    const usr = "User says: skin type " + cut(P.type, 20) + ", sensitivity " + cut(P.sens, 20) + ", irritated now " + cut(P.irr, 5) + ", wants to improve " + cut((P.con || []).join(","), 120) + ", uses now " + cut((P.now || []).join(","), 120) + ", never suggest " + cut((P.av || []).join(","), 200) + ", budget " + cut(P.bud, 10) + ", shops in " + cut(P.mkt, 4) + "." +
+      (prev ? " Previous scan (" + cut(prev.at, 12) + ") scores: " + cut(JSON.stringify(prev.scores || {}), 200) + "; priorities: " + cut((prev.top_priorities || []).join(" | "), 300) + "." : "");
+    const content = [];
+    shots.forEach(s => { content.push({ type: "text", text: "Photo: " + s.v.replace("_", " ") }); content.push({ type: "image", source: { type: "base64", media_type: "image/" + s.m[1], data: s.img.slice(s.m[0].length) } }) });
+    content.push({ type: "text", text: usr });
     let out;
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.SKIN_AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 900, system: sys, tools: [{ name: "report", description: "Cosmetic appearance report", input_schema: schema }], tool_choice: { type: "auto" },
-          messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/" + mt[1], data: img.slice(mt[0].length) } }, { type: "text", text: usr }] }] }) });
+        body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 4000, system: sys, tools: [{ name: "report", description: "Zone-by-zone cosmetic skin report", input_schema: schema }], tool_choice: { type: "auto" }, messages: [{ role: "user", content }] }) });
       const j = await r.json(); if (!r.ok) return J({ ok: false, err: "ai", code: r.status, msg: cut(j && j.error && j.error.message, 160) }, 502);
-      const tu = (j.content || []).find(c => c.type === "tool_use" && c.name === "report"); out = tu && tu.input; if (!out) { try { const tt = (j.content || []).filter(c => c.type === "text").map(c => c.text).join(" "); const m0 = tt.match(/\{[\s\S]*\}/); if (m0) out = JSON.parse(m0[0]); } catch (e) {} } if (!out) return J({ ok: false, err: "ai", msg: "no report: " + cut(j.stop_reason, 40) }, 502);
+      const tu = (j.content || []).find(c => c.type === "tool_use" && c.name === "report"); out = tu && tu.input; if (!out) { try { const tt = (j.content || []).filter(c => c.type === "text").map(c => c.text).join(" "); const m0 = tt.match(/\{[\s\S]*\}/); if (m0) out = JSON.parse(m0[0]); } catch (e) {} }
+      if (!out) return J({ ok: false, err: "ai", msg: "no report: " + cut(j.stop_reason, 40) }, 502);
     } catch (e) { return J({ ok: false, err: "ai", msg: cut(String(e && e.message || e), 160) }, 502); }
-    // server-side check of the AI's answer: allowed values only, short texts, no diagnosis / medicine words
-    const BAD = /\b(acne|eczema|rosacea|psoriasis|melasma|dermatitis|infect|cancer|melanoma|carcinoma|allerg|fung|bacteri|disease|disorder|diagnos|prescri|antibiot|steroid|cortiso|retino|tretinoin|isotretinoin|accutane|benzoyl|hydroquinone|medicat|cure|treat(ment)?s?\b|severity|probabilit|ugly|unhealthy|defect|age\b|years old)/i;
-    const tx = (v, n) => { v = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n || 140); return BAD.test(v) ? "" : v };
-    const q = out.image_quality || {}, safe = {
-      analysis_scope: "cosmetic_appearance_only",
+    // server-side check: allowed values only, short texts, no diagnosis / prescription words
+    const BAD = /\b(acne|eczema|rosacea|psoriasis|melasma|dermatitis|keratosis|folliculitis|infect|cancer|melanoma|carcinoma|allerg|fung|bacteri|disease|disorder|diagnos|prescri|antibiot|steroid|cortiso|tretinoin|isotretinoin|adapalene|accutane|hydroquinone|clindamycin|doxycycline|ugly|unhealthy|defect|years old)/i;
+    const tx = (v, n) => { v = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n || 180); return BAD.test(v) ? "" : v };
+    const avl = (P.av || []).map(x => String(x).toLowerCase().trim()).filter(Boolean), hitsAv = v => avl.some(a => String(v || "").toLowerCase().includes(a));
+    const stp = a => (Array.isArray(a) ? a : []).map(s => ({ step: tx(s && s.step, 40), what: tx(s && s.what), why: tx(s && s.why) })).filter(s => s.what && !hitsAv(s.what + " " + s.step));
+    const q = out.image_quality || {}, sc = out.scores || {}, n10 = v => Math.max(0, Math.min(10, Math.round(+v || 0)));
+    const safe = { analysis_scope: "cosmetic_appearance_only", deep: 1, views: shots.map(s => s.v),
       image_quality: { status: q.status === "acceptable" ? "acceptable" : "retake_required", issues: (q.issues || []).filter(x => ISS.includes(x)).slice(0, 5), confidence: CF.includes(q.confidence) ? q.confidence : "low" },
-      observations: [], lighting: { verdict: ["good", "too_dark", "too_bright", "uneven", "harsh_overhead"].includes((out.lighting || {}).verdict) ? out.lighting.verdict : "good", tip: tx((out.lighting || {}).tip) },
-      camera_tips: (out.camera_tips || []).map(x => tx(x)).filter(Boolean).slice(0, 3), routine_tips: (out.routine_tips || []).map(x => tx(x)).filter(Boolean).slice(0, 4),
-      summary: tx(out.summary, 200), professional_care: !!out.professional_care,
-      limitations: ["A selfie cannot measure skin hydration or diagnose a condition.", "Lighting, camera and make-up change how skin looks."] };
-    if (safe.image_quality.status === "acceptable") safe.observations = (out.observations || []).filter(o => o && REG.includes(o.region) && OBS.includes(o.observation)).slice(0, 8).map(o => ({ region: o.region, observation: o.observation, level: ["slight", "some", "noticeable"].includes(o.level) ? o.level : "slight", confidence: CF.includes(o.confidence) ? o.confidence : "low" }));
-    if (P.irr === "yes") safe.routine_tips = ["Keep to a gentle cleanser and a plain moisturiser.", "Pause anything new until your skin settles."];
-    const avl = (P.av || []).map(x => String(x).toLowerCase()).filter(Boolean); safe.routine_tips = safe.routine_tips.filter(x => !avl.some(a => x.toLowerCase().includes(a)));
+      summary: tx(out.summary, 240), top_priorities: (out.top_priorities || []).map(x => tx(x)).filter(Boolean).slice(0, 3),
+      scores: { evenness: n10(sc.evenness), smoothness: n10(sc.smoothness), oil_balance: n10(sc.oil_balance), radiance: n10(sc.radiance), under_eye: n10(sc.under_eye) },
+      zones: [], routine: { am: stp((out.routine || {}).am).slice(0, 5), pm: stp((out.routine || {}).pm).slice(0, 5), weekly: stp((out.routine || {}).weekly).slice(0, 3) },
+      key_ingredients: (out.key_ingredients || []).map(k => ({ name: tx(k && k.name, 50), for: tx(k && k.for), how: tx(k && k.how) })).filter(k => k.name && !hitsAv(k.name)).slice(0, 6),
+      avoid: (out.avoid || []).map(x => tx(x)).filter(Boolean).slice(0, 4), habits: (out.habits || []).map(x => tx(x)).filter(Boolean).slice(0, 5),
+      camera_tips: (out.camera_tips || []).map(x => tx(x)).filter(Boolean).slice(0, 3),
+      lighting: { verdict: ["good", "too_dark", "too_bright", "uneven", "harsh_overhead"].includes((out.lighting || {}).verdict) ? out.lighting.verdict : "good", tip: tx((out.lighting || {}).tip) },
+      timeline: tx(out.timeline, 200), change_since_last: prev ? tx(out.change_since_last, 220) : "",
+      see_dermatologist: { flag: !!(out.see_dermatologist || {}).flag, reason: tx((out.see_dermatologist || {}).reason) },
+      limitations: ["Photos cannot measure skin hydration or diagnose a condition.", "Lighting, camera and make-up change how skin looks."] };
+    if (safe.image_quality.status === "acceptable") safe.zones = (out.zones || []).filter(z => z && ZONES.includes(z.zone)).slice(0, 10).map(z => ({ zone: z.zone,
+      findings: (z.findings || []).filter(x => x && OBS.includes(x.observation)).slice(0, 4).map(x => ({ observation: x.observation, level: LV.includes(x.level) ? x.level : "slight", confidence: CF.includes(x.confidence) ? x.confidence : "low" })),
+      note: tx(z.note), likely_factors: (z.likely_factors || []).map(x => tx(x, 60)).filter(Boolean).slice(0, 3), fix: hitsAv(z.fix) ? "" : tx(z.fix) }));
+    if (P.irr === "yes") { safe.routine = { am: [{ step: "Cleanse", what: "Gentle, fragrance-free cleanser", why: "Your skin is irritated now: keep it simple." }, { step: "Moisturise", what: "Plain, fragrance-free moisturiser", why: "Helps skin settle." }, { step: "Protect", what: "Mineral sunscreen SPF 30+", why: "Protects while it settles." }], pm: [{ step: "Cleanse", what: "Gentle cleanser", why: "No actives until it settles." }, { step: "Moisturise", what: "Plain moisturiser", why: "Comfort." }], weekly: [] }; safe.key_ingredients = [] }
     return J({ ok: true, r: safe });
   }
   // ✨ detailed skin analysis waiting list (Sam, 19 Dec 2026): members join; only Sam (admin) reads the list
