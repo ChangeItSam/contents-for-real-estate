@@ -374,5 +374,8 @@
   }
   function aiLast() { var s = S(); if (s && s.ai && s.ai.r) aiShow(s.ai.r, 1) }
   function open() { var s = S(); if (!s) return alert('Open the Planner first.'); s.prof ? home() : intro() }
-  window.SST = { open: open, home: home, form: form, consent: consent, hasConsent: function () { var s = S(); return !!(s && s.cons && s.cons.img && !s.cons.img.off) }, DISC: DISC };
+  // home tiles (Sam, 27 Dec 2026): Quick check and Deep AI scan open straight from the Studio card
+  function quick() { var s = S(); if (!s) return alert('Open the Planner first.'); if (!s.prof) return intro(); (s.cons && s.cons.img && !s.cons.img.off) ? runCheck() : consent() }
+  function deep() { var s = S(); if (!s) return alert('Open the Planner first.'); if (!s.prof) return intro(); var go = 0; var f = function () { if (go++) return; aiStart() }; try { bal(f); setTimeout(f, 2500) } catch (e) { f() } }
+  window.SST = { quick: quick, deep: deep, open: open, home: home, form: form, consent: consent, hasConsent: function () { var s = S(); return !!(s && s.cons && s.cons.img && !s.cons.img.off) }, DISC: DISC };
 })();
