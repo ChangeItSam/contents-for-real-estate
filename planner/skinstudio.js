@@ -104,6 +104,7 @@
   function home(justSaved) {
     var s = S(); if (!s) return alert('Open the Planner first.'); if (!s.prof) return intro();
     var p = s.prof, cons = s.cons && s.cons.img && !s.cons.img.off;
+    if (s.ai && s.ai.r && s.ai.r.deep && !(s.hist || []).length) { s.hist = [{ id: 'a' + Date.now().toString(36), at: s.ai.at, r: s.ai.r }]; save() }   // a deep scan made before history existed is kept as the first entry
     var T = function (pic, small, val, step) { return '<div data-st="' + step + '" style="cursor:pointer"><i>' + pic + '</i><small>' + small + '</small><b>' + val + '</b></div>' };
     var ty = LAB('type', p.type), se = LAB('sens', p.sens), bu = LAB('bud', p.bud), mk = LAB('mkt', p.mkt);
     var icons = function (k, arr) { return arr.length ? arr.map(function (v) { return LAB(k, v)[0] }).join(' ') : '–' };
@@ -113,7 +114,7 @@
       T(icons('con', p.con), 'Improve', p.con.length + ' picked', 2) + T(icons('now', p.now), 'Using', p.now.length && p.now[0] !== 'none' ? p.now.length + ' products' : 'nothing', 3) +
       T('⛔', 'Never suggest', p.av.length ? esc(p.av.slice(0, 3).join(', ')) + (p.av.length > 3 ? ' +' + (p.av.length - 3) : '') : 'none', 5) + T(bu[0] + ' ' + mk[0], 'Budget · shop', bu[1] + ' · ' + mk[1], 7) + '</div>' +
       '<p style="font-size:11px;opacity:.6;text-align:center;margin:6px 0 0">Tap a tile to change it</p>' +
-      '<div style="display:grid;gap:10px;margin-top:14px">' + (isAdm() ? '<button data-ai style="' + B1 + '">🔬 Deep AI skin scan · 5 photos</button>' + (s.ai && s.ai.r && s.ai.r.deep ? '<button data-al style="' + B2 + '">📋 My last scan · ' + esc(s.ai.at) + '</button>' : '') : '') + '<button data-ck style="' + (isAdm() ? B2 : B1) + '">📸 Selfie skin check</button>' +
+      '<div style="display:grid;gap:10px;margin-top:14px">' + (isAdm() ? '<button data-ai style="' + B1 + '">🔬 Deep AI skin scan · 5 photos</button>' + (s.ai && s.ai.r && s.ai.r.deep ? '<button data-al style="' + B2 + '">📋 My last scan · ' + esc(s.ai.at) + '</button>' : '') + ((s.hist || []).length ? '<button data-hi style="' + B2 + '">📚 My scan history · ' + s.hist.length + '</button>' : '') : '') + '<button data-ck style="' + (isAdm() ? B2 : B1) + '">📸 Selfie skin check</button>' +
       '<button data-rs style="' + B2 + '">🎬 Go to Reel Studio</button></div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05)"><span style="font-size:26px">🔒</span><span style="flex:1;font-size:12.5px;line-height:1.35">📱 Read on phone · 🚫 Not saved · 🤝 Never shared<br><b>Photo OK: ' + (cons ? '✅ ' + esc(s.cons.img.at || '') : '—') + '</b></span>' +
       (cons ? '<button data-wd style="border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:7px 10px;font:700 12px Montserrat,system-ui">Withdraw</button>' : '') + '</div>' +
@@ -121,7 +122,7 @@
     o.querySelectorAll('[data-st]').forEach(function (t) { t.onclick = function () { o.remove(); form(+t.getAttribute('data-st')) } });
     o.querySelector('[data-rs]').onclick = function () { close(); try { if (window.PLK && PLK.go) PLK.go('studio') } catch (e) {} };
     o.querySelector('[data-ck]').onclick = function () { o.remove(); cons ? runCheck() : consent() };
-    var ai = o.querySelector('[data-ai]'); if (ai) ai.onclick = function () { o.remove(); aiStart() }; var al = o.querySelector('[data-al]'); if (al) al.onclick = function () { o.remove(); aiLast() };
+    var ai = o.querySelector('[data-ai]'); if (ai) ai.onclick = function () { o.remove(); aiStart() }; var al = o.querySelector('[data-al]'); if (al) al.onclick = function () { o.remove(); aiLast() }; var hi = o.querySelector('[data-hi]'); if (hi) hi.onclick = function () { o.remove(); history() };
     var wd = o.querySelector('[data-wd]'); if (wd) wd.onclick = function () { s.cons.img.off = today(); if (s.cons.ai) s.cons.ai.off = today(); save(); o.remove(); home() };
     o.querySelector('[data-del]').onclick = function () { if (!confirm('Delete your skin profile, answers and consents? This cannot be undone.')) return; var d = D(); delete d.skin; save(); close(); if (window.FX && FX.toast) FX.toast('Skin Studio data deleted') };
   }
@@ -241,8 +242,8 @@
       '<path d="M42 78q8-5 14 0M64 78q8-5 14 0" stroke="#F3C448" stroke-width="1.6" fill="none" opacity=".6"/><path d="M60 82v18" stroke="#F3C448" stroke-width="1.4" opacity=".5"/><path d="M50 128q10 6 20 0" stroke="#F3C448" stroke-width="1.6" fill="none" opacity=".6"/>' +
       r.zones.map(function (z) { var p = ZN[z.zone]; if (!p) return ''; var n = zLevel(z); return '<g data-zj="' + z.zone + '" style="cursor:pointer"><circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + (7 + n * 2) + '" fill="' + col(n) + '" opacity=".28"/><circle cx="' + p[1] + '" cy="' + p[2] + '" r="4.5" fill="' + col(n) + '"/></g>' }).join('') + '</svg>' +
       '<div style="display:flex;justify-content:center;gap:12px;font-size:11px;opacity:.8;margin-top:4px"><span style="color:#3CE67A">● fine</span><span style="color:#F3C448">● some</span><span style="color:#FF8B5C">● noticeable</span></div>' }
-  function aiShow(r, old) {
-    var s = S(); if (!old) { s.ai = { at: today(), r: r }; s.aiLog = (s.aiLog || []).concat([{ at: today(), sc: r.scores }]).slice(-24); save() }   // only the result is kept (no photo)
+  function aiShow(r, old, when) {
+    var s = S(); if (!old) { s.ai = { at: today(), r: r }; s.aiLog = (s.aiLog || []).concat([{ at: today(), sc: r.scores }]).slice(-24); if (r.deep) { s.hist = (s.hist || []).concat([{ id: Date.now().toString(36), at: today(), r: r }]).slice(-20) } save() }   // 📚 scan history: the last 20 full reports (text only, no photos), saved with the Planner   // only the result is kept (no photo)
     if (!r.deep) return aiShowBasic(r);
     var q = r.image_quality, ok = q.status === 'acceptable', H = function (t) { return '<h3 style="margin:18px 0 8px;color:' + GL + ';font-size:17px">' + t + '</h3>' };
     var box = function (inner, ex) { return '<div style="padding:12px;margin:8px 0;border-radius:16px;background:rgba(255,255,255,.06);font-size:13.5px;line-height:1.45' + (ex || '') + '">' + inner + '</div>' };
@@ -250,7 +251,7 @@
     var bar = function (v) { return '<span style="display:block;height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px;padding:0"><span style="display:block;height:100%;width:' + v * 10 + '%;background:' + (v >= 7 ? '#3CE67A' : v >= 4 ? '#F3C448' : '#FF8B5C') + '"></span></span>' };
     var step = function (x) { return box('<b>' + esc(x.step) + ':</b> ' + esc(x.what) + '<div style="opacity:.75;font-size:12.5px;margin-top:3px">💡 ' + esc(x.why) + '</div>') };
     var zs = r.zones.slice().sort(function (a, b) { return zLevel(b) - zLevel(a) });
-    var o = sheet('<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui">🔬 Deep scan · ' + (r.views || []).length + ' photos</span><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui;color:' + CFC[q.confidence] + '">● ' + esc(q.confidence) + ' confidence</span></div>' +
+    var o = sheet('<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap"><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui">🔬 Deep scan · ' + (r.views || []).length + ' photos' + (when ? ' · ' + esc(when) : '') + '</span><span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:800 12.5px Montserrat,system-ui;color:' + CFC[q.confidence] + '">● ' + esc(q.confidence) + ' confidence</span></div>' +
       (!ok ? '<div style="text-align:center;margin-top:16px"><div style="font-size:50px">📸</div><h2 style="margin:4px 0 0;font-size:20px">Let\'s retake it</h2><p style="opacity:.8;font-size:13.5px">' + q.issues.join(' · ').replace(/_/g, ' ') + '</p></div>' :
       (r.summary ? '<p style="text-align:center;font-size:15.5px;font-weight:700;margin:14px 0 0;line-height:1.45">' + esc(r.summary) + '</p>' : '') +
       (r.change_since_last ? box('📈 <b>Since last scan:</b> ' + esc(r.change_since_last), ';border:1px solid rgba(60,230,122,.4)') : '') +
@@ -279,7 +280,7 @@
     o.querySelectorAll('[data-zj]').forEach(function (g) { g.onclick = function () { var d = o.querySelector('#sz_' + g.getAttribute('data-zj')); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }) } } });
     o.querySelector('[data-ag]').onclick = function () { o.remove(); aiStart() };
     o.querySelector('[data-bk]').onclick = function () { o.remove(); home() };
-    var cp = o.querySelector('[data-cp]'); if (cp) cp.onclick = function () { var t = reportText(r, (S().ai || {}).at || today()), done = function () { cp.textContent = '✅ Copied'; setTimeout(function () { cp.textContent = '📋 Copy my skin report' }, 1800) };
+    var cp = o.querySelector('[data-cp]'); if (cp) cp.onclick = function () { var t = reportText(r, when || (S().ai || {}).at || today()), done = function () { cp.textContent = '✅ Copied'; setTimeout(function () { cp.textContent = '📋 Copy my skin report' }, 1800) };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fb(t); done() }); else { fb(t); done() } };
   }
   function fb(t) { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy') } catch (e) {} ta.remove() }
@@ -305,6 +306,19 @@
     var o = sheet('<p style="text-align:center;margin:14px 0 0;font-weight:700">' + esc(r.summary || '') + '</p>' + (r.routine_tips || []).map(function (t) { return '<div style="padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px">✅ ' + esc(t) + '</div>' }).join('') +
       '<button data-ag style="' + B1 + 'margin-top:14px">🔬 Try the new deep scan</button>' + FOOT);
     o.querySelector('[data-ag]').onclick = function () { o.remove(); aiStart() };
+  }
+  function history() {
+    var s = S(), H = (s.hist || []).slice().reverse(), K = [['evenness', '🌗'], ['smoothness', '🧱'], ['oil_balance', '✨'], ['radiance', '🌟'], ['under_eye', '👁️']];
+    var line = function (k) { var P = (s.hist || []).map(function (h) { return +(h.r.scores || {})[k] || 0 }); if (P.length < 2) return ''; var w = 260, hgt = 40, step = w / (P.length - 1);
+      return '<svg viewBox="0 0 ' + w + ' ' + hgt + '" style="width:100%;height:32px;display:block;margin-top:4px"><polyline fill="none" stroke="#F3C448" stroke-width="2.5" stroke-linejoin="round" points="' + P.map(function (v, i) { return Math.round(i * step) + ',' + Math.round(hgt - 4 - v / 10 * (hgt - 8)) }).join(' ') + '"/></svg>' };
+    var o = sheet('<h2 style="text-align:center;margin:12px 0 4px;font-size:20px">📚 My scan history</h2><p style="text-align:center;opacity:.75;font-size:12.5px;margin:0">' + H.length + ' scan' + (H.length === 1 ? '' : 's') + ' saved · reports only, no photos</p>' +
+      ((s.hist || []).length > 1 ? '<div class="pf">' + K.map(function (k) { var a = s.hist[0].r.scores[k[0]], b = s.hist[s.hist.length - 1].r.scores[k[0]], d = b - a; return '<div style="text-align:left"><small style="font-size:12px">' + k[1] + ' ' + { evenness: 'Even tone', smoothness: 'Smooth', oil_balance: 'Oil balance', radiance: 'Glow', under_eye: 'Under-eyes' }[k[0]] + '<br>now ' + b + '/10 <span style="font-weight:900;color:' + (d > 0 ? '#3CE67A' : d < 0 ? '#FF8B5C' : '#fff') + '">' + (d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '· same') + '</span></small>' + line(k[0]) + '</div>' }).join('') + '</div>' : '') +
+      H.map(function (h) { var sc = h.r.scores || {}; return '<div style="display:flex;align-items:center;gap:10px;margin:8px 0;padding:12px;border-radius:16px;background:rgba(255,255,255,.06)"><button data-op="' + h.id + '" style="flex:1;text-align:left;border:0;background:transparent;color:#fff;font:800 14.5px Montserrat,system-ui;cursor:pointer">🔬 ' + esc(h.at) + '<small style="display:block;font-weight:600;opacity:.75;font-size:12px;margin-top:3px">' + K.map(function (k) { return k[1] + ' ' + (sc[k[0]] != null ? sc[k[0]] : '–') }).join('  ') + '</small></button><button data-dl="' + h.id + '" aria-label="Delete" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,107,107,.5);background:transparent;color:#FF9B9B">🗑️</button></div>' }).join('') +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button data-ns style="' + B1 + '">🔬 New scan</button><button data-bk style="' + B2 + '">👤 Profile</button></div>' + FOOT);
+    o.querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function () { var h = (s.hist || []).filter(function (x) { return x.id === b.getAttribute('data-op') })[0]; if (h) { o.remove(); aiShow(h.r, 1, h.at) } } });
+    o.querySelectorAll('[data-dl]').forEach(function (b) { b.onclick = function () { if (!confirm('Delete this scan from your history?')) return; s.hist = (s.hist || []).filter(function (x) { return x.id !== b.getAttribute('data-dl') }); save(); o.remove(); (s.hist || []).length ? history() : home() } });
+    o.querySelector('[data-ns]').onclick = function () { o.remove(); aiStart() };
+    o.querySelector('[data-bk]').onclick = function () { o.remove(); home() };
   }
   function aiLast() { var s = S(); if (s && s.ai && s.ai.r) aiShow(s.ai.r, 1) }
   function open() { var s = S(); if (!s) return alert('Open the Planner first.'); s.prof ? home() : intro() }
