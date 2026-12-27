@@ -170,32 +170,62 @@
       (rot ? '<circle cx="' + (rot * 20) + '" cy="-6" r="3" fill="#F3C448"/><path d="M' + (rot * 30) + ' 2l' + (rot * 6) + ' 6l' + (-rot * 6) + ' 3" stroke="#F3C448" stroke-width="2.5" fill="none"/>' :
       '<circle cx="-11" cy="-6" r="3" fill="#F3C448"/><circle cx="11" cy="-6" r="3" fill="#F3C448"/><path d="M-9 16q9 7 18 0" stroke="#F3C448" stroke-width="3" fill="none" stroke-linecap="round"/>') + '</g>' +
       (rot ? '<path d="M' + (60 + rot * 44) + ' 100q' + (rot * 6) + ' -10 0 -20" stroke="#F3C448" stroke-width="3" fill="none"/>' : '') + (up ? '<path d="M60 22v-10M54 18l6-6 6 6" stroke="#F3C448" stroke-width="3" fill="none"/>' : '')) + '</svg>' }
+  // 🔊 small sounds made in the browser (no files): rising ticks while the ring fills, a shutter click, a done chime
+  var AC = null; function snd(f, d, type, vol) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); var o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(vol || .08, AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + (d || .08)); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || .08)) } catch (e) {} }
+  function tick(p) { snd(420 + p * 6, .05, 'sine', .06) }
+  function shutter() { snd(1800, .03, 'square', .05); setTimeout(function () { snd(900, .06, 'square', .04) }, 40); try { navigator.vibrate && navigator.vibrate(30) } catch (e) {} }
+  function chime() { [660, 880, 1320].forEach(function (f, i) { setTimeout(function () { snd(f, .18, 'sine', .07) }, i * 120) }) }
+  function ring(p, inner) {   // Face ID style ring: the gold arc fills to p %
+    var R = 118, C2 = 2 * Math.PI * R;
+    return '<div style="position:relative;width:260px;height:260px;margin:10px auto 0">' + inner +
+      '<svg viewBox="0 0 260 260" style="position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)"><circle cx="130" cy="130" r="' + R + '" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle id="sstarc" cx="130" cy="130" r="' + R + '" fill="none" stroke="#F3C448" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C2 + '" stroke-dashoffset="' + (C2 * (1 - p / 100)) + '" style="transition:stroke-dashoffset .12s linear"/></svg>' +
+      '<div id="sstpct" style="position:absolute;left:0;right:0;bottom:-6px;text-align:center;font:900 22px Montserrat,system-ui;color:#F3C448;text-shadow:0 2px 8px rgba(0,0,0,.6)">' + Math.round(p) + '%</div></div>' }
+  function setRing(o, p) { var a = o.querySelector('#sstarc'), t = o.querySelector('#sstpct'), C2 = 2 * Math.PI * 118; if (a) a.setAttribute('stroke-dashoffset', C2 * (1 - p / 100)); if (t) t.textContent = Math.round(p) + '%' }
   function aiStart() {
     if (!isAdm()) return home();
     aiConsent(function () {
-      var shots = [], i = 0, o = sheet(''), C = o.querySelector('.sstc');
+      var shots = [], i = 0, o = sheet(''), C = o.querySelector('.sstc'), stream = null, vid = null, timer = 0;
+      var stop = function () { clearInterval(timer); timer = 0; if (stream) { stream.getTracks().forEach(function (t) { t.stop() }); stream = null } };
+      var xb = o.querySelector('[data-sx]'); if (xb) { var oc = xb.onclick; xb.onclick = function () { stop(); oc && oc() } }
+      var grab = function () { if (!vid || !vid.videoWidth) return null; var k = Math.min(1, 1024 / Math.max(vid.videoWidth, vid.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(vid.videoWidth * k); c.height = Math.round(vid.videoHeight * k); c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height); var d = c.toDataURL('image/jpeg', .88); c.width = c.height = 0; return d };
+      var next = function (d) { shots.push({ v: VW[i][0], img: d }); shutter(); if (i < VW.length - 2) { i++; draw() } else { i++; draw() } };
       var draw = function () {
-        var v = VW[i];
-        C.innerHTML = '<div class="dots">' + VW.map(function (_, j) { return '<span class="' + (j < i ? 'on' : j === i ? 'on' : '') + '" style="' + (j === i ? 'opacity:1' : j < i ? 'opacity:.55' : '') + '"></span>' }).join('') + '</div>' +
-          '<p style="text-align:center;margin:12px 0 0;font:800 13px Montserrat,system-ui;color:' + GL + '">📸 Photo ' + (i + 1) + ' of ' + VW.length + (v[4] ? ' · optional' : '') + '</p>' +
-          guide(v[0]) + '<h2 style="text-align:center;margin:6px 0 2px;font-size:21px">' + v[1] + '</h2><p style="text-align:center;margin:0;opacity:.8;font-size:13.5px">' + v[3] + '</p>' +
-          '<div style="display:flex;justify-content:center;gap:8px;margin-top:10px;font-size:12px;opacity:.75"><span>☀️ daylight</span><span>🚫 no filter</span><span>🧼 bare skin</span></div>' +
-          (shots.length ? '<div style="display:flex;gap:6px;justify-content:center;margin-top:12px">' + shots.map(function (s) { return '<img src="' + s.img + '" style="width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid ' + G + '">' }).join('') + '</div>' : '') +
-          '<label style="display:block;margin-top:14px"><input type="file" accept="image/*" capture="user" id="sstpic" style="display:none"><span style="display:block;text-align:center;' + B1 + '">📸 Take photo</span></label>' +
-          (v[4] || i >= 1 ? '<button data-skip style="' + B2 + 'margin-top:10px">' + (v[4] ? 'Skip · analyse now' : 'Analyse with ' + shots.length + ' photo' + (shots.length === 1 ? '' : 's')) + '</button>' : '') +
-          '<p id="sstst" style="text-align:center;font-weight:800;margin:12px 0 0;min-height:20px"></p>' + FOOT;
-        var inp = C.querySelector('#sstpic'), st = C.querySelector('#sstst');
-        inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return; st.textContent = '⏳ …'; shrink(f, function (d) { if (!d) { st.textContent = '🖼️ Could not open that photo.'; return } shots.push({ v: v[0], img: d }); if (i < VW.length - 1) { i++; draw() } else send() }) };
-        var sk = C.querySelector('[data-skip]'); if (sk) sk.onclick = function () { if (shots.length) send() };
+        clearInterval(timer); timer = 0;
+        if (i >= VW.length) return send();
+        var v = VW[i], live = !!stream;
+        C.innerHTML = '<div class="dots">' + VW.map(function (_, j) { return '<span class="' + (j <= i ? 'on' : '') + '" style="' + (j < i ? 'opacity:.55' : '') + '"></span>' }).join('') + '</div>' +
+          '<p style="text-align:center;margin:10px 0 0;font:800 13px Montserrat,system-ui;color:' + GL + '">📸 ' + (i + 1) + ' of ' + VW.length + (v[4] ? ' · optional' : '') + '</p>' +
+          '<h2 style="text-align:center;margin:4px 0 0;font-size:20px">' + v[2] + ' ' + v[1] + '</h2><p style="text-align:center;margin:2px 0 0;opacity:.8;font-size:13px">' + v[3] + '</p>' +
+          (live ? ring(0, '<div style="position:absolute;inset:14px;border-radius:50%;overflow:hidden;background:#000"><video id="sstv" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video></div>') : ring(0, '<div style="position:absolute;inset:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05)">' + guide(v[0]) + '</div>')) +
+          '<p id="sstst" style="text-align:center;font-weight:800;margin:14px 0 0;min-height:20px">' + (live ? 'Hold still…' : '') + '</p>' +
+          (shots.length ? '<div style="display:flex;gap:6px;justify-content:center;margin-top:8px">' + shots.map(function (s) { return '<img src="' + s.img + '" style="width:40px;height:40px;object-fit:cover;border-radius:10px;border:2px solid ' + G + '">' }).join('') + '</div>' : '') +
+          (live ? '' : '<button data-cam style="' + B1 + 'margin-top:12px">🎥 Start face scan</button><label style="display:block;margin-top:8px"><input type="file" accept="image/*" capture="user" id="sstpic" style="display:none"><span style="display:block;text-align:center;' + B2 + 'font-size:14px">📷 Use the phone camera instead</span></label>') +
+          (v[4] || i >= 1 ? '<button data-skip style="' + B2 + 'margin-top:8px;font-size:14px">' + (v[4] ? 'Skip · analyse now' : 'Analyse with ' + shots.length + ' photo' + (shots.length === 1 ? '' : 's')) + '</button>' : '') + FOOT;
+        var st = C.querySelector('#sstst');
+        var cam = C.querySelector('[data-cam]'); if (cam) cam.onclick = function () { snd(600, .05); if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { st.textContent = '📷 Live camera not available here: use the phone camera.'; return }
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false }).then(function (s2) { stream = s2; draw() }).catch(function () { st.textContent = '🔒 Camera blocked. Allow it in Settings, or use the phone camera.' }) };
+        var inp = C.querySelector('#sstpic'); if (inp) inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return; st.textContent = '⏳ …'; shrink(f, function (d) { if (!d) { st.textContent = '🖼️ Could not open that photo.'; return } next(d) }) };
+        var sk = C.querySelector('[data-skip]'); if (sk) sk.onclick = function () { if (shots.length) { stop(); send() } };
+        if (live) { vid = C.querySelector('#sstv'); vid.srcObject = stream; try { vid.play() } catch (e) {}
+          var p = 0, last = -1, wait = 0; timer = setInterval(function () { if (!vid.videoWidth) return; if (wait < 8) { wait++; return }   // a moment to get into position
+            p = Math.min(100, p + 2.5); setRing(o, p); var b10 = Math.floor(p / 10); if (b10 !== last) { last = b10; tick(p) }
+            st.textContent = p < 100 ? (p < 40 ? 'Hold still…' : p < 80 ? 'Reading your skin…' : 'Almost there…') : '✅ Got it';
+            if (p >= 100) { clearInterval(timer); timer = 0; var d = grab(); if (!d) { st.textContent = 'Try again'; return } setTimeout(function () { next(d) }, 250) } }, 100) }
         o.scrollTop = 0;
       };
       var send = function () {
-        C.innerHTML = '<div style="text-align:center;margin:24px 0 8px"><div style="font-size:54px;animation:sstpl 1.2s ease-in-out infinite">🔬</div><h2 style="margin:8px 0 4px;font-size:20px">Studying your skin…</h2><p style="opacity:.8;font-size:13.5px;margin:0">Zone by zone across ' + shots.length + ' photo' + (shots.length === 1 ? '' : 's') + '. About 20–40 seconds.</p><style>@keyframes sstpl{50%{transform:scale(1.15)}}</style></div><p id="sstst" style="text-align:center;font-weight:800;margin:12px 0 0;min-height:20px"></p>';
+        stop();
+        C.innerHTML = '<h2 style="text-align:center;margin:16px 0 0;font-size:20px">🔬 Studying your skin</h2><p style="text-align:center;opacity:.8;font-size:13px;margin:4px 0 0">Zone by zone across ' + shots.length + ' photo' + (shots.length === 1 ? '' : 's') + '</p>' +
+          ring(0, '<div style="position:absolute;inset:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);font-size:70px">🧑‍🔬</div>') +
+          '<p id="sststage" style="text-align:center;font-weight:800;margin:18px 0 0;min-height:20px;color:' + GL + '">Checking light and photo quality…</p><p id="sstst" style="text-align:center;font-weight:800;margin:8px 0 0;min-height:20px"></p>';
+        var STG = ['Checking light and photo quality…', 'Forehead and temples…', 'Under-eyes…', 'Nose and pores…', 'Left and right cheeks…', 'Mouth, chin and jawline…', 'Neck…', 'Building your routine…', 'Picking ingredients for you…', 'Final checks…'];
+        var p = 0, last = -1, t0 = Date.now(), pt = setInterval(function () { var sec = (Date.now() - t0) / 1000; p = Math.min(95, 95 * (1 - Math.exp(-sec / 14))); setRing(o, p); var b = Math.floor(p / 10); if (b !== last) { last = b; tick(p); var sg = o.querySelector('#sststage'); if (sg) sg.textContent = STG[Math.min(STG.length - 1, b)] } }, 120);
         var s = S(), prev = s.ai && s.ai.r && s.ai.r.deep ? { at: s.ai.at, scores: s.ai.r.scores, top_priorities: s.ai.r.top_priorities } : null;
         fetch('/api/pl/skinai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok(), imgs: shots, prof: s.prof || {}, prev: prev }) })
-          .then(function (r) { return r.json() }).then(function (j) { shots = null; var st = C.querySelector('#sstst');
+          .then(function (r) { return r.json() }).then(function (j) { shots = null; clearInterval(pt); var st = C.querySelector('#sstst');
             if (!j || !j.ok) { st.innerHTML = ({ nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photos too big. Try again.' }[j && j.err] || ('⚠️ Could not read' + (j && (j.code || j.msg) ? ' (' + (j.code || '') + ' ' + esc(String(j.msg || j.err || '').slice(0, 120)) + ')' : '') + '.')) + '<br><button data-rt style="' + B2 + 'margin-top:10px">🔄 Start again</button>'; var rt = C.querySelector('[data-rt]'); if (rt) rt.onclick = function () { o.remove(); aiStart() }; return }
-            o.remove(); aiShow(j.r) }).catch(function () { var st = C.querySelector('#sstst'); if (st) st.textContent = '📶 No connection. Try again.' });
+            setRing(o, 100); chime(); var sg = o.querySelector('#sststage'); if (sg) sg.textContent = '✅ Done'; setTimeout(function () { o.remove(); aiShow(j.r) }, 700) })
+          .catch(function () { clearInterval(pt); var st = C.querySelector('#sstst'); if (st) st.textContent = '📶 No connection. Try again.' });
       };
       draw();
     });

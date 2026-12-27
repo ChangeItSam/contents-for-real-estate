@@ -68,7 +68,7 @@
     var skc = k.card('<div class="h2">🧴 Skin Studio</div><p class="sub">Know your skin. Build your routine. Feel camera-ready.</p>' +
       '<div style="display:grid;gap:8px;margin-top:12px"><button class="btn full" id="rsskin">🧴 Open Skin Studio</button></div>' +
       '<p class="sub" style="font-size:11.5px;margin-top:8px">A cosmetic appearance guide, not a medical assessment. Selfies are read on this phone only.</p>');
-    try { skc.querySelector('#rsskin').onclick = function () { if (window.SST) return SST.open(); var s2 = document.createElement('script'); s2.src = '/planner/skinstudio.js?v=4'; s2.onload = function () { SST.open() }; s2.onerror = function () { alert('Could not load Skin Studio. Check your internet and try again.') }; document.head.appendChild(s2) } } catch (e) {}
+    try { skc.querySelector('#rsskin').onclick = function () { if (window.SST) return SST.open(); var s2 = document.createElement('script'); s2.src = '/planner/skinstudio.js?v=5'; s2.onload = function () { SST.open() }; s2.onerror = function () { alert('Could not load Skin Studio. Check your internet and try again.') }; document.head.appendChild(s2) } } catch (e) {}
     // Planner tutorial series: one tap opens the teleprompter on that script (admin)
     var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
     // a tutorial reel is done once its finished video is in the Tutorial tab (tutorials.json), not when a take is recorded
@@ -602,7 +602,7 @@
         var vEl = $('.tpv'), go2 = function () { SKIN.run({ video: vEl, face: function () { return MP.face || mpLoad('face') }, tip: tip, apply: function (B) { set.fx = B.fx; set.fxs = B.fxs; var sl = $('.tpfxs'); if (sl) sl.value = B.fxs; labels(); pipe(); tip('✨ Filter set: ' + B.fx + ' at ' + B.fxs + '%') } }) };
         var go1 = function () { if (window.SKIN) go2(); else { var sk = document.createElement('script'); sk.src = '/planner/skin.js?v=1'; sk.onload = go2; sk.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(sk) } };
         var gate = function () { SST.hasConsent() ? go1() : SST.consent(go1) };   // 🔒 no selfie is read before photo consent (Skin Studio blueprint)
-        if (window.SST) gate(); else { var ss = document.createElement('script'); ss.src = '/planner/skinstudio.js?v=4'; ss.onload = gate; ss.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(ss) } return }
+        if (window.SST) gate(); else { var ss = document.createElement('script'); ss.src = '/planner/skinstudio.js?v=5'; ss.onload = gate; ss.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(ss) } return }
       if (b.hasAttribute('data-fx')) { if (rec) return tip('Stop recording first.'); set.fx = b.getAttribute('data-fx'); labels(); pipe() }
       else if (b.hasAttribute('data-who')) { if (rec) return tip('Stop recording first.'); set.who = b.getAttribute('data-who'); faceOk = 0; labels(); pipe() }
       else if (b.hasAttribute('data-cd')) { set.cd = +b.getAttribute('data-cd'); labels() }
