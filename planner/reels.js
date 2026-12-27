@@ -54,21 +54,36 @@
     var todo = idx.filter(function (i) { return !done(i) }), past = idx.filter(done);
     var rows = function (ids) { return ids.map(function (i) { return row(r.list[i], i) }).join('') };
     var nx = todo[0];
+    // 🎬 ✨ 🧴 three sections in Studio (Sam, 27 Dec 2026): Reels · Beauty filter · Skin check
+    var SSEC = 'reel'; try { SSEC = localStorage.getItem('pl_stsec') || 'reel' } catch (e) {}
+    var C = function (sec, html) { var c = k.card(html); c.setAttribute('data-ssec', sec); if (sec !== SSEC) c.style.display = 'none'; return c };
+    var tabc = k.card('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + [['reel', '🎬', 'Reels'], ['beauty', '✨', 'Beauty filter'], ['skin', '🧴', 'Skin check']].map(function (x) { var on = x[0] === SSEC; return '<button data-stsec="' + x[0] + '" style="padding:12px 4px;border-radius:16px;border:1.5px solid ' + (on ? '#F3C448' : 'rgba(255,255,255,.18)') + ';background:' + (on ? 'rgba(243,196,72,.16)' : 'transparent') + ';color:inherit;font:800 13px Montserrat,system-ui;cursor:pointer"><div style="font-size:26px;line-height:1.2">' + x[1] + '</div>' + x[2] + '</button>' }).join('') + '</div>');
+    tabc.classList.add('stsec');
+    [].forEach.call(tabc.querySelectorAll('[data-stsec]'), function (b) { b.onclick = function () { SSEC = b.getAttribute('data-stsec'); try { localStorage.setItem('pl_stsec', SSEC) } catch (e) {}
+      [].forEach.call(document.querySelectorAll('[data-ssec]'), function (c) { c.style.display = c.getAttribute('data-ssec') === SSEC ? '' : 'none' });
+      [].forEach.call(tabc.querySelectorAll('[data-stsec]'), function (x) { var on = x === b; x.style.borderColor = on ? '#F3C448' : 'rgba(255,255,255,.18)'; x.style.background = on ? 'rgba(243,196,72,.16)' : 'transparent' }) } });
     // 1 · create a script
-    k.card('<div class="h2">✍️ Create script</div><p class="sub">Turn an idea into a teleprompter script (up to 3 minutes) with 5 hooks to test, or write your own.</p>' +
+    C('reel', '<div class="h2">✍️ Create script</div><p class="sub">Turn an idea into a teleprompter script (up to 3 minutes) with 5 hooks to test, or write your own.</p>' +
       '<div style="display:grid;gap:8px;margin-top:12px"><button class="btn full" id="rsi">💡 Idea → Reel script</button><button class="btn ghost full" id="rsn">+ Write my own</button></div>');
     // 2 · create a reel (record)
-    k.card('<div class="h2">🎬 Create reel</div><p class="sub">Read your script on the teleprompter and record with your camera.</p>' +
+    C('reel', '<div class="h2">🎬 Create reel</div><p class="sub">Read your script on the teleprompter and record with your camera.</p>' +
       '<div style="margin:12px 0 4px;font-weight:800">Reels this week: ' + wk + ' of ' + r.goal + '</div><div class="gmb gmbig"><i style="width:' + pc + '%"></i></div>' +
       '<div style="display:grid;gap:8px;margin-top:12px">' + (nx != null ? '<button class="btn full" data-rr="' + nx + '">🎥 Record next: ' + esc(r.list[nx].title || 'Untitled') + '</button>' : '<button class="btn full" id="rsf">🎥 Record without a script</button>') +
       '<button class="btn ghost full" id="rsa">📝 Add a script &amp; record now</button>' +
       '<button class="btn ghost sm" id="rsg">🎯 Weekly goal: ' + r.goal + ' reels</button></div>');
+    // ✨ Beauty filter section (Sam, 27 Dec 2026): try the beauty, make-up and background filters on the live camera
+    var bfc = C('beauty', '<div class="h2">✨ Beauty filter</div><p class="sub">Smooth skin, make-up and backgrounds on your live camera, recorded as you see them.</p>' +
+      '<div class="ic4" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;font-weight:800;font-size:12.5px"><div style="padding:12px 4px;border-radius:14px;background:rgba(255,255,255,.06)"><div style="font-size:28px">🪄</div>Beauty</div><div style="padding:12px 4px;border-radius:14px;background:rgba(255,255,255,.06)"><div style="font-size:28px">💄</div>Make-up</div><div style="padding:12px 4px;border-radius:14px;background:rgba(255,255,255,.06)"><div style="font-size:28px">🖼️</div>Background</div></div>' +
+      '<div style="display:grid;gap:8px;margin-top:12px"><button class="btn full" id="rsbf">✨ Open camera with filters</button></div>');
+    try { bfc.querySelector('#rsbf').onclick = function () { var sc = r.list.filter(function (x) { return x.id === 'beauty_try' })[0]; if (!sc) { sc = { id: 'beauty_try', title: 'Beauty filter try-on', text: 'Try your filters. Record when you like the look.', st: 'draft' }; r.list.push(sc); k.save() }
+      gate(function () { prompter(r, sc, true, function () { k.save() }); setTimeout(function () { var bb = document.querySelector('[data-pp="fx"]'); if (bb) bb.click() }, 900) }) } } catch (e) {}
     // ✨ skin check on the Studio's front page too (Sam, 26 Dec 2026): it was only inside the camera's filter panel
     // 🧴 Skin Studio beside Reel Studio (Sam, 27 Dec 2026, blueprint Phase 1): profile, consent, selfie check, privacy
-    var skc = k.card('<div class="h2">🧴 Skin Studio</div><p class="sub">Know your skin. Build your routine. Feel camera-ready.</p>' +
+    var skc = C('skin', '<div class="h2">🧴 Skin check</div><p class="sub">Know your skin. Build your routine. Feel camera-ready.</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;text-align:center;font-size:12.5px;font-weight:800"><div style="padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.06)"><div style="font-size:28px">📸</div>Quick check<br><small style="opacity:.75">free · on your phone</small></div><div style="padding:12px 6px;border-radius:14px;background:rgba(243,196,72,.14)"><div style="font-size:28px">🔬</div>Deep AI scan<br><small style="opacity:.75">3 free · then credits</small></div></div>' +
       '<div style="display:grid;gap:8px;margin-top:12px"><button class="btn full" id="rsskin">🧴 Open Skin Studio</button></div>' +
-      '<p class="sub" style="font-size:11.5px;margin-top:8px">A cosmetic appearance guide, not a medical assessment. Selfies are read on this phone only.</p>');
-    try { skc.querySelector('#rsskin').onclick = function () { if (window.SST) return SST.open(); var s2 = document.createElement('script'); s2.src = '/planner/skinstudio.js?v=8'; s2.onload = function () { SST.open() }; s2.onerror = function () { alert('Could not load Skin Studio. Check your internet and try again.') }; document.head.appendChild(s2) } } catch (e) {}
+      '<p class="sub" style="font-size:11.5px;margin-top:8px">A cosmetic appearance guide, not a medical assessment.</p>');
+    try { skc.querySelector('#rsskin').onclick = function () { if (window.SST) return SST.open(); var s2 = document.createElement('script'); s2.src = '/planner/skinstudio.js?v=9'; s2.onload = function () { SST.open() }; s2.onerror = function () { alert('Could not load Skin Studio. Check your internet and try again.') }; document.head.appendChild(s2) } } catch (e) {}
     // Planner tutorial series: one tap opens the teleprompter on that script (admin)
     var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
     // a tutorial reel is done once its finished video is in the Tutorial tab (tutorials.json), not when a take is recorded
@@ -77,21 +92,21 @@
       [].forEach.call(document.querySelectorAll('[data-ser]'), function (b) { var id = b.getAttribute('data-ser').replace(/^(pl_r\d+).*/, '$1'), d = !!TUT[id];
         b.classList.toggle('ghost', d); b.innerHTML = (d ? '✅ ' : '🎬 ') + b.innerHTML.replace(/^(✅|🎬) /, '') });
     }).catch(function () {});
-    if (adm) k.card('<div class="h2">🎓 Planner tutorial reels</div><p class="sub">Tap one: the teleprompter opens with only your lines. Hooks are under “Script ▾”. Then press ⏺ Record.</p>' +
+    if (adm) C('reel', '<div class="h2">🎓 Planner tutorial reels</div><p class="sub">Tap one: the teleprompter opens with only your lines. Hooks are under “Script ▾”. Then press ⏺ Record.</p>' +
       '<div style="display:grid;gap:8px;margin-top:10px">' + SERIES.map(function (x) { var cur = r.list.filter(function (y) { return y.id === x.id })[0], tv = TUT && TUT[x.id.replace(/^(pl_r\d+).*/, '$1')], done = TUT ? !!tv : cur && (cur.st === 'rec' || cur.st === 'post');
         return '<button class="btn ' + (done ? 'ghost ' : '') + 'full" data-ser="' + x.id + '" style="text-align:left;justify-content:flex-start">' + (done ? '✅ ' : '🎬 ') + esc(x.title.replace('Planner reel ', 'Reel ')) + '</button>' }).join('') + '</div>');
     // DealPro Academy lessons: record them here (also inside DealPro › Studio); ✅ once the lesson video is linked in the Academy
-    if (adm) { k.card('<div class="h2">🎓 Leads to Deals lessons</div><p class="sub">The DealPro Academy lessons, ready on the teleprompter. Tap one, then press ⏺ Record. ✅ = video already in the Academy.</p><div id="lesl" style="margin-top:10px"><p class="sub">Loading…</p></div>');
+    if (adm) { C('reel', '<div class="h2">🎓 Leads to Deals lessons</div><p class="sub">The DealPro Academy lessons, ready on the teleprompter. Tap one, then press ⏺ Record. ✅ = video already in the Academy.</p><div id="lesl" style="margin-top:10px"><p class="sub">Loading…</p></div>');
       lesLoad(function () { var el = document.getElementById('lesl'); if (!el) return; var last = '';
         el.innerHTML = LES.length ? LES.map(function (x) { var cur = r.list.filter(function (y) { return y.id === x.id })[0], done = LESDONE[x.id] || (cur && cur.st === 'post'), h = x.mod !== last ? '<div class="lbl" style="margin:12px 0 6px">' + esc(x.mod) + '</div>' : ''; last = x.mod;
           return h + '<button class="btn ' + (done ? 'ghost ' : '') + 'full" data-les="' + x.id + '" style="text-align:left;justify-content:flex-start;margin-bottom:8px">' + (done ? '✅ ' : cur && cur.st === 'rec' ? '🎞️ ' : '🎬 ') + esc(x.title) + '</button>' }).join('') : '<p class="sub">Could not load the lessons. Check your connection.</p>';
         [].forEach.call(el.querySelectorAll('[data-les]'), function (b) { b.onclick = function () { serOpen(r, b.getAttribute('data-les'), save, k) } });
       }) }
     // 3 · work in progress
-    k.card('<div class="h2">🛠️ Work in progress <span class="sub" style="font-size:14px">' + todo.length + '</span></div><p class="sub">Scripts waiting to be recorded.</p>' +
+    C('reel', '<div class="h2">🛠️ Work in progress <span class="sub" style="font-size:14px">' + todo.length + '</span></div><p class="sub">Scripts waiting to be recorded.</p>' +
       (todo.length ? rows(todo) : '<p class="sub">Nothing waiting. Use ✍️ Create script to write your next one.</p>'));
     // 4 · past reels
-    k.card('<div class="h2">🎥 Past reels <span class="sub" style="font-size:14px">' + past.length + '</span></div><p class="sub">Recorded or posted. Open one again for new hooks or a new take.</p>' +
+    C('reel', '<div class="h2">🎥 Past reels <span class="sub" style="font-size:14px">' + past.length + '</span></div><p class="sub">Recorded or posted. Open one again for new hooks or a new take.</p>' +
       (past.length ? rows(past) : '<p class="sub">Your recorded reels will show here.</p>'));
     var save = function () { k.save(); k.go(k.tab || 'plan') };
     var all = function (a, f) { [].forEach.call(document.querySelectorAll('[' + a + ']'), function (b) { b.onclick = function () { f(+b.getAttribute(a)) } }) };
@@ -602,7 +617,7 @@
         var vEl = $('.tpv'), go2 = function () { SKIN.run({ video: vEl, face: function () { return MP.face || mpLoad('face') }, tip: tip, apply: function (B) { set.fx = B.fx; set.fxs = B.fxs; var sl = $('.tpfxs'); if (sl) sl.value = B.fxs; labels(); pipe(); tip('✨ Filter set: ' + B.fx + ' at ' + B.fxs + '%') } }) };
         var go1 = function () { if (window.SKIN) go2(); else { var sk = document.createElement('script'); sk.src = '/planner/skin.js?v=1'; sk.onload = go2; sk.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(sk) } };
         var gate = function () { SST.hasConsent() ? go1() : SST.consent(go1) };   // 🔒 no selfie is read before photo consent (Skin Studio blueprint)
-        if (window.SST) gate(); else { var ss = document.createElement('script'); ss.src = '/planner/skinstudio.js?v=8'; ss.onload = gate; ss.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(ss) } return }
+        if (window.SST) gate(); else { var ss = document.createElement('script'); ss.src = '/planner/skinstudio.js?v=9'; ss.onload = gate; ss.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(ss) } return }
       if (b.hasAttribute('data-fx')) { if (rec) return tip('Stop recording first.'); set.fx = b.getAttribute('data-fx'); labels(); pipe() }
       else if (b.hasAttribute('data-who')) { if (rec) return tip('Stop recording first.'); set.who = b.getAttribute('data-who'); faceOk = 0; labels(); pipe() }
       else if (b.hasAttribute('data-cd')) { set.cd = +b.getAttribute('data-cd'); labels() }

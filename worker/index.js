@@ -119,6 +119,7 @@ const PL_API = "https://script.google.com/macros/s/AKfycbzL_iF14unTfwziL1wRoB7uF
 let plReady = false; const plAdm = new Map();
 const cut = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);
 const okId = v => /^[a-z0-9]{12,40}$/i.test(String(v || ""));
+const SKIN_FREE = 3;   // free deep AI skin scans per member (Sam, 27 Dec 2026)
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 async function plInit(db) {
   if (plReady) return;
@@ -520,7 +521,11 @@ async function plApi(request, env, url) {
   if (route === "skinai") {
     if (request.method !== "POST") return J({ ok: true, hasKey: !!env.SKIN_AI_KEY });
     if (!env.SKIN_AI_KEY) return J({ ok: false, err: "nokey" }, 503);
-    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    // 🎟️ who pays: Sam (admin) is free; every member gets 3 free deep scans, then uses credits from a code Sam gives on WhatsApp (Sam, 27 Dec 2026)
+    const isAdm = await plIsAdmin(b.t), who = isAdm ? "admin" : await plWho(db, b.t, b.em, today); if (!who) return J({ ok: false, err: "auth" }, 403);
+    await db.prepare("CREATE TABLE IF NOT EXISTS skincred (em TEXT PRIMARY KEY, used INTEGER DEFAULT 0, cr INTEGER DEFAULT 0, scans INTEGER DEFAULT 0, at TEXT)").run();
+    let wallet = isAdm ? null : await db.prepare("SELECT used, cr FROM skincred WHERE em = ?1").bind(who).first(); wallet = wallet || { used: 0, cr: 0 };
+    if (!isAdm && wallet.used >= SKIN_FREE && wallet.cr <= 0) return J({ ok: false, err: "credits", free: 0, cr: 0 }, 402);
     const VIEWS = ["front", "left", "right", "chin_up", "close_up"];
     let shots = Array.isArray(b.imgs) ? b.imgs.slice(0, 5) : (b.img ? [{ v: "front", img: b.img }] : []);
     shots = shots.map(x => ({ v: VIEWS.includes(x && x.v) ? x.v : "front", img: String(x && x.img || ""), m: /^data:image\/(jpeg|png|webp);base64,/.exec(String(x && x.img || "")) })).filter(x => x.m && x.img.length < 2.2e6);
@@ -594,7 +599,33 @@ async function plApi(request, env, url) {
       findings: (z.findings || []).filter(x => x && OBS.includes(x.observation)).slice(0, 4).map(x => ({ observation: x.observation, level: LV.includes(x.level) ? x.level : "slight", confidence: CF.includes(x.confidence) ? x.confidence : "low" })),
       note: tx(z.note), likely_factors: (z.likely_factors || []).map(x => tx(x, 60)).filter(Boolean).slice(0, 3), fix: hitsAv(z.fix) ? "" : tx(z.fix) }));
     if (P.irr === "yes") { safe.routine = { am: [{ step: "Cleanse", what: "Gentle, fragrance-free cleanser", why: "Your skin is irritated now: keep it simple." }, { step: "Moisturise", what: "Plain, fragrance-free moisturiser", why: "Helps skin settle." }, { step: "Protect", what: "Mineral sunscreen SPF 30+", why: "Protects while it settles." }], pm: [{ step: "Cleanse", what: "Gentle cleanser", why: "No actives until it settles." }, { step: "Moisturise", what: "Plain moisturiser", why: "Comfort." }], weekly: [] }; safe.key_ingredients = [] }
-    return J({ ok: true, r: safe });
+    // a scan is charged only when a report came back: free scans first, then credits
+    let left = null;
+    if (!isAdm) { if (wallet.used < SKIN_FREE) await db.prepare("INSERT INTO skincred (em, used, cr, scans, at) VALUES (?1, 1, 0, 1, ?2) ON CONFLICT(em) DO UPDATE SET used = used + 1, scans = scans + 1, at = ?2").bind(who, now).run();
+      else await db.prepare("UPDATE skincred SET cr = cr - 1, scans = scans + 1, at = ?2 WHERE em = ?1").bind(who, now).run();
+      const w2 = await db.prepare("SELECT used, cr FROM skincred WHERE em = ?1").bind(who).first(); left = { free: Math.max(0, SKIN_FREE - (w2.used || 0)), cr: w2.cr || 0 } }
+    return J({ ok: true, r: safe, left });
+  }
+  // 🎟️ Skin Studio credits: balance, redeem a code, and (Sam only) make codes / list them
+  if (route === "skincred" && request.method === "POST") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS skincred (em TEXT PRIMARY KEY, used INTEGER DEFAULT 0, cr INTEGER DEFAULT 0, scans INTEGER DEFAULT 0, at TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS skincode (code TEXT PRIMARY KEY, n INTEGER, note TEXT, mk TEXT, em TEXT, used TEXT)").run();
+    const isAdm = await plIsAdmin(b.t);
+    if (b.act === "make") { if (!isAdm) return J({ ok: false, err: "auth" }, 403);
+      const n = Math.max(1, Math.min(200, Math.round(+b.n || 0))), A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = crypto.getRandomValues(new Uint8Array(8)); let code = "SKIN-"; for (let i = 0; i < 8; i++) { code += A[rnd[i] % A.length]; if (i === 3) code += "-" }
+      await db.prepare("INSERT INTO skincode (code, n, note, mk) VALUES (?1, ?2, ?3, ?4)").bind(code, n, cut(b.note, 80), now).run(); return J({ ok: true, code, n }) }
+    if (b.act === "codes") { if (!isAdm) return J({ ok: false, err: "auth" }, 403); const L = await db.prepare("SELECT code, n, note, mk, em, used FROM skincode ORDER BY mk DESC LIMIT 100").all(); return J({ ok: true, L: L.results || [] }) }
+    if (isAdm) return J({ ok: true, admin: 1, free: SKIN_FREE, cr: 9999 });
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    if (b.act === "redeem") {
+      const ck = em + ":skincode", nowMs = Date.now(); await acInit(db); const fl = await db.prepare("SELECT n, until FROM acct_fail WHERE em = ?1").bind(ck).first(); if (fl && fl.until > nowMs && fl.n >= 8) return J({ ok: false, err: "wait" }, 429);
+      const code = cut(String(b.code || "").toUpperCase().replace(/\s+/g, ""), 20), row = code ? await db.prepare("SELECT code, n, em FROM skincode WHERE code = ?1").bind(code).first() : null;
+      if (!row || row.em) { await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = CASE WHEN until < ?3 THEN ?2 ELSE until END").bind(ck, nowMs + 15 * 60000, nowMs).run(); return J({ ok: false, err: row ? "used" : "bad" }) }
+      const u = await db.prepare("UPDATE skincode SET em = ?1, used = ?2 WHERE code = ?3 AND em IS NULL").bind(em, now, code).run(); if (!u.meta || !u.meta.changes) return J({ ok: false, err: "used" });
+      await db.prepare("INSERT INTO skincred (em, used, cr, scans, at) VALUES (?1, 0, ?2, 0, ?3) ON CONFLICT(em) DO UPDATE SET cr = cr + ?2, at = ?3").bind(em, row.n, now).run();
+    }
+    const w = await db.prepare("SELECT used, cr FROM skincred WHERE em = ?1").bind(em).first() || { used: 0, cr: 0 };
+    return J({ ok: true, free: Math.max(0, SKIN_FREE - (w.used || 0)), cr: w.cr || 0, added: b.act === "redeem" ? 1 : 0 });
   }
   // ✨ detailed skin analysis waiting list (Sam, 19 Dec 2026): members join; only Sam (admin) reads the list
   if (route === "skinwait" && request.method === "POST") {
