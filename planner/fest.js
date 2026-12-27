@@ -81,7 +81,7 @@
   function today(D, d) { var t = td(d), y = +t.slice(0, 4), hit = null; F.forEach(function (f) { var r = range(f, y); if (!hit && r && t >= r[0] && t <= r[1]) hit = f }); if (hit && hit.onlyNoGoal && newGoal(D)) return null; return hit }
   // a goal set since Christmas counts as this year's resolution
   function newGoal(D) { var y = new Date().getFullYear(), since = (new Date().getMonth() === 0 ? y - 1 : y) + '-12-24', G = [].concat(D.goal ? [D.goal] : [], D.goals || []); return G.some(function (g) { return String(g.created || g.at || g.d || '').slice(0, 10) >= since }) }
-  function line(f) { var L = f.L, s = L[Math.floor(Math.random() * L.length)], n = nm(); return s.replace(/,? ?\{n\}/g, function (m) { return n ? m.replace('{n}', n) : '' }).replace(/^\s*,\s*/, '').replace(/\s+([!.,?])/g, '$1') }
+  function line(f) { var L = f.L, s = L[(+td().slice(8, 10) || 0) % L.length], n = nm(); return s.replace(/,? ?\{n\}/g, function (m) { return n ? m.replace('{n}', n) : '' }).replace(/^\s*,\s*/, '').replace(/\s+([!.,?])/g, '$1') }
   function home(D, k) {
     [].forEach.call(document.querySelectorAll('#festc'), function (o) { o.__gone = 1; o.remove() }); var f = today(D); if (!f) return;   // only one card: an older one is never put back (Sam, 24 Dec 2026)
     var dk = 'pl_fest_x2_' + td();   // new key 24 Dec 2026: a card closed while it showed twice comes back once
