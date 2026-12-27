@@ -274,11 +274,31 @@
       (r.camera_tips.length ? H('🎬 On camera') + r.camera_tips.map(function (t) { return box('🎥 ' + esc(t)) }).join('') : '') +
       (r.see_dermatologist.flag ? '<p style="margin:14px 0 0;padding:12px;border-radius:16px;background:rgba(255,143,176,.16);font-size:13.5px;text-align:center">🩺 <b>Worth a dermatologist\'s look:</b> ' + esc(r.see_dermatologist.reason || 'something in the photos may need a professional check.') + '</p>' : '') +
       '<p style="font-size:11.5px;opacity:.65;text-align:center;margin:12px 0 0">🧴 Patch-test anything new on a small area for 2–3 days, and start actives slowly.</p>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button data-ag style="' + B2 + '">🔄 New scan</button><button data-bk style="' + B1 + '">👤 My profile</button></div>' +
+      '<button data-cp style="' + B1 + 'margin-top:14px">📋 Copy my skin report</button>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button data-ag style="' + B2 + '">🔄 New scan</button><button data-bk style="' + B1 + '">👤 My profile</button></div>' +
       '<p style="font-size:11px;opacity:.6;text-align:center;margin:10px 0 0">📷 Photos not kept · ' + r.limitations.map(esc).join(' ') + '</p>' + FOOT);
     o.querySelectorAll('[data-zj]').forEach(function (g) { g.onclick = function () { var d = o.querySelector('#sz_' + g.getAttribute('data-zj')); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }) } } });
     o.querySelector('[data-ag]').onclick = function () { o.remove(); aiStart() };
     o.querySelector('[data-bk]').onclick = function () { o.remove(); home() };
+    var cp = o.querySelector('[data-cp]'); if (cp) cp.onclick = function () { var t = reportText(r, (S().ai || {}).at || today()), done = function () { cp.textContent = '✅ Copied'; setTimeout(function () { cp.textContent = '📋 Copy my skin report' }, 1800) };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fb(t); done() }); else { fb(t); done() } };
+  }
+  function fb(t) { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy') } catch (e) {} ta.remove() }
+  function reportText(r, at) {   // the whole study as plain text, to paste into notes, WhatsApp or a doctor's message
+    var L = ['🔬 My skin report · ' + at, '(AI-assisted cosmetic guide, not a medical assessment)', ''];
+    if (r.summary) L.push(r.summary, '');
+    if (r.change_since_last) L.push('Since last scan: ' + r.change_since_last, '');
+    if ((r.top_priorities || []).length) { L.push('🎯 Top priorities'); r.top_priorities.forEach(function (t, i) { L.push((i + 1) + '. ' + t) }); L.push('') }
+    if (r.scores) L.push('📊 Scores (out of 10): even tone ' + r.scores.evenness + ', smooth ' + r.scores.smoothness + ', oil balance ' + r.scores.oil_balance + ', glow ' + r.scores.radiance + ', under-eyes ' + r.scores.under_eye, '');
+    if ((r.zones || []).length) { L.push('🔎 Zone by zone'); r.zones.forEach(function (z) { L.push('• ' + ((ZN[z.zone] || [z.zone])[0]) + ': ' + (z.findings.map(function (x) { return (OB[x.observation] || ['', x.observation])[1] + ' (' + x.level + ')' }).join(', ') || 'looks fine') + (z.note ? ' – ' + z.note : '') + (z.likely_factors.length ? ' | likely from: ' + z.likely_factors.join(', ') : '') + (z.fix ? ' | fix: ' + z.fix : '')) }); L.push('') }
+    var rt = function (n, a) { if (!(a || []).length) return; L.push(n); a.forEach(function (x) { L.push('• ' + x.step + ': ' + x.what + ' – ' + x.why) }); L.push('') };
+    if (r.routine) { rt('☀️ Morning', r.routine.am); rt('🌙 Night', r.routine.pm); rt('📅 Weekly', r.routine.weekly) }
+    if ((r.key_ingredients || []).length) { L.push('🧪 Ingredients'); r.key_ingredients.forEach(function (k) { L.push('• ' + k.name + ' – for ' + k.for + ' – ' + k.how) }); L.push('') }
+    if ((r.avoid || []).length) { L.push('🚫 Avoid'); r.avoid.forEach(function (t) { L.push('• ' + t) }); L.push('') }
+    if ((r.habits || []).length) { L.push('🌱 Habits'); r.habits.forEach(function (t) { L.push('• ' + t) }); L.push('') }
+    if (r.timeline) L.push('⏳ ' + r.timeline, '');
+    if (r.see_dermatologist && r.see_dermatologist.flag) L.push('🩺 Worth a dermatologist\'s look: ' + r.see_dermatologist.reason, '');
+    L.push('Patch-test anything new for 2–3 days and start actives slowly.');
+    return L.join('\n');
   }
   function aiShowBasic(r) {
     var q = r.image_quality || {};
