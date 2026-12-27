@@ -107,7 +107,7 @@
       try { navigator.clipboard.writeText(t).then(ok, function () { fb(t); ok() }) } catch (e) { fb(t); ok() } } });
     function fb(t) { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy') } catch (e) {} ta.remove() }
     if (location.hash === '#fest-send') { var dt = c.querySelector('details'); if (dt) { dt.open = true; setTimeout(function () { dt.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, 500) } }
-    var g = c.querySelector('#festgo'); if (g) g.onclick = function () { window.__gview = 'set'; k.go('plan') };
+    var g = c.querySelector('#festgo'); if (g) g.onclick = function () { window.__navTop = 1; k.go('year') };   // opens My New Year Resolution (Sam, 27 Dec 2026)
   }
   // 🔔 phone notifications: a greeting on each festival's first day at 09:30, and New Year resolution nudges on 31 Dec 18:00, 1 Jan 11:00 and 5 Jan 19:00
   function pushList(D) {
