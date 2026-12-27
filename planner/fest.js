@@ -99,7 +99,9 @@
       var ph = document.querySelector('.ds-ph'), hero = ph && [].filter.call(ph.children, function (e) { return /Good (morning|afternoon|evening)|Wealth Path Planner/.test(e.innerText || '') })[0];
       var mm = document.getElementById('mymeter'), an = mm && mm.parentNode === (ph && ph.parentNode) ? mm : ph;   // under the New Year Resolution meter: both wanted the spot right under the greeting and kept swapping places, so Home flickered (Sam, 27 Dec 2026)
       if (ph) { if (an.nextSibling !== c) an.parentNode.insertBefore(c, an.nextSibling); c.style.margin = '12px auto'; c.style.maxWidth = (ph.getBoundingClientRect().width || 9999) + 'px' } else if (first && first.parentNode && c.parentNode !== first.parentNode) first.parentNode.insertBefore(c, first) };
-    put(); setTimeout(put, 300); setTimeout(put, 1200);
+    c.style.display = 'none'; var put0 = put; put = function () { put0(); if (!c.__gone && document.querySelector('.ds-ph')) c.style.display = '' };   // hidden until it reaches its place under the meter, so it never shows somewhere else first and jumps (Sam, 27 Dec 2026)
+    window.__festPut = put;   // the Planner calls this right after it puts the Resolution meter in, before the screen is painted
+    setTimeout(put, 0); setTimeout(put, 300); setTimeout(put, 1200);
     c.querySelector('#festx').onclick = function () { try { localStorage.setItem(dk, '1') } catch (e) {} c.__gone = 1; c.remove() };
     var M2 = msgs(f); [].forEach.call(c.querySelectorAll('[data-fcp]'), function (b) { b.onclick = function () { var t = M2[+b.getAttribute('data-fcp')], ok = function () { b.textContent = '✅ Copied'; setTimeout(function () { b.textContent = '📋 Copy' }, 1600) };
       try { navigator.clipboard.writeText(t).then(ok, function () { fb(t); ok() }) } catch (e) { fb(t); ok() } } });
