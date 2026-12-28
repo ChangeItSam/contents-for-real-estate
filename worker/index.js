@@ -539,7 +539,8 @@ async function plApi(request, env, url) {
     let isAdm = await plIsAdmin(b.t), who = isAdm ? "admin" : await plWho(db, b.t, b.em, today); if (!who) return J({ ok: false, err: "auth" }, 403);
     await db.prepare("CREATE TABLE IF NOT EXISTS skincred (em TEXT PRIMARY KEY, used INTEGER DEFAULT 0, cr INTEGER DEFAULT 0, scans INTEGER DEFAULT 0, at TEXT)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS skinvip (em TEXT PRIMARY KEY, at TEXT, how TEXT)").run();
-    if (!isAdm && await db.prepare("SELECT em FROM skinvip WHERE em = ?1").bind(who).first()) isAdm = true;   // 👑 people Sam gave owner access: unlimited
+    try { await db.prepare("ALTER TABLE skinvip ADD COLUMN until TEXT").run() } catch (e) {}
+    if (!isAdm && await db.prepare("SELECT em FROM skinvip WHERE em = ?1 AND (until IS NULL OR until > ?2)").bind(who, now).first()) isAdm = true;   // 👑 owner access, or a monthly / yearly pass still running: unlimited
     let wallet = isAdm ? null : await db.prepare("SELECT used, cr FROM skincred WHERE em = ?1").bind(who).first(); wallet = wallet || { used: 0, cr: 0 };
     if (!isAdm && wallet.used >= SKIN_FREE && wallet.cr <= 0) return J({ ok: false, err: "credits", free: 0, cr: 0 }, 402);
     const VIEWS = ["front", "left", "right", "chin_up", "close_up"];
@@ -633,26 +634,34 @@ async function plApi(request, env, url) {
     await db.prepare("CREATE TABLE IF NOT EXISTS skincred (em TEXT PRIMARY KEY, used INTEGER DEFAULT 0, cr INTEGER DEFAULT 0, scans INTEGER DEFAULT 0, at TEXT)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS skincode (code TEXT PRIMARY KEY, n INTEGER, note TEXT, mk TEXT, em TEXT, used TEXT)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS skinvip (em TEXT PRIMARY KEY, at TEXT, how TEXT)").run();
+    try { await db.prepare("ALTER TABLE skinvip ADD COLUMN until TEXT").run() } catch (e) {}   // monthly / yearly passes end on this date (Sam, 28 Dec 2026); empty = lifetime
+    try { await db.prepare("ALTER TABLE skincode ADD COLUMN days INTEGER DEFAULT 0").run() } catch (e) {}
     const isAdm = await plIsAdmin(b.t);
     // 👑 owner access: Sam adds or removes an email, or lists them (Sam, 27 Dec 2026)
     if (b.act === "vip_add" || b.act === "vip_del" || b.act === "vip_list") { if (!isAdm) return J({ ok: false, err: "auth" }, 403);
       const ve = cut(String(b.vem || "").trim().toLowerCase(), 120);
-      if (b.act === "vip_add") { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ve)) return J({ ok: false, err: "email" }); await db.prepare("INSERT INTO skinvip (em, at, how) VALUES (?1, ?2, 'email') ON CONFLICT(em) DO NOTHING").bind(ve, now).run() }
+      if (b.act === "vip_add") { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ve)) return J({ ok: false, err: "email" }); await db.prepare("INSERT INTO skinvip (em, at, how, until) VALUES (?1, ?2, 'email', NULL) ON CONFLICT(em) DO UPDATE SET until = NULL, how = 'email'").bind(ve, now).run() }
       if (b.act === "vip_del" && ve) await db.prepare("DELETE FROM skinvip WHERE em = ?1").bind(ve).run();
-      const L = await db.prepare("SELECT em, at, how FROM skinvip ORDER BY at DESC LIMIT 200").all(); return J({ ok: true, L: L.results || [] }) }
+      const L = await db.prepare("SELECT em, at, how, until FROM skinvip ORDER BY at DESC LIMIT 200").all(); return J({ ok: true, L: L.results || [] }) }
     if (b.act === "make") { if (!isAdm) return J({ ok: false, err: "auth" }, 403);
-      const n = +b.n === -1 ? -1 : Math.max(1, Math.min(200, Math.round(+b.n || 0))), A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = crypto.getRandomValues(new Uint8Array(8)); let code = "SKIN-"; for (let i = 0; i < 8; i++) { code += A[rnd[i] % A.length]; if (i === 3) code += "-" }
-      await db.prepare("INSERT INTO skincode (code, n, note, mk) VALUES (?1, ?2, ?3, ?4)").bind(code, n, cut(b.note, 80), now).run(); return J({ ok: true, code, n }) }
-    if (b.act === "codes") { if (!isAdm) return J({ ok: false, err: "auth" }, 403); const L = await db.prepare("SELECT code, n, note, mk, em, used FROM skincode ORDER BY mk DESC LIMIT 100").all(); return J({ ok: true, L: L.results || [] }) }
+      const days = [30, 365].includes(+b.days) ? +b.days : 0, n = (+b.n === -1 || days) ? -1 : Math.max(5, Math.min(500, Math.round(+b.n || 0))), A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = crypto.getRandomValues(new Uint8Array(8)); let code = "SKIN-"; for (let i = 0; i < 8; i++) { code += A[rnd[i] % A.length]; if (i === 3) code += "-" }
+      await db.prepare("INSERT INTO skincode (code, n, note, mk, days) VALUES (?1, ?2, ?3, ?4, ?5)").bind(code, n, cut(b.note, 80), now, days).run(); return J({ ok: true, code, n, days }) }
+    if (b.act === "codes") { if (!isAdm) return J({ ok: false, err: "auth" }, 403); const L = await db.prepare("SELECT code, n, note, mk, em, used, days FROM skincode ORDER BY mk DESC LIMIT 100").all(); return J({ ok: true, L: L.results || [] }) }
     if (isAdm) return J({ ok: true, admin: 1, free: SKIN_FREE, cr: 9999 });
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
-    if (b.act !== "redeem" && await db.prepare("SELECT em FROM skinvip WHERE em = ?1").bind(em).first()) return J({ ok: true, vip: 1, free: SKIN_FREE, cr: 9999 });
+    if (b.act !== "redeem") { const v = await db.prepare("SELECT until, how FROM skinvip WHERE em = ?1 AND (until IS NULL OR until > ?2)").bind(em, now).first(); if (v) return J({ ok: true, vip: 1, until: v.until || "", pass: v.until ? v.how : "", free: SKIN_FREE, cr: 9999 }) }
     if (b.act === "redeem") {
       const ck = em + ":skincode", nowMs = Date.now(); await acInit(db); const fl = await db.prepare("SELECT n, until FROM acct_fail WHERE em = ?1").bind(ck).first(); if (fl && fl.until > nowMs && fl.n >= 8) return J({ ok: false, err: "wait" }, 429);
-      const code = cut(String(b.code || "").toUpperCase().replace(/\s+/g, ""), 20), row = code ? await db.prepare("SELECT code, n, em FROM skincode WHERE code = ?1").bind(code).first() : null;
+      const code = cut(String(b.code || "").toUpperCase().replace(/\s+/g, ""), 20), row = code ? await db.prepare("SELECT code, n, em, days FROM skincode WHERE code = ?1").bind(code).first() : null;
       if (!row || row.em) { await db.prepare("INSERT INTO acct_fail (em, n, until) VALUES (?1, 1, ?2) ON CONFLICT(em) DO UPDATE SET n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = CASE WHEN until < ?3 THEN ?2 ELSE until END").bind(ck, nowMs + 15 * 60000, nowMs).run(); return J({ ok: false, err: row ? "used" : "bad" }) }
       const u = await db.prepare("UPDATE skincode SET em = ?1, used = ?2 WHERE code = ?3 AND em IS NULL").bind(em, now, code).run(); if (!u.meta || !u.meta.changes) return J({ ok: false, err: "used" });
-      if (+row.n === -1) { await db.prepare("INSERT INTO skinvip (em, at, how) VALUES (?1, ?2, 'code') ON CONFLICT(em) DO NOTHING").bind(em, now).run(); return J({ ok: true, vip: 1, free: SKIN_FREE, cr: 9999, added: 1 }) }   // ♾️ unlimited code = owner access
+      if (+row.n === -1 && +row.days > 0) {   // 📅 monthly / yearly pass: unlimited until the end date; a second pass adds on top of the time left
+        const cur = await db.prepare("SELECT until FROM skinvip WHERE em = ?1").bind(em).first();
+        if (cur && !cur.until) return J({ ok: true, vip: 1, free: SKIN_FREE, cr: 9999, added: 1 });   // already lifetime
+        const from = cur && cur.until && cur.until > now ? new Date(cur.until).getTime() : Date.now(), until = new Date(from + row.days * 864e5).toISOString(), how = +row.days >= 365 ? "year" : "month";
+        await db.prepare("INSERT INTO skinvip (em, at, how, until) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(em) DO UPDATE SET until = ?4, how = ?3").bind(em, now, how, until).run();
+        return J({ ok: true, vip: 1, until, pass: how, free: SKIN_FREE, cr: 9999, added: 1 }) }
+      if (+row.n === -1) { await db.prepare("INSERT INTO skinvip (em, at, how, until) VALUES (?1, ?2, 'code', NULL) ON CONFLICT(em) DO UPDATE SET until = NULL, how = 'code'").bind(em, now).run(); return J({ ok: true, vip: 1, free: SKIN_FREE, cr: 9999, added: 1 }) }   // ♾️ lifetime code = owner access
       await db.prepare("INSERT INTO skincred (em, used, cr, scans, at) VALUES (?1, 0, ?2, 0, ?3) ON CONFLICT(em) DO UPDATE SET cr = cr + ?2, at = ?3").bind(em, row.n, now).run();
     }
     const w = await db.prepare("SELECT used, cr FROM skincred WHERE em = ?1").bind(em).first() || { used: 0, cr: 0 };
