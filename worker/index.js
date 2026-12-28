@@ -359,6 +359,20 @@ async function plApi(request, env, url) {
     const r = await db.prepare("SELECT em, st FROM lifecode WHERE code = ?1").bind(c).first();
     return J(r && r.em === em && r.st !== "off" ? { ok: true, life: 1 } : { ok: false, err: r && r.em !== em ? "other" : "code" });
   }
+  if (route === "lifegive" && request.method === "POST") {   // Sam makes a lifetime code for one email himself (28 Dec 2026); works only for that email
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    await db.prepare("CREATE TABLE IF NOT EXISTS lifecode (em TEXT PRIMARY KEY, code TEXT UNIQUE, at TEXT, streak INTEGER, st TEXT DEFAULT 'ok')").run();
+    const em = cut(b.em, 120).toLowerCase().trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return J({ ok: false, err: "em" });
+    const have = await db.prepare("SELECT code FROM lifecode WHERE em = ?1").bind(em).first();
+    if (have) { await db.prepare("UPDATE lifecode SET st = 'ok' WHERE em = ?1").bind(em).run(); return J({ ok: true, code: have.code, had: 1 }); }
+    const AL = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    for (let i = 0; i < 5; i++) {
+      const rb = crypto.getRandomValues(new Uint8Array(8)), c = "LIFE-" + [...rb].map(x => AL[x % AL.length]).join("").replace(/^(.{4})/, "$1-");
+      const ins = await db.prepare("INSERT OR IGNORE INTO lifecode (em, code, at, streak) VALUES (?1, ?2, ?3, 0)").bind(em, c, now).run();
+      if (ins.meta && ins.meta.changes) return J({ ok: true, code: c });
+    }
+    return J({ ok: false, err: "busy" });
+  }
   if (route === "lifeoff" && request.method === "POST") {   // Sam can take a code back (e.g. shared or abused) or give it back
     if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
     await db.prepare("UPDATE lifecode SET st = ?2 WHERE em = ?1").bind(cut(b.em, 120).toLowerCase(), b.on ? "ok" : "off").run();
