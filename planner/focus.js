@@ -206,4 +206,5 @@
   setTimeout(function () { monthly(); nudge() }, 6000);
   css();
   window.FOCUS = { slotRows: slotRows, slotTiles: slotTiles, slotLog: slotLog, slotsOf: slotsOf, tval: tval, topics: topics, html: html, edit: edit, feedback: feedback, nudge: nudge, report: report, list: list, mx: function (g) { return Object.assign({ calls: 1, h1: 1, h2: 1 }, (g && g.mx) || {}) } };
+  try { if (window.PLDOCK) setTimeout(function () { try { PLDOCK() } catch (e) {} }, 50) } catch (e) {}   // the goal meter may have been drawn before this file loaded: draw it again with Day / 1st half / 2nd half (Sam, 28 Dec 2026)
 })();
