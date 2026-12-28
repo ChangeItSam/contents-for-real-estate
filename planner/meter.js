@@ -94,7 +94,7 @@
   // save a number into the same place "Log today's numbers" and 📐 My flow use, so the dial, Goals and the meters all agree
   function heal(D) { try { var P = D.plan = D.plan || {}; P.log = P.log || {}; var S = {};
       (D.goals || []).concat(D.goal ? [D.goal] : []).forEach(function (g) { var B = g && (g.pm || g.lad); if (!B || !B.params || !B.log) return; B.log.forEach(function (e) { var pr = B.params[e.i]; if (!pr) return; var uu = String(pr.u || pr.n || '').toLowerCase(), kk = /call/.test(uu) ? 'q' : /meeting|viewing/.test(uu) ? 'meet' : ''; if (!kk || !e.d || String(e.d) < '2026-12-14') return; var k2 = kk === 'q' && window.PLCALLKEY ? PLCALLKEY(D) : kk; S[e.d] = S[e.d] || {}; S[e.d][k2] = (S[e.d][k2] || 0) + (+e.n || 0) }) });
-      Object.keys(S).forEach(function (d) { var L = P.log[d] = P.log[d] || {}; Object.keys(S[d]).forEach(function (k2) { if ((+L[k2] || 0) < S[d][k2]) L[k2] = S[d][k2] }) }) } catch (e) {} }
+      Object.keys(S).forEach(function (d) { var L = P.log[d] = P.log[d] || {}; Object.keys(S[d]).forEach(function (k2) { if (L[k2] == null && !(P.draft && P.draft.date === d && P.draft[k2] != null)) L[k2] = S[d][k2] }) }) } catch (e) {} }   // only fills a day that has no number yet: it never pushes a corrected number back up (Sam, 28 Dec 2026)
   function addLog(D, X, r, n) {
     var d = td(), P = D.plan = D.plan || {}; P.log = P.log || {};
     if (r.lg === 'hv') { if (window.DIAL && DIAL.hvAdd) DIAL.hvAdd(D, r.hk, n); var c0 = cfg(D); c0.lastLog = Date.now(); c0.miss = 0; return }
