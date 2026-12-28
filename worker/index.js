@@ -5,6 +5,7 @@ export default {
   async scheduled(event, env, ctx) {   // every 5 minutes: each member's own reminders go out as phone notifications; every 10 minutes Planner data is copied back to the Google Sheet
     ctx.waitUntil(pushDue(env).catch(() => {}));
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(acSync(env));
+    { const d0 = new Date(event.scheduledTime || Date.now()); if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 30 && d0.getUTCMinutes() < 35) ctx.waitUntil(buildCheck(env).catch(() => {})); }   // 09:30 Dubai: construction % changes (after the 06:17 DLD refresh)
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -477,6 +478,26 @@ async function plApi(request, env, url) {
     return J({ ok: true, q });
   }
   // email reminders a member asks for (Sam, 9 Dec 2026: rent cheques 2 weeks ahead): the app sends its list, the email script sends the due ones
+  // 🏗️ construction updates (Sam, 28 Dec 2026): a member's app tells the server which DLD projects their off-plan units are in,
+  // so when DLD's % built changes they get a phone notification, an email and a note in the app; Sam gets a summary with names
+  if (route === "projsub" && request.method === "POST") {
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    await bcInit(db);
+    const L = (Array.isArray(b.pj) ? b.pj : []).map(x => ({ pn: cut(String(x && x.pn || ""), 12).replace(/\D/g, ""), n: cut(x && x.n, 80) })).filter(x => x.pn).slice(0, 20);
+    await db.batch([db.prepare("DELETE FROM projsub WHERE em = ?1").bind(em)].concat(L.map(x => db.prepare("INSERT OR REPLACE INTO projsub (em, pn, n, at) VALUES (?1, ?2, ?3, ?4)").bind(em, x.pn, x.n, today))));
+    return J({ ok: true, n: L.length });
+  }
+  if (route === "buildcheck" && request.method === "POST") {   // Sam: run the check now (normally 09:30 Dubai every day)
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    await bcInit(db); const n = await db.prepare("SELECT COUNT(DISTINCT pn) AS p, COUNT(DISTINCT em) AS m FROM projsub").first();
+    const r = await buildCheck(env, 1); return J(Object.assign({ projects: n.p, members: n.m }, r));
+  }
+  if (route === "projnews" && request.method === "POST") {   // the in-app note: changes for my projects in the last 60 days
+    const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
+    await bcInit(db);
+    const r = await db.prepare("SELECT e.id, e.pn, e.name, e.old, e.new, e.st, e.endd, e.at, s.n FROM projevt e JOIN projsub s ON s.pn = e.pn AND s.em = ?1 WHERE e.at > ?2 ORDER BY e.at DESC LIMIT 20").bind(em, new Date(Date.now() - 60 * 864e5).toISOString()).all();
+    return J({ ok: true, L: r.results || [] });
+  }
   // 📰 a buyer's app tells the server which communities their properties are in (only for buyers Sam unlocked); replaces the old list
   if (route === "newssub" && request.method === "POST") {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
@@ -1480,6 +1501,56 @@ function spendParse(t) {
   const atm = /\bATM\b|cash withdraw|withdrawal|withdrawn|سحب|صراف/i.test(t);
   const to4 = tr ? ((t.match(/\bto\s+(?:your\s+)?(?:a\/c|acc(?:ount)?|card|iban)?\s*(?:no\.?|number)?\s*:?\s*(?:x{2,}|\*{2,}|ending\s*(?:with|in)?\s*)?[\dX*]*?(\d{4})\b/i) || [])[1] || "") : "";   // the account the money went to, so the app can tell transfers between your own accounts
   return { v, cur, d, n: atm ? "Cash withdrawal" : who.trim().replace(/^(VPA|UPI|POS)\s+/i, "").slice(0, 40), k: atm ? "atm" : tr ? "tr" : "", c4, to4, ob, al, cc: cc ? 1 : 0 };
+}
+// 🏗️ construction % watch (Sam, 28 Dec 2026)
+async function bcInit(db) {
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS projsub (em TEXT, pn TEXT, n TEXT, at TEXT, PRIMARY KEY (em, pn))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS projpct (pn TEXT PRIMARY KEY, name TEXT, pct REAL, st TEXT, endd TEXT, at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS projevt (id INTEGER PRIMARY KEY AUTOINCREMENT, pn TEXT, name TEXT, old REAL, new REAL, st TEXT, endd TEXT, at TEXT)")]);
+}
+function bcMonth(d) { const m = /^(\d{4})-(\d{2})/.exec(String(d || "")); return m ? "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1] + " " + m[1] : "" }
+// once a day after the DLD refresh: compare each followed project with what we saw last time; any change (even 0.5%) goes out
+async function buildCheck(env, force) {
+  if (!env.DB || !env.ASSETS) return { ok: false }; const db = env.DB; await plInit(db); await acInit(db); await pushInit(db); await bcInit(db);
+  const H = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const now = new Date().toISOString(), today = now.slice(0, 10), done = await db.prepare("SELECT v FROM conf WHERE k = 'bc:last'").first();
+  if (!force && done && done.v === today) return { ok: true, skip: 1 };
+  await db.prepare("INSERT INTO conf (k, v) VALUES ('bc:last', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(today).run();
+  const subs = (await db.prepare("SELECT s.em, s.pn, s.n, u.name FROM projsub s LEFT JOIN users u ON u.em = s.em").all()).results || []; if (!subs.length) return { ok: true, subs: 0 };
+  const r = await env.ASSETS.fetch(new Request("https://x/checklist/data/dd_projects.json")); if (!r.ok) return { ok: false, err: "data" };
+  const D = await r.json(), F = D.f || [], iP = F.indexOf("pn"), iN = F.indexOf("name"), iPct = F.indexOf("pct"), iSt = F.indexOf("status"), iE = F.indexOf("end"), want = new Set(subs.map(x => x.pn)), cur = {};
+  for (const row of (D.p || [])) { const pn = String(row[iP]); if (want.has(pn)) cur[pn] = { name: row[iN], pct: +row[iPct] || 0, st: row[iSt] || "", endd: row[iE] || "" } }
+  const old = {}; for (const x of ((await db.prepare("SELECT pn, name, pct, st, endd FROM projpct").all()).results || [])) old[x.pn] = x;
+  const ev = [];
+  for (const pn of want) { const c = cur[pn]; if (!c) continue; const o = old[pn];
+    await db.prepare("INSERT INTO projpct (pn, name, pct, st, endd, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(pn) DO UPDATE SET name = excluded.name, pct = excluded.pct, st = excluded.st, endd = excluded.endd, at = excluded.at").bind(pn, c.name, c.pct, c.st, c.endd, now).run();
+    if (!o) continue;   // first time we follow it: this is the starting point, nothing to announce
+    if (+o.pct === c.pct && o.st === c.st && o.endd === c.endd) continue;
+    await db.prepare("INSERT INTO projevt (pn, name, old, new, st, endd, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)").bind(pn, c.name, +o.pct, c.pct, c.st, c.endd, now).run();
+    ev.push({ pn, name: c.name, old: +o.pct, pct: c.pct, st: c.st, endd: c.endd, oend: o.endd });
+  }
+  if (!ev.length) return { ok: true, changes: 0 };
+  const at = Date.parse(today + "T06:00:00Z") > Date.now() ? Date.parse(today + "T06:00:00Z") : Date.now() + 60000;   // phones ring at 10:00 Dubai
+  const fin = e => e.st === "Finished" || e.pct >= 100;
+  const title = e => fin(e) ? "✅ " + e.name + " is completed (DLD)" : "🏗️ " + e.name + ": now " + e.pct + "% built";
+  const body = e => (e.pct !== e.old ? "Up from " + e.old + "% at the last DLD check. " : "") + (e.endd !== e.oend && e.endd ? "Handover date changed to " + bcMonth(e.endd) + ". " : e.endd && !fin(e) ? "Handover expected " + bcMonth(e.endd) + ". " : "") + "See it in your Planner, Portfolio.";
+  const st = [], sam = [];
+  for (const e of ev) { const who = subs.filter(x => x.pn === e.pn);
+    for (const w of who) {
+      st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('bd:' || ?1, ?1, ?2, ?3, ?4, ?5, 'port', 0)").bind(w.em, "bd" + e.pn + "-" + today, at, title(e), body(e)));
+      st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(w.em, "build:" + e.pn + ":" + today, today, (title(e) + (w.n ? " (" + w.n + ")" : "")).replace(/[<>]/g, ""), H(body(e))));
+    }
+    sam.push(H(e.name) + " " + e.old + "% → " + e.pct + "%" + (e.endd !== e.oend && e.endd ? ", handover now " + bcMonth(e.endd) : "") + " · " + who.length + " buyer" + (who.length === 1 ? "" : "s") + ": " + H(who.map(w => w.name || w.em).join(", ")));
+  }
+  // Sam's summary: one notification and one email with each project and the buyers in it
+  const adm = (await db.prepare("SELECT DISTINCT em FROM acct WHERE admin = 1 AND em != ''").all()).results || [];
+  for (const a of adm) {
+    st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('bd:' || ?1, ?1, ?2, ?3, ?4, ?5, 'admin', 0)").bind(a.em, "bdsam-" + today, at, "🏗️ Construction update: " + ev.length + " project" + (ev.length === 1 ? "" : "s") + " moved", sam.join(" | ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').slice(0, 300)));
+    st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(a.em, "build:sam:" + today, today, "🏗️ Construction update: " + ev.length + " project" + (ev.length === 1 ? "" : "s") + " moved at the last DLD check", sam.join("<br>")));
+  }
+  for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
+  return { ok: true, changes: ev.length };
 }
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
