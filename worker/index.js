@@ -337,8 +337,9 @@ async function plApi(request, env, url) {
       return J({ ok: true, list: r.results });
     }
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
-    const have = await db.prepare("SELECT code, at, st FROM lifecode WHERE em = ?1").bind(em).first();
-    if (have) return J({ ok: true, code: have.st === "off" ? "" : have.code, at: have.at, off: have.st === "off" ? 1 : 0, need: LIFE_DAYS });
+    let have = await db.prepare("SELECT code, at, st, streak FROM lifecode WHERE em = ?1").bind(em).first();
+    if (!have && await db.prepare("SELECT 1 FROM conf WHERE k = ?1").bind("pp:" + em).first()) { await lifeGrant(db, em); have = await db.prepare("SELECT code, at, st, streak FROM lifecode WHERE em = ?1").bind(em).first() }   // Sam's buyer
+    if (have) return J({ ok: true, code: have.st === "off" ? "" : have.code, at: have.at, off: have.st === "off" ? 1 : 0, need: LIFE_DAYS, buyer: +have.streak === -1 ? 1 : 0 });
     const from = new Date(Date.now() - 70 * 864e5).toISOString().slice(0, 10);
     const r = await db.prepare("SELECT day FROM usage WHERE em = ?1 AND day >= ?2 AND secs >= 60 ORDER BY day DESC").bind(em, from).all();
     const days = new Set(r.results.map(x => x.day));
@@ -954,6 +955,7 @@ async function plApi(request, env, url) {
       v.em = em; v.used = now;
       await db.prepare("UPDATE conf SET v = ?2 WHERE k = ?1").bind("ppc:" + code, JSON.stringify(v)).run();
       await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("pp:" + em, now).run();
+      try { await lifeGrant(db, em) } catch (e) {}
       return J({ ok: true, on: true });
     }
     if (b.act === "set" || b.act === "get" || b.act === "list") {
@@ -961,7 +963,7 @@ async function plApi(request, env, url) {
       if (b.act === "list") { const r = await db.prepare("SELECT k FROM conf WHERE k >= 'pp:' AND k < 'pp:' || char(65535)").all(); return J({ ok: true, ems: (r.results || []).map(x => x.k.slice(3)) }); }
       const em = acMail(b.em); if (!em) return J({ ok: false, err: "em" }, 400);
       if (b.act === "set") {
-        if (b.on) await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("pp:" + em, now).run();
+        if (b.on) { await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind("pp:" + em, now).run(); try { await lifeGrant(db, em) } catch (e) {} }
         else await db.prepare("DELETE FROM conf WHERE k = ?1").bind("pp:" + em).run();
       }
       const r = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("pp:" + em).first();
@@ -971,6 +973,7 @@ async function plApi(request, env, url) {
     let em = ""; try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(); em = m ? acMail(m.em) : ""; } catch (e) {}
     if (!em) em = acMail(b.em);
     const r = em ? await db.prepare("SELECT v FROM conf WHERE k = ?1").bind("pp:" + em).first() : null;
+    if (r) try { await lifeGrant(db, em) } catch (e) {}   // buyers from before 28 Dec get theirs the next time they open the app
     return J({ ok: true, on: !!r, at: r ? String(r.v || "") : "" });
   }
   if (route === "bug" && request.method === "POST") {
@@ -1234,7 +1237,7 @@ async function acApi(request, env, ctx) {
     if (+r.used) return J({ ok: false, err: "used" });
     if (a === "pl_unit_used") { await db.prepare("UPDATE unit_share SET used = 1, uat = ?2 WHERE code = ?1").bind(code, now).run();
       try { const ow = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(r.own).first(); if (ow && ow.em) { await pushInit(db); await db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'plan', 0)").bind("ua:" + ow.em, ow.em, "ua" + code, now + 30000, "🏠 Your client added their property", "Code " + code + " was used. It's locked in your Past deals now.").run() } } catch (e) {}   // tell the agent
-      try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(), em = m ? acMail(m.em) : ""; if (em) await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO NOTHING").bind("pp:" + em, new Date(now).toISOString()).run(); } catch (e) {}
+      try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(), em = m ? acMail(m.em) : ""; if (em) { await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO NOTHING").bind("pp:" + em, new Date(now).toISOString()).run(); await lifeGrant(db, em) } } catch (e) {}
       return J({ ok: true, pp: true }); }
     let d = null; try { d = JSON.parse(await acDec(r.d)); } catch (e) { return J({ ok: false, err: "nf" }); }
     return J({ ok: true, d, exp: r.exp });
@@ -1539,6 +1542,17 @@ function spendParse(t) {
   const atm = /\bATM\b|cash withdraw|withdrawal|withdrawn|سحب|صراف/i.test(t);
   const to4 = tr ? ((t.match(/\bto\s+(?:your\s+)?(?:a\/c|acc(?:ount)?|card|iban)?\s*(?:no\.?|number)?\s*:?\s*(?:x{2,}|\*{2,}|ending\s*(?:with|in)?\s*)?[\dX*]*?(\d{4})\b/i) || [])[1] || "") : "";   // the account the money went to, so the app can tell transfers between your own accounts
   return { v, cur, d, n: atm ? "Cash withdrawal" : who.trim().replace(/^(VPA|UPI|POS)\s+/i, "").slice(0, 40), k: atm ? "atm" : tr ? "tr" : "", c4, to4, ob, al, cc: cc ? 1 : 0 };
+}
+// 🎟️ Sam's buyers get the Planner free for life (Sam, 28 Dec 2026): anyone who becomes his buyer (adds a unit from his link,
+// uses his buyer code, or is switched on by him) gets a lifetime code. Skin scans are not included: they stay on credits.
+async function lifeGrant(db, em) {
+  em = String(em || "").toLowerCase().trim(); if (!em) return "";
+  await db.prepare("CREATE TABLE IF NOT EXISTS lifecode (em TEXT PRIMARY KEY, code TEXT UNIQUE, at TEXT, streak INTEGER, st TEXT DEFAULT 'ok')").run();
+  const have = await db.prepare("SELECT code FROM lifecode WHERE em = ?1").bind(em).first(); if (have) return have.code;   // already has one (or Sam took it back: left as he set it)
+  const AL = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", now = new Date().toISOString();
+  for (let i = 0; i < 5; i++) { const rb = crypto.getRandomValues(new Uint8Array(8)), c = "LIFE-" + [...rb].map(x => AL[x % AL.length]).join("").replace(/^(.{4})/, "$1-");
+    const ins = await db.prepare("INSERT OR IGNORE INTO lifecode (em, code, at, streak) VALUES (?1, ?2, ?3, -1)").bind(em, c, now).run(); if (ins.meta && ins.meta.changes) return c }
+  return "";
 }
 // 🏗️ construction % watch (Sam, 28 Dec 2026)
 async function bcInit(db) {
