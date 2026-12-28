@@ -486,6 +486,7 @@ async function plApi(request, env, url) {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     await bcInit(db);
     const L = (Array.isArray(b.pj) ? b.pj : []).map(x => ({ pn: cut(String(x && x.pn || ""), 12).replace(/\D/g, ""), n: cut(x && x.n, 80) })).filter(x => x.pn).slice(0, 20);
+    if (b.pref && typeof b.pref === "object") { const f = k => b.pref[k] === 0 || b.pref[k] === false ? 0 : 1; await db.prepare("INSERT INTO newspref (em, prop, comm, dxb, uae) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(em) DO UPDATE SET prop = excluded.prop, comm = excluded.comm, dxb = excluded.dxb, uae = excluded.uae").bind(em, f("prop"), f("comm"), f("dxb"), f("uae")).run() }
     const AR = [...new Set((Array.isArray(b.areas) ? b.areas : []).map(x => cut(String(x || "").trim(), 60)).filter(x => x.length >= 4))].slice(0, 10);   // areas of ready homes not linked to a DLD project
     await db.batch([db.prepare("DELETE FROM projsub WHERE em = ?1").bind(em), db.prepare("DELETE FROM areasub WHERE em = ?1").bind(em)].concat(L.map(x => db.prepare("INSERT OR REPLACE INTO projsub (em, pn, n, at) VALUES (?1, ?2, ?3, ?4)").bind(em, x.pn, x.n, today)), AR.map(a => db.prepare("INSERT OR REPLACE INTO areasub (em, term) VALUES (?1, ?2)").bind(em, a))));
     return J({ ok: true, n: L.length });
@@ -507,24 +508,26 @@ async function plApi(request, env, url) {
       const S2 = P.map(i => I[i]), H = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
       await db.prepare("UPDATE mktwk SET pick = ?2, st = 'sent', sent_at = ?3 WHERE wk = ?1").bind(w.wk, JSON.stringify(S2), now).run();
       const dh = (new Date().getUTCHours() + 4) % 24, at = dh >= 10 && dh < 21 ? Date.now() + 60000 : Date.parse(new Date(Date.now() + (dh >= 21 ? 864e5 : 0)).toISOString().slice(0, 10) + "T06:00:00Z");   // quiet hours: phones ring 10:00–21:00 Dubai
-      const U = (await db.prepare("SELECT em, mail FROM users WHERE em != '' ORDER BY last DESC LIMIT 900").all()).results || [], st = [];
-      const title = "📈 Dubai property this week: " + S2[0].t, body = S2.length > 1 ? "+ " + (S2.length - 1) + " more good stor" + (S2.length === 2 ? "y" : "ies") + ". Open your Planner to read them." : "Source: " + S2[0].s + ". Open your Planner to read it.";
-      const note = S2.map(x => "• " + H(x.t) + " <small>(" + H(x.s) + ")</small>" + (/^https:\/\//.test(x.u || "") ? ' <a href="' + H(x.u) + '">Read</a>' : "")).join("<br>");
-      for (const u of U) { st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('mk:' || ?1, ?1, ?2, ?3, ?4, ?5, 'home', 0)").bind(u.em, "mk" + w.wk, at, title.slice(0, 110), body));
-        if (u.mail) st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(u.em, "build:mk" + w.wk, today, "📈 Good news for Dubai property this week", note)) }
+      const U = (await db.prepare("SELECT em, mail FROM users WHERE em != '' ORDER BY last DESC LIMIT 900").all()).results || [], st = [], pf = await nwPref(db); let n = 0;
+      for (const u of U) { const my = S2.filter(x => pf(u.em)[mkKind(x.t)]); if (!my.length) continue; n++;   // only the kinds this member chose (Dubai / UAE)
+        const title = "📈 Property news this week: " + my[0].t, body = my.length > 1 ? "+ " + (my.length - 1) + " more good stor" + (my.length === 2 ? "y" : "ies") + ". Open your Planner to read them." : "Source: " + my[0].s + ". Open your Planner to read it.";
+        const note = my.map(x => "• " + H(x.t) + " <small>(" + H(x.s) + ")</small>" + (/^https:\/\//.test(x.u || "") ? ' <a href="' + H(x.u) + '">Read</a>' : "")).join("<br>");
+        st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('mk:' || ?1, ?1, ?2, ?3, ?4, ?5, 'home', 0)").bind(u.em, "mk" + w.wk, at, title.slice(0, 110), body));
+        if (u.mail) st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(u.em, "build:mk" + w.wk, today, "📈 Good news for " + (my.every(x => mkKind(x.t) === "dxb") ? "Dubai" : "UAE") + " property this week", note)) }
       for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
-      return J({ ok: true, sent: U.length });
+      return J({ ok: true, sent: n });
     }
     return J({ ok: true, w: w ? { wk: w.wk, items: JSON.parse(w.items || "[]"), pick: JSON.parse(w.pick || "[]"), st: w.st, at: w.at, sent_at: w.sent_at } : null });
   }
   if (route === "projnews" && request.method === "POST") {   // the in-app note: changes for my projects in the last 60 days
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     await bcInit(db);
-    const since = new Date(Date.now() - 60 * 864e5).toISOString();
+    const since = new Date(Date.now() - 60 * 864e5).toISOString(), pf = (await nwPref(db))(em);
     const r = await db.prepare("SELECT e.id, e.pn, e.name, e.old, e.new, e.st, e.endd, e.at, s.n FROM projevt e JOIN projsub s ON s.pn = e.pn AND s.em = ?1 WHERE e.at > ?2 ORDER BY e.at DESC LIMIT 20").bind(em, since).all();
-    const nw = await db.prepare("SELECT n.id, n.label, n.title, n.src, n.link, n.at FROM newsevt n JOIN newsto t ON t.term = n.term AND t.em = ?1 WHERE n.at > ?2 ORDER BY n.at DESC LIMIT 15").bind(em, new Date(Date.now() - 30 * 864e5).toISOString()).all();
+    const nw = await db.prepare("SELECT n.id, n.label, n.title, n.src, n.link, n.at, t.kind FROM newsevt n JOIN newsto t ON t.term = n.term AND t.em = ?1 WHERE n.at > ?2 ORDER BY n.at DESC LIMIT 15").bind(em, new Date(Date.now() - 30 * 864e5).toISOString()).all();
     const mk = await db.prepare("SELECT wk, pick FROM mktwk WHERE st = 'sent' AND sent_at > ?1 ORDER BY sent_at DESC LIMIT 1").bind(new Date(Date.now() - 10 * 864e5).toISOString()).first();
-    return J({ ok: true, L: r.results || [], N: nw.results || [], M: mk ? { wk: mk.wk, items: JSON.parse(mk.pick || "[]") } : null });
+    const MI = mk ? JSON.parse(mk.pick || "[]").filter(x => pf[mkKind(x.t)]) : [];
+    return J({ ok: true, L: pf.prop ? (r.results || []) : [], N: (nw.results || []).filter(x => pf[x.kind === "p" ? "prop" : "comm"]), M: MI.length ? { wk: mk.wk, items: MI } : null });
   }
   // 📰 a buyer's app tells the server which communities their properties are in (only for buyers Sam unlocked); replaces the old list
   if (route === "newssub" && request.method === "POST") {
@@ -1538,10 +1541,15 @@ async function bcInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS projevt (id INTEGER PRIMARY KEY AUTOINCREMENT, pn TEXT, name TEXT, old REAL, new REAL, st TEXT, endd TEXT, at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS areasub (em TEXT, term TEXT, PRIMARY KEY (em, term))"),
     db.prepare("CREATE TABLE IF NOT EXISTS mktwk (wk TEXT PRIMARY KEY, items TEXT, pick TEXT, st TEXT, at TEXT, sent_at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS newspref (em TEXT PRIMARY KEY, prop INTEGER DEFAULT 1, comm INTEGER DEFAULT 1, dxb INTEGER DEFAULT 1, uae INTEGER DEFAULT 1)"),   // 📰 what news each member wants (Sam, 28 Dec 2026)
     db.prepare("CREATE TABLE IF NOT EXISTS newsto (em TEXT, term TEXT, label TEXT, PRIMARY KEY (em, term))"),
     db.prepare("CREATE TABLE IF NOT EXISTS newsseen (h TEXT PRIMARY KEY, at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS newsevt (id INTEGER PRIMARY KEY AUTOINCREMENT, term TEXT, label TEXT, title TEXT, src TEXT, link TEXT, at TEXT)")]);
+  try { await db.prepare("ALTER TABLE newsto ADD COLUMN kind TEXT").run() } catch (e) {}
 }
+// a member's news choices; no row = everything on
+async function nwPref(db) { const P = {}; for (const r of ((await db.prepare("SELECT em, prop, comm, dxb, uae FROM newspref").all()).results || [])) P[r.em] = r; return em => P[em] || { prop: 1, comm: 1, dxb: 1, uae: 1 } }
+function mkKind(t) { return /dubai/i.test(t || "") ? "dxb" : "uae" }
 function bcMonth(d) { const m = /^(\d{4})-(\d{2})/.exec(String(d || "")); return m ? "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1] + " " + m[1] : "" }
 // once a day after the DLD refresh: compare each followed project with what we saw last time; any change (even 0.5%) goes out
 async function buildCheck(env, force) {
@@ -1568,8 +1576,8 @@ async function buildCheck(env, force) {
   const fin = e => e.st === "Finished" || e.pct >= 100;
   const title = e => fin(e) ? "✅ " + e.name + " is completed (DLD)" : "🏗️ " + e.name + ": now " + e.pct + "% built";
   const body = e => (e.pct !== e.old ? "Up from " + e.old + "% at the last DLD check. " : "") + (e.endd !== e.oend && e.endd ? "Handover date changed to " + bcMonth(e.endd) + ". " : e.endd && !fin(e) ? "Handover expected " + bcMonth(e.endd) + ". " : "") + "See it in your Planner, Portfolio.";
-  const st = [], sam = [];
-  for (const e of ev) { const who = subs.filter(x => x.pn === e.pn);
+  const st = [], sam = [], pf = await nwPref(db);
+  for (const e of ev) { const who = subs.filter(x => x.pn === e.pn && pf(x.em).prop); if (!who.length) continue;
     for (const w of who) {
       st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('bd:' || ?1, ?1, ?2, ?3, ?4, ?5, 'port', 0)").bind(w.em, "bd" + e.pn + "-" + today, at, title(e), body(e)));
       st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(w.em, "build:" + e.pn + ":" + today, today, (title(e) + (w.n ? " (" + w.n + ")" : "")).replace(/[<>]/g, ""), H(body(e))));
@@ -1577,10 +1585,11 @@ async function buildCheck(env, force) {
     sam.push(H(e.name) + " " + e.old + "% → " + e.pct + "%" + (e.endd !== e.oend && e.endd ? ", handover now " + bcMonth(e.endd) : "") + " · " + who.length + " buyer" + (who.length === 1 ? "" : "s") + ": " + H(who.map(w => w.name || w.em).join(", ")));
   }
   // Sam's summary: one notification and one email with each project and the buyers in it
+  if (!sam.length) { for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50)); return { ok: true, changes: ev.length, sent: 0 } }
   const adm = (await db.prepare("SELECT DISTINCT em FROM acct WHERE admin = 1 AND em != ''").all()).results || [];
   for (const a of adm) {
-    st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('bd:' || ?1, ?1, ?2, ?3, ?4, ?5, 'admin', 0)").bind(a.em, "bdsam-" + today, at, "🏗️ Construction update: " + ev.length + " project" + (ev.length === 1 ? "" : "s") + " moved", sam.join(" | ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').slice(0, 300)));
-    st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(a.em, "build:sam:" + today, today, "🏗️ Construction update: " + ev.length + " project" + (ev.length === 1 ? "" : "s") + " moved at the last DLD check", sam.join("<br>")));
+    st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('bd:' || ?1, ?1, ?2, ?3, ?4, ?5, 'admin', 0)").bind(a.em, "bdsam-" + today, at, "🏗️ Construction update: " + sam.length + " project" + (sam.length === 1 ? "" : "s") + " moved", sam.join(" | ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').slice(0, 300)));
+    st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(a.em, "build:sam:" + today, today, "🏗️ Construction update: " + sam.length + " project" + (sam.length === 1 ? "" : "s") + " moved at the last DLD check", sam.join("<br>")));
   }
   for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
   return { ok: true, changes: ev.length };
@@ -1627,12 +1636,12 @@ async function newsCheck(env, force) {
   // who follows what: each linked DLD project gives its name and its master community; ready homes add the area typed in the app
   const subs = (await db.prepare("SELECT s.em, s.pn, u.name FROM projsub s LEFT JOIN users u ON u.em = s.em").all()).results || [], ars = (await db.prepare("SELECT a.em, a.term, u.name FROM areasub a LEFT JOIN users u ON u.em = a.em").all()).results || [];
   if (!subs.length && !ars.length) return { ok: true, terms: 0 };
-  const T = {}, add = (label, em, name) => { label = String(label || "").replace(/\s+/g, " ").trim(); const k = label.toLowerCase(); if (k.length < 4 || /^(dubai|uae|business bay 1)$/.test(k)) return; (T[k] = T[k] || { label, who: {} }).who[em] = name || em };
+  const pf = await nwPref(db), T = {}, add = (label, em, name, kind) => { label = String(label || "").replace(/\s+/g, " ").trim(); const k = label.toLowerCase(); if (k.length < 4 || /^(dubai|uae|business bay 1)$/.test(k)) return; if (!pf(em)[kind === "p" ? "prop" : "comm"]) return; const o = T[k] = T[k] || { label, kind, who: {} }; if (kind === "p") o.kind = "p"; o.who[em] = name || em };
   if (subs.length) { const r = await env.ASSETS.fetch(new Request("https://x/checklist/data/dd_projects.json")); if (r.ok) { const D = await r.json(), F = D.f || [], iP = F.indexOf("pn"), iN = F.indexOf("name"), iC = F.indexOf("community"), by = {};
     for (const row of (D.p || [])) by[String(row[iP])] = row;
-    for (const s0 of subs) { const row = by[s0.pn]; if (!row) continue; add(row[iN], s0.em, s0.name); if (row[iC]) add(tc(row[iC]), s0.em, s0.name) } } }
-  for (const a of ars) add(a.term, a.em, a.name);
-  const st = [db.prepare("DELETE FROM newsto")]; for (const k in T) for (const em in T[k].who) st.push(db.prepare("INSERT OR IGNORE INTO newsto (em, term, label) VALUES (?1, ?2, ?3)").bind(em, k, T[k].label));
+    for (const s0 of subs) { const row = by[s0.pn]; if (!row) continue; add(row[iN], s0.em, s0.name, "p"); if (row[iC]) add(tc(row[iC]), s0.em, s0.name, "c") } } }
+  for (const a of ars) add(a.term, a.em, a.name, "c");
+  const st = [db.prepare("DELETE FROM newsto")]; for (const k in T) for (const em in T[k].who) st.push(db.prepare("INSERT OR IGNORE INTO newsto (em, term, label, kind) VALUES (?1, ?2, ?3, ?4)").bind(em, k, T[k].label, T[k].kind));
   for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
   // up to 35 searches a day (Cloudflare's limit per run); with more, they take turns day by day
   let keys = Object.keys(T).sort(); const per = 35; if (keys.length > per) { const off = (Math.floor(Date.now() / 864e5) * per) % keys.length; keys = keys.concat(keys).slice(off, off + per) }
