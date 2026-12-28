@@ -222,14 +222,15 @@
         box.querySelector('[data-cc]').onclick = function () { var t = j.code; if (navigator.clipboard) navigator.clipboard.writeText(t); else fb(t); this.textContent = '✅ Copied' }; list() }) } });
     o.querySelector('[data-bk]').onclick = function () { o.remove(); home() };
   }
+  function needMap(cb) { if (window.SKMAP && SKMAP.judge) return cb(1); var sc = document.createElement('script'); sc.src = '/planner/skinmap.js?v=3'; sc.onload = function () { cb(1) }; sc.onerror = function () { cb(0) }; document.head.appendChild(sc) }
   function aiStart() {
     if (BAL && !canScan(BAL)) return topup();
     aiConsent(function () {
       var shots = [], i = 0, o = sheet(''), C = o.querySelector('.sstc'), stream = null, vid = null, timer = 0;
       var stop = function () { clearInterval(timer); timer = 0; if (stream) { stream.getTracks().forEach(function (t) { t.stop() }); stream = null } };
       var xb = o.querySelector('[data-sx]'); if (xb) { var oc = xb.onclick; xb.onclick = function () { stop(); oc && oc() } }
-      var grab = function () { if (!vid || !vid.videoWidth) return null; var k = Math.min(1, 1568 / Math.max(vid.videoWidth, vid.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(vid.videoWidth * k); c.height = Math.round(vid.videoHeight * k); c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height); var d = c.toDataURL('image/jpeg', .88); c.width = c.height = 0; return d };
-      var next = function (d) { shots.push({ v: VW[i][0], img: d }); shutter(); if (i < VW.length - 2) { i++; draw() } else { i++; draw() } };
+      var grab = function () { if (!vid || !vid.videoWidth) return null; var W0 = vid.videoWidth, H0 = vid.videoHeight, sq = Math.min(W0, H0), k = Math.min(1, 1568 / sq), c = document.createElement('canvas'); c.width = c.height = Math.round(sq * k); c.getContext('2d').drawImage(vid, (W0 - sq) / 2, (H0 - sq) / 2, sq, sq, 0, 0, c.width, c.height); var d = c.toDataURL('image/jpeg', .88); c.width = c.height = 0; return d };
+      var ctx = { leftYaw: 0, p0: null }, pose = null; var next = function (d) { if (pose) { if (VW[i][0] === 'left') ctx.leftYaw = pose.yaw; if (VW[i][0] === 'front') ctx.p0 = pose.pitch } pose = null; shots.push({ v: VW[i][0], img: d }); shutter(); if (i < VW.length - 2) { i++; draw() } else { i++; draw() } };
       var draw = function () {
         clearInterval(timer); timer = 0;
         if (i >= VW.length) return send();
@@ -245,16 +246,37 @@
         var st = C.querySelector('#sstst');
         var cam = C.querySelector('[data-cam]'); if (cam) cam.onclick = function () { snd(600, .05); if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { st.textContent = '📷 Live camera not available here: use the phone camera.'; return }
           navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false }).then(function (s2) { stream = s2; draw() }).catch(function () { st.textContent = '🔒 Camera blocked. Allow it in Settings, or use the phone camera.' }) };
-        var inp = C.querySelector('#sstpic'); if (inp) inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return; st.textContent = '⏳ …'; shrink(f, function (d) { if (!d) { st.textContent = '🖼️ Could not open that photo.'; return } next(d) }) };
+        var vet = function (d) { st.textContent = '🔎 Checking your photo…'; needMap(function (ok) { if (!ok || !window.SKMAP) return next(d); SKMAP.checkImg(d, v[0]).then(function (c) { if (c.ok || c.soft) return next(d); st.innerHTML = '<span style="color:#FF8FA3">' + c.msg + '</span>'; snd(220, .12) }) }) };
+        var inp = C.querySelector('#sstpic'); if (inp) inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return; st.textContent = '⏳ …'; shrink(f, function (d) { if (!d) { st.textContent = '🖼️ Could not open that photo.'; return } inp.value = ''; vet(d) }) };
         var sk = C.querySelector('[data-skip]'); if (sk) sk.onclick = function () { if (shots.length) { stop(); send() } };
-        var gal = C.querySelector('#sstgal'); if (gal) gal.onchange = function () { var f = gal.files && gal.files[0]; if (!f) return; st.textContent = '⏳ …'; shrink(f, function (d) { if (!d) { st.textContent = '🖼️ Could not open that photo.'; return } next(d) }) };
+        var gal = C.querySelector('#sstgal'); if (gal) gal.onchange = function () { var f = gal.files && gal.files[0]; if (!f) return; st.textContent = '⏳ …'; shrink(f, function (d) { if (!d) { st.textContent = '🖼️ Could not open that photo.'; return } gal.value = ''; vet(d) }) };
         var mul = C.querySelector('#sstmul'); if (mul) mul.onchange = function () { var fs = [].slice.call(mul.files || [], 0, 5); if (!fs.length) return; st.textContent = '⏳ Preparing ' + fs.length + ' photo' + (fs.length === 1 ? '' : 's') + '…'; var out = [], k2 = 0;
           fs.forEach(function (f, j) { shrink(f, function (d) { out[j] = d; if (++k2 === fs.length) { out.forEach(function (d2, j2) { if (d2) shots.push({ v: VW[j2][0], img: d2 }) }); if (!shots.length) { st.textContent = '🖼️ Could not open those photos.'; return } stop(); send() } }) }) };
         if (live) { vid = C.querySelector('#sstv'); vid.srcObject = stream; try { vid.play() } catch (e) {}
-          var p = 0, last = -1, wait = 0; timer = setInterval(function () { if (!vid.videoWidth) return; if (wait < 8) { wait++; return }   // a moment to get into position
-            p = Math.min(100, p + 2.5); setRing(o, p); var b10 = Math.floor(p / 10); if (b10 !== last) { last = b10; tick(p) }
-            st.textContent = p < 100 ? (p < 40 ? 'Hold still…' : p < 80 ? 'Reading your skin…' : 'Almost there…') : '✅ Got it';
-            if (p >= 100) { clearInterval(timer); timer = 0; var d = grab(); if (!d) { st.textContent = 'Try again'; return } setTimeout(function () { next(d) }, 250) } }, 100) }
+          // 📐 the ring fills only while a whole, centred, steady, well-lit face matches this angle; any problem drains it and says what to fix
+          var p = 0, last = -1, prev = null, okN = 0, lum = document.createElement('canvas'), lg = lum.getContext('2d', { willReadFrequently: true }), det = null, t0 = Date.now(), busy = 0, said = '';
+          lum.width = lum.height = 32;
+          var say = function (t, bad) { if (t === said) return; said = t; st.innerHTML = bad ? '<span style="color:#FFB4A0">' + t + '</span>' : t };
+          st.textContent = '⏳ Starting face tracking…';
+          needMap(function (ok) { if (ok && window.SKMAP) SKMAP.lmV().then(function (F) { det = F }).catch(function () {}) });
+          timer = setInterval(function () {
+            if (!vid.videoWidth || busy) return;
+            if (!det) { if (Date.now() - t0 > 12000 && !C.querySelector('[data-man]')) { say('Face tracking could not start on this phone. Use “📷 phone camera” below, or tap to take the photo yourself.', 1); var mb = document.createElement('button'); mb.setAttribute('data-man', ''); mb.style.cssText = B1 + 'margin-top:10px'; mb.textContent = '📸 Take photo'; mb.onclick = function () { var d = grab(); if (d) { clearInterval(timer); timer = 0; next(d) } }; st.after(mb) } return }
+            busy = 1; var res = null; try { res = det.detectForVideo(vid, performance.now()) } catch (e) {} busy = 0;
+            var W0 = vid.videoWidth, H0 = vid.videoHeight, sq = Math.min(W0, H0), P = res && res.faceLandmarks && res.faceLandmarks[0], M = res && res.facialTransformationMatrixes && res.facialTransformationMatrixes[0] && res.facialTransformationMatrixes[0].data;
+            var J2 = SKMAP.judge(P, W0, H0, v[0], { M: M, leftYaw: ctx.leftYaw, p0: ctx.p0 });
+            // light: average brightness of what is in the circle
+            var Y = 128; try { lg.drawImage(vid, (W0 - sq) / 2, (H0 - sq) / 2, sq, sq, 0, 0, 32, 32); var px = lg.getImageData(8, 6, 16, 20).data, t = 0; for (var q2 = 0; q2 < px.length; q2 += 4) t += px[q2] * .299 + px[q2 + 1] * .587 + px[q2 + 2] * .114; Y = t / (px.length / 4) } catch (e) {}
+            if (J2.ok && Y < 55) J2 = { ok: false, msg: '🌑 Too dark: face a window or a light' };
+            if (J2.ok && Y > 232) J2 = { ok: false, msg: '🔆 Too bright: step out of direct light' };
+            // steady: the face must not jump between frames
+            if (J2.ok && prev && J2.cx != null && Math.hypot(J2.cx - prev.cx, J2.cy - prev.cy) > .03) J2 = { ok: false, msg: '✋ Hold still', cx: J2.cx, cy: J2.cy };
+            if (J2.cx != null) prev = { cx: J2.cx, cy: J2.cy };
+            if (J2.ok) { okN++; p = Math.min(100, p + 4); say(p < 50 ? '✅ Face found · hold still' : p < 90 ? 'Reading your skin…' : 'Almost there…') }
+            else { okN = 0; if (p) p = Math.max(0, p - 12); say(J2.msg, 1) }
+            setRing(o, p); var b10 = Math.floor(p / 10); if (b10 !== last) { if (b10 > last) tick(p); last = b10 }
+            if (p >= 100 && okN >= 25) { clearInterval(timer); timer = 0; pose = { yaw: J2.yaw || 0, pitch: J2.pitch || 0 }; var d = grab(); if (!d) { say('Try again', 1); return } say('✅ Got it'); setTimeout(function () { next(d) }, 250) }
+          }, 100) }
         o.scrollTop = 0;
       };
       var send = function () {
@@ -267,7 +289,8 @@
         var s = S(), prev = s.ai && s.ai.r && s.ai.r.deep ? { at: s.ai.at, scores: s.ai.r.scores, top_priorities: s.ai.r.top_priorities } : null;
         fetch('/api/pl/skinai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok(), imgs: shots, prof: s.prof || {}, prev: prev }) })
           .then(function (r) { return r.json() }).then(function (j) { var front = (shots.filter(function (x) { return x.v === 'front' })[0] || shots[0] || {}).img; shots = null; clearInterval(pt); var st = C.querySelector('#sstst');
-            if (j && j.err === 'credits') { o.remove(); topup(); return } if (j && j.left) BAL = Object.assign(BAL || {}, j.left); if (!j || !j.ok) { st.innerHTML = ({ nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photos too big. Try again.' }[j && j.err] || ('⚠️ Could not read' + (j && (j.code || j.msg) ? ' (' + (j.code || '') + ' ' + esc(String(j.msg || j.err || '').slice(0, 120)) + ')' : '') + '.')) + '<br><button data-rt style="' + B2 + 'margin-top:10px">🔄 Start again</button>'; var rt = C.querySelector('[data-rt]'); if (rt) rt.onclick = function () { o.remove(); aiStart() }; return }
+            if (j && j.err === 'credits') { o.remove(); topup(); return }
+            if (j && j.err === 'retake') { var IS = { low_light: 'too dark', blur: 'blurry or shaken', filter_detected: 'a filter is on', face_not_visible: 'your whole face is not in the photo', glare: 'too much glare', heavy_makeup: 'heavy makeup', strong_shadow: 'strong shadows', compression: 'low quality', angle_missing: 'an angle is missing' }; st.innerHTML = '📸 <b>The photos weren’t clear enough to read your skin.</b><br>' + ((j.issues || []).map(function (x) { return IS[x] }).filter(Boolean).join(' · ') || 'Retake with your face inside the circle, in good light.') + '<br><small style="opacity:.8">No scan was used.</small><br><button data-rt style="' + B2 + 'margin-top:10px">🔄 Take photos again</button>'; var rt0 = C.querySelector('[data-rt]'); if (rt0) rt0.onclick = function () { o.remove(); aiStart() }; return } if (j && j.left) BAL = Object.assign(BAL || {}, j.left); if (!j || !j.ok) { st.innerHTML = ({ nokey: '🔑 AI key not set up yet.', auth: '🔒 AI scan is for the owner only.', limit: '⏳ Daily limit reached. Try tomorrow.', img: '🖼️ Photos too big. Try again.' }[j && j.err] || ('⚠️ Could not read' + (j && (j.code || j.msg) ? ' (' + (j.code || '') + ' ' + esc(String(j.msg || j.err || '').slice(0, 120)) + ')' : '') + '.')) + '<br><button data-rt style="' + B2 + 'margin-top:10px">🔄 Start again</button>'; var rt = C.querySelector('[data-rt]'); if (rt) rt.onclick = function () { o.remove(); aiStart() }; return }
             setRing(o, 100); chime(); var sg = o.querySelector('#sststage'); if (sg) sg.textContent = '✅ Done'; setTimeout(function () { o.remove(); aiShow(j.r, 0, null, front); front = null }, 700) })
           .catch(function () { clearInterval(pt); var st = C.querySelector('#sstst'); if (st) st.textContent = '📶 No connection. Try again.' });
       };
@@ -327,8 +350,8 @@
           fetch(url).then(function (r) { return r.blob() }).then(function (bl) { var f = new File([bl], nm, { type: 'image/jpeg' });
             if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: 'My skin report' }).catch(function (e) { if (e && e.name !== 'AbortError') hold() });
             if (/iPhone|iPad|iPod/.test(navigator.userAgent)) return hold();
-            var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove() }, 800) }).catch(hold) } }).catch(function () { mp.textContent = 'Could not draw the face report.' }) };
-      if (window.SKMAP) run(); else { var sc = document.createElement('script'); sc.src = '/planner/skinmap.js?v=2'; sc.onload = run; sc.onerror = function () { mp.textContent = 'Could not load the face report.' }; document.head.appendChild(sc) } }
+            var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove() }, 800) }).catch(hold) } }).catch(function (e) { mp.innerHTML = '<div style="padding:18px;text-align:center;line-height:1.5">' + (e && e.message === 'noface' ? '🙂 <b>No full face found in the main photo</b>, so the face map is not drawn (we never guess where your forehead or cheeks are).<br>Do a new scan with your whole face inside the circle.' : 'Could not draw the face report.') + '</div>' }) };
+      if (window.SKMAP && SKMAP.judge) run(); else { var sc = document.createElement('script'); sc.src = '/planner/skinmap.js?v=3'; sc.onload = run; sc.onerror = function () { mp.textContent = 'Could not load the face report.' }; document.head.appendChild(sc) } }
     o.querySelectorAll('[data-zj]').forEach(function (g) { g.onclick = function () { var d = o.querySelector('#sz_' + g.getAttribute('data-zj')); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }) } } });
     o.querySelector('[data-ag]').onclick = function () { o.remove(); aiStart() };
     o.querySelector('[data-bk]').onclick = function () { o.remove(); home() };

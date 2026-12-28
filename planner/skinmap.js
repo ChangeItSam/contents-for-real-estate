@@ -6,6 +6,41 @@
   var FP = null;
   function lm() { if (FP) return FP; FP = import('/planner/mp/vision_bundle.mjs').then(function (V) { return V.FilesetResolver.forVisionTasks('/planner/mp/wasm').then(function (fs) {
     var go = function (d) { return V.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: '/planner/mp/face_landmarker.task', delegate: d }, runningMode: 'IMAGE', numFaces: 1 }) }; return go('GPU').catch(function () { return go('CPU') }) }) }); FP.catch(function () { FP = null }); return FP }
+  // live camera tracker (VIDEO mode) + face checks (Sam, 28 Dec 2026): a photo is taken only when a whole, steady, well-lit face is in the circle
+  var FV = null;
+  function lmV() { if (FV) return FV; FV = import('/planner/mp/vision_bundle.mjs').then(function (V) { return V.FilesetResolver.forVisionTasks('/planner/mp/wasm').then(function (fs) {
+    var go = function (d) { return V.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: '/planner/mp/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 1, outputFacialTransformationMatrixes: true }) }; return go('GPU').catch(function () { return go('CPU') }) }) }); FV.catch(function () { FV = null }); return FV }
+  // P = landmarks (0-1 of the W×H frame); sq = judge inside the centred square the person sees in the circle
+  function judge(P, W, H, view, ctx) {
+    ctx = ctx || {}; if (!P) return { ok: false, msg: view === 'close_up' ? 'Bring the camera close to your forehead' : '🙂 Put your whole face inside the circle' };
+    var s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2, q = function (i) { return { x: (P[i].x * W - ox) / s, y: (P[i].y * H - oy) / s } }, d = function (a, b) { return Math.hypot(a.x - b.x, a.y - b.y) };
+    var T = q(10), Cn = q(152), L = q(234), R = q(454), N = q(1), out = { yaw: 0, pitch: 0 };
+    var xs = [T.x, Cn.x, L.x, R.x], ys = [T.y, Cn.y, L.y, R.y], cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cy = (T.y + Cn.y) / 2, hh = Cn.y - T.y;
+    out.cx = cx; out.cy = cy; out.hh = hh;
+    var r = (N.x - L.x) / ((R.x - L.x) || 1e-6); out.yaw = r - .5;
+    if (ctx.M) { var m = ctx.M; out.pitch = Math.atan2(m[6], m[10]) * 57.3 }
+    if (view === 'close_up') { if (hh > 0 && hh < .55) return Object.assign(out, { ok: false, msg: '🔍 Come much closer: fill the circle with your forehead' }); return Object.assign(out, { ok: true }) }
+    var edge = Math.min.apply(0, xs.concat(ys)) < .03 || Math.max.apply(0, xs.concat(ys)) > .97;
+    if (edge && hh > .8) return Object.assign(out, { ok: false, msg: '↔️ Move back a little: forehead to chin must fit' });
+    if (edge) return Object.assign(out, { ok: false, msg: '🎯 Move your face to the centre of the circle' });
+    if (hh < .42) return Object.assign(out, { ok: false, msg: '🔍 Come closer' });
+    if (hh > .9) return Object.assign(out, { ok: false, msg: '↔️ Move back a little' });
+    if (Math.abs(cx - .5) > .14 || Math.abs(cy - .5) > .14) return Object.assign(out, { ok: false, msg: '🎯 Move your face to the centre of the circle' });
+    var eo = function (a, b, c, e) { return d(q(a), q(b)) / (d(q(c), q(e)) || 1e-6) }, eyes = (eo(159, 145, 33, 133) + eo(386, 374, 362, 263)) / 2; out.eyes = eyes;
+    if (view === 'front') { if (Math.abs(out.yaw) > .12) return Object.assign(out, { ok: false, msg: '👀 Look straight at the camera' }); if (eyes < .14) return Object.assign(out, { ok: false, msg: '👁️ Open your eyes and look at the camera' }) }
+    if (view === 'left' || view === 'right') { if (Math.abs(out.yaw) < .16) return Object.assign(out, { ok: false, msg: view === 'left' ? '👉 Turn your head slowly to the right' : '👈 Turn your head slowly to the left' });
+      if (view === 'right' && ctx.leftYaw && (out.yaw > 0) === (ctx.leftYaw > 0)) return Object.assign(out, { ok: false, msg: '👈 Other way: turn your head to the left' }) }
+    if (view === 'chin_up') { if (Math.abs(out.yaw) > .15) return Object.assign(out, { ok: false, msg: '👀 Face the camera, then lift your chin' }); if (ctx.M && ctx.p0 != null && Math.abs(out.pitch - ctx.p0) < 10) return Object.assign(out, { ok: false, msg: '⬆️ Lift your chin up a little more' }) }
+    return Object.assign(out, { ok: true });
+  }
+  // for a finished photo (upload / phone camera): is the whole face there?
+  function checkImg(src, view) { return load(src).then(function (img) { return lm().then(function (F) { var res = F.detect(img), P = res && res.faceLandmarks && res.faceLandmarks[0];
+    if (!P) return { ok: false, msg: view === 'close_up' ? '' : '🙂 No face found in that photo. Use a photo with your whole face, forehead to chin.', soft: view === 'close_up' };
+    var W = img.width, H = img.height, xs = [10, 152, 234, 454].map(function (i) { return P[i].x }), ys = [10, 152, 234, 454].map(function (i) { return P[i].y });
+    if (view !== 'close_up' && (Math.min.apply(0, xs.concat(ys)) < .01 || Math.max.apply(0, xs.concat(ys)) > .99)) return { ok: false, msg: '✂️ Part of your face is cut off. Forehead to chin must be in the photo.' };
+    if (view !== 'close_up' && (P[152].y - P[10].y) * H < Math.min(W, H) * .25) return { ok: false, msg: '🔍 Your face is too small in that photo. Use a closer photo.' };
+    var pd = function (a, b) { return Math.hypot((P[a].x - P[b].x) * W, (P[a].y - P[b].y) * H) }, j = { eyes: (pd(159, 145) / (pd(33, 133) || 1e-6) + pd(386, 374) / (pd(362, 263) || 1e-6)) / 2 }; if (view === 'front') { var r = (P[1].x - P[234].x) / ((P[454].x - P[234].x) || 1e-6); if (Math.abs(r - .5) > .15) return { ok: false, msg: '👀 Use a photo where you look straight at the camera.' }; if (j.eyes != null && j.eyes < .12) return { ok: false, msg: '👁️ Your eyes look closed in that photo. Use one with eyes open.' } }
+    return { ok: true } }) }).catch(function () { return { ok: true, nocheck: 1 } }) }
   function load(src) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im) }; im.onerror = no; im.src = src }) }
   var ZC = { forehead: '#8E9CE8', under_eyes: '#B9E39B', nose: '#7FD3E6', left_cheek: '#F6A38A', right_cheek: '#F6A38A', chin: '#F7C76B', jawline: '#E8A6D9', mouth_area: '#F7C76B', temples: '#8E9CE8', neck: '#B6B6B6' };
   var ZNM = { forehead: 'FOREHEAD', under_eyes: 'UNDER-EYE', nose: 'T-ZONE', left_cheek: 'CHEEK', right_cheek: 'CHEEK', chin: 'CHIN', jawline: 'JAWLINE', mouth_area: 'MOUTH', temples: 'TEMPLES', neck: 'NECK' };
@@ -90,9 +125,9 @@
   }
   function render(front, r, prof, at) {
     return load(front).then(function (img) {
-      return lm().then(function (F) { var res = F.detect(img), P = res && res.faceLandmarks && res.faceLandmarks[0]; return P ? zonesFrom(P, img.width, img.height) : zonesGuess(img.width, img.height) }).catch(function () { return zonesGuess(img.width, img.height) })
+      return lm().then(function (F) { var res = F.detect(img), P = res && res.faceLandmarks && res.faceLandmarks[0]; if (!P) throw new Error('noface'); return zonesFrom(P, img.width, img.height) })
         .then(function (Z) { return draw(img, r, Z, prof || {}, at) });
     });
   }
-  window.SKMAP = { render: render };
+  window.SKMAP = { render: render, lmV: lmV, judge: judge, checkImg: checkImg };
 })();

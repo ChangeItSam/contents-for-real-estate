@@ -109,7 +109,7 @@
       var c = C('skin', html);
       try { fetch('/api/pl/skincred', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: (JSON.parse(localStorage.getItem('pl_s') || '{}').t || '') }) }).then(function (x) { return x.json() }).then(function (j) { if (!j || !j.ok) return; var e = c.querySelector('#rsskbal'); if (!e) return; var n = (j.free || 0) + (j.cr || 0); e.textContent = (j.admin || j.vip) ? '👑 Unlimited' : n > 0 ? n + ' scan' + (n === 1 ? '' : 's') + ' left' : 'Top up to scan'; e.style.display = '' }).catch(function () {}) } catch (e) {}
       return c })();
-    try { var sstGo = function (fn) { if (window.SST && SST.quick) return SST[fn](); var s2 = document.createElement('script'); s2.src = '/planner/skinstudio.js?v=15'; s2.onload = function () { SST[fn]() }; s2.onerror = function () { alert('Could not load Skin Studio. Check your internet and try again.') }; document.head.appendChild(s2) };
+    try { var sstGo = function (fn) { if (window.SST && SST.quick) return SST[fn](); var s2 = document.createElement('script'); s2.src = '/planner/skinstudio.js?v=16'; s2.onload = function () { SST[fn]() }; s2.onerror = function () { alert('Could not load Skin Studio. Check your internet and try again.') }; document.head.appendChild(s2) };
       skc.querySelector('#rsskin').onclick = function () { sstGo('open') }; skc.querySelector('#rsskq').onclick = function () { sstGo('quick') }; skc.querySelector('#rsskd').onclick = function () { sstGo('deep') } } catch (e) {}
     // Planner tutorial series: one tap opens the teleprompter on that script (admin)
     var adm = false; try { adm = !!(window.PLAPI && PLAPI.me().admin) } catch (e) {}
@@ -644,7 +644,7 @@
         var vEl = $('.tpv'), go2 = function () { SKIN.run({ video: vEl, face: function () { return MP.face || mpLoad('face') }, tip: tip, apply: function (B) { set.fx = B.fx; set.fxs = B.fxs; var sl = $('.tpfxs'); if (sl) sl.value = B.fxs; labels(); pipe(); tip('✨ Filter set: ' + B.fx + ' at ' + B.fxs + '%') } }) };
         var go1 = function () { if (window.SKIN) go2(); else { var sk = document.createElement('script'); sk.src = '/planner/skin.js?v=1'; sk.onload = go2; sk.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(sk) } };
         var gate = function () { SST.hasConsent() ? go1() : SST.consent(go1) };   // 🔒 no selfie is read before photo consent (Skin Studio blueprint)
-        if (window.SST) gate(); else { var ss = document.createElement('script'); ss.src = '/planner/skinstudio.js?v=15'; ss.onload = gate; ss.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(ss) } return }
+        if (window.SST) gate(); else { var ss = document.createElement('script'); ss.src = '/planner/skinstudio.js?v=16'; ss.onload = gate; ss.onerror = function () { tip('Could not load the skin check. Check your internet.') }; document.head.appendChild(ss) } return }
       if (b.hasAttribute('data-fx')) { if (rec) return tip('Stop recording first.'); set.fx = b.getAttribute('data-fx'); labels(); pipe() }
       else if (b.hasAttribute('data-who')) { if (rec) return tip('Stop recording first.'); set.who = b.getAttribute('data-who'); faceOk = 0; labels(); pipe() }
       else if (b.hasAttribute('data-cd')) { set.cd = +b.getAttribute('data-cd'); labels() }
