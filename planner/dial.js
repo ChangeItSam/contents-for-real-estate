@@ -271,7 +271,7 @@
     // calls, messages and referrals: the tile opens only its own split (cold / warm / hot / referral…) and logs it into today's daily log (Sam, 20 Dec 2026)
     var sk = window.SUBC ? (r.h1 ? 'msg' : r.mk === 'ref' ? 'ref' : r.lg === 'q' ? 'call' : r.lg === 'meet' ? 'meet' : r.lg === 'lv' && r.u !== 'AED' ? SUBC.kindOfName((r.nm || '') + ' ' + (r.u || '')) : '') : '';
     if (sk) { SUBC.sheet(D, sk, { sub: (r.lg === 'lv' ? GT(R.g) + ' · ' : '') + 'How many of each? It all goes to today\'s daily log.' }, function (n, parts) {
-        if (r.lg === 'lv' && window.LVL) { LVL.log(D, r, n); SUBC.add(D, td(), sk, parts) } else SUBC.logToday(D, sk, n, parts);
+        if (r.lg === 'lv' && window.LVL) { LVL.log(D, r, n); var DPx = { msg: 'wa', call: 'warm', meet: 'view', ref: 'client' }, px = Object.assign({}, parts); if (DPx[sk]) px[DPx[sk]] = (+px[DPx[sk]] || 0) - n; SUBC.add(D, td(), sk, px) }   /* the goal step already put n in the first box: swap it for the real split */ else SUBC.logToday(D, sk, n, parts);
         if (r.lg === 'fp' && R.g && R.g.chain && R.g.chain.L) { var si = -1; R.g.chain.L.forEach(function (z, j) { if (si < 0 && j && String(z.n || '') && String(r.t || '').indexOf(z.n) >= 0) si = j }); if (si > 0 && !(window.FLOWP && FLOWP.mOf ? FLOWP.mOf(R.g.chain.L[si], si) : R.g.chain.L[si].m)) { R.g.cl = R.g.cl || []; R.g.cl.push({ i: si, d: td(), n: n }) } }   /* My flow: the 1st half tile counts in the flow too */
         D.plan.sub = D.plan.sub || {}; D.plan.sub[td()] = new Date().toISOString(); k.save(); dock(D, k); if (window.FX && FX.pop) try { FX.pop() } catch (e) {} }); return }
     if (r.lg === 'lv') { lvLog(D, k, R, r); return }

@@ -39,10 +39,11 @@
       (T ? '<div class="ug-bar" style="height:8px;border-radius:99px;margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%"></i></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Net worth today AED ' + fmt(nw) + '</p>' : '<p class="sub" style="margin:8px 0 0">Net worth today. Set your Ultimate Goal number in Future.</p>') +
       '';
   }
-  function tilesHTML() { var t = [].slice.call(document.querySelectorAll('#gdial .gd-mb')).slice(0, 4).map(function (b) {
+  function tilesHTML() { var t = [].slice.call(document.querySelectorAll('#gdial .gd-mb')).slice(0, 4).map(function (b, i0) {
       var sm = b.querySelector('small'), gs = sm && sm.querySelector('.gd-s'), l = (gs || sm || {}).textContent || '', v = (b.querySelector('strong') || {}).textContent || '';   // the short emoji label only, never the long words twice (Sam, 14 Dec 2026)
       l = l.trim(); if (l === '🏆' || /^🏆\s*Goal$/.test(l)) l = '🏆 Goal';
-      return '<div><small>' + esc(l) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
+      return '<div data-dsi="' + i0 + '" style="cursor:pointer"><small>' + esc(l) + '</small><b>' + esc(v.trim()) + '</b></div>' }).join(''); return t ? '<div class="ds-tiles">' + t + '</div>' : '' }
+  document.addEventListener('click', function (e) { var d = e.target && e.target.closest && e.target.closest('[data-dsi]'); if (!d) return; var b = document.querySelectorAll('#gdial .gd-mb')[+d.getAttribute('data-dsi')]; if (b) { e.preventDefault(); b.click() } });   // the copy of the goal tiles at the top opens the same box as the goal meter's own tile (Sam, 28 Dec 2026)
   var busy = 0, PHC = {};
   function apply() {
     if (busy) return; busy = 1;
