@@ -15,7 +15,7 @@
   // s: [name, question, typical number, typical minutes each]; r: [result name, question for its value, typical, minutes for the result itself]
   var P = {
     broker: { t: '🏠 Real estate agent / broker', ind: 'Real estate', pay: 'comm', r: ['Deals', 'Average commission you earn per deal', 25000, 180, 'Closing 1 deal (offer, paperwork, transfer)'],
-      s: [['Viewings / meetings', 'How many viewings or meetings lead to 1 deal?', 4, 60], ['Calls', 'How many calls set up 1 viewing or meeting?', 15, 5], ['WhatsApp, SMS & emails', 'How many messages lead to 1 call back?', 4, 2]] },
+      s: [['Meetings / viewings', 'How many meetings or viewings lead to 1 deal?', 4, 60], ['Calls', 'How many calls set up 1 viewing or meeting?', 15, 5], ['WhatsApp, SMS & emails', 'How many messages lead to 1 call back?', 4, 2]] },
     acct: { t: '🧮 Accountant / bookkeeper', ind: 'Banking & finance', pay: 'both', r: ['Clients', 'How much does 1 client pay you a year?', 12000, 120, 'Onboarding 1 new client'], dh: 8,
       s: [['Proposals', 'How many proposals do you send to win 1 client?', 3, 90], ['Meetings', 'How many meetings lead to 1 proposal?', 2, 60], ['Calls', 'How many calls get you 1 meeting?', 5, 15], ['Emails, SMS & LinkedIn', 'How many messages get you 1 call?', 10, 3]] },
     sales: { t: '💼 Sales executive', ind: 'Sales', pay: 'both', r: ['Sales', 'Commission or bonus you earn per sale', 1500, 60, 'Closing 1 sale'],
@@ -83,7 +83,7 @@
   // c: [name, how many make 1 of the step above, typical, minutes, what it counts, example for THIS profession]
   var MX = {
     broker: { w: ['Deals'], pre: ['EOI', 'Booking / reservation'], c: [
-      ['Viewings / meetings', 'How many viewings or meetings lead to 1 deal?', 4, 60, 'meet', 'Most Dubai off-plan deals close after 3–5 meetings or viewings. Log a meeting when the client actually sits with you or visits the site.'],
+      ['Meetings / viewings', 'How many meetings or viewings lead to 1 deal?', 4, 60, 'meet', 'Most Dubai off-plan deals close after 3–5 meetings or viewings. Log a meeting when the client actually sits with you or visits the site.'],
       ['Calls', 'How many calls set up 1 viewing or meeting?', 15, 5, 'q', 'About 1 in 15 calls turns into a meeting. Count every call that connects, cold or warm.'],
       ['WhatsApp, SMS & emails', 'How many messages lead to 1 call back?', 4, 2, 'msg', 'Brochures, payment plans and launch alerts on WhatsApp: about 4 messages bring 1 call back. Bulk campaigns count here too.'],
       ['Follow-ups', 'How many follow-ups lead to 1 meeting?', 6, 5, 'fu', 'Most buyers decide after the 5th–7th touch. A follow-up is any planned contact with a lead you already have.'],
