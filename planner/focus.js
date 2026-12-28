@@ -47,9 +47,11 @@
   function cmEnsure(D, id, n) { var Pp = D.plan = D.plan || {}, cm = Pp.cm = Pp.cm || [], c = cm.filter(function (x) { return x.id === id })[0]; if (!c) cm.push({ id: id, n: n }); else if (c.off) delete c.off; return id }   // 📒 own topics live in the one daily log (Sam, 26 Dec 2026)
   function conKey(D, make) { var Pp = D.plan = D.plan || {}, cm = Pp.cm = Pp.cm || [], c = cm.filter(function (x) { return !x.off && /consult/i.test(x.n || '') })[0]; if (!c && make) { c = { id: 'c_con' + Date.now().toString(36), n: 'Consultations' }; cm.push(c) } return c ? c.id : '' }
   function tval(D, t, day) { var L = ((D.plan || {}).log || {})[day] || {}, sk = function (k) { try { return SUBC.keyOf(D, k) } catch (e) { return k } };
-    if (t === 'call' || t === 'meet' || t === 'ref') return +L[sk(t)] || 0;
+    if (t === 'call' || t === 'meet') return +L[sk(t)] || 0;
     if (t === 'wa' || t === 'sms' || t === 'email') return +(((L.sb || {}).msg || {})[t]) || 0;
-    if (t === 'fu') { var k = fuKey(D); return k ? +L[k] || 0 : 0 }
+    var crm = function (kind) { var C = D.crm || {}, n = 0; if (kind === 'fu') (C.tasks || []).forEach(function (x) { if (x.st === 'done' && x.kind !== 'first' && String(x.end || x.endAt || '').slice(0, 10) === day) n++ }); else (C.opps || []).forEach(function (o) { if (/referr/i.test(o.src || '') && String(o.at || '').slice(0, 10) === day) n++ }); return n };   // follow-ups done and referral leads added in Lead to Deal count too, the same way the report counts them (Sam, 28 Dec 2026)
+    if (t === 'fu') { var k = fuKey(D); return Math.max(k ? +L[k] || 0 : 0, crm('fu')) }
+    if (t === 'ref') return Math.max(+L[sk('ref')] || 0, crm('ref'));
     if (t === 'consult') { var kc = conKey(D); return (kc ? +L[kc] || 0 : 0) + (+((L.fx || {}).consult) || 0) }
     return (+L[t] || 0) + (+((L.fx || {})[t]) || 0) }
   function tadd(D, t, n) { if (!n) return; var Pp = D.plan = D.plan || {}, d = ld(), L = ((Pp.log = Pp.log || {})[d] = Pp.log[d] || {});

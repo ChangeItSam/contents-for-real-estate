@@ -53,7 +53,7 @@
   }
   // goal meter: log a split straight into today's daily log (calls / messages / referrals)
   function logToday(D, kind, n, parts) { var P = D.plan = D.plan || {}, d = td(), key = keyOf(D, kind), L = ((P.log = P.log || {})[d] = P.log[d] || {});
-    L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; add(D, d, kind, parts) }
+    L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; parts = Object.assign({}, parts || {}); var DP = { msg: 'wa', call: 'warm', meet: 'view', ref: 'client' }, ps = CATS[kind] ? CATS[kind].parts.reduce(function (t, p) { return t + (+parts[p[0]] || 0) }, 0) : n; if (DP[kind] && ps < n) parts[DP[kind]] = (+parts[DP[kind]] || 0) + (n - ps); add(D, d, kind, parts) }   // untyped ones go to the first box, so the split always adds up to the total (Sam, 28 Dec 2026)
   // daily-log forms (Goals end-of-day report, Journal): a row expands into its split; each + / − moves the row's total by the same amount
   // rows: [{key, el (row element to put the box after), get(), set(v)}]
   function enhance(D, rows, save) {

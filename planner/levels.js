@@ -196,7 +196,7 @@
   function toDaily(D, kc, n) { var P = D.plan = D.plan || {}, d = td(), L = (P.log = P.log || {})[d] = (P.log || {})[d] || {}, key;
     if (kc === 'call') key = window.PLCALLKEY ? PLCALLKEY(D) : 'c_calls'; else if (kc === 'meet') key = 'meet';
     else { var cm = P.cm = P.cm || [], re = kc === 'msg' ? /whats|message|sms|e-?mail/i : kc === 'fu' ? /follow/i : /referr/i, c = cm.filter(function (x) { return !x.off && re.test(x.n || '') })[0]; if (!c) { c = { id: 'c_' + kc + Date.now().toString(36), n: kc === 'msg' ? 'Messages' : kc === 'fu' ? 'Follow-ups' : 'Referrals' }; cm.push(c) } key = c.id }
-    L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key] }
+    L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; try { var DP = { msg: 'wa', call: 'warm', meet: 'view', ref: 'client' }; if (window.SUBC && DP[kc] && n > 0) { var pt = {}; pt[DP[kc]] = n; SUBC.add(D, d, kc, pt) } } catch (e) {} }   // the split stays equal to the total (Sam, 28 Dec 2026)
   function isLevel(g) { return !!(g && (g.lad || guess(g.text) || (g.unit && g.unit !== 'AED' && /level|semester|stage|module|exam|course/i.test(g.unit)))) }
   window.LVL = { start: start, html: html, bind: bind, meters: meters, log: log, gacc: gacc, banks: banks, guess: guess, isLevel: isLevel, K: K };
 })();
