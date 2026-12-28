@@ -5,7 +5,8 @@ export default {
   async scheduled(event, env, ctx) {   // every 5 minutes: each member's own reminders go out as phone notifications; every 10 minutes Planner data is copied back to the Google Sheet
     ctx.waitUntil(pushDue(env).catch(() => {}));
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(acSync(env));
-    { const d0 = new Date(event.scheduledTime || Date.now()); if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 30 && d0.getUTCMinutes() < 35) ctx.waitUntil(buildCheck(env).catch(() => {})); }   // 09:30 Dubai: construction % changes (after the 06:17 DLD refresh)
+    { const d0 = new Date(event.scheduledTime || Date.now()); if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 30 && d0.getUTCMinutes() < 35) ctx.waitUntil(buildCheck(env).catch(() => {}));
+      if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 40 && d0.getUTCMinutes() < 45) ctx.waitUntil(newsCheck(env).catch(() => {})); }   // 09:40 Dubai: news for buyers' projects and areas   // 09:30 Dubai: construction % changes (after the 06:17 DLD refresh)
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -484,19 +485,22 @@ async function plApi(request, env, url) {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     await bcInit(db);
     const L = (Array.isArray(b.pj) ? b.pj : []).map(x => ({ pn: cut(String(x && x.pn || ""), 12).replace(/\D/g, ""), n: cut(x && x.n, 80) })).filter(x => x.pn).slice(0, 20);
-    await db.batch([db.prepare("DELETE FROM projsub WHERE em = ?1").bind(em)].concat(L.map(x => db.prepare("INSERT OR REPLACE INTO projsub (em, pn, n, at) VALUES (?1, ?2, ?3, ?4)").bind(em, x.pn, x.n, today))));
+    const AR = [...new Set((Array.isArray(b.areas) ? b.areas : []).map(x => cut(String(x || "").trim(), 60)).filter(x => x.length >= 4))].slice(0, 10);   // areas of ready homes not linked to a DLD project
+    await db.batch([db.prepare("DELETE FROM projsub WHERE em = ?1").bind(em), db.prepare("DELETE FROM areasub WHERE em = ?1").bind(em)].concat(L.map(x => db.prepare("INSERT OR REPLACE INTO projsub (em, pn, n, at) VALUES (?1, ?2, ?3, ?4)").bind(em, x.pn, x.n, today)), AR.map(a => db.prepare("INSERT OR REPLACE INTO areasub (em, term) VALUES (?1, ?2)").bind(em, a))));
     return J({ ok: true, n: L.length });
   }
   if (route === "buildcheck" && request.method === "POST") {   // Sam: run the check now (normally 09:30 Dubai every day)
     if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
     await bcInit(db); const n = await db.prepare("SELECT COUNT(DISTINCT pn) AS p, COUNT(DISTINCT em) AS m FROM projsub").first();
-    const r = await buildCheck(env, 1); return J(Object.assign({ projects: n.p, members: n.m }, r));
+    const r = await buildCheck(env, 1), r2 = b.news ? await newsCheck(env, 1) : null; return J(Object.assign({ projects: n.p, members: n.m, news: r2 }, r));
   }
   if (route === "projnews" && request.method === "POST") {   // the in-app note: changes for my projects in the last 60 days
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     await bcInit(db);
-    const r = await db.prepare("SELECT e.id, e.pn, e.name, e.old, e.new, e.st, e.endd, e.at, s.n FROM projevt e JOIN projsub s ON s.pn = e.pn AND s.em = ?1 WHERE e.at > ?2 ORDER BY e.at DESC LIMIT 20").bind(em, new Date(Date.now() - 60 * 864e5).toISOString()).all();
-    return J({ ok: true, L: r.results || [] });
+    const since = new Date(Date.now() - 60 * 864e5).toISOString();
+    const r = await db.prepare("SELECT e.id, e.pn, e.name, e.old, e.new, e.st, e.endd, e.at, s.n FROM projevt e JOIN projsub s ON s.pn = e.pn AND s.em = ?1 WHERE e.at > ?2 ORDER BY e.at DESC LIMIT 20").bind(em, since).all();
+    const nw = await db.prepare("SELECT n.id, n.label, n.title, n.src, n.link, n.at FROM newsevt n JOIN newsto t ON t.term = n.term AND t.em = ?1 WHERE n.at > ?2 ORDER BY n.at DESC LIMIT 15").bind(em, new Date(Date.now() - 30 * 864e5).toISOString()).all();
+    return J({ ok: true, L: r.results || [], N: nw.results || [] });
   }
   // 📰 a buyer's app tells the server which communities their properties are in (only for buyers Sam unlocked); replaces the old list
   if (route === "newssub" && request.method === "POST") {
@@ -1507,7 +1511,11 @@ async function bcInit(db) {
   await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS projsub (em TEXT, pn TEXT, n TEXT, at TEXT, PRIMARY KEY (em, pn))"),
     db.prepare("CREATE TABLE IF NOT EXISTS projpct (pn TEXT PRIMARY KEY, name TEXT, pct REAL, st TEXT, endd TEXT, at TEXT)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS projevt (id INTEGER PRIMARY KEY AUTOINCREMENT, pn TEXT, name TEXT, old REAL, new REAL, st TEXT, endd TEXT, at TEXT)")]);
+    db.prepare("CREATE TABLE IF NOT EXISTS projevt (id INTEGER PRIMARY KEY AUTOINCREMENT, pn TEXT, name TEXT, old REAL, new REAL, st TEXT, endd TEXT, at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS areasub (em TEXT, term TEXT, PRIMARY KEY (em, term))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS newsto (em TEXT, term TEXT, label TEXT, PRIMARY KEY (em, term))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS newsseen (h TEXT PRIMARY KEY, at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS newsevt (id INTEGER PRIMARY KEY AUTOINCREMENT, term TEXT, label TEXT, title TEXT, src TEXT, link TEXT, at TEXT)")]);
 }
 function bcMonth(d) { const m = /^(\d{4})-(\d{2})/.exec(String(d || "")); return m ? "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1] + " " + m[1] : "" }
 // once a day after the DLD refresh: compare each followed project with what we saw last time; any change (even 0.5%) goes out
@@ -1551,6 +1559,66 @@ async function buildCheck(env, force) {
   }
   for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
   return { ok: true, changes: ev.length };
+}
+// 📰 project & area news (Sam, 28 Dec 2026): every morning, Google News for each project and master community buyers own in;
+// good news from trusted sources goes out on its own (Sam chose automatic), right away: phone notification, email, note in the app; Sam gets a summary
+const NW_SRC = /gulf news|khaleej times|the national|wam|emirates news agency|dubai media office|media office|arabian business|zawya|gulf business|emirates 24|construction week|time out dubai|what'?s on|dubai eye|gulf today|trade arabia|tradearabia|meed|construction business news|big project|rta|dubai municipality|dubai land department/i;
+const NW_GOOD = /open|launch|unveil|complet|handover|hand over|school|nursery|park|metro|tram|bus |road|bridge|interchange|tunnel|mall|retail|hospital|clinic|mosque|beach|cycl|track|phase|expan|upgrade|infrastructure|transport|community|centre|center|facilit|amenit|award|record|sales|sold out|investment|plan|project|develop|new /i;
+const NW_BAD = /fire|blaze|smoke|crash|accident|collision|dies|died|death|dead|killed|kill|arrest|police|court|jail|prison|fraud|scam|lawsuit|sued|stab|murder|flood|drown|injur|collapse|robber|theft|steal|smuggl|suicide|for sale|for rent|to let|listing|price drop|prices fall|bubble|crisis|downturn|slump|warning|fined|penalt|evict|dispute|delay|stalled|cancel/i;
+function nwTitle(t) { return String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<!\[CDATA\[|\]\]>/g, "").trim() }
+function nwParse(xml) {
+  const out = []; for (const m of String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)) { const it = m[1], g = re => { const x = it.match(re); return x ? nwTitle(x[1]) : "" };
+    let t = g(/<title>([\s\S]*?)<\/title>/), src = g(/<source[^>]*>([\s\S]*?)<\/source>/); if (src && t.endsWith(" - " + src)) t = t.slice(0, -src.length - 3);
+    out.push({ t: t.trim(), src: src.trim(), link: g(/<link>([\s\S]*?)<\/link>/), d: Date.parse(g(/<pubDate>([\s\S]*?)<\/pubDate>/)) || 0 }) }
+  return out;
+}
+function nwKeep(x, term) { const low = x.t.toLowerCase(); return x.t && low.includes(term) && NW_SRC.test(x.src) && NW_GOOD.test(low) && !NW_BAD.test(low) && Date.now() - x.d < 4 * 864e5 }
+async function newsCheck(env, force) {
+  if (!env.DB || !env.ASSETS) return { ok: false }; const db = env.DB; await plInit(db); await acInit(db); await pushInit(db); await bcInit(db);
+  const now = new Date().toISOString(), today = now.slice(0, 10), done = await db.prepare("SELECT v FROM conf WHERE k = 'nw:last'").first();
+  if (!force && done && done.v === today) return { ok: true, skip: 1 };
+  await db.prepare("INSERT INTO conf (k, v) VALUES ('nw:last', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(today).run();
+  const H = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const tc = t => String(t || "").toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+  // who follows what: each linked DLD project gives its name and its master community; ready homes add the area typed in the app
+  const subs = (await db.prepare("SELECT s.em, s.pn, u.name FROM projsub s LEFT JOIN users u ON u.em = s.em").all()).results || [], ars = (await db.prepare("SELECT a.em, a.term, u.name FROM areasub a LEFT JOIN users u ON u.em = a.em").all()).results || [];
+  if (!subs.length && !ars.length) return { ok: true, terms: 0 };
+  const T = {}, add = (label, em, name) => { label = String(label || "").replace(/\s+/g, " ").trim(); const k = label.toLowerCase(); if (k.length < 4 || /^(dubai|uae|business bay 1)$/.test(k)) return; (T[k] = T[k] || { label, who: {} }).who[em] = name || em };
+  if (subs.length) { const r = await env.ASSETS.fetch(new Request("https://x/checklist/data/dd_projects.json")); if (r.ok) { const D = await r.json(), F = D.f || [], iP = F.indexOf("pn"), iN = F.indexOf("name"), iC = F.indexOf("community"), by = {};
+    for (const row of (D.p || [])) by[String(row[iP])] = row;
+    for (const s0 of subs) { const row = by[s0.pn]; if (!row) continue; add(row[iN], s0.em, s0.name); if (row[iC]) add(tc(row[iC]), s0.em, s0.name) } } }
+  for (const a of ars) add(a.term, a.em, a.name);
+  const st = [db.prepare("DELETE FROM newsto")]; for (const k in T) for (const em in T[k].who) st.push(db.prepare("INSERT OR IGNORE INTO newsto (em, term, label) VALUES (?1, ?2, ?3)").bind(em, k, T[k].label));
+  for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
+  // up to 35 searches a day (Cloudflare's limit per run); with more, they take turns day by day
+  let keys = Object.keys(T).sort(); const per = 35; if (keys.length > per) { const off = (Math.floor(Date.now() / 864e5) * per) % keys.length; keys = keys.concat(keys).slice(off, off + per) }
+  const ev = [], sent = {};
+  for (const k of keys) {
+    let items = []; try { const r = await fetch("https://news.google.com/rss/search?" + new URLSearchParams({ q: '"' + T[k].label + '" Dubai when:3d', hl: "en-AE", gl: "AE", ceid: "AE:en" }), { headers: { "User-Agent": "Mozilla/5.0 planner-news" } }); if (r.ok) items = nwParse(await r.text()) } catch (e) {}
+    for (const x of items.filter(x => nwKeep(x, k)).slice(0, 2)) {
+      const h = x.t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 80); if (await db.prepare("SELECT 1 FROM newsseen WHERE h = ?1").bind(h).first()) continue;
+      await db.prepare("INSERT OR IGNORE INTO newsseen (h, at) VALUES (?1, ?2)").bind(h, now).run();
+      const ins = await db.prepare("INSERT INTO newsevt (term, label, title, src, link, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(k, T[k].label, x.t.slice(0, 220), x.src.slice(0, 60), x.link.slice(0, 600), now).run();
+      ev.push({ id: ins.meta && ins.meta.last_row_id, k, label: T[k].label, t: x.t, src: x.src, link: x.link });
+    }
+  }
+  await db.prepare("DELETE FROM newsseen WHERE at < ?1").bind(new Date(Date.now() - 120 * 864e5).toISOString()).run();
+  if (!ev.length) return { ok: true, terms: keys.length, news: 0 };
+  const at = Date.now() + 60000, out = [], sam = [];
+  for (const e of ev) { const who = Object.keys(T[e.k].who);
+    for (const em of who) { sent[em] = (sent[em] || 0) + 1; if (sent[em] > 3) continue;   // at most 3 stories a day per buyer
+      out.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('nw:' || ?1, ?1, ?2, ?3, ?4, ?5, 'home', 0)").bind(em, "nw" + e.id, at, ("📰 " + e.label + ": " + e.t).slice(0, 110), "Source: " + e.src + ". Open your Planner to read it."));
+      out.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(em, "build:nw" + e.id, today, ("📰 News for " + e.label + ": " + e.t).replace(/[<>]/g, ""), "Source: " + H(e.src) + (e.link ? ' · <a href="' + H(e.link) + '">Read the story</a>' : "")));
+    }
+    sam.push(H(e.label) + ": " + H(e.t) + " (" + H(e.src) + ")" + " · sent to " + who.length + " buyer" + (who.length === 1 ? "" : "s") + ": " + H(who.map(em => T[e.k].who[em]).join(", ")));
+  }
+  const adm = (await db.prepare("SELECT DISTINCT em FROM acct WHERE admin = 1 AND em != ''").all()).results || [];
+  for (const a of adm) {
+    out.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('nw:' || ?1, ?1, ?2, ?3, ?4, ?5, 'admin', 0)").bind(a.em, "nwsam-" + today, at, "📰 " + ev.length + " project news stor" + (ev.length === 1 ? "y" : "ies") + " sent to your buyers", sam.join(" | ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').slice(0, 300)));
+    out.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(a.em, "build:nwsam:" + today, today, "📰 Project news sent to your buyers today: " + ev.length, sam.join("<br>")));
+  }
+  for (let i = 0; i < out.length; i += 50) await db.batch(out.slice(i, i + 50));
+  return { ok: true, terms: keys.length, news: ev.length };
 }
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
