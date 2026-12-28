@@ -33,7 +33,7 @@
   function liquid() { var a = assets().filter(function (x) { return !D.port || x.cat === 'bank' || x.qz }).reduce(function (s, x) { return s + (+x.v || 0) }, 0); var sv = (M.saved || []).reduce(function (s, x) { return s + (+x.amt || 0) }, 0); return Math.max(a, sv) }   // savings pots are money set aside inside these savings, so they are not added again
   function potsTotal() { return M.pots.reduce(function (s, p) { return s + (+p.s || 0) }, 0) }
   function month() { var L = k.LG ? k.LG.cur : { i: 0, e: 0, d: 0 }; return { i: (+L.i || 0) + (+L.p || 0) + (+L.c || 0), e: +L.e || 0, d: +L.d || 0 } }   // income includes passive income, as on the Money month card
-  function netWorth() { var a = assets().reduce(function (s, x) { return s + (+x.v || 0) }, 0), d = debts().reduce(function (s, x) { return s + x.bal }, 0); return a - d }
+  function netWorth() { var a = assets().reduce(function (s, x) { return s + (+x.v || 0) * (function (x) { var s0 = +x.own; return s0 > 0 && s0 < 100 ? s0 / 100 : 1 })(x) }, 0), d = debts().reduce(function (s, x) { return s + x.bal }, 0); return a - d }
   function upsertAsset(tag, row) { var A = assets(), i = -1; A.forEach(function (x, j) { if (x.mtag === tag) i = j }); row.mtag = tag; if (D.port) row.cat = row.cat || 'other'; if (i >= 0) A[i] = Object.assign(A[i], row); else A.push(row) }
   function calAdd(id, date, title) { D.cal = D.cal || []; if (D.cal.some(function (e) { return e.id === id })) return false; D.cal.push({ id: id, date: date, time: '10:00', title: title, done: false, remind: 1 }); return true }
   var RATES = {};
@@ -832,7 +832,7 @@
       o.sp = by; o.spl = byl; o.inc = Math.round(month().i); var bu = {}; cats().forEach(function (c) { var v = budOf(c); if (v) bu[c] = Math.round(v) }); o.bud = bu }
     if (sh.bills) { var lim = td(45); o.bills = M.bills.map(function (b) { return { n: String(b.n).slice(0, 40), v: +b.v || 0, d: nextDue(b) } }).filter(function (x) { return x.d <= lim }).sort(function (x, y) { return x.d < y.d ? -1 : 1 }).slice(0, 30);
       o.subsM = Math.round(M.subs.reduce(function (a, x) { return a + (+x.v || 0) / (x.y ? 12 : 1) }, 0)) }
-    if (sh.nw) { var A = assets().reduce(function (a, x) { return a + (+x.v || 0) }, 0), Dt = debts().reduce(function (a, d) { return a + d.bal }, 0); o.nw = { a: Math.round(A), d: Math.round(Dt) } }
+    if (sh.nw) { var A = assets().reduce(function (a, x) { return a + (+x.v || 0) * (function (x) { var s0 = +x.own; return s0 > 0 && s0 < 100 ? s0 / 100 : 1 })(x) }, 0), Dt = debts().reduce(function (a, d) { return a + d.bal }, 0); o.nw = { a: Math.round(A), d: Math.round(Dt) } }
     return o }
   function hhPush(cb) { hhApi({ act: 'snap', snap: hhSnap() }, function (j) { if (j.ok) { M.hh.sent = Date.now(); try { k.save() } catch (e) {} } cb && cb(j) }) }
   function house() {

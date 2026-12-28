@@ -47,7 +47,7 @@
   }
   function netWorth(D) {
     var p = D.port || {}, sn = p.snaps || [];
-    var now = (p.assets || []).reduce(function (t, a) { return t + (+a.v || 0) }, 0) - (p.debts || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0);
+    var now = (p.assets || []).reduce(function (t, a) { var s = +a.own; return t + (+a.v || 0) * (s > 0 && s < 100 ? s / 100 : 1) }, 0) - (p.debts || []).reduce(function (t, d) { return t + (+d.bal || 0) }, 0);
     return { now: now, sn: sn };
   }
   function analyse(D, W) {

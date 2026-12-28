@@ -59,6 +59,8 @@
   // a debt pays itself down: each full month since it was entered, add the month's interest and take off the monthly payment
   // what one asset pays you each month (one rule for every screen, Sam's number audit 12 Dec 2026): your own rent/income figure,
   // else dividend/interest %, else bank interest, else land/planned income once it has started
+  // 👥 ownership share (Sam, 28 Dec 2026): a.v stays the full value; a.own = my % (e.g. 50 with my wife). Totals count only my share
+  var shr = function (a) { var s = +(a && a.own); return s > 0 && s < 100 ? s / 100 : 1 };
   function cinOf(a) { var Y0 = new Date().getFullYear(); if (a.cin != null) return +a.cin; if (+a.dy > 0) return Math.round((+a.v || 0) * a.dy / 1200); if (a.cat === 'bank') return Math.round((+a.v || 0) * (a.r || 0) / 1200); if (a.cat === 'land' || (a.fp && a.cat !== 'prop')) { var pl = fnPlan(a, { ry: 0 }, Y0); return pl.rs <= Y0 ? Math.round((+a.v || 0) * pl.ry / 1200) : 0 } if (a.fp && a.fp.rs <= Y0) return Math.round((a.cat === 'prop' ? (+a.op || +a.v || 0) : (+a.v || 0)) * (+a.fp.ry || 0) / 1200); return 0 }   // property: net yield on what was paid (Sam, 19 Dec 2026)
   // pay myself first = the % of every dirham that goes to Property + Shares/crypto/business + Savings + Invest in me, the same split you use when money lands (Sam, 12 Dec 2026)
   var SPDEF = { prop: 40, oth: 10, sav: 10, me: 10, fam: 10, liv: 20, fun: 0 }, PYF = ['prop', 'oth', 'sav', 'me'], NPYF = ['fam', 'liv', 'fun'];
@@ -84,7 +86,7 @@
   function money(p) {
     p = p || {}; p.assets = p.assets || []; p.debts = p.debts || []; p.set = p.set || {};   // a brand-new member has no portfolio yet (audit, 19 Dec 2026)
     var S = p.set, Y0 = new Date().getFullYear(), cin = cinOf;
-    var A = p.assets.reduce(function (t, a) { return t + (+a.v || 0) }, 0), Dt = p.debts.reduce(function (t, d) { return t + (debtNow(d) || 0) }, 0);
+    var A = p.assets.reduce(function (t, a) { return t + (+a.v || 0) * shr(a) }, 0), Dt = p.debts.reduce(function (t, d) { return t + (debtNow(d) || 0) }, 0);
     var pas = p.assets.reduce(function (t, a) { return t + cin(a) }, 0), cash = p.assets.filter(function (a) { return a.cat === 'bank' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0);
     var ymC = (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) })(), cmi = S.comM === ymC ? +S.comIn || 0 : 0, inc = (+S.earned || 0) + (+S.otherin || 0) + pas + cmi, ovr = S.overM === ymC ? +S.over || 0 : 0, out = (+S.expenses || 0) + ovr + p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0) + p.assets.reduce(function (t, a) { return t + (+a.cout || 0) }, 0);
     var G = (S.goals || []).filter(function (g) { return +g.amt > 0 }), need = G.reduce(function (t, g) { return t + (+g.amt) }, 0);
@@ -384,7 +386,7 @@
   }
   function sums(p) {
     p = p || {}; p.assets = p.assets || []; p.debts = p.debts || [];   // a brand-new member has no portfolio yet
-    var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { if (x.op) gain += x.v - x.op; a += +x.v || 0; wr += (+x.v || 0) * (+x.r || 0); if (CAT[x.cat] && CAT[x.cat][2]) l += x.v });
+    var a = 0, l = 0, wr = 0, gain = 0; p.assets.forEach(function (x) { var f = shr(x), xv = (+x.v || 0) * f; if (x.op) gain += (x.v - x.op) * f; a += xv; wr += xv * (+x.r || 0); if (CAT[x.cat] && CAT[x.cat][2]) l += xv });   // 👥 my share only
     var d = p.debts.reduce(function (s, x) { return s + (debtNow(x) || 0) }, 0);
     var dl = p.debts.map(function (x) { return { b: debtNow(x) || 0, i: (+x.rate || 0) / 1200, pay: x.cat === 'card' ? 0 : (+x.pay || 0) } }).filter(function (x) { return x.b > 0 });
     return { a: a, d: d, nw: a - d, liq: l, r: a ? wr / a : 5, gain: gain, dl: dl };
@@ -537,7 +539,7 @@
   }
   function fnSim(D, p) {
     var F = fnSet(D, p), s = sums(p), y0 = new Date().getFullYear(), T = fnTarget(p), sp = F.sp, ivs = (+sp.prop || 0) + (+sp.oth || 0) || 1;
-    var AS = p.assets.map(function (a) { var pl = fnPlan(a, F, y0); return { v: +a.v || 0, g: pl.g, ry: pl.ry, rs: pl.rs, sy: pl.sy, u: a.cat === 'prop' || a.cat === 'land' ? 1 : 0 } });
+    var AS = p.assets.map(function (a) { var pl = fnPlan(a, F, y0); return { v: (+a.v || 0) * shr(a), g: pl.g, ry: pl.ry, rs: pl.rs, sy: pl.sy, u: a.cat === 'prop' || a.cat === 'land' ? 1 : 0 } });
     var olNow = F.ol !== false && window.PLAN && PLAN.olMonth ? Math.max(0, PLAN.olMonth(D, new Date().toISOString().slice(0, 7))) * 12 : 0;
     var nU = AS.reduce(function (t, x) { return t + x.u }, 0), r0 = AS.reduce(function (t, x) { return t + (x.rs <= y0 ? x.v * x.ry / 100 : 0) }, 0);
     var NB = 0, OB = 0, SB = 0, D0 = s.d, rows = [{ y: y0, inc: 0, nw: s.nw, u: nU, rent: r0 + olNow, sold: [] }], hit = -1, free = -1, out = money(p).out;
@@ -723,13 +725,13 @@
     ah += '<button class="btn ghost full" id="pshot" style="margin:6px 0 0">📸 Add my shares from a screenshot</button><input type="file" id="pshf" accept="image/*" multiple style="display:none"><small class="sub" id="pshm" style="display:block;text-align:center"></small>';
     if (window.UNIT) ah += '<button class="btn ghost full" id="pucode" style="margin:6px 0 0">🔖 I have a code from my agent (new property)</button>'; if (window.UNIT && UNIT.mine) ah += '<button class="btn ghost full" id="puotp" style="margin:6px 0 0">📄 Scan my offer to purchase (new property)</button>';   // agent-shared unit (Sam, 21 Dec 2026)
     ah += '<button class="btn full" id="ptog" data-q="1" data-ql="➕ Add asset" data-qopen="1" style="margin:6px 0 10px">' + (PFOPEN ? '✕ Close' : '+ Add an asset') + '</button><div id="pform" style="' + (PFOPEN ? '' : 'display:none;') + 'border:1px solid rgba(60,230,210,.25);border-radius:14px;padding:4px 12px 12px;margin-bottom:12px">' + fh + '</div>' + lh;
-    if (!k.future) { var pc = card('<div class="h2">🏠 My properties</div><p class="sub">Loading…</p>'); var goP = function () { OWN.section(D, k, pc, p) }; if (window.OWN && OWN.section) goP(); else { var so = document.createElement('script'); so.src = '/planner/own.js?v=41'; so.onload = goP; document.head.appendChild(so) } }   // 🏠 My properties (Sam, 10 Dec 2026)
+    if (!k.future) { var pc = card('<div class="h2">🏠 My properties</div><p class="sub">Loading…</p>'); var goP = function () { OWN.section(D, k, pc, p) }; if (window.OWN && OWN.section) goP(); else { var so = document.createElement('script'); so.src = '/planner/own.js?v=42'; so.onload = goP; document.head.appendChild(so) } }   // 🏠 My properties (Sam, 10 Dec 2026)
     var ac = card(ah);
     var openF = function (o) { PFOPEN = o; $('pform').style.display = o ? '' : 'none'; $('ptog').textContent = o ? '✕ Close' : '+ Add an asset'; if (o) setTimeout(function () { var y = $('ptog').getBoundingClientRect().top + window.pageYOffset - 90; window.scrollTo({ top: y, behavior: 'smooth' }) }, 30) };
     $('ptog').onclick = function () { openF(!PFOPEN) }; if ($('pucode')) $('pucode').onclick = function () { UNIT.claim(D, k) }; if ($('puotp')) $('puotp').onclick = function () { UNIT.mine(D, k) }; if ($('pgo')) $('pgo').onclick = function () { openF(true) };
     if ($('pmore')) $('pmore').onclick = function () { SHOWALL = !SHOWALL; k.go(GT) };
-    var pjb = ac.querySelectorAll('[data-pjb]'); if (pjb.length) { var fillB = function () { [].forEach.call(pjb, function (e) { OWN.badge(D, p.assets[+e.getAttribute('data-pjb')], e, k) }) }; if (window.OWN) fillB(); else { var sb = document.createElement('script'); sb.src = '/planner/own.js?v=41'; sb.onload = fillB; document.head.appendChild(sb) } }   // construction % from DLD on each property, automatically
-    [].forEach.call(ac.querySelectorAll('[data-pj]'), function (e) { e.onclick = function (ev) { ev.preventDefault(); var go2 = function () { OWN.open(D, p.assets[+e.getAttribute('data-pj')], k) }; if (window.OWN) return go2(); var sc = document.createElement('script'); sc.src = '/planner/own.js?v=41'; sc.onload = go2; document.head.appendChild(sc) } });   // my property journey (Sam, 10 Dec 2026)
+    var pjb = ac.querySelectorAll('[data-pjb]'); if (pjb.length) { var fillB = function () { [].forEach.call(pjb, function (e) { OWN.badge(D, p.assets[+e.getAttribute('data-pjb')], e, k) }) }; if (window.OWN) fillB(); else { var sb = document.createElement('script'); sb.src = '/planner/own.js?v=42'; sb.onload = fillB; document.head.appendChild(sb) } }   // construction % from DLD on each property, automatically
+    [].forEach.call(ac.querySelectorAll('[data-pj]'), function (e) { e.onclick = function (ev) { ev.preventDefault(); var go2 = function () { OWN.open(D, p.assets[+e.getAttribute('data-pj')], k) }; if (window.OWN) return go2(); var sc = document.createElement('script'); sc.src = '/planner/own.js?v=42'; sc.onload = go2; document.head.appendChild(sc) } });   // my property journey (Sam, 10 Dec 2026)
     var est = null, tm = 0;
     $('pac').onchange = function () {
       var c = this.value, F = FORM[c] || FORM.other, L = function (id) { return document.querySelector('label[for="' + id + '"]') };
@@ -1381,5 +1383,5 @@
         '<tr style="opacity:.7"><td>Date</td><td>Unit</td><td style="text-align:right">Sq ft</td><td style="text-align:right">AED</td><td style="text-align:right">/sq ft</td></tr>' +
         R.map(function (r) { return '<tr style="border-top:1px solid rgba(128,128,128,.2)"><td>' + esc(nd(r.date)) + '</td><td>' + esc(String(r.property || '').replace(/ Flat$/, '')) + (/off/i.test(r.registration || '') ? ' <small class="sub">off-plan</small>' : '') + '</td><td style="text-align:right">' + fmt(r.sqft) + '</td><td style="text-align:right">' + fmt(r.price_aed) + '</td><td style="text-align:right">' + fmt(r.psf) + '</td></tr>' }).join('') +
         '</table><small class="sub" style="display:block;margin-top:4px">Source: Dubai Land Department open data via datadubai.ae' + (L.through ? ', up to ' + esc(nd(L.through)) : '') + '.</small></div>' }) }
-  window.PORT = { salesInto: salesInto, ocr: ocrShot, dreamCur: function (D) { var p = init(D), sm = sums(p), mn = money(p), S = p.set; return { nw: sm.nw, a: sm.a, liq: sm.liq, debt: sm.d, pas: mn.pas, mo: +S.monthly || 0, age: +S.age || 0, earned: +S.earned || 0, exp: +S.expenses || 0, propV: p.assets.filter(function (a) { return a.cat === 'prop' || a.cat === 'land' }).reduce(function (t, a) { return t + (+a.v || 0) }, 0), debtPay: p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), rented: p.assets.filter(function (a) { return a.cat === 'prop' && ((+a.cin > 0) || (a.rent && +a.rent.a > 0)) }).length } }, pin: function (D, v) { return pinInfo(D, v) }, retireWith: function (D, x) { return retire(init(D), x) }, phoneLeft: function (D) { var p = init(D), T = phoneT(p.set).T; return T ? Math.max(0, T - sums(p).nw) : 0 }, cd: cdParts, ym: ym, render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) }, cin: cinOf };
+  window.PORT = { salesInto: salesInto, ocr: ocrShot, dreamCur: function (D) { var p = init(D), sm = sums(p), mn = money(p), S = p.set; return { nw: sm.nw, a: sm.a, liq: sm.liq, debt: sm.d, pas: mn.pas, mo: +S.monthly || 0, age: +S.age || 0, earned: +S.earned || 0, exp: +S.expenses || 0, propV: p.assets.filter(function (a) { return a.cat === 'prop' || a.cat === 'land' }).reduce(function (t, a) { return t + (+a.v || 0) * shr(a) }, 0), debtPay: p.debts.reduce(function (t, d) { return t + (+d.pay || 0) }, 0), rented: p.assets.filter(function (a) { return a.cat === 'prop' && ((+a.cin > 0) || (a.rent && +a.rent.a > 0)) }).length } }, pin: function (D, v) { return pinInfo(D, v) }, retireWith: function (D, x) { return retire(init(D), x) }, phoneLeft: function (D) { var p = init(D), T = phoneT(p.set).T; return T ? Math.max(0, T - sums(p).nw) : 0 }, cd: cdParts, ym: ym, render: render, estimate: estimate, meter: meter, money: function (D) { return money(init(D)) }, cin: cinOf };
 })();

@@ -50,7 +50,7 @@
     var pend = (S.pending || []).filter(function (x) { return +x.amt > 0 });
     return { sal: fr.sal, pas: fr.pas, exp: fr.exp, debt: fr.debt, inc: M.inc || [], expL: M.exp || [], debts: P.debts || [], bank: bank,
       cash: bank.reduce(function (t, a) { return t + (+a.v || 0) }, 0), cush: cush.reduce(function (t, a) { return t + (+a.v || 0) }, 0), gfund: gf.reduce(function (t, a) { return t + (+a.v || 0) }, 0),
-      comY: com, comM: Math.round(com / 12), pend: pend, other: (P.assets || []).filter(function (a) { return a.cat !== 'bank' && +a.v > 0 }).reduce(function (t, a) { return t + (+a.v || 0) }, 0) };
+      comY: com, comM: Math.round(com / 12), pend: pend, other: (P.assets || []).filter(function (a) { return a.cat !== 'bank' && +a.v > 0 }).reduce(function (t, a) { var s0 = +a.own; return t + (+a.v || 0) * (s0 > 0 && s0 < 100 ? s0 / 100 : 1) }, 0) };
   }
 
   // ---------- the plan: every payment, month by month ----------
