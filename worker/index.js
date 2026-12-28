@@ -6,7 +6,8 @@ export default {
     ctx.waitUntil(pushDue(env).catch(() => {}));
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(acSync(env));
     { const d0 = new Date(event.scheduledTime || Date.now()); if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 30 && d0.getUTCMinutes() < 35) ctx.waitUntil(buildCheck(env).catch(() => {}));
-      if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 40 && d0.getUTCMinutes() < 45) ctx.waitUntil(newsCheck(env).catch(() => {})); }   // 09:40 Dubai: news for buyers' projects and areas   // 09:30 Dubai: construction % changes (after the 06:17 DLD refresh)
+      if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 40 && d0.getUTCMinutes() < 45) ctx.waitUntil(newsCheck(env).catch(() => {}));
+      if (d0.getUTCDay() === 6 && d0.getUTCHours() === 16 && d0.getUTCMinutes() < 5) ctx.waitUntil(mktDraft(env).catch(() => {})); }   // Saturday 20:00 Dubai: this week's market news, waiting for Sam's OK   // 09:40 Dubai: news for buyers' projects and areas   // 09:30 Dubai: construction % changes (after the 06:17 DLD refresh)
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -494,13 +495,36 @@ async function plApi(request, env, url) {
     await bcInit(db); const n = await db.prepare("SELECT COUNT(DISTINCT pn) AS p, COUNT(DISTINCT em) AS m FROM projsub").first();
     const r = await buildCheck(env, 1), r2 = b.news ? await newsCheck(env, 1) : null; return J(Object.assign({ projects: n.p, members: n.m, news: r2 }, r));
   }
+  // 📈 weekly Dubai property good news for all members (Sam, 28 Dec 2026): Sam picks up to 3 stories and approves; nothing goes out without his OK
+  if (route === "mktnews" && request.method === "POST") {
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    await bcInit(db);
+    if (b.act === "make") await mktDraft(env, 1);
+    const w = await db.prepare("SELECT wk, items, pick, st, at, sent_at FROM mktwk ORDER BY at DESC LIMIT 1").first();
+    if (b.act === "send") {
+      if (!w || w.st === "sent") return J({ ok: false, err: w ? "sent" : "none" });
+      const I = JSON.parse(w.items || "[]"), P = [...new Set((Array.isArray(b.pick) ? b.pick : []).map(x => +x).filter(x => x >= 0 && x < I.length))].slice(0, 3); if (!P.length) return J({ ok: false, err: "pick" });
+      const S2 = P.map(i => I[i]), H = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      await db.prepare("UPDATE mktwk SET pick = ?2, st = 'sent', sent_at = ?3 WHERE wk = ?1").bind(w.wk, JSON.stringify(S2), now).run();
+      const dh = (new Date().getUTCHours() + 4) % 24, at = dh >= 10 && dh < 21 ? Date.now() + 60000 : Date.parse(new Date(Date.now() + (dh >= 21 ? 864e5 : 0)).toISOString().slice(0, 10) + "T06:00:00Z");   // quiet hours: phones ring 10:00–21:00 Dubai
+      const U = (await db.prepare("SELECT em, mail FROM users WHERE em != '' ORDER BY last DESC LIMIT 900").all()).results || [], st = [];
+      const title = "📈 Dubai property this week: " + S2[0].t, body = S2.length > 1 ? "+ " + (S2.length - 1) + " more good stor" + (S2.length === 2 ? "y" : "ies") + ". Open your Planner to read them." : "Source: " + S2[0].s + ". Open your Planner to read it.";
+      const note = S2.map(x => "• " + H(x.t) + " <small>(" + H(x.s) + ")</small>" + (/^https:\/\//.test(x.u || "") ? ' <a href="' + H(x.u) + '">Read</a>' : "")).join("<br>");
+      for (const u of U) { st.push(db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('mk:' || ?1, ?1, ?2, ?3, ?4, ?5, 'home', 0)").bind(u.em, "mk" + w.wk, at, title.slice(0, 110), body));
+        if (u.mail) st.push(db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO NOTHING").bind(u.em, "build:mk" + w.wk, today, "📈 Good news for Dubai property this week", note)) }
+      for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
+      return J({ ok: true, sent: U.length });
+    }
+    return J({ ok: true, w: w ? { wk: w.wk, items: JSON.parse(w.items || "[]"), pick: JSON.parse(w.pick || "[]"), st: w.st, at: w.at, sent_at: w.sent_at } : null });
+  }
   if (route === "projnews" && request.method === "POST") {   // the in-app note: changes for my projects in the last 60 days
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     await bcInit(db);
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
     const r = await db.prepare("SELECT e.id, e.pn, e.name, e.old, e.new, e.st, e.endd, e.at, s.n FROM projevt e JOIN projsub s ON s.pn = e.pn AND s.em = ?1 WHERE e.at > ?2 ORDER BY e.at DESC LIMIT 20").bind(em, since).all();
     const nw = await db.prepare("SELECT n.id, n.label, n.title, n.src, n.link, n.at FROM newsevt n JOIN newsto t ON t.term = n.term AND t.em = ?1 WHERE n.at > ?2 ORDER BY n.at DESC LIMIT 15").bind(em, new Date(Date.now() - 30 * 864e5).toISOString()).all();
-    return J({ ok: true, L: r.results || [], N: nw.results || [] });
+    const mk = await db.prepare("SELECT wk, pick FROM mktwk WHERE st = 'sent' AND sent_at > ?1 ORDER BY sent_at DESC LIMIT 1").bind(new Date(Date.now() - 10 * 864e5).toISOString()).first();
+    return J({ ok: true, L: r.results || [], N: nw.results || [], M: mk ? { wk: mk.wk, items: JSON.parse(mk.pick || "[]") } : null });
   }
   // 📰 a buyer's app tells the server which communities their properties are in (only for buyers Sam unlocked); replaces the old list
   if (route === "newssub" && request.method === "POST") {
@@ -1513,6 +1537,7 @@ async function bcInit(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS projpct (pn TEXT PRIMARY KEY, name TEXT, pct REAL, st TEXT, endd TEXT, at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS projevt (id INTEGER PRIMARY KEY AUTOINCREMENT, pn TEXT, name TEXT, old REAL, new REAL, st TEXT, endd TEXT, at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS areasub (em TEXT, term TEXT, PRIMARY KEY (em, term))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS mktwk (wk TEXT PRIMARY KEY, items TEXT, pick TEXT, st TEXT, at TEXT, sent_at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS newsto (em TEXT, term TEXT, label TEXT, PRIMARY KEY (em, term))"),
     db.prepare("CREATE TABLE IF NOT EXISTS newsseen (h TEXT PRIMARY KEY, at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS newsevt (id INTEGER PRIMARY KEY AUTOINCREMENT, term TEXT, label TEXT, title TEXT, src TEXT, link TEXT, at TEXT)")]);
@@ -1573,6 +1598,25 @@ function nwParse(xml) {
   return out;
 }
 function nwKeep(x, term) { const low = x.t.toLowerCase(); return x.t && low.includes(term) && NW_SRC.test(x.src) && NW_GOOD.test(low) && !NW_BAD.test(low) && Date.now() - x.d < 4 * 864e5 }
+// this week's candidates from the market news feed (checklist/data/news.json, refreshed every 6 hours): good news from trusted sources only
+const MK_BAD = /violation|suspend|rate rise|rate hike|rates rise|interest rate|deadline|crack ?down|fake|illegal|unlicensed|outpac|falls? behind|cool(s|ing)|slow(s|ing|down)/i;
+const MK_GOOD = /record|high|surge|soar|rise|rising|grow|growth|boom|strong|robust|invest|billion|demand|golden visa|confidence|expan|launch|top |best|leads|attract|millionaire|population|infrastructure|metro|new law|protect|transparen|boost|jump|climb|milestone|first/i;
+async function mktDraft(env, force) {
+  if (!env.DB || !env.ASSETS) return { ok: false }; const db = env.DB; await plInit(db); await acInit(db); await pushInit(db); await bcInit(db);
+  const now = new Date().toISOString(), today = now.slice(0, 10), have = await db.prepare("SELECT st FROM mktwk WHERE wk = ?1").bind(today).first();
+  if (have && (have.st === "sent" || !force)) return { ok: true, skip: 1 };
+  const r = await env.ASSETS.fetch(new Request("https://x/checklist/data/news.json")); if (!r.ok) return { ok: false, err: "data" };
+  const D = await r.json(), since = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), seen = new Set(), L = [];
+  for (const x of [].concat(D.m || [], D.l || [])) { const t = String(x.t || ""), low = t.toLowerCase(), k = low.replace(/[^a-z0-9]+/g, " ").slice(0, 60);
+    if (!t || (x.d || "") < since || seen.has(k) || !NW_SRC.test(x.s || "") || NW_BAD.test(low) || MK_BAD.test(low) || !MK_GOOD.test(low) || !/dubai|uae|emirat/i.test(low) && !/dubai|uae/i.test(x.s || "")) continue;
+    seen.add(k); L.push({ t, s: x.s || "", d: x.d || "", u: x.u || "", g: x.g || "" }) }
+  L.sort((a, b) => (b.d > a.d ? 1 : b.d < a.d ? -1 : 0)); const items = L.slice(0, 8);
+  await db.prepare("INSERT INTO mktwk (wk, items, pick, st, at) VALUES (?1, ?2, '[]', 'draft', ?3) ON CONFLICT(wk) DO UPDATE SET items = excluded.items, at = excluded.at").bind(today, JSON.stringify(items), now).run();
+  if (!items.length) return { ok: true, items: 0 };
+  if (!force) { const adm = (await db.prepare("SELECT DISTINCT em FROM acct WHERE admin = 1 AND em != ''").all()).results || [];   // tell Sam the night before (he approves after 10:00)
+    for (const a of adm) await db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES ('mk:' || ?1, ?1, ?2, ?3, ?4, ?5, 'admin', 0)").bind(a.em, "mkd" + today, Date.now() + 60000, "📈 This week's property news is ready", items.length + " good stories found. Pick up to 3 in Admin and tap Send.").run() }
+  return { ok: true, items: items.length };
+}
 async function newsCheck(env, force) {
   if (!env.DB || !env.ASSETS) return { ok: false }; const db = env.DB; await plInit(db); await acInit(db); await pushInit(db); await bcInit(db);
   const now = new Date().toISOString(), today = now.slice(0, 10), done = await db.prepare("SELECT v FROM conf WHERE k = 'nw:last'").first();
