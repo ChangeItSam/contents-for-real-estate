@@ -1204,10 +1204,16 @@ async function acApi(request, env, ctx) {
   // 🔖 share a unit with the buyer (Sam, 21 Dec 2026): the agent saves the unit details of a deal (project, unit, type, size, price,
   // payment plan) under the lead reference + a random PIN; the buyer, logged in to their own Planner, enters the code once to fill
   // their Add-property form. Only unit details are stored (no client name, phone, commission), encrypted; one use; 30 days.
-  if (a === "pl_unit_put" || a === "pl_unit_get" || a === "pl_unit_used" || a === "pl_unit_del") {
+  if (a === "pl_unit_put" || a === "pl_unit_get" || a === "pl_unit_used" || a === "pl_unit_del" || a === "pl_unit_st") {
     const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); const al = await acAlive(db, t); if (al === false) return J({ ok: false, err: "expired" }); if (!al) return J({ ok: false, err: "auth" });
     await db.prepare("CREATE TABLE IF NOT EXISTS unit_share (code TEXT PRIMARY KEY, own TEXT, d TEXT, exp INTEGER, used INTEGER, tries INTEGER)").run();
+    try { await db.prepare("ALTER TABLE unit_share ADD COLUMN uat INTEGER").run() } catch (e) {}
     const code = String(p.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+    if (a === "pl_unit_st") {   // 🔔 the agent's past deals: which of MY codes has the client used (Sam, 28 Dec 2026)
+      const C = String(p.codes || "").toUpperCase().split(",").map(x => x.replace(/[^A-Z0-9-]/g, "").slice(0, 24)).filter(Boolean).slice(0, 100), st = {};
+      for (const c of C) { const r = await db.prepare("SELECT used, uat FROM unit_share WHERE code = ?1 AND own = ?2").bind(c, t).first(); if (r) st[c] = { used: +r.used ? 1 : 0, uat: r.uat || 0 } }
+      return J({ ok: true, st });
+    }
     if (a === "pl_unit_put") {
       if (!env.PL_ENC_KEY) return J({ ok: false, err: "enc" });
       const d = String(p.d || ""); if (d.length < 10 || d.length > 8000) return J({ ok: false, err: "size" }); try { JSON.parse(d); } catch (e) { return J({ ok: false, err: "json" }); }
@@ -1226,7 +1232,8 @@ async function acApi(request, env, ctx) {
     const r = await db.prepare("SELECT code, own, d, exp, used FROM unit_share WHERE code = ?1").bind(code).first();
     if (!r || r.exp < now) { await db.prepare("INSERT INTO unit_fail (t, at) VALUES (?1, ?2)").bind(t, now).run(); await db.prepare("DELETE FROM unit_fail WHERE at < ?1").bind(now - 864e5).run(); return J({ ok: false, err: "nf" }); }
     if (+r.used) return J({ ok: false, err: "used" });
-    if (a === "pl_unit_used") { await db.prepare("UPDATE unit_share SET used = 1 WHERE code = ?1").bind(code).run();
+    if (a === "pl_unit_used") { await db.prepare("UPDATE unit_share SET used = 1, uat = ?2 WHERE code = ?1").bind(code, now).run();
+      try { const ow = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(r.own).first(); if (ow && ow.em) { await pushInit(db); await db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'plan', 0)").bind("ua:" + ow.em, ow.em, "ua" + code, now + 30000, "🏠 Your client added their property", "Code " + code + " was used. It's locked in your Past deals now.").run() } } catch (e) {}   // tell the agent
       try { const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(), em = m ? acMail(m.em) : ""; if (em) await db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO NOTHING").bind("pp:" + em, new Date(now).toISOString()).run(); } catch (e) {}
       return J({ ok: true, pp: true }); }
     let d = null; try { d = JSON.parse(await acDec(r.d)); } catch (e) { return J({ ok: false, err: "nf" }); }
