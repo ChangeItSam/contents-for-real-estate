@@ -1207,7 +1207,7 @@ async function acApi(request, env, ctx) {
   // 🔖 share a unit with the buyer (Sam, 21 Dec 2026): the agent saves the unit details of a deal (project, unit, type, size, price,
   // payment plan) under the lead reference + a random PIN; the buyer, logged in to their own Planner, enters the code once to fill
   // their Add-property form. Only unit details are stored (no client name, phone, commission), encrypted; one use; 30 days.
-  if (a === "pl_unit_put" || a === "pl_unit_get" || a === "pl_unit_used" || a === "pl_unit_del" || a === "pl_unit_st" || a === "pl_unit_oq" || a === "pl_oq_mine") {
+  if (a === "pl_unit_put" || a === "pl_unit_get" || a === "pl_unit_used" || a === "pl_unit_del" || a === "pl_unit_st" || a === "pl_unit_oq" || a === "pl_oq_mine" || a === "pl_unit_mine") {
     const t = acTok(p.t); if (!t) return J({ ok: false, err: "auth" }); const al = await acAlive(db, t); if (al === false) return J({ ok: false, err: "expired" }); if (!al) return J({ ok: false, err: "auth" });
     await db.prepare("CREATE TABLE IF NOT EXISTS unit_share (code TEXT PRIMARY KEY, own TEXT, d TEXT, exp INTEGER, used INTEGER, tries INTEGER)").run();
     try { await db.prepare("ALTER TABLE unit_share ADD COLUMN uat INTEGER").run() } catch (e) {}
@@ -1233,6 +1233,12 @@ async function acApi(request, env, ctx) {
       if (!r.uem) return J({ ok: false, err: "nouem" });   // used before 28 Dec 2026: their account was not recorded
       await oqSend(code, r.uem, oq, proj, unit);
       return J({ ok: true, at: now });
+    }
+    if (a === "pl_unit_mine") {   // 🔄 the agent's own sent unit codes, to bring back a past deal that went missing from the app (Sam, 29 Dec 2026)
+      const R = await db.prepare("SELECT code, d, used, uat, exp FROM unit_share WHERE own = ?1 ORDER BY exp DESC LIMIT 100").bind(t).all(), L = [];
+      for (const x of (R.results || [])) { let d = null; try { d = JSON.parse(await acDec(x.d)) } catch (e) {} if (!d) continue; let oq = null; try { oq = await db.prepare("SELECT oq, at, uem FROM unit_oq WHERE code = ?1").bind(x.code).first() } catch (e) {}
+        L.push({ code: x.code, used: +x.used ? 1 : 0, uat: x.uat || 0, exp: x.exp || 0, d, oq: oq ? oq.oq : "", oqat: oq && oq.uem ? oq.at : 0 }) }
+      return J({ ok: true, L });
     }
     if (a === "pl_unit_st") {   // 🔔 the agent's past deals: which of MY codes has the client used (Sam, 28 Dec 2026)
       const C = String(p.codes || "").toUpperCase().split(",").map(x => x.replace(/[^A-Z0-9-]/g, "").slice(0, 24)).filter(Boolean).slice(0, 100), st = {};
