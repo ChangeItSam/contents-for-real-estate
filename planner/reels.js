@@ -442,24 +442,20 @@
     // A word only counts when the words he said just before it also match the script just before it (the last 3 words agree).
     // Anything that doesn't match the script (other people talking, noise, ad-libs) is ignored and the text waits.
     var near = function (w, j0, j1) { for (var j = Math.max(0, j0); j <= j1; j++) if (same(toks[j], w)) return true; return false };
+    // 3 words at a time (Sam, 29 Dec 2026: "make sure 3 of my words are tracked, then hold and wait for the next 3"):
+    // the text moves only when the last 3 words he said match 3 words in a row in the script just ahead; otherwise it holds.
     var align = function (from, ws) {
-      var c = from, miss = 0;
-      for (var i = 0; i < ws.length; i++) {
-        var w0 = ws[i], hit = -1, look = STOP[w0] ? 1 : 5;   // faster (Sam, 17 Dec 2026: "it's very slow, it's stuck")
-        for (var j = c; j <= Math.min(toks.length - 1, c + look); j++) if (same(toks[j], w0)) { hit = j; break }
-        var ok = hit >= 0 && (i === 0 ? (hit <= c + 2 && !STOP[w0]) : (!STOP[w0] && hit <= c + 3) || near(ws[i - 1], hit - 3, hit - 1));
-        if (ok) { c = hit + 1; miss = 0; continue }
-        miss++;
-        if (i >= 1) {   // 2-word check (Sam, 17 Dec 2026: "confirm 2 words then move to the next one"): 2 words in a row that match the script ahead = he is there; jump and carry on
-          var p0 = ws[i - 1], p1 = w0; if (STOP[p0] && STOP[p1]) continue;
-          for (var k = c; k < Math.min(toks.length - 1, c + 80); k++) if (same(toks[k], p0) && same(toks[k + 1], p1)) { c = k + 2; miss = 0; break }
-        }
+      var c = from;
+      for (var i = 2; i < ws.length; i++) {
+        var a = ws[i - 2], b = ws[i - 1], d = ws[i]; if (STOP[a] && STOP[b] && STOP[d]) continue;
+        for (var k = Math.max(0, c - 3); k <= Math.min(toks.length - 3, c + 25); k++) if (same(toks[k], a) && same(toks[k + 1], b) && same(toks[k + 2], d)) { if (k + 3 > c) c = k + 3; break }
       }
       return c;
     };
     var base = 0, uIdx = -1, q = [];   // q: positions he reached, shown half a second after he says them
     var heard = function (ws, idx) {
       if (!run || manual) return;
+      if (an && performance.now() - lastVoice > 1500) return;   // only his voice: words heard while the mic shows no close, loud voice (someone across the room, TV) are ignored (Sam, 29 Dec 2026)
       if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
       var c = align(base, ws), top = q.length ? q[q.length - 1][0] : cur;
       if (c > top) q.push([c, performance.now()]);
