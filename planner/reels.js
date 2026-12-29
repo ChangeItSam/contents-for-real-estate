@@ -461,7 +461,6 @@
     var heard = function (ws, idx) {
       if (!run || manual) return;
       window.__tpGot = 1; try { var hd = $('.tphd'); if (hd) hd.textContent = '🎤 ' + ws.slice(-6).join(' ') } catch (e) {}
-      if (an && window.__tpLvl && performance.now() - lastVoice > 1500) return;   // only his voice: words heard while the mic shows no close, loud voice (someone across the room, TV) are ignored (Sam, 29 Dec 2026)
       if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, tgt, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
       var c = align(base, ws), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
       if (c > top) q.push([c, performance.now()]);
