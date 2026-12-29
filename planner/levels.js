@@ -182,7 +182,13 @@
     if (re && (kc === 'msg' || kc === 'fu' || kc === 'ref')) { var rx = kc === 'msg' ? /whats|message|sms|e-?mail/i : kc === 'fu' ? /follow/i : /referr/i, c1 = cm.filter(function (x) { return !x.off && rx.test(x.n || '') })[0]; if (c1) return c1.id }
     var nm = String(p.n || '').trim() + (p.u === 'AED' && !/aed/i.test(p.n || '') ? ' (AED)' : ''), lo = nm.toLowerCase(), c2 = cm.filter(function (x) { return String(x.n || '').trim().toLowerCase() === lo })[0];
     if (!c2 && nm) { c2 = { id: 'c_g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: nm }; cm.push(c2) } if (!c2) return ''; if (c2.off) delete c2.off; return c2.id }
-  function link(D) { try { var G = (D.goals || []).concat(D.goal ? [D.goal] : []); G.forEach(function (g) { var B = g && (g.lad || g.pm); if (!B || !B.params || g.done) return; B.params.forEach(function (p, i) { if (!p) return; var k = rowKey(D, p); if (!k) return; p.cm = k;
+  function link(D) { try {
+      // only the main goal, plus another goal that has really been logged on, gets lines in the daily log; others stay out of it (Sam, 29 Dec 2026)
+      var G = (D.goal ? [D.goal] : []).concat((D.goals || []).filter(function (g) { var B = g && (g.lad || g.pm); return B && (B.log || []).length && !g.done }));
+      var keep = {}; G.forEach(function (g) { var B = g.lad || g.pm; (B.params || []).forEach(function (p) { if (p && p.cm) keep[p.cm] = 1 }) });
+      (D.goals || []).forEach(function (g) { if (G.indexOf(g) >= 0) return; var B = g && (g.lad || g.pm); if (B && B.params) B.params.forEach(function (p) { if (p && p.cm && /^c_g/.test(p.cm) && !keep[p.cm]) delete p.cm }) });
+      var P0 = D.plan = D.plan || {}, LG0 = P0.log || {}; P0.cm = (P0.cm || []).filter(function (c) { if (!/^c_g/.test(c.id) || keep[c.id]) return true; var used = Object.keys(LG0).some(function (d) { return +((LG0[d] || {})[c.id]) > 0 }); return used });   // tidy lines made for goals that aren't being worked on
+      G.forEach(function (g) { var B = g && (g.lad || g.pm); if (!B || !B.params || g.done) return; B.params.forEach(function (p, i) { if (!p) return; var k = rowKey(D, p); if (!k) return; p.cm = k;
       if (!p.mig29) { p.mig29 = 1; var P = D.plan = D.plan || {}, LG = P.log = P.log || {}, by = {}; (B.log || []).forEach(function (l) { if (l.i === i) by[l.d] = (by[l.d] || 0) + (+l.n || 0) }); Object.keys(by).forEach(function (d) { var L = LG[d] = LG[d] || {}; if ((+L[k] || 0) < by[d]) L[k] = by[d] }) } }) }) } catch (e) {} }   // one time: what was logged only on the goal is copied into its daily line
   function meters(D) {
     link(D);
