@@ -17,8 +17,9 @@
     var G = D.grow = D.grow || {}, done = G.split || {}, snz = G.snz || {}, q = [], today = td();
     ((D.plan && D.plan.deals) || []).forEach(function (x) { if (x.t !== 'deal') return; var P = x.parts || (x.rcv ? [{ d: x.rcv, amt: +x.rcvAmt || +x.comm || 0 }] : []); P.forEach(function (pt, i) { var id = 'c_' + x.id + (x.parts && i ? '_' + i : ''); if (pt.d >= START && !done[id]) q.push({ id: id, src: 'comm', amt: +pt.amt || 0, label: (x.rcv && i === P.length - 1 && P.length > 1 ? 'Last part of commission · ' : P.length > 1 || !x.rcv ? 'Part of commission · ' : 'Commission received · ') + (x.proj || x.dev || 'deal'), at: pt.d }) }) });
     ((D.money && D.money.bonus) || []).forEach(function (x) { var d = String(x.d || '').slice(0, 10), id = 'b_' + x.id; if (d >= START && d <= today && !done[id]) q.push({ id: id, src: 'bonus', amt: +x.v || 0, label: '🎁 ' + (x.n || 'Extra income'), at: d }) });
-    var pd = +G.payday || 0, inc = income(D), k = 'p_' + ym();
-    if (pd && inc && +today.slice(8, 10) >= pd && !done[k]) q.push({ id: k, src: 'pay', amt: inc, label: 'Payday · ' + new Date().toLocaleString('en-US', { month: 'long' }), at: today });
+    var pd = +G.payday || 0, inc = income(D), k = 'p_' + ym(), ymq = ym(), got = (((D.money && D.money.inlog) || []).filter(function (l) { return String(l.d || '').slice(0, 7) === ymq && !/revers|refund/i.test(l.w || '') }).reduce(function (t, l) { return t + (+l.v || 0) }, 0));
+    if (got > 0) inc = Math.round(got * 100) / 100;   // 💸 what really reached the bank this month (from the bank messages), not the monthly income you planned (Sam, 29 Dec 2026)
+    if (pd && inc && +today.slice(8, 10) >= pd && !done[k]) q.push({ id: k, src: 'pay', amt: inc, label: 'Payday · ' + new Date().toLocaleString('en-US', { month: 'long' }) + (got > 0 ? ' · received this month (bank messages)' : ' · your planned monthly income'), at: today });
     return q.filter(function (x) { return x.amt > 0 && snz[x.id] !== today });
   }
   // goals that take a share when money lands (Sam, 10 Dec 2026): things to buy and any goal set to 'money I give it'
