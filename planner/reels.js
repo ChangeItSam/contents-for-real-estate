@@ -415,7 +415,7 @@
       sp = t.querySelectorAll('span[data-i]'); y = 0; cur = 0; curF = 0; shown = -1; t.style.transform = ''; mark();
       var pb = $('.tppart'); pb.textContent = '📄 ' + partName() + (hooks.length ? ' ▾' : ''); pb.hidden = !hooks.length;
     };
-    var mark = function () { if (cur === shown) return; shown = cur; for (var i = 0; i < sp.length; i++) sp[i].className = set.mode === 'words' ? (i < cur - 1 ? 'rd' : (i === cur - 1 ? 'now' : (i < cur + 3 ? 'nx' : ''))) : '' };   // (Sam, 23 Dec 2026) words are marked only after he says them; without word tracking nothing is marked, the text just scrolls   // the next 3 words to say
+    var mark = function () { if (cur === shown) return; shown = cur; for (var i = 0; i < sp.length; i++) sp[i].className = set.mode === 'words' ? (i < cur - 2 ? 'rd' : (i < cur ? 'now' : (i < cur + 3 ? 'nx' : ''))) : '' };   // (Sam, 23 Dec 2026) words are marked only after he says them; without word tracking nothing is marked, the text just scrolls   // the next 3 words to say
     $('.tppart').onclick = function () {
       if (rec) return tip('Stop recording first.'); if (!hooks.length) return;
       var m = document.createElement('div'); m.className = 'tpmenu';
@@ -448,13 +448,24 @@
     var near = function (w, j0, j1) { for (var j = Math.max(0, j0); j <= j1; j++) if (same(toks[j], w)) return true; return false };
     // 3 words at a time (Sam, 29 Dec 2026: "make sure 3 of my words are tracked, then hold and wait for the next 3"):
     // the text moves only when the last 3 words he said match 3 words in a row in the script just ahead; otherwise it holds.
+    // (Sam, 29 Dec 2026) locks on with 3 words in a row; then each next word moves it one word. If the phone mis-hears a word it
+    // doesn't get stuck: when the next 2 words he says match 2 words a little further on (up to 4 ahead), it jumps there.
+    var locked = 0;
+    var tri = function (c, a, b, d) { var k;
+      for (k = Math.max(0, c - 3); k <= Math.min(toks.length - 3, c + 25); k++) if (same(toks[k], a) && same(toks[k + 1], b) && same(toks[k + 2], d)) return k;
+      for (k = Math.max(0, c - 2); k <= Math.min(toks.length - 3, c + 12); k++) { var m = 0, real = 0; [[toks[k], a], [toks[k + 1], b], [toks[k + 2], d]].forEach(function (z) { if (same(z[0], z[1])) { m++; if (!STOP[z[1]]) real++ } }); if (m >= 2 && real >= 2) return k }
+      return -1 };
     var align = function (from, ws) {
       var c = from;
-      for (var i = 2; i < ws.length; i++) {
-        var a = ws[i - 2], b = ws[i - 1], d = ws[i]; if (STOP[a] && STOP[b] && STOP[d]) continue;
-        var hit = -1; for (var k = Math.max(0, c - 3); k <= Math.min(toks.length - 3, c + 25); k++) if (same(toks[k], a) && same(toks[k + 1], b) && same(toks[k + 2], d)) { hit = k; break }
-        if (hit < 0) for (var k2 = Math.max(0, c - 2); k2 <= Math.min(toks.length - 3, c + 12); k2++) { var m = (same(toks[k2], a) ? 1 : 0) + (same(toks[k2 + 1], b) ? 1 : 0) + (same(toks[k2 + 2], d) ? 1 : 0), real = [[toks[k2], a], [toks[k2 + 1], b], [toks[k2 + 2], d]].filter(function (z) { return same(z[0], z[1]) && !STOP[z[1]] }).length; if (m >= 2 && real >= 2) { hit = k2; break } }   // a number or name the phone spells differently doesn't stop it
-        if (hit >= 0 && hit + 3 > c) c = hit + 3
+      for (var i = 0; i < ws.length; i++) {
+        var w = ws[i];
+        if (locked) {
+          if (c < toks.length && same(toks[c], w)) { c++; continue }
+          var jumped = 0;
+          for (var jj = 1; jj <= 4 && c + jj + 1 < toks.length + 1; jj++) { if (same(toks[c + jj], w) && i + 1 < ws.length && same(toks[c + jj + 1], ws[i + 1]) && !(STOP[w] && STOP[ws[i + 1]])) { c = c + jj + 2; i++; jumped = 1; break } }
+          if (jumped) continue;
+        }
+        if (i >= 2 && !(STOP[ws[i - 2]] && STOP[ws[i - 1]] && STOP[w])) { var h = tri(c, ws[i - 2], ws[i - 1], w); if (h >= 0 && h + 3 > c) { c = h + 3; locked = 1 } }
       }
       return c;
     };
@@ -462,13 +473,14 @@
     var heard = function (ws, idx) {
       if (!run || manual) return;
       window.__tpGot = 1; window.__tpLast = ws.slice(-6).join(' '); window.__tpN = (window.__tpN || 0) + 1;
-      if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, tgt, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
-      var c = align(base, ws), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
+      // everything heard since he started (or since the text was moved by hand) is matched as one stream, so the phone's short pieces still line up
+      if (!(idx in hist)) hord.push(idx); hist[idx] = ws; var all = []; hord.forEach(function (k0) { all = all.concat(hist[k0] || []) }); if (all.length > 300) { from0 = Math.max(cur, tgt); hist = {}; hord = [idx]; hist[idx] = ws; all = ws.slice() }
+      locked = from0 > 0 ? 1 : 0; var c = align(from0, all), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
       if (c > top) q.push([c, performance.now()]);
     };
-    var tgt = 0, stepT = 0;
+    var tgt = 0, stepT = 0, hist = {}, hord = [], from0 = 0;
     var flushQ = function (dt) { while (q.length) tgt = Math.max(tgt, q.shift()[0]); if (tgt > cur + 10) cur = tgt - 4; stepT += dt || 0; while (cur < tgt && stepT >= 0.1) { cur++; stepT -= 0.1 } if (cur >= tgt) stepT = 0; curF = cur };   // the words light up one after another, never 3-4 in a blink (Sam, 29 Dec 2026)
-    var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); tgt = cur; curF = cur; base = cur; uIdx = -2; shown = -1; mark();
+    var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); tgt = cur; locked = cur > 0 ? 1 : 0; hist = {}; hord = []; from0 = cur; curF = cur; base = cur; uIdx = -2; shown = -1; mark();
       var el = sp[Math.max(0, cur - 1)]; if (el && !keepY) { y = Math.max(0, el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2); t.style.transform = 'translateY(' + (-y) + 'px)' } };
     var startSR = function () {
       var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
