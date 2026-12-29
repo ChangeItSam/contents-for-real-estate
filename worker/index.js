@@ -1213,24 +1213,30 @@ async function acApi(request, env, ctx) {
     try { await db.prepare("ALTER TABLE unit_share ADD COLUMN uat INTEGER").run() } catch (e) {}
     try { await db.prepare("ALTER TABLE unit_share ADD COLUMN uem TEXT").run() } catch (e) {}
     await db.prepare("CREATE TABLE IF NOT EXISTS unit_oq (code TEXT PRIMARY KEY, uem TEXT, oq TEXT, at INTEGER, proj TEXT, unit TEXT)").run();
-    if (a === "pl_oq_mine") {   // 📑 the buyer's app: Oqood registrations Sam sent for my units
-      const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(), em = m ? acMail(m.em) : ""; if (!em) return J({ ok: true, L: [] });
-      const r = await db.prepare("SELECT code, oq, at, proj, unit FROM unit_oq WHERE uem = ?1 ORDER BY at DESC LIMIT 30").bind(em).all(); return J({ ok: true, L: r.results || [] });
-    }
-    const code = String(p.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
     const oqSend = async (code, uem, oq, proj, unit) => {   // 📑 store + notify the buyer (also used when a saved Oqood waits for the client to open the link, Sam 29 Dec 2026)
       const lab = proj + (unit ? " · " + unit : ""), day = new Date(now).toISOString().slice(0, 10), r = { uem };
       await db.prepare("INSERT INTO unit_oq (code, uem, oq, at, proj, unit) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(code) DO UPDATE SET uem = excluded.uem, oq = excluded.oq, at = excluded.at").bind(code, uem, oq, now, proj, unit).run();
       try { await pushInit(db); await db.prepare("INSERT OR IGNORE INTO pushq (t, em, id, at, title, body, tab, sent) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'port', 0)").bind("oq:" + r.uem, r.uem, "oq" + code + "-" + now, now + 30000, "📑 Your Oqood is registered", "Your Oqood for " + lab + " is registered with Dubai Land Department (no. " + oq + "). Keep the certificate in your Planner's Papers.").run() } catch (e) {}
       try { await db.prepare("INSERT INTO rems (em, id, day, title, note, sent) VALUES (?1, ?2, ?3, ?4, ?5, NULL) ON CONFLICT(em, id) DO UPDATE SET title = excluded.title, note = excluded.note, sent = NULL").bind(r.uem, "build:oq" + code, day, "📑 Your Oqood for " + lab.replace(/[<>]/g, "") + " is registered", "Oqood / DLD registration no. <b>" + oq + "</b>. Ask the developer for the Oqood certificate and keep it in your Planner (📁 Papers).").run() } catch (e) {}
     };
+    if (a === "pl_oq_mine") {   // 📑 the buyer's app: Oqood registrations Sam sent for my units (by my account, or by the codes my properties came from: Sam, 29 Dec 2026)
+      const m = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(), em = m ? acMail(m.em) : "";
+      const C = String(p.codes || "").toUpperCase().split(",").map(x => x.replace(/[^A-Z0-9-]/g, "").slice(0, 24)).filter(x => /^[A-Z0-9]{1,12}-[A-Z0-9]{4}$/.test(x)).slice(0, 30), out = {};
+      for (const c of C) { const q = await db.prepare("SELECT o.code, o.oq, o.at, o.proj, o.unit, o.uem, s.used, s.uem AS su FROM unit_oq o JOIN unit_share s ON s.code = o.code WHERE o.code = ?1").bind(c).first(); if (!q || !q.oq || !+q.used) continue;
+        if (q.su && em && q.su !== em) continue;   // someone else's unit
+        if (em && !q.uem) { try { await db.prepare("UPDATE unit_share SET uem = ?2 WHERE code = ?1 AND (uem IS NULL OR uem = '')").bind(c, em).run(); await oqSend(c, em, q.oq, q.proj || "your property", q.unit || "") } catch (e) {} }   // was waiting: notify + email now
+        out[c] = { code: c, oq: q.oq, at: q.at, proj: q.proj, unit: q.unit } }
+      if (em) { const r = await db.prepare("SELECT code, oq, at, proj, unit FROM unit_oq WHERE uem = ?1 ORDER BY at DESC LIMIT 30").bind(em).all(); for (const x of (r.results || [])) out[x.code] = x }
+      return J({ ok: true, L: Object.values(out) });
+    }
+    const code = String(p.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
     if (a === "pl_unit_oq") {   // 📑 Sam types the Oqood number on a completed deal → the client gets a notification, an email and their property turns "Oqood registered" (Sam, 28 Dec 2026)
       const r = await db.prepare("SELECT d, used, uem FROM unit_share WHERE code = ?1 AND own = ?2").bind(code, t).first(); if (!r) return J({ ok: false, err: "nf" });
       const oq = String(p.oq || "").replace(/[^A-Za-z0-9\/ -]/g, "").trim().slice(0, 40); if (!oq) return J({ ok: false, err: "oq" });
       let d = {}; try { d = JSON.parse(await acDec(r.d)) } catch (e) {}
       const proj = String(d.proj || "your property").slice(0, 80), unit = String(d.unit || "").slice(0, 20);
       if (!+r.used) { await db.prepare("INSERT INTO unit_oq (code, uem, oq, at, proj, unit) VALUES (?1, '', ?2, ?3, ?4, ?5) ON CONFLICT(code) DO UPDATE SET oq = excluded.oq, at = excluded.at").bind(code, oq, now, proj, unit).run(); return J({ ok: true, pend: 1 }) }   // waits for the client to open the link
-      if (!r.uem) return J({ ok: false, err: "nouem" });   // used before 28 Dec 2026: their account was not recorded
+      if (!r.uem) { await db.prepare("INSERT INTO unit_oq (code, uem, oq, at, proj, unit) VALUES (?1, '', ?2, ?3, ?4, ?5) ON CONFLICT(code) DO UPDATE SET uem = '', oq = excluded.oq, at = excluded.at").bind(code, oq, now, proj, unit).run(); return J({ ok: true, pend: 2 }) }   // added before 28 Dec: goes out (notification + email) the next time the client opens their Planner
       await oqSend(code, r.uem, oq, proj, unit);
       return J({ ok: true, at: now });
     }

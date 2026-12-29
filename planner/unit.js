@@ -360,5 +360,13 @@
           u.info = x[0] != null ? { em: 'Dubai', slug: x[2] || '', st: x[4] || '', pct: x[5], end: x[6] || '', reg: x[11] || '', n12: x[9] || 0, psf: x[8] || 0 } : { em: (x[3] || '').split(', ').pop(), end: (x[8] && x[8].ho) || '', plan: (x[8] && x[8].plan) || '' }; if (x[0] != null && x[6] && !/finish/i.test(x[4] || '')) u.ho = String(x[6]).slice(0, 10) }
         box.innerHTML = ''; cb(u, infoHTML(u)) }; b.addEventListener('pointerdown', pick); b.onclick = pick }) }) }) };
     if (window.OWN && OWN.data && OWN.search) go(); else { box.innerHTML = '<p class="sub" style="font-size:12px">⏳ Loading Dubai Land Department projects…</p>'; var sc = document.createElement('script'); sc.src = '/planner/own.js?v=43'; sc.onload = go; document.head.appendChild(sc) } }
-  window.UNIT = { projFind: projFind, open: open, claim: claim, read: read, pick: pick, merge: merge, mine: mine, otp: otp, pdfText: pdfText, PRE: PRE, preOf: preOf, approvals: approvals };
+  // 📑 buyer side: pick up an Oqood the agent sent (by the code the property came from), mark the property and let the server notify + email (Sam, 29 Dec 2026)
+  function oqSync(n) { n = n || 0; if (!(window.PLK && PLK.getD && window.PLAPI)) { if (n < 30) setTimeout(function () { oqSync(n + 1) }, 2000); return }
+    var D = PLK.getD(), A = ((D && D.port && D.port.assets) || []).filter(function (a) { return a && a.ucode && !a.oqn }); if (!A.length) return;
+    api({ a: 'pl_oq_mine', codes: A.map(function (a) { return a.ucode }).join(',') }).then(function (j) { if (!j || !j.ok || !j.L || !j.L.length) return; var ch = [];
+      A.forEach(function (a) { var r = j.L.filter(function (x) { return x.code === a.ucode })[0]; if (!r || !r.oq) return; a.oqn = r.oq; a.oq = new Date(+r.at || Date.now()).toISOString().slice(0, 10); ch.push(a.n || r.proj || 'your property') });
+      if (!ch.length) return; try { PLK.save() } catch (e) {}
+      try { var t = document.createElement('div'); t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;z-index:99999;background:#0f2a44;border:1px solid #3ce6d2;color:#fff;padding:12px 14px;border-radius:14px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.4)'; t.textContent = '📑 Your Oqood for ' + ch.join(', ') + ' is registered. See it under Portfolio › My properties.'; document.body.appendChild(t); setTimeout(function () { t.remove() }, 7000) } catch (e) {} }).catch(function () {}) }
+  setTimeout(oqSync, 4000);
+  window.UNIT = { projFind: projFind, open: open, claim: claim, read: read, pick: pick, merge: merge, mine: mine, otp: otp, pdfText: pdfText, PRE: PRE, preOf: preOf, approvals: approvals, oqSync: oqSync };
 })();
