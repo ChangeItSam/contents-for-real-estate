@@ -447,19 +447,13 @@
     var near = function (w, j0, j1) { for (var j = Math.max(0, j0); j <= j1; j++) if (same(toks[j], w)) return true; return false };
     // 3 words at a time (Sam, 29 Dec 2026: "make sure 3 of my words are tracked, then hold and wait for the next 3"):
     // the text moves only when the last 3 words he said match 3 words in a row in the script just ahead; otherwise it holds.
-    // word by word (Sam, 29 Dec 2026): it locks on once 3 words in a row match the script; after that each word he says that is
-    // the next word in the script moves it one word. Anything else holds it. The text shows them one at a time, never in a jump.
-    var locked = 0;
-    var tri = function (c, a, b, d) { var k;
-      for (k = Math.max(0, c - 3); k <= Math.min(toks.length - 3, c + 25); k++) if (same(toks[k], a) && same(toks[k + 1], b) && same(toks[k + 2], d)) return k;
-      for (k = Math.max(0, c - 2); k <= Math.min(toks.length - 3, c + 12); k++) { var m = 0, real = 0; [[toks[k], a], [toks[k + 1], b], [toks[k + 2], d]].forEach(function (z) { if (same(z[0], z[1])) { m++; if (!STOP[z[1]]) real++ } }); if (m >= 2 && real >= 2) return k }
-      return -1 };
     var align = function (from, ws) {
       var c = from;
-      for (var i = 0; i < ws.length; i++) {
-        if (locked && c < toks.length && same(toks[c], ws[i])) { c++; continue }   // the next word of the script: one step
-        if (locked && c + 1 < toks.length && !STOP[ws[i]] && same(toks[c + 1], ws[i]) && i > 0) { c += 2; continue }   // he skipped one small word
-        if (i >= 2 && !(STOP[ws[i - 2]] && STOP[ws[i - 1]] && STOP[ws[i]])) { var h = tri(c, ws[i - 2], ws[i - 1], ws[i]); if (h >= 0 && h + 3 > c) { c = h + 3; locked = 1 } }
+      for (var i = 2; i < ws.length; i++) {
+        var a = ws[i - 2], b = ws[i - 1], d = ws[i]; if (STOP[a] && STOP[b] && STOP[d]) continue;
+        var hit = -1; for (var k = Math.max(0, c - 3); k <= Math.min(toks.length - 3, c + 25); k++) if (same(toks[k], a) && same(toks[k + 1], b) && same(toks[k + 2], d)) { hit = k; break }
+        if (hit < 0) for (var k2 = Math.max(0, c - 2); k2 <= Math.min(toks.length - 3, c + 12); k2++) { var m = (same(toks[k2], a) ? 1 : 0) + (same(toks[k2 + 1], b) ? 1 : 0) + (same(toks[k2 + 2], d) ? 1 : 0), real = [[toks[k2], a], [toks[k2 + 1], b], [toks[k2 + 2], d]].filter(function (z) { return same(z[0], z[1]) && !STOP[z[1]] }).length; if (m >= 2 && real >= 2) { hit = k2; break } }   // a number or name the phone spells differently doesn't stop it
+        if (hit >= 0 && hit + 3 > c) c = hit + 3
       }
       return c;
     };
@@ -467,14 +461,14 @@
     var heard = function (ws, idx) {
       if (!run || manual) return;
       window.__tpGot = 1; try { var hd = $('.tphd'); if (hd) hd.textContent = '🎤 ' + ws.slice(-6).join(' ') } catch (e) {}
-      // everything heard since he started (or since the text was moved by hand) is matched again as one stream, so short or repeated pieces from the phone still line up (Sam, 29 Dec 2026)
-      if (!(idx in hist)) hord.push(idx); hist[idx] = ws; var all = []; hord.forEach(function (k0) { all = all.concat(hist[k0] || []) }); if (all.length > 300) { from0 = Math.max(cur, tgt); hist = {}; hord = [idx]; hist[idx] = ws; all = ws.slice() }
-      locked = from0 > 0 ? 1 : 0; var c = align(from0, all), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
+      if (an && window.__tpLvl && performance.now() - lastVoice > 1500) return;   // only his voice: words heard while the mic shows no close, loud voice (someone across the room, TV) are ignored (Sam, 29 Dec 2026)
+      if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, tgt, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
+      var c = align(base, ws), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
       if (c > top) q.push([c, performance.now()]);
     };
-    var tgt = 0, stepT = 0, hist = {}, hord = [], from0 = 0;
-    var flushQ = function (dt) { while (q.length) tgt = Math.max(tgt, q.shift()[0]); if (tgt > cur + 8) cur = tgt - 3; stepT += dt || 0; while (cur < tgt && stepT >= 0.11) { cur++; stepT -= 0.11 } if (cur >= tgt) stepT = 0; curF = cur };   // one word at a time
-    var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); tgt = cur; locked = cur > 0 ? 1 : 0; hist = {}; hord = []; from0 = cur; curF = cur; base = cur; uIdx = -2; shown = -1; mark();
+    var tgt = 0, stepT = 0;
+    var flushQ = function (dt) { while (q.length) tgt = Math.max(tgt, q.shift()[0]); if (tgt > cur + 10) cur = tgt - 4; stepT += dt || 0; while (cur < tgt && stepT >= 0.1) { cur++; stepT -= 0.1 } if (cur >= tgt) stepT = 0; curF = cur };   // the words light up one after another, never 3-4 in a blink (Sam, 29 Dec 2026)
+    var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); tgt = cur; curF = cur; base = cur; uIdx = -2; shown = -1; mark();
       var el = sp[Math.max(0, cur - 1)]; if (el && !keepY) { y = Math.max(0, el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2); t.style.transform = 'translateY(' + (-y) + 'px)' } };
     var startSR = function () {
       var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
