@@ -182,9 +182,13 @@
     if (re && (kc === 'msg' || kc === 'fu' || kc === 'ref')) { var rx = kc === 'msg' ? /whats|message|sms|e-?mail/i : kc === 'fu' ? /follow/i : /referr/i, c1 = cm.filter(function (x) { return !x.off && rx.test(x.n || '') })[0]; if (c1) return c1.id }
     var nm = String(p.n || '').trim() + (p.u === 'AED' && !/aed/i.test(p.n || '') ? ' (AED)' : ''), lo = nm.toLowerCase(), c2 = cm.filter(function (x) { return String(x.n || '').trim().toLowerCase() === lo })[0];
     if (!c2 && nm) { c2 = { id: 'c_g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: nm }; cm.push(c2) } if (!c2) return ''; if (c2.off) delete c2.off; return c2.id }
+  // 🎯 the goal the meter is showing right now (Sam, 29 Dec 2026: the daily log shows only that goal's lines; switch the goal to log another)
+  var fgBusy = 0;
+  function focusGoal(D) { if (fgBusy) return D.goal || null; fgBusy = 1; try { var R = window.DIAL && DIAL.calc ? DIAL.calc(D) : null, g = R && R.g, id = (g && g.id) || (R && R.gid) || (D.dial && D.dial.gid); if (!id || id === 'main') return D.goal || null; return (D.goals || []).filter(function (x) { return x.id === id })[0] || D.goal || null } catch (e) { return D.goal || null } finally { fgBusy = 0 } }
+  function focus(D) { var g = focusGoal(D); if (!g) return null; var B = g.lad || g.pm; if (!B || !B.params) return null; link(D); var keys = []; B.params.forEach(function (p) { if (p && p.cm) keys.push(p.cm) }); return { name: String(g.text || g.name || 'my goal').slice(0, 60), keys: keys, deal: B.params.some(function (p) { return p && workCat(p) === 'deal' }) } }
   function link(D) { try {
       // only the main goal, plus another goal that has really been logged on, gets lines in the daily log; others stay out of it (Sam, 29 Dec 2026)
-      var G = (D.goal ? [D.goal] : []).concat((D.goals || []).filter(function (g) { var B = g && (g.lad || g.pm); return B && (B.log || []).length && !g.done }));
+      var FG = focusGoal(D), G = (D.goal ? [D.goal] : []).concat((D.goals || []).filter(function (g) { var B = g && (g.lad || g.pm); return B && ((B.log || []).length || g === FG) && !g.done }));
       var keep = {}; G.forEach(function (g) { var B = g.lad || g.pm; (B.params || []).forEach(function (p) { if (p && p.cm) keep[p.cm] = 1 }) });
       (D.goals || []).forEach(function (g) { if (G.indexOf(g) >= 0) return; var B = g && (g.lad || g.pm); if (B && B.params) B.params.forEach(function (p) { if (p && p.cm && /^c_g/.test(p.cm) && !keep[p.cm]) delete p.cm }) });
       var P0 = D.plan = D.plan || {}, LG0 = P0.log || {}; P0.cm = (P0.cm || []).filter(function (c) { if (!/^c_g/.test(c.id) || keep[c.id]) return true; var used = Object.keys(LG0).some(function (d) { return +((LG0[d] || {})[c.id]) > 0 }); return used });   // tidy lines made for goals that aren't being worked on
@@ -218,5 +222,5 @@
     else { var cm = P.cm = P.cm || [], re = kc === 'msg' ? /whats|message|sms|e-?mail/i : kc === 'fu' ? /follow/i : /referr/i, c = cm.filter(function (x) { return !x.off && re.test(x.n || '') })[0]; if (!c) { c = { id: 'c_' + kc + Date.now().toString(36), n: kc === 'msg' ? 'Messages' : kc === 'fu' ? 'Follow-ups' : 'Referrals' }; cm.push(c) } key = c.id }
     L[key] = Math.max(+L[key] || 0, P.draft && P.draft.date === d ? +P.draft[key] || 0 : 0) + n; if (P.draft && P.draft.date === d) P.draft[key] = L[key]; try { var DP = { msg: 'wa', call: 'warm', meet: 'office', ref: 'client' }; if (window.SUBC && DP[kc] && n > 0) { var pt = {}; pt[DP[kc]] = n; SUBC.add(D, d, kc, pt) } } catch (e) {} }   // the split stays equal to the total (Sam, 28 Dec 2026)
   function isLevel(g) { return !!(g && (g.lad || guess(g.text) || (g.unit && g.unit !== 'AED' && /level|semester|stage|module|exam|course/i.test(g.unit)))) }
-  window.LVL = { link: link, start: start, html: html, bind: bind, meters: meters, log: log, gacc: gacc, banks: banks, guess: guess, isLevel: isLevel, K: K };
+  window.LVL = { link: link, focus: focus, start: start, html: html, bind: bind, meters: meters, log: log, gacc: gacc, banks: banks, guess: guess, isLevel: isLevel, K: K };
 })();
