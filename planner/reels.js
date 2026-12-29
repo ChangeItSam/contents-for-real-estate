@@ -438,7 +438,9 @@
     var same = function (a, b) {
       if (!a || !b) return false; if (a === b || NUMW[a] === b || NUMW[b] === a) return true;
       if (a.length >= 5 && b.length >= 5 && a.slice(0, 4) === b.slice(0, 4) && Math.abs(a.length - b.length) <= 2) return true;   // plural / -ing / -ed
-      return (a.length >= 3 && b.length >= 3) && ((a + 's') === b || (b + 's') === a);
+      if ((a.length >= 3 && b.length >= 3) && ((a + 's') === b || (b + 's') === a)) return true;
+      if (a.length >= 4 && b.length >= 4 && Math.abs(a.length - b.length) <= 1) { var i = 0, j = 0, e = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++ } else { if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++ } } } return e + (a.length - i) + (b.length - j) <= 1 }   // one letter off ("realtor"/"realter")
+      return false;
     };
     // A word only counts when the words he said just before it also match the script just before it (the last 3 words agree).
     // Anything that doesn't match the script (other people talking, noise, ad-libs) is ignored and the text waits.
@@ -449,7 +451,9 @@
       var c = from;
       for (var i = 2; i < ws.length; i++) {
         var a = ws[i - 2], b = ws[i - 1], d = ws[i]; if (STOP[a] && STOP[b] && STOP[d]) continue;
-        for (var k = Math.max(0, c - 3); k <= Math.min(toks.length - 3, c + 25); k++) if (same(toks[k], a) && same(toks[k + 1], b) && same(toks[k + 2], d)) { if (k + 3 > c) c = k + 3; break }
+        var hit = -1; for (var k = Math.max(0, c - 3); k <= Math.min(toks.length - 3, c + 25); k++) if (same(toks[k], a) && same(toks[k + 1], b) && same(toks[k + 2], d)) { hit = k; break }
+        if (hit < 0) for (var k2 = Math.max(0, c - 2); k2 <= Math.min(toks.length - 3, c + 12); k2++) { var m = (same(toks[k2], a) ? 1 : 0) + (same(toks[k2 + 1], b) ? 1 : 0) + (same(toks[k2 + 2], d) ? 1 : 0), real = [[toks[k2], a], [toks[k2 + 1], b], [toks[k2 + 2], d]].filter(function (z) { return same(z[0], z[1]) && !STOP[z[1]] }).length; if (m >= 2 && real >= 2) { hit = k2; break } }   // a number or name the phone spells differently doesn't stop it
+        if (hit >= 0 && hit + 3 > c) c = hit + 3
       }
       return c;
     };
@@ -493,7 +497,7 @@
         if (deaf && tk) { if (performance.now() - (window.__srKick || 0) > 6000) { window.__srKick = performance.now(); stopSR(); startSR() } }   /* the words wait for him: no moving ahead on its own (Sam, 23 Dec 2026) */
         else if (false) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 6); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
         if (curF < cur) curF = cur; cur = Math.min(cur, sp.length);
-        var el = sp[Math.max(0, Math.min(cur - 1 + (cur ? 3 : 0), sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2 : y;
+        var el = sp[Math.max(0, Math.min(cur - 1, sp.length - 1))], ty = el ? el.offsetTop - w.clientHeight * 0.40 + el.offsetHeight / 2 : y;   // the line he is reading sits a line lower, with the next lines in view (Sam, 29 Dec 2026)
         if (!dg) y += (ty - y) * Math.min(1, dt * 16);
       }
       if (y < 0) y = 0; if (!dg) t.style.transform = 'translateY(' + (-y) + 'px)'; mark();
