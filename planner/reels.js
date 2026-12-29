@@ -375,6 +375,7 @@
   var LIPO = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], LIPI = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
 
   function prompter(r, s, cam, save) {
+    window.__tpGot = 0; window.__tpFb = 0; window.__tpTalk = 0;
     var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.v4) { set.v4 = 1; set.wps = Math.min(5, Math.max(3.8, set.wps)); set.speed = Math.min(160, Math.max(75, set.speed || 55)) } if (!set.v5) { set.v5 = 1; set.wps = 2.3; if (set.mode === 'auto') set.mode = '' }   /* (Sam, 23 Dec 2026) too fast: follow the voice, 3 words ahead, then wait */ if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
     if (!set.cd) set.cd = 3; if (set.beep == null) set.beep = 1; if (set.trim == null) set.trim = 1; if (!set.fx) set.fx = 'off'; if (set.fxs == null) set.fxs = 70; if (!set.who) set.who = 'off';
     var hooks = (s.hooks || []).filter(function (x) { return String(x).trim() }), part = 0; // 0 = full script, 1.. = hook n
@@ -391,7 +392,7 @@
       '<div class="tppan" data-p="bg" hidden><b>🖼️ Background</b><span class="tpbgl"></span><small>The background is saved with this script. Your own photos stay on this phone.</small><input type="file" accept="image/*" class="tpup" hidden></div>' +
       '<div class="tppan" data-p="more" hidden><b>⏱ Countdown</b><span><button data-cd="3">3 s</button><button data-cd="5">5 s</button><button data-cd="10">10 s</button><button data-beep>🔔 Beep</button></span>' +
         '<b>📐 Guides</b><span><button data-grid>Instagram safe zones + grid</button></span><b>✂️ Auto-trim</b><span><button data-trim>Cut the silence at the start and end</button></span></div>' +
-      '<div class="tptip" hidden></div><div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div>' +
+      '<div class="tptip" hidden></div><div class="tpn" hidden></div><div class="tprec" hidden>● REC <span>0:00</span></div><div class="tpvu"><i></i></div><div class="tphd"></div>' +
       '<div class="tpb"><div class="tpz"><button data-z="0.5">.5×</button><button data-z="1">1×</button><button data-z="2">2×</button><span class="tpzv">1×</span><button data-z="frame" class="tpfr" hidden aria-label="Frame">▯ 9:16</button><button data-z="flip" aria-label="Switch camera">🔄</button><button data-pp="fx" aria-label="Beauty and make-up">✨</button><button data-pp="bg" aria-label="Background">🖼️</button><button data-a="ring" aria-label="Ring light">💡</button><button data-pp="more" aria-label="More settings">⚙️</button></div>' +
       '<button data-a="x" aria-label="Close">✕</button><button data-a="r" aria-label="Back to start">⏮</button><button data-a="go">▶ Practice</button><button data-a="rec" class="big">● Record</button>' +
       '<button data-a="mode" class="wide">' + MODES[set.mode] + '</button><button data-a="s-" aria-label="Slower">🐢</button><span class="tps"></span><button data-a="s+" aria-label="Faster">🐇</button>' +
@@ -424,7 +425,7 @@
     var level = function () {
       if (!an) return 0; an.getFloatTimeDomainData(buf); var s2 = 0; for (var i = 0; i < buf.length; i++) s2 += buf[i] * buf[i];
       var rms = Math.sqrt(s2 / buf.length); floor = rms < floor ? floor * 0.9 + rms * 0.1 : floor * 0.999 + rms * 0.001;
-      var on = rms > Math.max(floor * 3, 0.008), now = performance.now(); if (on) lastVoice = now; talking = now - lastVoice < 380;
+      var on = rms > Math.max(floor * 3, 0.008), now = performance.now(); if (rms > 0.002) window.__tpLvl = 1; if (on) lastVoice = now; talking = now - lastVoice < 380;
       if (rec && on) { var at = (Date.now() - t0) / 1000; if (talk0 < 0) talk0 = at; talk1 = at }
       $('.tpvu i').style.width = Math.min(100, rms * 900) + '%'; $('.tpvu').className = 'tpvu' + (talking ? ' on' : '');
       return talking;
@@ -455,7 +456,8 @@
     var base = 0, uIdx = -1, q = [];   // q: positions he reached, shown half a second after he says them
     var heard = function (ws, idx) {
       if (!run || manual) return;
-      if (an && performance.now() - lastVoice > 1500) return;   // only his voice: words heard while the mic shows no close, loud voice (someone across the room, TV) are ignored (Sam, 29 Dec 2026)
+      window.__tpGot = 1; try { var hd = $('.tphd'); if (hd) hd.textContent = '🎤 ' + ws.slice(-6).join(' ') } catch (e) {}
+      if (an && window.__tpLvl && performance.now() - lastVoice > 1500) return;   // only his voice: words heard while the mic shows no close, loud voice (someone across the room, TV) are ignored (Sam, 29 Dec 2026)
       if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
       var c = align(base, ws), top = q.length ? q[q.length - 1][0] : cur;
       if (c > top) q.push([c, performance.now()]);
@@ -466,7 +468,7 @@
     var startSR = function () {
       var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
       try { sr = new R() } catch (e) { sr = null; return }
-      sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
+      sr.lang = /^en/i.test(navigator.language || '') ? navigator.language : 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
       sr.onresult = function (e) { lastSR = performance.now(); for (var i = e.resultIndex; i < e.results.length; i++) heard(String(e.results[i][0].transcript).split(/\s+/).map(norm).filter(Boolean), sid + ':' + i) };
       sr.onend = function () { if (srOn) { sid++; setTimeout(function () { if (!srOn || !sr) return; try { sr.start() } catch (e) { try { stopSR(); srOn = 0; setTimeout(startSR, 300) } catch (x) {} } }, 150) } };
       sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { srOn = 0; set.mode = 'voice'; $('[data-a="mode"]').textContent = MODES.voice; spd(); tip('Word tracking is not allowed on this phone (turn on Dictation in Settings › General › Keyboard). Using “Moves when I talk” instead.') } };
@@ -485,7 +487,8 @@
       if (set.mode === 'auto') y += set.speed * dt;
       else {
         flushQ();
-        if (set.mode === 'voice' || (set.mode === 'words' && !srOn)) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
+        if (set.mode === 'words' && srOn && !window.__tpGot && tk) { window.__tpTalk = (window.__tpTalk || 0) + dt; if (window.__tpTalk > 5 && !window.__tpFb) { window.__tpFb = 1; tip('This phone isn\'t sending your words to the app, so the text now moves while you talk. Tip: open the Planner in Safari (not from the Home Screen icon) for word tracking.') } }   // never stuck (Sam, 29 Dec 2026)
+        if (set.mode === 'voice' || (set.mode === 'words' && (!srOn || window.__tpFb))) { if (tk) { curF += set.wps * dt; cur = Math.max(cur, Math.floor(curF)) } }
         var deaf = set.mode === 'words' && srOn && performance.now() - Math.max(lastSR, window.__srFirst || 0) > 1200;   // recognition silent while he talks (Sam, 10 Dec 2026)
         if (deaf && tk) { if (performance.now() - (window.__srKick || 0) > 6000) { window.__srKick = performance.now(); stopSR(); startSR() } }   /* the words wait for him: no moving ahead on its own (Sam, 23 Dec 2026) */
         else if (false) { var hc = Math.max(cur, q.length ? q[q.length - 1][0] : 0); curF = Math.min(curF + set.wps * dt, hc + 6); cur = Math.max(cur, Math.floor(curF)) }   // keep gliding while he talks between recognition results
@@ -844,7 +847,7 @@
     '.tpb button{min-width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font:800 15px Montserrat,system-ui,sans-serif;padding:0 12px;cursor:pointer}' +
     '.tpt span{transition:color .2s}.tpt span.rd{color:rgba(255,255,255,.4)}.tpt span.now{color:#F3DC97;text-shadow:0 0 18px rgba(243,220,151,.6)}.tpt span.nx{color:#fff;text-decoration:underline;text-decoration-color:rgba(243,220,151,.7);text-underline-offset:6px}' +
     '.tpcam{position:absolute;left:0;right:0;top:55%;text-align:center;font:700 16px Montserrat,system-ui,sans-serif;color:#fff;padding:0 20px}' +
-    '.tpvu{position:absolute;left:14px;right:14px;top:calc(44% + 6px);height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.tpvu i{display:block;height:100%;width:0;background:#888;transition:width .08s}.tpvu.on i{background:#3ce6d2}' +
+    '.tphd{position:absolute;left:14px;right:14px;top:calc(44% + 14px);font:600 12px system-ui;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}' + '.tpvu{position:absolute;left:14px;right:14px;top:calc(44% + 6px);height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.tpvu i{display:block;height:100%;width:0;background:#888;transition:width .08s}.tpvu.on i{background:#3ce6d2}' +
     '.tpb button.wide{font-size:13px}' +
     '.tpb button.big{background:#F3DC97;color:#0B1F3A;min-width:110px}.tpc .tpb button.big{background:#e11;color:#fff}.tps{min-width:30px;text-align:center;font-weight:800}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
