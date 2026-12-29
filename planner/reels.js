@@ -467,13 +467,14 @@
     var heard = function (ws, idx) {
       if (!run || manual) return;
       window.__tpGot = 1; try { var hd = $('.tphd'); if (hd) hd.textContent = '🎤 ' + ws.slice(-6).join(' ') } catch (e) {}
-      if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, tgt, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
-      var c = align(base, ws), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
+      // everything heard since he started (or since the text was moved by hand) is matched again as one stream, so short or repeated pieces from the phone still line up (Sam, 29 Dec 2026)
+      if (!(idx in hist)) hord.push(idx); hist[idx] = ws; var all = []; hord.forEach(function (k0) { all = all.concat(hist[k0] || []) }); if (all.length > 300) { from0 = Math.max(cur, tgt); hist = {}; hord = [idx]; hist[idx] = ws; all = ws.slice() }
+      locked = from0 > 0 ? 1 : 0; var c = align(from0, all), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
       if (c > top) q.push([c, performance.now()]);
     };
-    var tgt = 0, stepT = 0;
+    var tgt = 0, stepT = 0, hist = {}, hord = [], from0 = 0;
     var flushQ = function (dt) { while (q.length) tgt = Math.max(tgt, q.shift()[0]); if (tgt > cur + 8) cur = tgt - 3; stepT += dt || 0; while (cur < tgt && stepT >= 0.11) { cur++; stepT -= 0.11 } if (cur >= tgt) stepT = 0; curF = cur };   // one word at a time
-    var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); tgt = cur; locked = cur > 0 ? 1 : 0; curF = cur; base = cur; uIdx = -2; shown = -1; mark();
+    var setAt = function (i, keepY) { q = []; cur = Math.max(0, Math.min(sp.length, i)); tgt = cur; locked = cur > 0 ? 1 : 0; hist = {}; hord = []; from0 = cur; curF = cur; base = cur; uIdx = -2; shown = -1; mark();
       var el = sp[Math.max(0, cur - 1)]; if (el && !keepY) { y = Math.max(0, el.offsetTop - w.clientHeight * 0.30 + el.offsetHeight / 2); t.style.transform = 'translateY(' + (-y) + 'px)' } };
     var startSR = function () {
       var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (set.mode !== 'words') return; if (!R) { tip('Word tracking is not available in this browser. Using “Moves when I talk”.'); return }
