@@ -377,6 +377,7 @@
   function prompter(r, s, cam, save) {
     window.__tpGot = 0; window.__tpFb = 0; window.__tpTalk = 0; window.__tpN = 0; window.__tpLast = '';
     var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.v4) { set.v4 = 1; set.wps = Math.min(5, Math.max(3.8, set.wps)); set.speed = Math.min(160, Math.max(75, set.speed || 55)) } if (!set.v5) { set.v5 = 1; set.wps = 2.3; if (set.mode === 'auto') set.mode = '' }   /* (Sam, 23 Dec 2026) too fast: follow the voice, 3 words ahead, then wait */ if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
+    if (!set.v4 || set.autoV) { set.v4 = 1; delete set.autoV; if (set.mode === 'voice' && (window.SpeechRecognition || window.webkitSpeechRecognition)) set.mode = 'words' }   // back to Follows words: a one-off tracking error had switched it to Moves when I talk for good (Sam, 29 Dec 2026)
     if (!set.cd) set.cd = 3; if (set.beep == null) set.beep = 1; if (set.trim == null) set.trim = 1; if (!set.fx) set.fx = 'off'; if (set.fxs == null) set.fxs = 70; if (!set.who) set.who = 'off';
     var hooks = (s.hooks || []).filter(function (x) { return String(x).trim() }), part = 0; // 0 = full script, 1.. = hook n
     var partText = function () { return part ? hooks[part - 1] : s.text || '' };
@@ -475,7 +476,7 @@
       sr.lang = /^en/i.test(navigator.language || '') ? navigator.language : 'en-US'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
       sr.onresult = function (e) { lastSR = performance.now(); for (var i = e.resultIndex; i < e.results.length; i++) heard(String(e.results[i][0].transcript).split(/\s+/).map(norm).filter(Boolean), sid + ':' + i) };
       sr.onend = function () { if (srOn) { sid++; setTimeout(function () { if (!srOn || !sr) return; try { sr.start() } catch (e) { try { stopSR(); srOn = 0; setTimeout(startSR, 300) } catch (x) {} } }, 150) } };
-      sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { srOn = 0; set.mode = 'voice'; $('[data-a="mode"]').textContent = MODES.voice; spd(); tip('Word tracking is not allowed on this phone (turn on Dictation in Settings › General › Keyboard). Using “Moves when I talk” instead.') } };
+      sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { srOn = 0; set.mode = 'voice'; set.autoV = 1; $('[data-a="mode"]').textContent = MODES.voice; spd(); tip('Word tracking is not allowed on this phone (turn on Dictation in Settings › General › Keyboard). Using “Moves when I talk” instead.') } };
       sid++; uIdx = -1; srOn = 1; srT0 = performance.now(); try { sr.start() } catch (e) { srOn = 0 }
     };
     var stopSR = function () { srOn = 0; if (sr) try { sr.stop() } catch (e) {} sr = null };
