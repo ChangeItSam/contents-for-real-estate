@@ -375,7 +375,7 @@
   var LIPO = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], LIPI = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
 
   function prompter(r, s, cam, save) {
-    window.__tpGot = 0; window.__tpFb = 0; window.__tpTalk = 0;
+    window.__tpGot = 0; window.__tpFb = 0; window.__tpTalk = 0; window.__tpN = 0; window.__tpLast = '';
     var set = r.set; if (!set.wps) set.wps = 2.6; if (!set.v2) { set.v2 = 1; if (set.size < 44) set.size = 44 } if (!set.v3) { set.v3 = 1; set.wps = Math.min(5, Math.max(3.2, set.wps + 0.6)); set.speed = Math.min(160, Math.max(55, (set.speed || 40) + 15)) } if (!set.v4) { set.v4 = 1; set.wps = Math.min(5, Math.max(3.8, set.wps)); set.speed = Math.min(160, Math.max(75, set.speed || 55)) } if (!set.v5) { set.v5 = 1; set.wps = 2.3; if (set.mode === 'auto') set.mode = '' }   /* (Sam, 23 Dec 2026) too fast: follow the voice, 3 words ahead, then wait */ if (!set.mode) set.mode = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'words' : 'voice';
     if (!set.cd) set.cd = 3; if (set.beep == null) set.beep = 1; if (set.trim == null) set.trim = 1; if (!set.fx) set.fx = 'off'; if (set.fxs == null) set.fxs = 70; if (!set.who) set.who = 'off';
     var hooks = (s.hooks || []).filter(function (x) { return String(x).trim() }), part = 0; // 0 = full script, 1.. = hook n
@@ -460,7 +460,7 @@
     var base = 0, uIdx = -1, q = [];   // q: positions he reached, shown half a second after he says them
     var heard = function (ws, idx) {
       if (!run || manual) return;
-      window.__tpGot = 1; try { var hd = $('.tphd'); if (hd) hd.textContent = '🎤 ' + ws.slice(-6).join(' ') } catch (e) {}
+      window.__tpGot = 1; window.__tpLast = ws.slice(-6).join(' '); window.__tpN = (window.__tpN || 0) + 1;
       if (idx !== uIdx) { uIdx = idx; base = Math.max(cur, tgt, q.length ? q[q.length - 1][0] : 0) }   // a new phrase starts where he is now
       var c = align(base, ws), top = q.length ? q[q.length - 1][0] : Math.max(cur, tgt);
       if (c > top) q.push([c, performance.now()]);
@@ -487,6 +487,7 @@
     var beep = function (hi) { if (!set.beep || !actx) return; try { var g = actx.createGain(), os = actx.createOscillator(); os.frequency.value = hi ? 1320 : 880; g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (hi ? 0.35 : 0.15)); os.connect(g); g.connect(actx.destination); os.start(); os.stop(actx.currentTime + 0.4) } catch (e) {} };
     var loop = function (ts) {
       if (!run) return; var dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+      if (ts - (window.__tpSt || 0) > 400) { window.__tpSt = ts; try { var hd = $('.tphd'); if (hd) hd.textContent = (set.mode === 'words' ? (srOn ? '🎤 listening' : '🎤 not listening') : '⚠️ mode: ' + set.mode) + ' · heard ' + (window.__tpN || 0) + ' · at word ' + cur + (window.__tpLast ? ' · “' + window.__tpLast + '”' : '') } catch (e) {} }   // status line, so a screenshot shows what the teleprompter is doing (Sam, 29 Dec 2026)
       var tk = level();
       if (set.mode === 'auto') y += set.speed * dt;
       else {
