@@ -1226,6 +1226,10 @@ async function acApi(request, env, ctx) {
         if (q.su && em && q.su !== em) continue;   // someone else's unit
         if (em && !q.uem) { try { await db.prepare("UPDATE unit_share SET uem = ?2 WHERE code = ?1 AND (uem IS NULL OR uem = '')").bind(c, em).run(); await oqSend(c, em, q.oq, q.proj || "your property", q.unit || "") } catch (e) {} }   // was waiting: notify + email now
         out[c] = { code: c, oq: q.oq, at: q.at, proj: q.proj, unit: q.unit } }
+      const U = String(p.units || "").split("\n").map(x => x.split("|").map(y => y.trim().toLowerCase().slice(0, 80))).filter(x => x[0] && x[1]).slice(0, 20);   // properties added from an agent before the code was kept (before 28 Dec 2026): match the waiting Oqood by project + unit
+      for (const u of U) { const q = await db.prepare("SELECT o.code, o.oq, o.at, o.proj, o.unit FROM unit_oq o JOIN unit_share s ON s.code = o.code WHERE (o.uem IS NULL OR o.uem = '') AND +s.used = 1 AND (s.uem IS NULL OR s.uem = '') AND lower(o.proj) = ?1 AND lower(o.unit) = ?2").bind(u[0], u[1]).first(); if (!q || !q.oq) continue;
+        if (em) { try { await db.prepare("UPDATE unit_share SET uem = ?2 WHERE code = ?1 AND (uem IS NULL OR uem = '')").bind(q.code, em).run(); await oqSend(q.code, em, q.oq, q.proj || "your property", q.unit || "") } catch (e) {} }
+        out[q.code] = { code: q.code, oq: q.oq, at: q.at, proj: q.proj, unit: q.unit, pu: u[0] + "|" + u[1] } }
       if (em) { const r = await db.prepare("SELECT code, oq, at, proj, unit FROM unit_oq WHERE uem = ?1 ORDER BY at DESC LIMIT 30").bind(em).all(); for (const x of (r.results || [])) out[x.code] = x }
       return J({ ok: true, L: Object.values(out) });
     }
