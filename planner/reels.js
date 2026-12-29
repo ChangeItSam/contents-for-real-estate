@@ -407,7 +407,7 @@
     // ---- script text (full script or one hook)
     var build = function () {
       var n = 0; toks = [];
-      t.innerHTML = partText().split('\n').map(function (l) {
+      t.innerHTML = partText().replace(/【entity-([^¦】]+)¦[^】]*】/g, '$1').replace(/【[^】]*】/g, '').replace(/\*\*|__|^#+\s*/gm, '').split('\n').map(function (l) {   // tags pasted from AI chats (【entity-Nakheel¦…】, **bold**) show as plain words (Sam, 29 Dec 2026)
         if (!l.trim()) return '<p class="gap"></p>';
         return '<p>' + l.trim().split(/\s+/).map(function (wd) { toks.push(norm(wd)); return '<span data-i="' + (n++) + '">' + esc(wd) + '</span>' }).join(' ') + '</p>';
       }).join('') + '<p class="gap"></p><p class="end">— END —</p>';
