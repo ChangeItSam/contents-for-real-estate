@@ -107,7 +107,8 @@
   function bind(el, D) { [].forEach.call(el.querySelectorAll('[data-acts]'), function (b) { b.onclick = function () { open(D, { k: 'm' }); if (b.getAttribute('data-acts') === 'pdf') setTimeout(function () { var p = document.getElementById('atpd'); if (p) p.click() }, 50) } }) }
   // 📝 the daily log, also in Journal (Sam, 20 Dec 2026): the very same end-of-day report as in Goals. It writes to the same daily log
   // (plan.log + the report draft), so Goals, Journal, the goal meter pop-ups, the statement and the monthly report all show one set of numbers.
-  function dlogHTML(D) {
+  function dlogHTML(D) { try { if (window.LVL && LVL.link) LVL.link(D) } catch (e) {}   // each goal step has its line here (Sam, 29 Dec 2026)
+
     var P = D.plan || {}, t = ymd(new Date()), L = (P.log || {})[t] || {}, DR = P.draft && P.draft.date === t ? P.draft : null, cm = (P.cm || []).filter(function (c) { return !c.off }), gen = P.pro === 'general';
     var val = function (k) { return Math.max(+L[k] || 0, DR ? +DR[k] || 0 : 0) };
     var rows = (gen ? [] : [['raw', '🧲 Leads received'], ['q', '📞 Conversations / calls'], ['meet', '👥 Meetings / viewings']]).concat(cm.map(function (c) { return [c.id, '• ' + c.n] }));
