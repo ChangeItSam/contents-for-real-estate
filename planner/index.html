@@ -2605,7 +2605,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   // anything else opens the calendar on that day with the reminder highlighted.
   function openRem(t,id){try{id=String(id||'');var cid=id.replace(/^c_/,'').replace(/_\d{4}-\d{2}-\d{2}$/,''),ds=(id.match(/_(\d{4}-\d{2}-\d{2})$/)||[])[1]||'',e=(D.cal||[]).filter(function(x){return x.id===cid})[0];
     var pm=cid.match(/^(rmd_pp|pp|od|rcb|rco|rc|rln|rlf|rts|rnw|scy|mx)/),A=(D.port&&D.port.assets)||[];
-    if(pm){var a=A.filter(function(x){return x.uid&&cid.indexOf(x.uid,pm[1].length)===pm[1].length})[0];if(a){a.jt=/^(rmd_pp|pp|od|scy)$/.test(pm[1])?'pay':pm[1]==='mx'?'ho':'ten';go('port');var op=function(){OWN.open(D,a,{save:save,go:go})};if(window.OWN)setTimeout(op,350);else{var so=document.createElement('script');so.src='/planner/own.js?v=44';so.onload=function(){setTimeout(op,200)};document.head.appendChild(so)}return}}
+    if(pm){var a=A.filter(function(x){return x.uid&&cid.indexOf(x.uid,pm[1].length)===pm[1].length})[0];if(a){a.jt=/^(rmd_pp|pp|od|scy)$/.test(pm[1])?'pay':pm[1]==='mx'?'ho':'ten';go('port');var op=function(){OWN.open(D,a,{save:save,go:go})};if(window.OWN)setTimeout(op,350);else{var so=document.createElement('script');so.src='/planner/own.js?v=45';so.onload=function(){setTimeout(op,200)};document.head.appendChild(so)}return}}
     if(/^mtr_/.test(cid)){go('home');if(window.METER)setTimeout(function(){METER.pop(D,{card:card,save:save,go:go},1,+(cid.split('_')[1])||0)},600);return}
     if(/^(rent|rmd_rent|bill)/.test(cid)){go('money');return}
     if(/^fm_/.test(cid)||t==='fam'){go('fam');return}
