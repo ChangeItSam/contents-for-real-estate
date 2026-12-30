@@ -11,8 +11,10 @@
   function A(n) { return (window.PLCUR&&PLCUR.lab?PLCUR.lab():'AED') + ' ' + Math.round((window.PLCUR&&PLCUR.cv?PLCUR.cv(n):(+n || 0))).toLocaleString('en-US') }
   function due(g) { var b = String(g.by || g.year || ''); if (/^\d{4}-\d{2}$/.test(b)) return new Date(+b.slice(0, 4), +b.slice(5, 7), 0); if (/^\d{4}$/.test(b)) return new Date(+b, 11, 31); var d = new Date(); d.setFullYear(d.getFullYear() + 1); return d }
   function wkKey(d) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ld(x) }
+  function svFix(D) { var dl = D.dial = D.dial || {}, W = dl.wonIds = dl.wonIds || []; [['main', D.goal]].concat((D.goals || []).map(function (g) { return [g && g.id, g] })).forEach(function (x) { var g = x[1]; if (!g || g.svMig || !isSave(g)) return; g.svMig = 1;
+    if (g.reached && !((+g.saved || 0) >= +g.amt)) { delete g.reached; var wi = W.indexOf(x[0]); if (wi >= 0) W.splice(wi, 1); if (dl.won === x[0]) delete dl.won; try { D.cele = (D.cele || []).filter(function (c) { return !(c.t === 'goal' && String(c.msg || '') === 'Goal reached: ' + GT(g)) }) } catch (e) {} } }) }   // undo the automatic "reached" of a savings goal from before (Sam, 30 Dec 2026)
   function goals(D) {   // open goals with a number, earliest deadline first
-    var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done && !D.goal.reached) L.push({ id: 'main', g: D.goal });
+    try { svFix(D) } catch (e) {} var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done && !D.goal.reached) L.push({ id: 'main', g: D.goal });
     (D.goals || []).forEach(function (g) { if (!g.done && !g.reached && !g.auto && !g.health && !g.fam) L.push({ id: g.id, g: g }) });   // ladder rungs copied into My goals (auto) stay off the dial unless planned
     L.forEach(function (x) { var a = +x.g.amt; if (a >= 1000) { var m = Math.pow(10, Math.floor(Math.log(a) / Math.LN10) - 2), r = Math.round(a / m) * m; if (r !== a && Math.abs(r - a) / a < 3e-4) x.g.amt = r } });   // 700,015 → 700,000: leftovers of old currency round trips (Sam, 9 Dec 2026)
     L.forEach(function (x) { if (!(+x.g.amt > 0) && window.GPLAN && GPLAN.parseTarget) { var t = GPLAN.parseTarget(x.g.text); if (t.amt) { x.g.amt = t.amt; x.g.unit = x.g.unit || t.unit } } });
@@ -457,8 +459,20 @@
       setTimeout(function () { var p = document.getElementById('ngpm'); if (p) { var lb = p.previousElementSibling && p.previousElementSibling.previousElementSibling; (lb || p).scrollIntoView({ behavior: 'smooth', block: 'start' }) } }, 250) }, 150) }
   // a reached goal celebrates once: the fanfare plays one time, poppers stay in the background for the day, and the goal leaves the dial
   // (before 13 Dec 2026 the dial picked the reached goal again and replayed the win sound on every tap)
+  // 🏦 a savings goal (children's education, emergency fund…) is reached only when the money is actually moved into its account (Sam, 30 Dec 2026)
+  function isSave(g) { return !!g && +g.amt > 0 && /\bsav(e|ing|ings)\b|fund|education|school|college|university|emergency|nest ?egg/i.test(GT(g)) }
+  function saveAsk(D, k, R) { var g = R.g, q = D.dial.svAsk = D.dial.svAsk || {}; if (q[R.gid] === td() || document.getElementById('gsvm')) return;
+    var T = +g.amt, have = +g.saved || 0, left = Math.max(0, T - have), m = document.createElement('div'); m.id = 'gsvm'; m.className = 'modal-bg'; m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    m.innerHTML = '<div class="card" style="max-width:440px;width:100%"><div class="h2">🎯 ' + esc(GT(g)) + '</div><p>Your earnings have reached <b>' + A(T) + '</b> for this goal. Do you want to put it into your savings account for it?</p>' + (have ? '<p class="sub">Already moved: ' + A(have) + ' · still to move: ' + A(left) + '</p>' : '') +
+      '<p class="sub">Transfer the money from your bank first, then type how much you moved. The goal is reached when the full ' + A(T) + ' is in that account.</p><input class="in" id="gsva" type="number" inputmode="decimal" min="0" placeholder="Amount I transferred (AED)" value="' + (left || '') + '"><button class="btn full" id="gsvy" style="margin-top:8px">✅ I transferred it</button><button class="btn ghost full sm" id="gsvx" style="margin-top:6px">Not yet · ask me tomorrow</button></div>';
+    document.body.appendChild(m);
+    m.querySelector('#gsvx').onclick = function () { q[R.gid] = td(); if (k && k.save) k.save(); m.remove() };
+    m.querySelector('#gsvy').onclick = function () { var v = +m.querySelector('#gsva').value || 0; if (!(v > 0)) return; g.saved = have + v; (g.svLog = g.svLog || []).push({ d: td(), a: v }); q[R.gid] = td(); if (k && k.save) k.save(); m.remove();
+      if (g.saved >= T) won(D, k, R); else if (window.toast) toast('🏦 ' + A(v) + ' moved · ' + A(T - g.saved) + ' still to move') } }
   function won(D, k, R) {
-    var W = D.dial.wonIds = D.dial.wonIds || []; if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
+    var W = D.dial.wonIds = D.dial.wonIds || [];
+    if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
+    if (isSave(R.g) && !((+R.g.saved || 0) >= +R.g.amt)) { saveAsk(D, k, R); return }
     if (R.g) R.g.reached = R.g.reached || td(); D.dial.won = R.gid; if (W.indexOf(R.gid) >= 0) { if (k && k.save) k.save(); return } W.push(R.gid); if (W.length > 50) W.splice(0, W.length - 50);
     if (window.CELE && CELE.add) { CELE.add(D, { t: 'goal', msg: 'Goal reached: ' + GT(R.g), sub: '' }); try { CELE.run(D, k) } catch (e) {} }
     var nx = goals(D).filter(function (x) { return x.id !== R.gid })[0];
