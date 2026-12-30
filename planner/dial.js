@@ -13,8 +13,10 @@
   function wkKey(d) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ld(x) }
   function svFix(D) { var dl = D.dial = D.dial || {}, W = dl.wonIds = dl.wonIds || []; [['main', D.goal]].concat((D.goals || []).map(function (g) { return [g && g.id, g] })).forEach(function (x) { var g = x[1]; if (!g || g.svMig || !isSave(g)) return; g.svMig = 1;
     if (g.reached && !((+g.saved || 0) >= +g.amt)) { delete g.reached; var wi = W.indexOf(x[0]); if (wi >= 0) W.splice(wi, 1); if (dl.won === x[0]) delete dl.won; try { D.cele = (D.cele || []).filter(function (c) { return !(c.t === 'goal' && String(c.msg || '') === 'Goal reached: ' + GT(g)) }) } catch (e) {} } }) }   // undo the automatic "reached" of a savings goal from before (Sam, 30 Dec 2026)
+  function svFund(D) { var AS = (D.port = D.port || {}).assets = D.port.assets || []; [['main', D.goal]].concat((D.goals || []).map(function (g) { return [g && g.id, g] })).forEach(function (x) { var g = x[1]; if (!g || !x[0] || g.done || g.reached || !isSave(g) || g.fund) return;
+    g.fund = { src: [{ k: 'comm', share: 100 }], at: td(), log: [] }; if (!AS.some(function (a) { return a.gfund === x[0] })) AS.push({ n: /child|kid|education|school|college|universit/i.test(GT(g)) ? 'Children education fund' : String(GT(g)).replace(/^(save|saving)\s+(aed\s*[\d,]+\s*)?(for\s+)?(my\s+)?/i, '').replace(/\s+by\s+.*$/i, '').slice(0, 28).trim().replace(/^./, function (c) { return c.toUpperCase() }) + ' fund', cat: 'bank', v: 0, gfund: x[0], at: td() }) }) }   // 🏦 a savings goal gets its own account, filled from commission when it lands (Sam, 30 Dec 2026)
   function goals(D) {   // open goals with a number, earliest deadline first
-    try { svFix(D) } catch (e) {} var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done && !D.goal.reached) L.push({ id: 'main', g: D.goal });
+    try { svFix(D); svFund(D) } catch (e) {} var L = []; if (D.goal && String(D.goal.text || '').trim() && !D.goal.done && !D.goal.reached) L.push({ id: 'main', g: D.goal });
     (D.goals || []).forEach(function (g) { if (!g.done && !g.reached && !g.auto && !g.health && !g.fam) L.push({ id: g.id, g: g }) });   // ladder rungs copied into My goals (auto) stay off the dial unless planned
     L.forEach(function (x) { var a = +x.g.amt; if (a >= 1000) { var m = Math.pow(10, Math.floor(Math.log(a) / Math.LN10) - 2), r = Math.round(a / m) * m; if (r !== a && Math.abs(r - a) / a < 3e-4) x.g.amt = r } });   // 700,015 → 700,000: leftovers of old currency round trips (Sam, 9 Dec 2026)
     L.forEach(function (x) { if (!(+x.g.amt > 0) && window.GPLAN && GPLAN.parseTarget) { var t = GPLAN.parseTarget(x.g.text); if (t.amt) { x.g.amt = t.amt; x.g.unit = x.g.unit || t.unit } } });
@@ -484,9 +486,9 @@
   function won(D, k, R) {
     var W = D.dial.wonIds = D.dial.wonIds || [];
     if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
-    if (isSave(R.g)) { var fa2 = ((D.port || {}).assets || []).filter(function (a) { return a.gfund === (R.gid || 'main') })[0], sv2 = Math.max(+R.g.saved || 0, fa2 ? +fa2.v || 0 : 0); if (sv2 < +R.g.amt) { saveAsk(D, k, R); return } }
+    if (isSave(R.g)) { var fa2 = ((D.port || {}).assets || []).filter(function (a) { return a.gfund === (R.gid || 'main') })[0], sv2 = Math.max(+R.g.saved || 0, fa2 ? +fa2.v || 0 : 0); if (sv2 < +R.g.amt) { if (!R.g.fund || !(R.g.fund.log || []).length) saveAsk(D, k, R); return } }   /* after the first transfer, the fund app asks each time commission lands */
     if (R.g) R.g.reached = R.g.reached || td(); D.dial.won = R.gid; if (W.indexOf(R.gid) >= 0) { if (k && k.save) k.save(); return } W.push(R.gid); if (W.length > 50) W.splice(0, W.length - 50);
-    if (window.CELE && CELE.add) { CELE.add(D, { t: 'goal', msg: 'Goal reached: ' + GT(R.g), sub: '' }); try { CELE.run(D, k) } catch (e) {} }
+    if (window.CELE && CELE.add) { CELE.add(D, { t: 'goal', msg: (isSave(R.g) ? 'Goal funded: ' : 'Goal reached: ') + GT(R.g), sub: isSave(R.g) ? 'The full ' + A(+R.g.amt) + ' is in its account. 🎉' : '' }); try { CELE.run(D, k) } catch (e) {} }
     var nx = goals(D).filter(function (x) { return x.id !== R.gid })[0];
     if (window.FX && FX.win) FX.win('First goal reached! 🏆', nx ? 'Next up on your dial: ' + nx.g.text : 'Set your next goal in Goals');
     if (nx) { D.dial.gid = nx.id; D.dial.pin = 0; delete D.dial.start; if (D.plan) delete D.plan.jgid } if (k && k.save) k.save();
