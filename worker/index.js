@@ -7,7 +7,8 @@ export default {
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(acSync(env));
     { const d0 = new Date(event.scheduledTime || Date.now()); if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 30 && d0.getUTCMinutes() < 35) ctx.waitUntil(buildCheck(env).catch(() => {}));
       if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 40 && d0.getUTCMinutes() < 45) ctx.waitUntil(newsCheck(env).catch(() => {}));
-      if (d0.getUTCHours() === 7 && d0.getUTCMinutes() < 5) ctx.waitUntil(actPush(env).catch(() => {}));   // 11:00 Dubai: a nudge to members who haven't set a goal yet
+      if (d0.getUTCHours() === 7 && d0.getUTCMinutes() < 5) ctx.waitUntil(actPush(env).catch(() => {}));
+      if (d0.getUTCMinutes() % 15 < 5) ctx.waitUntil(mktAlert(env).catch(() => {}));   // 📈 big market news → phone alerts for members who switched them on   // 11:00 Dubai: a nudge to members who haven't set a goal yet
       if (d0.getUTCDay() === 6 && d0.getUTCHours() === 16 && d0.getUTCMinutes() < 5) ctx.waitUntil(mktDraft(env).catch(() => {})); }   // Saturday 20:00 Dubai: this week's market news, waiting for Sam's OK   // 09:40 Dubai: news for buyers' projects and areas   // 09:30 Dubai: construction % changes (after the 06:17 DLD refresh)
   },
   async fetch(request, env, ctx) {
@@ -35,7 +36,7 @@ export default {
     if (p === "/api/pl/hh") return hhApi(request, env);   // 👫 household: share the money view with a partner   // 🧭 Manager Command Centre teams
     if (p === "/api/pl/co") return coApi(request, env);   // company packages   // push notifications to all members   // Planner logins, loads and saves (D1)
     if (p === "/api/pl/profask" || p === "/api/pl/profasks") return profAsk(request, env, url);
-    if (p === "/api/pl/mktnews") return mktNews(url, ctx);   // 📈 market news headlines for the Planner's Market news app (Sam, 30 Dec 2026)   // professions people looked for and did not find (job title only)
+    if (p === "/api/pl/mktnews") return request.method === "POST" ? mktSub(request, env) : mktNews(url, ctx);   // 📈 market news headlines for the Planner's Market news app (Sam, 30 Dec 2026)   // professions people looked for and did not find (job title only)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
       const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
@@ -1769,19 +1770,48 @@ const MKT_Q = { gold: "gold price", silver: "silver price", oil: "oil prices Bre
   aapl: "Apple stock AAPL", msft: "Microsoft stock MSFT", nvda: "Nvidia stock NVDA", amzn: "Amazon stock AMZN", googl: "Alphabet Google stock", meta: "Meta Platforms stock", tsla: "Tesla stock TSLA",
   brk: "Berkshire Hathaway", jpm: "JPMorgan stock", v: "Visa stock", avgo: "Broadcom stock", amd: "AMD stock", nflx: "Netflix stock",
   emaar: "Emaar Properties DFM", dewa: "DEWA shares DFM", salik: "Salik shares", dtc: "Dubai Taxi Company shares", adnoc: "ADNOC shares", fab: "First Abu Dhabi Bank shares", dfm: "Dubai Financial Market index", fed: "Federal Reserve interest rates" };
+async function mktFetch(id, ctx) {
+  let q = MKT_Q[id]; if (!q) { if (!/^c:[a-z0-9 .&-]{2,40}$/.test(id)) return null; q = id.slice(2) + " stock" }
+  const src = "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:3d") + "&hl=en-AE&gl=AE&ceid=AE:en", key = new Request("https://mkt.cache/" + encodeURIComponent(q)), cache = caches.default;
+  let tx = null; try { const hit = await cache.match(key); if (hit) tx = await hit.text() } catch (e) {}
+  if (!tx) { try { const r = await fetch(src, { headers: { "user-agent": "Mozilla/5.0 (WealthPathPlanner news)" } }); if (r.ok) { tx = await r.text(); const put = cache.put(key, new Response(tx, { headers: { "cache-control": "max-age=1200" } })); if (ctx) ctx.waitUntil(put); else await put } } catch (e) {} }
+  if (!tx) return null;
+  const L = []; for (const m of tx.matchAll(/<item>([\s\S]*?)<\/item>/g)) { const it = m[1], g = re => { const x = it.match(re); return x ? x[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "" };
+    const t = g(/<title>([\s\S]*?)<\/title>/), l = g(/<link>([\s\S]*?)<\/link>/), so = g(/<source[^>]*>([\s\S]*?)<\/source>/), d = g(/<pubDate>([\s\S]*?)<\/pubDate>/);
+    if (t && /^https:\/\//.test(l)) L.push({ t: t.replace(new RegExp("\\s+-\\s+" + so.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), "").slice(0, 200), l: l.slice(0, 600), s: so.slice(0, 60), at: Date.parse(d) || 0 }); if (L.length >= 10) break }
+  L.sort((a, b) => b.at - a.at); return L;
+}
+// 🔔 the member's alert settings (which picks buzz their phone), kept with their account token only
+async function mktSub(request, env) {
+  if (!env.DB) return J({ ok: false }, 503); const db = env.DB; let b = {}; try { b = await request.json() } catch (e) { return J({ ok: false, err: "bad" }, 400) }
+  await db.prepare("CREATE TABLE IF NOT EXISTS mktsub (t TEXT PRIMARY KEY, em TEXT, sel TEXT, push TEXT, on1 INTEGER DEFAULT 0, day TEXT, n INTEGER DEFAULT 0, at INTEGER)").run();
+  const t = acTok(b.t); if (!t) return J({ ok: false, err: "auth" }, 403); const a = await db.prepare("SELECT em FROM acct WHERE t = ?1").bind(t).first(); if (!a) return J({ ok: false, err: "auth" }, 403);
+  const cl = v => (Array.isArray(v) ? v : []).map(x => String(x).toLowerCase().slice(0, 42)).filter(x => MKT_Q[x] || /^c:[a-z0-9 .&-]{2,40}$/.test(x)).slice(0, 12).join(",");
+  await db.prepare("INSERT INTO mktsub (t, em, sel, push, on1, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(t) DO UPDATE SET em = excluded.em, sel = excluded.sel, push = excluded.push, on1 = excluded.on1, at = excluded.at").bind(t, String(a.em || "").toLowerCase(), cl(b.sel), cl(b.push), b.on ? 1 : 0, Date.now()).run();
+  return J({ ok: true });
+}
+const MKT_BIG = /record high|all-time high|record low|plunge|plummet|crash|soar|surge|skyrocket|tumble|slump|sell-?off|rout|rally|rate cut|rate hike|cuts? (interest )?rates|raises? (interest )?rates|hikes? rates|holds? rates|emergency|halt|bankrupt|default|recall|charges|probe|antitrust|lawsuit|beats? (estimates|expectations|forecasts)|miss(es)? (estimates|expectations)|guidance|downgrade|upgrade|merger|acquir|takeover|buyback|stock split|war\b|sanction|tariff|OPEC|inflation (jumps|surges|cools|eases)|jobs report|payrolls|CEO (resigns|steps down|ousted)/i;
+async function mktAlert(env) {
+  if (!env.DB) return; const db = env.DB; try { await db.prepare("CREATE TABLE IF NOT EXISTS mktsent (h TEXT PRIMARY KEY, at INTEGER)").run() } catch (e) {}
+  let S; try { S = (await db.prepare("SELECT t, em, sel, push, day, n FROM mktsub WHERE on1 = 1 LIMIT 500").all()).results || [] } catch (e) { return } if (!S.length) return;
+  const now = Date.now(), day = new Date(now + 4 * 36e5).toISOString().slice(0, 10), keys = await pushInit(db), want = {};
+  S.forEach(u => String(u.push || u.sel || "").split(",").filter(Boolean).forEach(id => { (want[id] = want[id] || []).push(u) }));
+  for (const id of Object.keys(want).slice(0, 40)) {
+    const L = await mktFetch(id, null); if (!L) continue;
+    for (const x of L.filter(x => x.at && now - x.at < 90 * 6e4 && MKT_BIG.test(x.t)).slice(0, 2)) {
+      let h = 0; for (const c of (id + "|" + x.t.toLowerCase())) h = (h * 33 + c.charCodeAt(0)) >>> 0; const hk = id + ":" + h.toString(36);
+      if (await db.prepare("SELECT 1 FROM mktsent WHERE h = ?1").bind(hk).first()) continue; await db.prepare("INSERT OR IGNORE INTO mktsent (h, at) VALUES (?1, ?2)").bind(hk, now).run();
+      for (const u of want[id]) { const n = u.day === day ? +u.n || 0 : 0; if (n >= 8) continue; u.day = day; u.n = n + 1;
+        const P = await db.prepare("SELECT ep, p256dh, auth FROM pushsub WHERE t = ?1 OR (em != '' AND em = ?2)").bind(u.t, u.em || "").all();
+        const payload = JSON.stringify({ title: "📈 " + (MKT_N[id] || id.replace(/^c:/, "").toUpperCase()) + ": big news", body: x.t + (x.s ? " (" + x.s + ")" : ""), tab: "mkt", tag: "mkt-" + hk });
+        for (const s0 of (P.results || [])) { try { const st = await pushSend(keys, s0, payload); if (st === 404 || st === 410) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(s0.ep).run() } catch (e) {} }
+        await db.prepare("UPDATE mktsub SET day = ?2, n = ?3 WHERE t = ?1").bind(u.t, day, u.n).run() } } }
+  await db.prepare("DELETE FROM mktsent WHERE at < ?1").bind(now - 7 * 864e5).run();
+}
+const MKT_N = { gold: "Gold", silver: "Silver", oil: "Oil", spx: "S&P 500", ndx: "Nasdaq", dji: "Dow Jones", btc: "Bitcoin", eth: "Ethereum", aapl: "Apple", msft: "Microsoft", nvda: "Nvidia", amzn: "Amazon", googl: "Alphabet", meta: "Meta", tsla: "Tesla", brk: "Berkshire", jpm: "JPMorgan", v: "Visa", avgo: "Broadcom", amd: "AMD", nflx: "Netflix", emaar: "Emaar", dewa: "DEWA", salik: "Salik", dtc: "Dubai Taxi", adnoc: "ADNOC", fab: "FAB", dfm: "DFM index", fed: "Fed & rates" };
 async function mktNews(url, ctx) {
-  const ids = String(url.searchParams.get("q") || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean).slice(0, 12);
-  const out = {}, cache = caches.default;
-  await Promise.all(ids.map(async id => {
-    let q = MKT_Q[id]; if (!q) { if (!/^c:[a-z0-9 .&-]{2,40}$/.test(id)) return; q = id.slice(2) + " stock" }
-    const src = "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:3d") + "&hl=en-AE&gl=AE&ceid=AE:en", key = new Request("https://mkt.cache/" + encodeURIComponent(q));
-    let tx = null; try { const hit = await cache.match(key); if (hit) tx = await hit.text() } catch (e) {}
-    if (!tx) { try { const r = await fetch(src, { headers: { "user-agent": "Mozilla/5.0 (WealthPathPlanner news)" } }); if (r.ok) { tx = await r.text(); try { ctx.waitUntil(cache.put(key, new Response(tx, { headers: { "cache-control": "max-age=1200" } }))) } catch (e) {} } } catch (e) {} }
-    if (!tx) return;
-    const L = []; for (const m of tx.matchAll(/<item>([\s\S]*?)<\/item>/g)) { const it = m[1], g = re => { const x = it.match(re); return x ? x[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "" };
-      const t = g(/<title>([\s\S]*?)<\/title>/), l = g(/<link>([\s\S]*?)<\/link>/), so = g(/<source[^>]*>([\s\S]*?)<\/source>/), d = g(/<pubDate>([\s\S]*?)<\/pubDate>/);
-      if (t && /^https:\/\//.test(l)) L.push({ t: t.replace(new RegExp("\\s+-\\s+" + so.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), "").slice(0, 200), l: l.slice(0, 600), s: so.slice(0, 60), at: Date.parse(d) || 0 }); if (L.length >= 8) break }
-    L.sort((a, b) => b.at - a.at); out[id] = L.slice(0, 6) }));
+  const ids = String(url.searchParams.get("q") || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean).slice(0, 12), out = {};
+  await Promise.all(ids.map(async id => { const L = await mktFetch(id, ctx); if (L) out[id] = L.slice(0, 6).map(x => Object.assign(x, { big: MKT_BIG.test(x.t) ? 1 : 0 })) }));
   return new Response(JSON.stringify({ ok: true, at: Date.now(), n: out }), { headers: { "content-type": "application/json", "cache-control": "max-age=300" } });
 }
 async function pushDue(env) {
