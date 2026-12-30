@@ -34,7 +34,8 @@ export default {
     if (p === "/api/pl/team") return teamApi(request, env);
     if (p === "/api/pl/hh") return hhApi(request, env);   // 👫 household: share the money view with a partner   // 🧭 Manager Command Centre teams
     if (p === "/api/pl/co") return coApi(request, env);   // company packages   // push notifications to all members   // Planner logins, loads and saves (D1)
-    if (p === "/api/pl/profask" || p === "/api/pl/profasks") return profAsk(request, env, url);   // professions people looked for and did not find (job title only)
+    if (p === "/api/pl/profask" || p === "/api/pl/profasks") return profAsk(request, env, url);
+    if (p === "/api/pl/mktnews") return mktNews(url, ctx);   // 📈 market news headlines for the Planner's Market news app (Sam, 30 Dec 2026)   // professions people looked for and did not find (job title only)
     if (p.startsWith("/api/pl/")) return plApi(request, env, url);
     if (p === "/api/ics") {
       const k = (url.searchParams.get("k") || "").replace(/[^a-f0-9]/gi, "").slice(0, 40);
@@ -1761,6 +1762,27 @@ async function actPush(env) {
     for (const s0 of (S.results || [])) { try { const st = await pushSend(keys, s0, payload); if (st === 404 || st === 410) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(s0.ep).run(); } catch (e) {} }
     await db.prepare("INSERT INTO mails (em, kind, at) VALUES (?1, ?2, ?3) ON CONFLICT(em, kind) DO UPDATE SET at = excluded.at").bind(r.em, "pa" + (n + 1), new Date().toISOString()).run();
   }
+}
+// 📈 Market news: public headlines (Google News RSS) for the stocks, indices and commodities a member picks. Headlines + links only,
+// cached 20 minutes, no account needed, nothing about the member is sent or kept (Sam, 30 Dec 2026)
+const MKT_Q = { gold: "gold price", silver: "silver price", oil: "oil prices Brent", spx: "S&P 500", ndx: "Nasdaq", dji: "Dow Jones", btc: "Bitcoin price", eth: "Ethereum price",
+  aapl: "Apple stock AAPL", msft: "Microsoft stock MSFT", nvda: "Nvidia stock NVDA", amzn: "Amazon stock AMZN", googl: "Alphabet Google stock", meta: "Meta Platforms stock", tsla: "Tesla stock TSLA",
+  brk: "Berkshire Hathaway", jpm: "JPMorgan stock", v: "Visa stock", avgo: "Broadcom stock", amd: "AMD stock", nflx: "Netflix stock",
+  emaar: "Emaar Properties DFM", dewa: "DEWA shares DFM", salik: "Salik shares", dtc: "Dubai Taxi Company shares", adnoc: "ADNOC shares", fab: "First Abu Dhabi Bank shares", dfm: "Dubai Financial Market index", fed: "Federal Reserve interest rates" };
+async function mktNews(url, ctx) {
+  const ids = String(url.searchParams.get("q") || "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean).slice(0, 12);
+  const out = {}, cache = caches.default;
+  await Promise.all(ids.map(async id => {
+    let q = MKT_Q[id]; if (!q) { if (!/^c:[a-z0-9 .&-]{2,40}$/.test(id)) return; q = id.slice(2) + " stock" }
+    const src = "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:3d") + "&hl=en-AE&gl=AE&ceid=AE:en", key = new Request("https://mkt.cache/" + encodeURIComponent(q));
+    let tx = null; try { const hit = await cache.match(key); if (hit) tx = await hit.text() } catch (e) {}
+    if (!tx) { try { const r = await fetch(src, { headers: { "user-agent": "Mozilla/5.0 (WealthPathPlanner news)" } }); if (r.ok) { tx = await r.text(); try { ctx.waitUntil(cache.put(key, new Response(tx, { headers: { "cache-control": "max-age=1200" } }))) } catch (e) {} } } catch (e) {} }
+    if (!tx) return;
+    const L = []; for (const m of tx.matchAll(/<item>([\s\S]*?)<\/item>/g)) { const it = m[1], g = re => { const x = it.match(re); return x ? x[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "" };
+      const t = g(/<title>([\s\S]*?)<\/title>/), l = g(/<link>([\s\S]*?)<\/link>/), so = g(/<source[^>]*>([\s\S]*?)<\/source>/), d = g(/<pubDate>([\s\S]*?)<\/pubDate>/);
+      if (t && /^https:\/\//.test(l)) L.push({ t: t.replace(new RegExp("\\s+-\\s+" + so.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), "").slice(0, 200), l: l.slice(0, 600), s: so.slice(0, 60), at: Date.parse(d) || 0 }); if (L.length >= 8) break }
+    L.sort((a, b) => b.at - a.at); out[id] = L.slice(0, 6) }));
+  return new Response(JSON.stringify({ ok: true, at: Date.now(), n: out }), { headers: { "content-type": "application/json", "cache-control": "max-age=300" } });
 }
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();
