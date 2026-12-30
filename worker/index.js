@@ -7,6 +7,7 @@ export default {
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(acSync(env));
     { const d0 = new Date(event.scheduledTime || Date.now()); if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 30 && d0.getUTCMinutes() < 35) ctx.waitUntil(buildCheck(env).catch(() => {}));
       if (d0.getUTCHours() === 5 && d0.getUTCMinutes() >= 40 && d0.getUTCMinutes() < 45) ctx.waitUntil(newsCheck(env).catch(() => {}));
+      if (d0.getUTCHours() === 7 && d0.getUTCMinutes() < 5) ctx.waitUntil(actPush(env).catch(() => {}));   // 11:00 Dubai: a nudge to members who haven't set a goal yet
       if (d0.getUTCDay() === 6 && d0.getUTCHours() === 16 && d0.getUTCMinutes() < 5) ctx.waitUntil(mktDraft(env).catch(() => {})); }   // Saturday 20:00 Dubai: this week's market news, waiting for Sam's OK   // 09:40 Dubai: news for buyers' projects and areas   // 09:30 Dubai: construction % changes (after the 06:17 DLD refresh)
   },
   async fetch(request, env, ctx) {
@@ -445,7 +446,8 @@ async function plApi(request, env, url) {
     const k = url.searchParams.get("k") || b.k; if (!k || k !== (await mailKey(db))) return J({ ok: false, err: "auth" }, 403);
     if (request.method === "POST") {
       const em = cut(b.em, 120).toLowerCase(), kind = cut(b.kind, 20); if (!em || !kind) return J({ ok: false, err: "bad" }, 400);
-      await db.prepare("INSERT INTO mails (em, kind, at) VALUES (?1, ?2, ?3) ON CONFLICT(em, kind) DO UPDATE SET at = excluded.at").bind(em, kind, now).run();
+      const kind2 = kind === "activate" ? "act" + Math.max(1, Math.min(6, +b.step || 1)) : kind;
+      await db.prepare("INSERT INTO mails (em, kind, at) VALUES (?1, ?2, ?3) ON CONFLICT(em, kind) DO UPDATE SET at = excluded.at").bind(em, kind2, now).run();
       if (kind === "tenant" && Array.isArray(b.ids)) { await db.batch(b.ids.slice(0, 100).map(id => db.prepare("UPDATE trems SET sent = ?3 WHERE em = ?1 AND id = ?2").bind(em, cut(id, 80), now))); return J({ ok: true }) }
       if (kind === "remind" && Array.isArray(b.ids)) await db.batch(b.ids.slice(0, 60).map(id => db.prepare("UPDATE rems SET sent = ?3 WHERE em = ?1 AND id = ?2").bind(em, cut(id, 80), now)));
       return J({ ok: true });
@@ -459,6 +461,7 @@ async function plApi(request, env, url) {
       // not back for 1 week, then 2 weeks, then 1 month: one email at each step, once per absence; coming back starts it again (Sam, 25 Dec 2026)
       nudge: (await pick("SELECT u.em, u.name, u.days, u.secs, u.last, u.first, (SELECT m.at FROM mails m WHERE m.em = u.em AND m.kind = 'nudge') AS lastn FROM users u WHERE u.mail = 1 AND u.last < ?1 AND u.last > ?2 LIMIT 300", ago(7), ago(45)))
         .map(r => { const l = Date.parse(r.last), away = (Date.now() - l) / 864e5, stage = away >= 30 ? 30 : away >= 14 ? 14 : 7; return (!r.lastn || Date.parse(r.lastn) < l + stage * 864e5) ? Object.assign(r, { stage, away: Math.floor(away) }) : null }).filter(Boolean).slice(0, 40),
+      // 🚀 signed up but no goal yet: a short series (up to 6), every 3-5 days on a varying day, until they set a goal (Sam, 30 Dec 2026)
       // weekly progress for people active in the last 7 days (Sundays only, decided by the script)
       weekly: await pick(base + "u.last >= ?1 AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.em = u.em AND m.kind = 'weekly' AND m.at > ?2) LIMIT 80", ago(7), ago(6)),
       // regular users (10+ days, 2+ hours in total): candidates for the later "support the app" email
@@ -470,6 +473,8 @@ async function plApi(request, env, url) {
     };
     // 📰 monthly big news for buyers: only news Sam approved (planner/data/news/<YYYY-MM>.json, "approved": true), each buyer once a month,
     // one email with the news for their own communities (Sam, 22 Dec 2026)
+    q.activate = []; try { q.activate = (await pick("SELECT u.em, u.name, u.days, u.secs, u.last, u.first, (SELECT COUNT(*) FROM mails m WHERE m.em = u.em AND m.kind LIKE 'act_') AS n, (SELECT MAX(m.at) FROM mails m WHERE m.em = u.em AND m.kind LIKE 'act_') AS lastA FROM users u WHERE u.mail = 1 AND u.first < ?1 AND u.first > ?2 AND NOT EXISTS (SELECT 1 FROM acct a WHERE lower(a.em) = u.em AND a.goal IS NOT NULL AND a.goal != '') LIMIT 300", ago(1), ago(120)))
+        .map(r => { const n = +r.n || 0; if (n >= 6) return null; let h = 0; for (const c of r.em + n) h = (h * 31 + c.charCodeAt(0)) % 997; const gap = 3 + h % 3; return (!r.lastA || Date.now() - Date.parse(r.lastA) >= gap * 864e5) ? Object.assign(r, { step: n + 1 }) : null }).filter(Boolean).slice(0, 40) } catch (e) {}
     q.news = [];
     try { const ym = today.slice(0, 7), nr = await env.ASSETS.fetch(new Request("https://x/planner/data/news/" + ym + ".json"));
       if (nr.ok) { const N = await nr.json(); if (N && N.approved && Array.isArray(N.items) && N.items.length) {
@@ -1735,6 +1740,27 @@ async function newsCheck(env, force) {
   }
   for (let i = 0; i < out.length; i += 50) await db.batch(out.slice(i, i + 50));
   return { ok: true, terms: keys.length, news: ev.length };
+}
+// 🚀 members who signed up but have no goal yet: a phone notification every 3-5 days, up to 6, until they set one (Sam, 30 Dec 2026)
+const ACT_PUSH = [
+  ["🎯 Your Planner is ready", "People who write their goal and track it weekly reached 76% of their goals in a month. Set yours in 2 minutes."],
+  ["📈 43% vs 76%", "Goals kept in your head: 43% reached. Written with weekly check-ins: 76%. Tap to write your first goal."],
+  ["🧭 One goal, one date", "Pick one thing you want by the end of 2027. The Planner turns it into today's small step."],
+  ["💡 2 minutes today", "Set one goal and the Planner checks in with you every week, so you don't have to remember."],
+  ["🏠 Wealth starts with a number", "Write your number and the date. The Planner works out the monthly, weekly and daily steps."],
+  ["🔥 Still with you", "Your Planner is saved and waiting. One goal is all it takes to start. Tap to set it now."]
+];
+async function actPush(env) {
+  if (!env.DB) return; const db = env.DB, keys = await pushInit(db), now = Date.now();
+  const L = await db.prepare("SELECT a.t, lower(a.em) AS em FROM acct a WHERE (a.goal IS NULL OR a.goal = '') AND a.em != '' AND EXISTS (SELECT 1 FROM pushsub p WHERE p.t = a.t OR p.em = a.em) LIMIT 300").all();
+  for (const r of (L.results || [])) {
+    const M = await db.prepare("SELECT COUNT(*) AS n, MAX(at) AS last FROM mails WHERE em = ?1 AND kind LIKE 'pa_'").bind(r.em).first(), n = +(M && M.n) || 0; if (n >= ACT_PUSH.length) continue;
+    let h = 0; for (const c of r.em + n) h = (h * 31 + c.charCodeAt(0)) % 997; if (M && M.last && now - Date.parse(M.last) < (3 + h % 3) * 864e5) continue;
+    const S = await db.prepare("SELECT ep, p256dh, auth FROM pushsub WHERE t = ?1 OR (em != '' AND em = ?2)").bind(r.t, r.em).all(), m = ACT_PUSH[n];
+    const payload = JSON.stringify({ title: m[0], body: m[1], tab: "plan", tag: "act-" + n });
+    for (const s0 of (S.results || [])) { try { const st = await pushSend(keys, s0, payload); if (st === 404 || st === 410) await db.prepare("DELETE FROM pushsub WHERE ep = ?1").bind(s0.ep).run(); } catch (e) {} }
+    await db.prepare("INSERT INTO mails (em, kind, at) VALUES (?1, ?2, ?3) ON CONFLICT(em, kind) DO UPDATE SET at = excluded.at").bind(r.em, "pa" + (n + 1), new Date().toISOString()).run();
+  }
 }
 async function pushDue(env) {
   if (!env.DB) return; const db = env.DB; const keys = await pushInit(db), now = Date.now();

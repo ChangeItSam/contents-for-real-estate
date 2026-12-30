@@ -8,7 +8,8 @@
  * What it sends (each person at most one email a day, everyone can unsubscribe with one tap):
  *   welcome  - once, after their first visit
  *   nudge    - if they stop opening it: after 1 week, then 2 weeks, then 1 month (once each; starts again when they come back)
- *   weekly   - Sundays, to people active in the last 7 days: their minutes and days that week
+ *   activate - signed up but no goal yet: up to 6 short emails, every 3-5 days on a varying day, with research charts, until they set a goal
+ *   weekly   - Sundays, to people active in the last 7 days: their days and minutes, a chart, a tip and one action
  *   remind   - every day: reminders a member switched on (rent cheques 2 weeks before the date), one email per person
  *   news     - once a month, only after Sam approves that month's news: big positive news for the communities his buyers own in
  *   tenant   - OFF: tenant rent reminders go from the landlord's own email/WhatsApp, never from this account (the server sends none).
@@ -19,12 +20,14 @@
  * reports into a private Google Doc in your Drive, "Planner bug reports (nightly)", and emails you if any are waiting for
  * your approval. You approve each one in the Planner (Admin → Problem reports); the nightly fixer (00:00–02:00) fixes only approved ones. The reports never go on the public website or in the code.
  * After pasting a new version of this file, run setup() again once.
+ * 30 Dec 2026: added the 'activate' series and charts in the weekly email (paste this version and run setup() once).
  */
 var API = 'https://planner.samsuryarealty.com/api/pl/mailq';
 var APP = 'https://planner.samsuryarealty.com/';
 var FROM_NAME = 'Sam Surya · Wealth Path Planner';
 var SUPPORT_ON = false;          // switch on when donations are ready (in-app purchase on the stores, or a page on the website)
 var SUPPORT_LINK = APP + '#support';
+var IMG = 'https://planner.samsuryarealty.com/planner/assets/mail/';   // charts for the emails (Sam, 30 Dec 2026)
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
@@ -72,7 +75,7 @@ function run() {
     UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: u.em, kind: 'news:' + u.ym }), muteHttpExceptions: true });
     sent[u.em] = 1;
   });
-  var order = [['welcome', q.welcome], ['nudge', q.nudge]];
+  var order = [['welcome', q.welcome], ['activate', q.activate || []], ['nudge', q.nudge]];
   if (sunday) order.push(['weekly', q.weekly]);
   if (SUPPORT_ON) order.push(['support', q.regulars]);
   for (var i = 0; i < order.length; i++) {
@@ -82,12 +85,16 @@ function run() {
       if (MailApp.getRemainingDailyQuota() < 2) return;
       var m = MAIL[kind](first(u), u);
       MailApp.sendEmail({ to: u.em, name: FROM_NAME, subject: m.s, htmlBody: wrap(m.h, u.unsub) });
-      UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: u.em, kind: kind === 'support' ? 'support' : kind }), muteHttpExceptions: true });
+      UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ k: key, em: u.em, kind: kind === 'support' ? 'support' : kind, step: u.step || 0 }), muteHttpExceptions: true });
       sent[u.em] = 1;
     }
   }
 }
 
+function img(f, alt) { return '<p style="margin:14px 0"><img src="' + IMG + f + '" alt="' + alt + '" width="520" style="max-width:100%;border-radius:12px;display:block"></p>'; }
+function src() { return '<p style="font-size:11px;color:#888">Research: Dr Gail Matthews, Dominican University of California, goals study (2007).</p>'; }
+function bar(lab, v, of, col) { var p = Math.max(3, Math.min(100, Math.round((+v || 0) / Math.max(1, of) * 100))); return '<div style="margin:6px 0"><div style="font-size:13px;color:#333">' + lab + '</div><div style="background:#e8eef6;border-radius:8px;height:14px"><div style="background:' + col + ';width:' + p + '%;height:14px;border-radius:8px"></div></div></div>'; }
+var TIPS = ['Write the goal with a number and a date: "AED 300,000 by Dec 2027" beats "earn more".', 'Plan Monday on Sunday: three steps only, the first one tiny.', 'Log your numbers before bed. One minute a day is what makes the weekly check-in work.', 'Tell one person your goal and send them a quick update each week. That alone lifted results in the study.', 'Stuck? Shrink the step until it takes 5 minutes, then do it today.', 'Look at your goal flow once a week: it shows what this month, this week and today need.'];
 function first(u) { var n = String(u.name || '').trim().split(' ')[0]; return n || 'there'; }
 function mins(s) { s = Math.round((+s || 0) / 60); return s < 60 ? s + ' minutes' : Math.floor(s / 60) + ' h ' + (s % 60) + ' min'; }
 function btn(t) { return '<p><a href="' + APP + '" style="background:#f5b800;color:#111;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">' + t + '</a></p>'; }
@@ -107,8 +114,22 @@ var MAIL = {
       h: '<p>Hi ' + n + ',</p><p>You haven\'t opened your Planner for two weeks. Small steps add up only when we keep taking them.</p><p>Take 2 minutes: tick one step, log one number, and see if any renewal or payment is coming up.</p>' + btn('Pick up where I left off') };
     return { s: n + ', your goal is still waiting',
       h: '<p>Hi ' + n + ',</p><p>You haven\'t opened your Planner for a week. Your goals and numbers are saved exactly where you left them.</p><p>Two minutes today is enough: open it, tick one step, log one number.</p>' + btn('Pick up where I left off') }; },
-  weekly: function (n, u) { return { s: 'Your week in the Planner, ' + n,
-    h: '<p>Hi ' + n + ',</p><p>Since you started you\'ve used your Planner on <b>' + u.days + ' days</b> (' + mins(u.secs) + ' in total). Small daily steps are how big goals get done.</p><p>This week: check your goal flow and set your numbers for Monday.</p>' + btn('Plan my week') }; },
+  weekly: function (n, u) { var wk = Math.floor(Date.now() / 6048e5), tip = TIPS[wk % TIPS.length], img1 = wk % 2 ? 'goals-bars.png' : 'goals-pie.png';
+    return { s: 'Your week in the Planner, ' + n,
+    h: '<p>Hi ' + n + ',</p><p>Since you started you\'ve used your Planner on <b>' + u.days + ' days</b> (' + mins(u.secs) + ' in total). Small daily steps are how big goals get done.</p>' +
+      bar('Days you used it so far', u.days, Math.max(30, u.days), '#f5b800') + bar('Minutes so far', Math.round((+u.secs || 0) / 60), Math.max(300, Math.round((+u.secs || 0) / 60)), '#3ce6d2') +
+      '<p><b>Why the weekly check-in matters:</b> people who reported their progress every week reached 76% of their goals, against 43% for goals kept in their heads.</p>' + img(img1, 'Goals research chart') +
+      '<p><b>Tip of the week:</b> ' + tip + '</p><p><b>Your one action:</b> open your goal flow and set Monday\'s three steps.</p>' + btn('Plan my week') + src() }; },
+  // 🚀 signed up, no goal yet: 6 steps (the server sends u.step 1-6)
+  activate: function (n, u) { var st = +(u && u.step) || 1;
+    var A = [
+      [n + ', 76% vs 43%: the gap is one habit', '<p>Hi ' + n + ',</p><p>In a study at Dominican University of California, people who only <b>thought</b> about their goals reached <b>43%</b> of them in a month. People who <b>wrote</b> them down, broke them into steps and checked in <b>every week</b> reached <b>76%</b>.</p>' + img('goals-pie.png', '43% vs 76% of goals reached') + '<p>Your Planner does all three for you. You just haven\'t set your first goal yet.</p>' + btn('Set my first goal (2 minutes)') + src()],
+      ['One goal, one date, ' + n, '<p>Hi ' + n + ',</p><p>The simplest way to start: pick <b>one</b> thing you want by the end of 2027, give it a number and a date. That\'s it.</p><p>The Planner then works out what each month, week and day needs, and reminds you.</p>' + btn('Write my goal') + '<p style="color:#555">Tip: ' + TIPS[0] + '</p>'],
+      [n + ', the weekly check-in is the secret', '<p>Hi ' + n + ',</p><p>Look at the difference a weekly progress report made:</p>' + img('goals-bars.png', 'Goals reached: 43%, 64%, 76%') + '<p>The Planner is your weekly check-in. Every Sunday it shows how you did and what\'s next, once you have a goal in it.</p>' + btn('Start my weekly check-in') + src()],
+      ['What do you want 2027 to look like, ' + n + '?', '<p>Hi ' + n + ',</p><p>A home of your own? Savings for your children? A bigger income? Write it as a goal in your Planner and it becomes today\'s small step instead of a wish.</p>' + btn('Turn it into a goal') + '<p style="color:#555">Tip: ' + TIPS[4] + '</p>'],
+      [n + ', 2 minutes is all it takes', '<p>Hi ' + n + ',</p><p>Most people never write their goals down, so they rely on memory and motivation. You already have the tool. Two minutes today puts you ahead.</p>' + img('goals-pie.png', '43% vs 76% of goals reached') + btn('Set my goal now') + src()],
+      ['Still here for you, ' + n, '<p>Hi ' + n + ',</p><p>This is my last reminder about setting your first goal. Your Planner stays free and saved. Whenever you\'re ready, one goal is all it takes to begin.</p>' + btn('Open my Planner') + '<p>If something stopped you, reply and tell me. I read every message.</p>']
+    ], m = A[Math.min(A.length, st) - 1]; return { s: m[0], h: m[1] }; },
   support: function (n, u) { return { s: n + ', can you help keep the Planner free?',
     h: '<p>Hi ' + n + ',</p><p>You\'ve used the Planner on ' + u.days + ' days. Thank you. I built it to help people reach their goals, and I want to keep it free.</p><p>If it has helped you, a small contribution pays for the servers and the app stores, so it stays free for everyone. It\'s completely optional.</p><p><a href="' + SUPPORT_LINK + '">Support the Planner</a></p>' }; }
 };
