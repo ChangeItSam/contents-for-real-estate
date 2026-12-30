@@ -22,10 +22,12 @@
       navigator.serviceWorker.ready.then(function (reg) { return fetch('/api/pl/push').then(function (r) { return r.json() }).then(function (k) { return reg.pushManager.getSubscription().then(function (sb) { return sb || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(k.key) }) }) }) })
         .then(function (sb) { return fetch('/api/pl/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act: 'sub', t: S.t, sub: sb.toJSON() }) }) }).then(function () { cb(true) }).catch(function () { cb(false) }) }) } catch (e) { cb(false) } }
   function render(D, k) {
-    var M = D.mkt = D.mkt || {}; if (!M.sel) M.sel = ['gold', 'spx', 'nvda', 'aapl']; var AL = M.al = M.al || {}; if (!AL.sym) AL.sym = M.sel.slice(); var aOpen = false;
+    var M = D.mkt = D.mkt || {}; if (!M.sel) M.sel = ['gold', 'spx', 'nvda', 'aapl']; var AL = M.al = M.al || {}; if (!AL.sym) AL.sym = M.sel.slice(); var aOpen = false; var CL = M.cal = M.cal || {}; if (!CL.imp) CL.imp = 'high'; if (!CL.ctry) CL.ctry = ['us', 'eu', 'gb', 'cn', 'ae']; var view = M.view || 'news';
     var c = k.card(''); c.classList.add('full'); c.setAttribute('data-noclamp', ''); c.setAttribute('data-calm', '0'); var open = false, data = null, busy = false;
     function draw() {
-      c.innerHTML = '<div class="h2" style="margin-bottom:4px">📈 Market news</div><p class="sub" style="margin-top:0">The latest headlines for the gold, indices and stocks you follow. Pick yours below.</p>' +
+      var tabs = '<div class="row" style="gap:6px;margin:6px 0 10px"><button type="button" class="btn sm' + (view === 'news' ? '' : ' ghost') + '" data-mkv="news">📰 News</button><button type="button" class="btn sm' + (view === 'cal' ? '' : ' ghost') + '" data-mkv="cal">🗓️ Economic calendar</button></div>';
+      if (view === 'cal') { c.innerHTML = '<div class="h2" style="margin-bottom:4px">📈 Market news</div>' + tabs + calHTML(); bind(); calMount(); return }
+      c.innerHTML = '<div class="h2" style="margin-bottom:4px">📈 Market news</div>' + tabs + '<p class="sub" style="margin-top:0">The latest headlines for the gold, indices and stocks you follow. Pick yours below.</p>' +
         '<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">' + M.sel.map(function (id) { return '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;border:1px solid rgba(243,196,72,.5);font-weight:800;font-size:13px">' + esc(nm(id)) + '<button type="button" data-mkx="' + esc(id) + '" aria-label="Remove ' + esc(nm(id)) + '" style="background:none;border:0;color:#9FB2CF;font-size:15px;cursor:pointer;padding:0">✕</button></span>' }).join('') +
         '<button type="button" class="btn ghost sm" id="mkpick">' + (open ? '− Done' : '＋ Choose what I follow') + '</button></div>' +
         (open ? '<div class="stat" style="text-align:left;margin:6px 0 10px">' + U.map(function (g) { return '<div class="lbl" style="margin:8px 0 4px">' + g[0] + '</div><div class="row" style="flex-wrap:wrap;gap:6px">' + g[1].map(function (x) { var on = M.sel.indexOf(x[0]) >= 0; return '<button type="button" class="btn sm' + (on ? '' : ' ghost') + '" data-mkt="' + x[0] + '">' + (on ? '✓ ' : '') + esc((x[1] ? x[1] + ' ' : '') + x[2]) + '</button>' }).join('') + '</div>' }).join('') +
@@ -35,6 +37,18 @@
         '<div id="mkl">' + list() + '</div>' +
         '<p class="sub" style="font-size:11.5px;margin-top:10px">Headlines from Google News, updated every 20 minutes. News only: not trading signals or financial advice. Check the full story before you act.</p>';
       bind() }
+    // 🗓️ Economic calendar (Sam, 30 Dec 2026): the free TradingView calendar widget, filtered by importance and countries the member picks
+    var CTRY = [['us', '🇺🇸 US'], ['eu', '🇪🇺 Euro area'], ['gb', '🇬🇧 UK'], ['jp', '🇯🇵 Japan'], ['cn', '🇨🇳 China'], ['ae', '🇦🇪 UAE'], ['sa', '🇸🇦 Saudi'], ['in', '🇮🇳 India'], ['au', '🇦🇺 Australia'], ['ca', '🇨🇦 Canada'], ['ch', '🇨🇭 Switzerland']];
+    function calHTML() { return '<p class="sub" style="margin-top:0">Upcoming data releases and central bank decisions (rates, inflation, jobs, GDP). These are the moments gold, the dollar and indices usually move most. Times show in your phone\'s time zone.</p>' +
+      '<div class="lbl" style="margin:6px 0 4px">Importance</div><div class="row" style="flex-wrap:wrap;gap:6px">' + [['high', '🔴 High only'], ['med', '🟠 Medium and high'], ['all', 'All']].map(function (x) { return '<button type="button" class="btn sm' + (CL.imp === x[0] ? '' : ' ghost') + '" data-mki="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' +
+      '<div class="lbl" style="margin:8px 0 4px">Countries</div><div class="row" style="flex-wrap:wrap;gap:6px">' + CTRY.map(function (x) { var on = CL.ctry.indexOf(x[0]) >= 0; return '<button type="button" class="btn sm' + (on ? '' : ' ghost') + '" data-mkc="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' +
+      '<div id="mkcal" style="margin-top:10px;min-height:420px;border-radius:14px;overflow:hidden"></div><p class="sub" style="font-size:11.5px;margin-top:6px">Calendar by TradingView. Information only, not financial advice.</p>' }
+    function calMount() { var box = c.querySelector('#mkcal'); if (!box) return; box.innerHTML = '';
+      var w = document.createElement('div'); w.className = 'tradingview-widget-container'; var inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; w.appendChild(inner);
+      var cr = document.createElement('div'); cr.className = 'tradingview-widget-copyright'; cr.innerHTML = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank" style="font-size:11px;color:#9FB2CF">Track all markets on TradingView</a>'; w.appendChild(cr);
+      var sc = document.createElement('script'); sc.type = 'text/javascript'; sc.async = true; sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
+      sc.text = JSON.stringify({ colorTheme: 'dark', isTransparent: true, width: '100%', height: 560, locale: 'en', importanceFilter: CL.imp === 'high' ? '1' : CL.imp === 'med' ? '0,1' : '-1,0,1', countryFilter: (CL.ctry.length ? CL.ctry : ['us']).join(',') });
+      w.appendChild(sc); box.appendChild(w) }
     function list() {
       if (!M.sel.length) return '<p class="sub">Pick at least one to see its news.</p>';
       if (!data) return '<p class="sub">Loading the latest headlines…</p>';
@@ -42,6 +56,9 @@
     function load() { if (busy || !M.sel.length) return; busy = true; fetch('/api/pl/mktnews?q=' + encodeURIComponent(M.sel.join(','))).then(function (r) { return r.json() }).then(function (j) { data = (j && j.n) || {}; busy = false; var l = c.querySelector('#mkl'); if (l) l.innerHTML = list() }).catch(function () { busy = false; var l = c.querySelector('#mkl'); if (l) l.innerHTML = '<p class="sub">Couldn\'t load the news. Check your internet and try again.</p>' }) }
     function sv() { try { k.save() } catch (e) {} subSync(D) }
     function bind() {
+      [].forEach.call(c.querySelectorAll('[data-mkv]'), function (b) { b.onclick = function () { view = M.view = b.getAttribute('data-mkv'); try { k.save() } catch (e) {} draw(); if (view === 'news' && !data) load() } });
+      [].forEach.call(c.querySelectorAll('[data-mki]'), function (b) { b.onclick = function () { CL.imp = b.getAttribute('data-mki'); try { k.save() } catch (e) {} draw() } });
+      [].forEach.call(c.querySelectorAll('[data-mkc]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-mkc'), i = CL.ctry.indexOf(id); if (i >= 0) CL.ctry.splice(i, 1); else CL.ctry.push(id); try { k.save() } catch (e) {} draw() } });
       var ao = c.querySelector('#mkal'); if (ao) ao.onclick = function () { if (AL.on) { AL.on = 0; sv(); draw(); return } var msg = c.querySelector('#mkam'); if (msg) msg.textContent = 'Allow notifications when your phone asks…'; phoneOn(function (ok) { if (ok) { AL.on = 1; sv(); draw(); try { if (window.toast) toast('🔔 Big-news alerts on') } catch (e) {} } else { var m2 = c.querySelector('#mkam'); if (m2) m2.textContent = 'Notifications are blocked for the Planner. Allow them in your phone or browser settings, then try again.' } }) };
       var as = c.querySelector('#mkals'); if (as) as.onclick = function () { aOpen = !aOpen; draw() };
       [].forEach.call(c.querySelectorAll('[data-mka]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-mka'), i = AL.sym.indexOf(id); if (i >= 0) AL.sym.splice(i, 1); else AL.sym.push(id); sv(); draw() } });
