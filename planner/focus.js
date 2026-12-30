@@ -4,7 +4,7 @@
    2 · logging meetings / viewings asks "what happened?" (how it went, next step, client, note) and keeps a record.
    3 · the nudge: after about as many meetings as usually make one deal, "Where is the deal?" (never counted by itself).
    4 · the monthly goal report: each focus step, done against target, what didn't happen, and next month's focus. */
-(function () {
+(function () { if (window.__fcLoaded) return; window.__fcLoaded = 1;   // never run twice (duplicate taps → several sheets)
   var MAX = 6;
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function ld(o) { var d = o || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
@@ -86,13 +86,14 @@
 
   // the editor: ⭐ main 3 (closest to the goal) + ☀️ Day · 🌅 1st half · 🌇 2nd half (what each counts, own topics too) + meetings for one deal
   function edit(gid) {
+    if (document.getElementById('fcedit') || (window.__fcEditAt && Date.now() - window.__fcEditAt < 600)) return; window.__fcEditAt = Date.now();   // one sheet only, even if a tap reaches it twice (Sam, 30 Dec 2026)
     var D = P(); if (!D) return; var g = real(D, gid); if (!g) return; var B = box(g), ALL = B.params.map(function (p) { return Object.assign({}, p) }), L = ALL.slice(0, 3), S = JSON.parse(JSON.stringify(slotsOf(D, g))), TP = (g.tp || []).slice(), mpd = +g.mpd || +((D.dial || {}).mpd) || 0, mode = '';
     if (!g.sl) ALL.slice(3).forEach(function (p) { var n = String(p.n || '') + ' ' + String(p.u || ''), t = /\bcall/i.test(n) ? 'call' : /whats|message|sms|e-?mail/i.test(n) ? 'wa' : /follow/i.test(n) ? 'fu' : /referr/i.test(n) ? 'ref' : /meet|viewing/i.test(n) ? 'meet' : '', k = t === 'wa' ? 'h1' : t === 'fu' || t === 'ref' ? 'h2' : 'd';   // steps past the first 3 move into the day boxes
       if (!t) { t = 'c_t' + Math.random().toString(36).slice(2, 8); TP.push({ id: t, ic: p.ic || '✅', n: p.n }) } if (S[k].t.indexOf(t) < 0) S[k].t.push(t); if (k === 'd' && p.per === 'd' && !S[k].of) S[k].of = +p.of || 0 });
     var tps = function () { var o = topics({ tp: TP }); return o };
     var sugg = function () { var ks = null; try { ks = window.GSUG && (GSUG.keysOf(g.prof || '') || GSUG.keysOf(GSUG.guess(D, g.text || ''))) } catch (e) {} if (!ks && window.GSUG) ks = Object.keys(GSUG.PD); var have = L.map(function (p) { return p.n }); return (ks || []).map(function (k) { var d = GSUG.PD[k]; return d ? { id: k, ic: d[0], n: d[1], of: d[2], per: d[3], u: d[4] } : null }).filter(function (p) { return p && have.indexOf(p.n) < 0 }).slice(0, 24) };
     var broker = L.some(function (p) { return /meet|viewing/i.test(p.n) }) || ['d', 'h1', 'h2'].some(function (k) { return S[k].t.indexOf('meet') >= 0 });
-    var m = sheet(''), box2 = m.firstChild, icn = ICONS[0];
+    var m = sheet(''), box2 = m.firstChild, icn = ICONS[0]; m.id = 'fcedit';
     var draw = function () {
       var T = tps();
       box2.innerHTML = '<h2 style="text-align:center;margin:0">⚙️ What gets me there?</h2><p class="sub" style="text-align:center;margin:4px 0 0">' + esc(g.text || 'My goal') + '</p>' +
