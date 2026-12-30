@@ -583,7 +583,9 @@ async function plApi(request, env, url) {
     const em = await plWho(db, b.t, b.em, today); if (!em) return J({ ok: false, err: "auth" }, 403);
     await acInit(db);
     // also remove data kept under the account's login keys: saved SMS / WhatsApp provider keys and a waiting sign-up (Sam, 25 Dec 2026, privacy check)
-    try { const tk = ((await db.prepare("SELECT t FROM acct WHERE em = ?1").bind(em).all()).results || []).map(r => r.t).filter(Boolean); if (b.t) tk.push(b.t); for (const t0 of tk) { try { await db.prepare("DELETE FROM acct_bulk WHERE t = ?1").bind(t0).run(); } catch (e) {} } } catch (e) {}
+    try { const tk = ((await db.prepare("SELECT t FROM acct WHERE em = ?1").bind(em).all()).results || []).map(r => r.t).filter(Boolean); if (b.t) tk.push(b.t); for (const t0 of tk) { try { await db.prepare("DELETE FROM acct_bulk WHERE t = ?1").bind(t0).run(); } catch (e) {} for (const q of ["DELETE FROM mktsub WHERE t = ?1", "DELETE FROM pushsub WHERE t = ?1"]) { try { await db.prepare(q).bind(t0).run(); } catch (e) {} } } } catch (e) {}
+    // market alerts, notification addresses, and the link to a property an advisor shared (Sam, 30 Dec 2026, privacy check)
+    for (const q of ["DELETE FROM pushsub WHERE em = ?1", "DELETE FROM unit_oq WHERE uem = ?1", "UPDATE unit_share SET uem = '' WHERE uem = ?1"]) { try { await db.prepare(q).bind(em).run(); } catch (e) {} }
     try { await db.prepare("DELETE FROM plsignq WHERE em = ?1").bind(em).run(); } catch (e) {}
     await db.batch(["users", "usage", "mails", "toks", "acct"].map(tb => db.prepare("DELETE FROM " + tb + " WHERE em = ?1").bind(em))
       .concat([db.prepare("DELETE FROM buddies WHERE em = ?1").bind(em), db.prepare("INSERT INTO dels (em, name, at, done) VALUES (?1, ?2, ?3, NULL) ON CONFLICT(em) DO UPDATE SET at = excluded.at, done = NULL").bind(em, cut(b.name, 40), now)]));
