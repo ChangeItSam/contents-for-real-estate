@@ -462,17 +462,29 @@
   // 🏦 a savings goal (children's education, emergency fund…) is reached only when the money is actually moved into its account (Sam, 30 Dec 2026)
   function isSave(g) { return !!g && +g.amt > 0 && /\bsav(e|ing|ings)\b|fund|education|school|college|university|emergency|nest ?egg/i.test(GT(g)) }
   function saveAsk(D, k, R) { var g = R.g, q = D.dial.svAsk = D.dial.svAsk || {}; if (q[R.gid] === td() || document.getElementById('gsvm')) return;
-    var T = +g.amt, have = +g.saved || 0, left = Math.max(0, T - have), m = document.createElement('div'); m.id = 'gsvm'; m.className = 'modal-bg'; m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
-    m.innerHTML = '<div class="card" style="max-width:440px;width:100%"><div class="h2">🎯 ' + esc(GT(g)) + '</div><p>Your earnings have reached <b>' + A(T) + '</b> for this goal. Do you want to put it into your savings account for it?</p>' + (have ? '<p class="sub">Already moved: ' + A(have) + ' · still to move: ' + A(left) + '</p>' : '') +
-      '<p class="sub">Transfer the money from your bank first, then type how much you moved. The goal is reached when the full ' + A(T) + ' is in that account.</p><input class="in" id="gsva" type="number" inputmode="decimal" min="0" placeholder="Amount I transferred (AED)" value="' + (left || '') + '"><button class="btn full" id="gsvy" style="margin-top:8px">✅ I transferred it</button><button class="btn ghost full sm" id="gsvx" style="margin-top:6px">Not yet · ask me tomorrow</button></div>';
+    // the money goes into the goal's OWN account (Portfolio › What I own, the same account the goal-funding app uses), e.g. "Children education fund" (Sam, 30 Dec 2026)
+    var AS = (D.port = D.port || {}).assets = D.port.assets || [], gidv = R.gid || 'main', fa = AS.filter(function (a) { return a.gfund === gidv })[0];
+    var nm0 = fa ? fa.n : (/child|kid|education|school|college|universit/i.test(GT(g)) ? 'Children education fund' : String(GT(g)).replace(/^(save|saving)\s+(aed\s*[\d,]+\s*)?(for\s+)?(my\s+)?/i, '').replace(/\s+by\s+.*$/i, '').slice(0, 28).trim().replace(/^./, function (c) { return c.toUpperCase() }) + ' fund');
+    var BK = AS.filter(function (a) { return a.cat === 'bank' && !a.gfund });
+    var T = +g.amt, have = Math.max(+g.saved || 0, fa ? +fa.v || 0 : 0), left = Math.max(0, T - have), m = document.createElement('div'); m.id = 'gsvm'; m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+    m.innerHTML = '<div class="card" style="max-width:440px;width:100%"><div class="h2">🎯 ' + esc(GT(g)) + '</div><p>Your earnings have reached <b>' + A(T) + '</b> for this goal. Do you want to put it into its savings account?</p>' + (have ? '<p class="sub">In <b>' + esc(nm0) + '</b> now: ' + A(have) + ' · still to move: ' + A(left) + '</p>' : '') +
+      '<p class="sub">Transfer the money in your bank first, then record it here. It goes into the goal\'s own account <b>' + esc(nm0) + '</b>' + (fa ? '' : ' (I\'ll open it in Portfolio › What I own)') + '. The goal is reached when the full ' + A(T) + ' is in it.</p>' +
+      '<label class="lbl" for="gsva">Amount I transferred (AED)</label><input class="in" id="gsva" type="number" inputmode="decimal" min="0" value="' + (left || '') + '">' +
+      '<label class="lbl" for="gsvf" style="margin-top:8px">From</label><select class="sel" id="gsvf"><option value="">Outside the Planner (my bank isn\'t listed)</option>' + BK.map(function (a, i) { return '<option value="' + i + '">' + esc(a.n) + ' · ' + A(a.v) + '</option>' }).join('') + '</select>' +
+      '<button class="btn full" id="gsvy" style="margin-top:10px">✅ I transferred it</button>' + (window.GFUND && GFUND.setup ? '<button class="btn ghost full sm" id="gsvs" style="margin-top:6px">💰 Set up how this fund is filled</button>' : '') + '<button class="btn ghost full sm" id="gsvx" style="margin-top:6px">Not yet · ask me tomorrow</button></div>';
     document.body.appendChild(m);
     m.querySelector('#gsvx').onclick = function () { q[R.gid] = td(); if (k && k.save) k.save(); m.remove() };
-    m.querySelector('#gsvy').onclick = function () { var v = +m.querySelector('#gsva').value || 0; if (!(v > 0)) return; g.saved = have + v; (g.svLog = g.svLog || []).push({ d: td(), a: v }); q[R.gid] = td(); if (k && k.save) k.save(); m.remove();
-      if (g.saved >= T) won(D, k, R); else if (window.toast) toast('🏦 ' + A(v) + ' moved · ' + A(T - g.saved) + ' still to move') } }
+    var gs = m.querySelector('#gsvs'); if (gs) gs.onclick = function () { m.remove(); try { GFUND.setup(D, k, g) } catch (e) {} };
+    m.querySelector('#gsvy').onclick = function () { var v = +m.querySelector('#gsva').value || 0; if (!(v > 0)) return; var fi = m.querySelector('#gsvf').value, from = fi === '' ? null : BK[+fi];
+      if (!fa) { fa = { n: nm0, cat: 'bank', v: 0, gfund: gidv, at: td() }; AS.push(fa) }
+      if (from) from.v = Math.round(((+from.v || 0) - v) * 100) / 100; fa.v = Math.round(((+fa.v || 0) + v) * 100) / 100;
+      g.fund = g.fund || { src: [{ k: 'comm', share: 100 }], at: td(), log: [] }; (g.fund.log = g.fund.log || []).push({ d: td(), v: v, k: 'comm', f: from ? from.n : 'outside' });
+      g.saved = Math.max(+g.saved || 0, fa.v); (g.svLog = g.svLog || []).push({ d: td(), a: v }); q[R.gid] = td(); if (k && k.save) k.save(); m.remove();
+      if (g.saved >= T) won(D, k, R); else if (window.toast) toast('🏦 ' + A(v) + ' moved to ' + fa.n + ' · ' + A(T - g.saved) + ' still to move') } }
   function won(D, k, R) {
     var W = D.dial.wonIds = D.dial.wonIds || [];
     if (R.rows[0].pct < 100 || D.dial.won === R.gid) return;
-    if (isSave(R.g) && !((+R.g.saved || 0) >= +R.g.amt)) { saveAsk(D, k, R); return }
+    if (isSave(R.g)) { var fa2 = ((D.port || {}).assets || []).filter(function (a) { return a.gfund === (R.gid || 'main') })[0], sv2 = Math.max(+R.g.saved || 0, fa2 ? +fa2.v || 0 : 0); if (sv2 < +R.g.amt) { saveAsk(D, k, R); return } }
     if (R.g) R.g.reached = R.g.reached || td(); D.dial.won = R.gid; if (W.indexOf(R.gid) >= 0) { if (k && k.save) k.save(); return } W.push(R.gid); if (W.length > 50) W.splice(0, W.length - 50);
     if (window.CELE && CELE.add) { CELE.add(D, { t: 'goal', msg: 'Goal reached: ' + GT(R.g), sub: '' }); try { CELE.run(D, k) } catch (e) {} }
     var nx = goals(D).filter(function (x) { return x.id !== R.gid })[0];
