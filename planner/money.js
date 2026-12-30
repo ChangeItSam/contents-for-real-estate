@@ -196,7 +196,7 @@
     return out.sort(function (x, y) { return y.v - x.v }).slice(0, 8);
   }
   // reminders before each charge, and on the day (Calendar alerts)
-  function remindBill(b) { var d = nextDue(b), n = M.billRem == null ? 2 : +M.billRem;
+  function remindBill(b) { var d = nextDue(b), n = M.billRem == null ? 7 : +M.billRem;
     calAdd('bill' + b.id + d, d, '🗓️ Pay ' + b.n + ' today · ' + f(b.v));
     if (n > 0) { var e = new Date(d + 'T12:00:00'); e.setDate(e.getDate() - n); var ds = e.getFullYear() + '-' + ('0' + (e.getMonth() + 1)).slice(-2) + '-' + ('0' + e.getDate()).slice(-2); if (ds >= td()) calAdd('billp' + b.id + d, ds, '⏰ ' + b.n + ' is due in ' + n + ' day' + (n > 1 ? 's' : '') + ' · ' + f(b.v)) } }
   function bills() {
@@ -226,7 +226,7 @@
             '<p class="sub" style="margin-top:8px">Due this month: <b style="color:#ffd23f">' + f(tot) + '</b></p>' +
             (selD ? '<div class="stat" style="text-align:left;margin-top:6px"><b>' + nice(selD) + '</b>' + (SB.length ? SB.map(function (b) { return row(esc(b.n) + (b.sub ? ' <small class="sub">· subscription</small>' : ''), kf(b.v)) }).join('') : '<p class="sub" style="margin:4px 0 0">Nothing due.</p>') + '</div>' : '<p class="sub" style="font-size:12px">Tap a day to see what is due.</p>');
         })();
-        var rm = M.billRem == null ? 2 : +M.billRem;
+        var rm = M.billRem == null ? 7 : +M.billRem;
         return '<p class="sub">Rent cheques, DEWA, phone, school fees, card due date. About <b style="color:#ffd23f">' + f(mo) + '</b> a month.</p>' + tabs + found + (view === 'cal' ? calV : listV) +
           '<div class="row" style="gap:8px;align-items:center;margin-top:12px;font-size:13px">⏰ Remind me <select class="sel" id="bl_rm" style="margin:0;width:auto">' + [[0, 'on the day only'], [1, '1 day before'], [2, '2 days before'], [3, '3 days before'], [7, '1 week before']].map(function (z) { return '<option value="' + z[0] + '"' + (z[0] === rm ? ' selected' : '') + '>' + z[1] + '</option>' }).join('') + '</select></div>' +
           '<div class="lbl" style="margin-top:14px">Add a bill</div>' + inp('bl_n', '', 'Name, e.g. DEWA', 'text') + '<div class="grid2">' + inp('bl_v', '', 'Amount') + inp('bl_day', '', 'Day of month (1–28)') + '</div>' +
