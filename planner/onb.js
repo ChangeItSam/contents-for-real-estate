@@ -167,7 +167,7 @@
         '<label class="lbl" for="obem2">Email for communication (optional)</label><input class="in" id="obem2" type="email" autocomplete="email" value="' + esc(me.em2 || '') + '" placeholder="e.g. your work email">' +
         '<div class="sub" style="font-size:12px;margin-top:4px">For sharing and contact with others. Emails from the app still go to your login email.</div></div>';
       h = h.replace(/^[\s\S]*?(<div style="margin-top:12px"><label class="ob-cv">)/, '<div class="h2">✏️ Edit my profile</div><p class="sub">Change anything and save. Your tips and examples follow your profile.</p>' + meH + '$1') }
-    var c = k.card(h); c.id = 'honb'; c.className += ' full';
+    var c = k.card(h); c.id = 'honb'; c.className += ' full'; if (EP) { c.setAttribute('data-noclamp', ''); c.setAttribute('data-calm', '0') }   // Edit my profile opens as the full form, not a Home tile (Sam, 30 Dec 2026)
     if (EP) { var sk0 = c.querySelector('#obsk'); if (sk0) sk0.textContent = '✕ Cancel'; var sv0 = c.querySelector('#obsv'); if (sv0) sv0.textContent = 'Save my profile ✓' }
     if (st === 0) {
       [].forEach.call(c.querySelectorAll('[data-wq]'), function (b) { b.onclick = function () { var x = WQ[TI], v = b.getAttribute('data-wq'); TA[x.k] = isNaN(+v) ? v : +v; if (x.k === 'lv' && window.WW && WW.set) WW.set(TA.lv); TI++; if (window.FX && FX.tick) FX.tick(); k.go('home'); setTimeout(function () { var e = document.getElementById('honb'); if (e && e.getBoundingClientRect().top < 60) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 60) } });
