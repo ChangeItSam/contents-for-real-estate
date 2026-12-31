@@ -511,6 +511,24 @@
    "tags": "westin marriott creek gardens jaddaf jadaf branded",
    "added": "2026-12-20",
    "src": "The Foundry Realty, 10 Sep 2026 (status: upcoming launch, announced with Marriott International). Pin = Al Jaddaf area point"
+  },
+  {
+   "name": "Vio Residences",
+   "dev": "Modelux Developments",
+   "area": "Al Warsan First",
+   "comm": "Al Warsan",
+   "tags": "al warsan modelux studio 1 2 bed",
+   "added": "2026-12-31",
+   "src": "homes.me (listed 24 Dec 2026; sales open, handover Q4 2027, no DLD project no. shown), read 31 Dec 2026"
+  },
+  {
+   "name": "27 East End Garden Residences",
+   "dev": "Mirha Homes",
+   "area": "Al Warsan First",
+   "comm": "Al Warsan",
+   "tags": "al warsan east end garden mirha",
+   "added": "2026-12-31",
+   "src": "homes.me December 2026 launches list (21 Dec 2026; sales open, handover Q1 2027), read 31 Dec 2026"
   }
  ]
 }
