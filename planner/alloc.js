@@ -21,7 +21,7 @@
   // the list to sort: last 45 days, across months (yesterday's transfers on 31 Dec show on 1 Jan too)
   function list(Dd) { if (!window.MONEY || !MONEY.txs) return []; var from = ymd(new Date(Date.now() - 45 * 864e5));
     return MONEY.txs(Dd).filter(function (t) { return t.id && !t.srt && String(t.d || '').slice(0, 10) >= from && isQ(t) }).sort(function (a, b) { return String(b.d).localeCompare(String(a.d)) }) }
-  function count(Dd) { Dd = Dd || D(); if (!Dd) return 0; return list(Dd).length + (MONEY.pend ? MONEY.pend(Dd).length : 0) }
+  function count(Dd) { Dd = Dd || D(); if (!Dd) return 0; return list(Dd).length }
 
   function subOpts(Dd, k) { var O = MONEY.allocOpts(Dd), h = '';
     if (k === 'exp') h = O.exp.filter(function (c) { return !/^(transfer|other)$/i.test(c) }).map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>' }).join('') + '<option value="Other">Other expense</option>';
@@ -36,7 +36,8 @@
 
   // a credit card payment is matched to the card by its last 4 digits (or the only card, when the text says card / total due)
   function guess(Dd, t) { var C = MONEY.allocOpts(Dd).cards, txt = (t.n || '') + ' ' + (t.raw || '') + ' ' + (t.c4 || '') + ' ' + (t.to4 || '');
-    var m = C.filter(function (c) { return c.c4 && (String(t.c4) === c.c4 || String(t.to4) === c.c4 || txt.indexOf(c.c4) >= 0) });
+    if (t.cc || !(t.tr || /transfer|payment|total due|paid|card bill|\btrf\b|deducted|repay/i.test(t.n || ''))) return null;   // a purchase made on the card is not a payment to it
+    var m = C.filter(function (c) { return c.c4 && (String(t.to4) === c.c4 || (t.n || '').indexOf(c.c4) >= 0) });
     if (m.length === 1) return m[0];
     if (/total due|minimum due|card payment|credit card|cc payment|card bill|statement/i.test(txt) && C.length === 1) return C[0];
     return null }
@@ -85,11 +86,11 @@
   // ⏳ split money parked for investing into the assets bought
   function pendSheet(Dd, pid, done) { var p = (MONEY.pend(Dd) || []).filter(function (x) { return x.id === pid })[0]; if (!p) { done && done(); return }
     if (p.k) { fillForm(Dd, p); done && done(); return }
-    var O = MONEY.allocOpts(Dd), opts = '<option value="">Which asset?</option>' + O.inv.map(function (a) { return '<option value="' + a.i + '">' + esc(a.n) + '</option>' }).join('') + '<option value="new:crypto">➕ New crypto (BTC, ETH, XRP…)</option><option value="new:shares">➕ New shares / stocks</option><option value="new:gold">➕ New gold</option><option value="new:inv">➕ New fund / other investment</option>';
+    var O = MONEY.allocOpts(Dd), opts = '<option value="">Which asset?</option>' + O.inv.map(function (a) { return '<option value="' + a.i + '">' + esc(a.n) + '</option>' }).join('') + '<option value="new:crypto">➕ New crypto (BTC, ETH, XRP…)</option><option value="new:shares">➕ New shares / stocks</option><option value="new:gold">➕ New gold (coin, bar, jewellery)</option><option value="new:inv">➕ New fund / other investment</option>';
     var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:' + (LG() ? 'rgba(6,40,48,.9)' : 'rgba(3,8,20,.9)') + ';overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 12px 24px;color:#fff;font-family:Montserrat,system-ui,sans-serif';
     var row = function () { return '<div data-r style="margin-top:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.07)"><select data-s style="' + SEL + ';margin:0">' + opts + '</select><input data-n style="' + SEL + ';display:none"><div style="display:flex;gap:6px;margin-top:6px"><input data-v type="number" inputmode="decimal" placeholder="Amount (AED)" style="' + SEL + ';margin:0;flex:1"><button data-x style="' + GH + '">✕</button></div></div>' };
-    o.innerHTML = '<div style="max-width:480px;margin:0 auto;background:' + PANEL() + ';border:1.5px solid rgba(212,175,55,.6);border-radius:22px;padding:16px"><b style="font-size:18px">📈 Split into my investments</b>' +
-      '<p style="margin:8px 0 0;font-size:13.5px;opacity:.85">' + esc(p.n) + ' · ' + esc(String(p.d || '').slice(0, 10)) + '<br><b style="color:#F3DC97;font-size:16px">' + f(p.v) + '</b> to split into what you bought.</p><div data-rows>' + row() + '</div>' +
+    o.innerHTML = '<div style="max-width:480px;margin:0 auto;background:' + PANEL() + ';border:1.5px solid rgba(212,175,55,.6);border-radius:22px;padding:16px"><b style="font-size:18px">📈 Add to my assets</b>' +
+      '<p style="margin:8px 0 0;font-size:13.5px;opacity:.85">' + esc(p.n) + ' · ' + esc(String(p.d || '').slice(0, 10)) + '<br><b style="color:#F3DC97;font-size:16px">' + f(p.v) + '</b> arrived: put it into what you bought (gold, coins, shares…). Split it if you bought more than one thing.</p><div data-rows>' + row() + '</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px"><button data-add style="' + GH + '">➕ Add another asset</button><small data-left style="opacity:.85"></small></div>' +
       '<button data-ok style="' + BTN + '">✅ Save</button><button data-no style="' + GH + ';width:100%;margin-top:8px">Later</button>' +
       '<p style="font-size:11.5px;opacity:.65;margin:10px 0 0">Tip: for a coin, open it later in Portfolio › What I own and type how many you hold, to see the live price.</p></div>';
@@ -149,7 +150,7 @@
     if (!tot) { var all = (t.match(/[\d,]{3,}\.\d{2}/g) || []).map(num); if (all.length) tot = Math.max.apply(null, all) }
     return { shop: shop, g: g || '', k: km ? +km[1] : '', rate: rt ? num(rt[1]) : '', tot: tot || '' } }
   // the "to sort" block at the top of money out
-  function section(Dd) { var L = list(Dd), PD = MONEY.pend ? MONEY.pend(Dd) : []; if (!L.length && !PD.length) return '';
+  function section(Dd) { var L = list(Dd), PD = []; if (!L.length) return '';   // money sent to an asset waits in Portfolio, not here (Sam, 1 Jan 2027)
     return '<div style="margin-top:12px;border-radius:16px;background:rgba(243,196,72,.1);border:1.5px solid rgba(243,196,72,.55);padding:12px"><b style="font-size:15.5px">🔀 To sort · ' + (L.length + PD.length) + '</b><p style="margin:4px 0 0;font-size:12.5px;opacity:.8">Transfers and unclear payments from the last 45 days. Say where each went: whole, or split into parts.</p>' +
       PD.map(function (p) { return '<div style="margin:10px 0 0;padding:10px;border-radius:14px;background:rgba(60,230,210,.1);border:1px solid rgba(60,230,210,.5);display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13.5px">⏳ <b>' + f(p.v) + '</b> for investing<small style="display:block;opacity:.7">' + esc(p.n) + '</small></span><button data-pend="' + esc(p.id) + '" style="' + BTN + ';width:auto;margin:0;padding:9px 12px">Split now</button></div>' }).join('') +
       L.map(box).join('') + '</div>' }
@@ -158,10 +159,10 @@
   var shown = 0;
   function banner() { var Dd = D(); if (!Dd || !window.MONEY || !MONEY.pend) return; var PD = MONEY.pend(Dd), pf0 = document.getElementById('pform'), h = pf0 ? (pf0.closest('.hcol') || pf0.closest('.card')) : null, old = document.getElementById('alban');
     if (!PD.length || !h) { if (old && (!PD.length || !h)) old.remove(); return }
-    var tot = PD.reduce(function (a, p) { return a + p.v }, 0), html = '<b style="font-size:15px">💰 ' + f(tot) + ' arrived for your assets: add the details</b><p style="margin:4px 0 8px;font-size:12.5px;opacity:.85">From ' + PD.map(function (p) { return esc(p.n) }).join(', ') + '. Tap it, fill in what you bought (name, grams, units, price) or scan the bill.</p>' + PD.map(function (p) { return '<button data-pend="' + esc(p.id) + '" style="' + BTN + ';margin-top:6px">' + (p.k ? (PTN[p.k] || '📈 Asset') + ': add the details · ' + f(p.v) : '📈 Split ' + f(p.v)) + '</button>' }).join('');
+    var tot = PD.reduce(function (a, p) { return a + p.v }, 0), html = '<b style="font-size:15px">💰 ' + f(tot) + ' arrived for your assets: add the details</b><p style="margin:4px 0 8px;font-size:12.5px;opacity:.85">From ' + PD.map(function (p) { return esc(p.n) }).join(', ') + '. Tap it, fill in what you bought (name, grams, units, price) or scan the bill.</p>' + PD.map(function (p) { return '<button data-pend="' + esc(p.id) + '" style="' + BTN + ';margin-top:6px">' + (p.k ? (PTN[p.k] || '📈 Asset') + ': add the details · ' + f(p.v) : '📈 Add to my assets · ' + f(p.v)) + '</button>' }).join('');
     if (!old) { old = document.createElement('div'); old.id = 'alban'; old.style.cssText = 'grid-column:1/-1;margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(243,196,72,.22),rgba(243,196,72,.08));border:1.5px solid rgba(243,196,72,.7);color:#fff;font-family:Montserrat,system-ui,sans-serif'; h.parentNode.insertBefore(old, h) }
     if (old.getAttribute('data-h') !== html) { old.innerHTML = html; old.setAttribute('data-h', html); old.querySelectorAll('[data-pend]').forEach(function (b) { b.onclick = function () { pendSheet(Dd, b.getAttribute('data-pend'), banner) } }) }
-    if (!shown && !document.querySelector('.msheet,.ob-wel')) { shown = 1; setTimeout(function () { if (MONEY.pend(Dd).length) pendSheet(Dd, MONEY.pend(Dd)[0].id, banner) }, 900) } }
+    if (!shown && scrollY < 150 && !document.querySelector('.msheet,.ob-wel,#alhint')) { shown = 1; setTimeout(function () { if (MONEY.pend(Dd).length) pendSheet(Dd, MONEY.pend(Dd)[0].id, banner) }, 900) } }
   var tm; try { new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(banner, 250) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
   window.ALLOC = { list: list, count: count, section: section, wire: wire, pendSheet: pendSheet, banner: banner };
 })();
