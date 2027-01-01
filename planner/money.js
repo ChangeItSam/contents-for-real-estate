@@ -20,7 +20,7 @@
   function init() {
     M = D.money; ['tx', 'bills', 'subs', 'rem', 'pots'].forEach(function (x) { if (!Array.isArray(M[x])) M[x] = [] });
     if (!M.bud || typeof M.bud !== 'object') M.bud = {};
-    try { M.tx.forEach(function (t) { if (t.im === 2 && t.c === 'Other' && !t.uo && t.n && t.n !== 'From bank message') { var g = guess(t.n); if (g && g !== 'Other') t.c = g } }) } catch (e) {}   // auto-sort old ones too (Sam, 17 Dec 2026)
+    try { M.tx.forEach(function (t) { if (t.c === 'Other' && !t.uo && t.n && t.n !== 'From bank message') { var g = guess(t.n); if (g && g !== 'Other') t.c = g } }) } catch (e) {}   // auto-sort old ones too (Sam, 17 Dec 2026)
     try { autoTitles() } catch (e) {}
     try { if (!M.fx27) { M.fx27 = 1; fixNotices(D) } } catch (e) {}
     try { ((D.port && D.port.debts) || []).forEach(function (d) { if (!d.stmt) return; var paid = (d.log || []).filter(function (l) { return l.k === 'cpay' && l.d >= (d.stmt.at || '') }).reduce(function (a, l) { return a + (+l.v || 0) }, 0); if (paid >= d.stmt.v - 0.5) delete d.stmt }) } catch (e) {}   // a statement already paid is not due any more
@@ -132,8 +132,7 @@
         [].forEach.call(o.querySelectorAll('[data-own]'), function (b) { b.onclick = function () { var t = M.tx.filter(function (y) { return y.id === b.getAttribute('data-own') })[0]; if (!t) return;
           xferSheet(D, t, function (ok) { if (!ok) return; M = D.money; k.save(); toast('↔️ Moved between your accounts · removed from spending'); api.redraw() }) } });
         var sb2 = $(o, '#qs_srt'); if (sb2) sb2.onclick = function () { srt = !srt; api.redraw() };
-        [].forEach.call(o.querySelectorAll('[data-tc]'), function (sl) { sl.onchange = function () { var t = M.tx.filter(function (y) { return y.id === sl.getAttribute('data-tc') })[0]; if (!t) return; if (sl.value === '__cpay') { cardPaySheet(D, t, function (ok) { if (ok) { M = D.money; k.save() } api.redraw() }); return } if (sl.value === '__xfer') { xferSheet(D, t, function (ok) { if (ok) { M = D.money; k.save(); toast('↔️ Moved between your accounts · removed from spending') } api.redraw() }); return } t.c = sl.value; learn(t.n, t.c);
-          var key = vkey(t.n), more = 0; if (key && t.c !== 'Other') M.tx.forEach(function (y) { if (y !== t && y.c === 'Other' && vkey(y.n) === key) { y.c = t.c; more++ } });   // sort the same shop everywhere, and remember it for next time
+        [].forEach.call(o.querySelectorAll('[data-tc]'), function (sl) { sl.onchange = function () { var t = M.tx.filter(function (y) { return y.id === sl.getAttribute('data-tc') })[0]; if (!t) return; if (sl.value === '__cpay') { cardPaySheet(D, t, function (ok) { if (ok) { M = D.money; k.save() } api.redraw() }); return } if (sl.value === '__xfer') { xferSheet(D, t, function (ok) { if (ok) { M = D.money; k.save(); toast('↔️ Moved between your accounts · removed from spending') } api.redraw() }); return } t.c = sl.value; var more = learn(t.n, t.c);   // sort the same shop everywhere, and remember it for next time
           k.save(); if (more) toast('✅ ' + t.c + ': ' + (more + 1) + ' from ' + t.n.slice(0, 24) + ' sorted. Next time automatic.'); else toast('✅ Saved. ' + (t.n ? t.n.slice(0, 24) + ' goes to ' + t.c + ' from now on.' : '')); api.redraw() } });
         $(o, '#qs_cp').onclick = function () { cardPaySheet(D, null, function (ok) { if (ok) { M = D.money; k.save() } api.redraw() }) };
         $(o, '#qs_s').onclick = function () {
@@ -988,9 +987,18 @@
     if (made.length) { M.autoT = (M.autoT || []).concat(made).slice(-20); setTimeout(function () { try { toast('🗂️ New expense title made for repeat payments: ' + made.join(', ')) } catch (e) {} }, 1500) }
   }
   function vkey(n) { return String(n || '').toLowerCase().replace(/^↗️\s*transfer to\s*/, 'to ').replace(/[^a-z& ]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ') }
-  function learn(n, c) { var key = vkey(n); if (!key || key.length < 3 || !c) return; M.vmap = M.vmap || {}; if (c === 'Other') delete M.vmap[key]; else M.vmap[key] = c; var ks = Object.keys(M.vmap); if (ks.length > 400) delete M.vmap[ks[0]] }
+  // remember the shop → category, and sort every other payment from the same shop that is still in Other (Sam, 1 Jan 2027)
+  function learn(n, c) { var key = vkey(n); if (!key || key.length < 3 || !c) return 0; M.vmap = M.vmap || {}; if (c === 'Other') { delete M.vmap[key]; return 0 } M.vmap[key] = c; var ks = Object.keys(M.vmap); if (ks.length > 400) delete M.vmap[ks[0]];
+    var more = 0; (M.tx || []).forEach(function (y) { if (y.c === 'Other' && !y.uo && y.n && vkey(y.n) === key) { y.c = c; more++ } }); return more }
   function ownCat(std) { var C = cats(); if (C.indexOf(std) >= 0) return std; var re = SYN[std]; var m = re ? C.filter(function (c) { return c !== 'Other' && re.test(c) })[0] : null; return m || std }
-  function guess(t) { var key = vkey(t); if (key && M.vmap && M.vmap[key]) return M.vmap[key]; for (var i = 0; i < KW.length; i++) if (KW[i][0].test(t)) return ownCat(KW[i][1]); return 'Other' }
+  // the same shop is matched even when the bank adds a branch or site number ("ENOC SITE 1011" / "ENOC SITE 1020") (Sam, 1 Jan 2027)
+  var GEN = /^(to|the|pos|purchase|payment|card|transfer|apple|pay|from|at|in|of|and|online|uae|dubai|abu|llc|l l c|co|shop|store|www)$/;
+  function guess(t) { var key = vkey(t); if (key && M.vmap && M.vmap[key]) return M.vmap[key];
+    if (key && M.vmap) { var w = key.split(' '), k2 = w.slice(0, 2).join(' '), hit = null;
+      if (w.length >= 2 && k2.length >= 5) Object.keys(M.vmap).some(function (k) { if (k === k2 || k.indexOf(k2 + ' ') === 0) { hit = M.vmap[k]; return true } });
+      if (!hit && w[0].length >= 4 && !GEN.test(w[0])) Object.keys(M.vmap).some(function (k) { if (k === w[0] || k.indexOf(w[0] + ' ') === 0) { hit = M.vmap[k]; return true } });
+      if (hit) return hit }
+    for (var i = 0; i < KW.length; i++) if (KW[i][0].test(t)) return ownCat(KW[i][1]); return 'Other' }
   function parse(text) {
     var out = [], lines = String(text).replace(/\.\s+(?=(Your|Dear|Purchase|AED)\b)/g, '.\n').split(/\r?\n/);
     lines.forEach(function (l) { l = l.trim(); if (!l || l.length < 6) return;
@@ -1526,7 +1534,7 @@
           if (v === '__dpay') { var DL = ((D.port && D.port.debts) || []).filter(function (z) { return z.cat !== 'card' }), dg = debtOf(D, { n: t.n, k: 'lpay' }) || DL[0];
             debtPay(D, dg, { v: +t.v, t: t, pick: DL }, function (ok) { if (ok) { M = D.money; k.save() } draw() }); return }
           if (v === '__cpay') { cardPaySheet(D, t, function (ok) { if (ok) { M = D.money; k.save() } draw() }); return }
-          t.c = v.slice(2); if (t.c === 'Other') t.uo = 1; else delete t.uo; learn(t.n, t.c); k.save(); toast('✅ Moved to ' + t.c); draw() } }) };
+          t.c = v.slice(2); if (t.c === 'Other') t.uo = 1; else delete t.uo; var mv = learn(t.n, t.c); k.save(); toast('✅ Moved to ' + t.c + (mv ? ' · ' + mv + ' more from the same shop sorted' : '') + '. Next time automatic.'); draw() } }) };
       o.onclick = function (e) { if (e.target === o) close() }; draw(); document.body.appendChild(o) },
     // 🔀 "Where did this money go?" (Sam, 1 Jan 2027): a transfer or unclear payment in money out can be sorted as an expense,
     // an investment (crypto, shares, gold…: the holding goes up, it leaves spending) or a transfer to one of my own accounts / a card or loan payment.
