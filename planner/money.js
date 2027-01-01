@@ -1211,7 +1211,7 @@
     if (card) { card.bal = card.base = Math.max(0, Math.round(((+(card.base != null ? card.base : card.bal) || 0) - +x.v) * 100) / 100); card.at = td(); (card.log = card.log || []).push({ d: x.d, v: +x.v, k: 'ref', b: card.bal, w: 'refund' }); log('refund to ' + card.n); return '↩️ AED ' + fmtN(x.v) + ' back on ' + card.n + ' · you now owe AED ' + fmtN(card.bal) }
     var into = bankIn(Dd, x), rm = rentMatch(Dd, x);
     if (rm) { log('rent · ' + rm.a.n); return '🏠 Rent received: AED ' + fmtN(x.v) + ' from ' + (rm.a.rent.tn || 'your tenant') + ' · ' + rm.a.n + ' cheque ' + (rm.c.i + 1) + ' marked ✅' }
-    if (x.ik === 'sal') { log('salary'); return '💵 Salary AED ' + fmtN(x.v) + ' landed' + (into ? ' in ' + into : '') }
+    if (x.ik === 'sal') { M2.rcvd = M2.rcvd || []; var si = (M2.inc || []).findIndex(function (q) { return /salary|wage|pay/i.test(q.n || '') }); M2.rcvd.push({ d: x.d, v: +x.v, n: 'Salary (bank SMS)', k: 'sal', src: si >= 0 ? 'inc:' + si : 'sal', into: into || '' }); log('salary'); return '💵 Salary AED ' + fmtN(x.v) + ' landed' + (into ? ' in ' + into : '') }
     if (x.ik === 'ref') { log('refund'); return '↩️ Refund AED ' + fmtN(x.v) + (into ? ' back in ' + into : '') }
     M2.inq = M2.inq || []; M2.inq.push({ id: uid(), d: x.d, v: +x.v, n: x.n || '', into: into }); log('to check');
     return '💰 AED ' + fmtN(x.v) + ' came in' + (x.n ? ' from ' + x.n : '') + '. Open Money to tell me what it was.';
