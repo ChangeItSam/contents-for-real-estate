@@ -1634,6 +1634,15 @@
         M.inv = M.inv || []; M.inv.push({ d: p.d, v: v, to: a.n, n: p.n }) });
       p.v = Math.round((p.v - used) * 100) / 100; if (p.v <= 0.5) M.pend = M.pend.filter(function (x) { return x !== p });
       save && save(); done && done(1) },
+    xferMove: function (Dd, save, v, fi, ti, d, note) { D = Dd; init(); xferMove(Dd, +v, fi, ti, d, note); save && save() },
+    // 🗑 remove a bank account (Sam, 1 Jan 2027): its money can move into another account; every payment and transfer that named it follows along
+    bankRemove: function (Dd, save, ai, toAi) { D = Dd; init(); var A = Dd.port.assets, a = A[ai], T = toAi != null && toAi >= 0 ? A[toAi] : null; if (!a || a.cat !== 'bank') return 0;
+      var B0 = banks(Dd), oi = B0.indexOf(a), tiOld = T ? B0.indexOf(T) : -1;
+      if (T) { T.v = Math.round(((+T.v || 0) + (+a.v || 0)) * 100) / 100; T.at = td() }
+      var fix = function (o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(fix); return } ['f', 't', 'into', 'acct', 'from', 'to'].forEach(function (k) { if (o[k] === a.n && typeof o[k] === 'string') o[k] = T ? T.n : o[k] }); if (typeof o.bi === 'number') { if (o.bi === oi) { if (tiOld >= 0) o.bi = tiOld > oi ? tiOld - 1 : tiOld; else delete o.bi } else if (o.bi > oi) o.bi-- } Object.keys(o).forEach(function (k) { var v = o[k]; if (v && typeof v === 'object') fix(v) }) };
+      fix(Dd.money); if (Array.isArray(Dd.money.xfer)) Dd.money.xfer = Dd.money.xfer.filter(function (x) { return !(x.f && x.f === x.t) }); ((Dd.goals || []).concat(Dd.goal ? [Dd.goal] : [])).forEach(function (g) { if (g && g.fund) fix(g.fund) });
+      var PS = Dd.port.set = Dd.port.set || {}; if (PS.commInto === a.n) PS.commInto = T ? T.n : '';
+      Dd.port.assets = A.filter(function (x) { return x !== a }); save && save(); return 1 },
     balIn: function (Dd, save, c4, v, d) { D = Dd; init(); var m = balIn(Dd, c4, v, d); save && save(); return m },
     pend: function (Dd) { D = Dd; init(); return M.pend || [] },
     // the asset form in Portfolio was filled in for money that arrived for it (Sam, 1 Jan 2027)
