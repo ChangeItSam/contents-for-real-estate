@@ -529,6 +529,27 @@
    "tags": "al warsan east end garden mirha",
    "added": "2026-12-31",
    "src": "homes.me December 2026 launches list (21 Dec 2026; sales open, handover Q1 2027), read 31 Dec 2026"
+  },
+  {
+   "name": "The Royal Reserve at Leos Royal",
+   "dev": "Leos",
+   "area": "Umm Addamin",
+   "comm": "Leos Royal",
+   "tags": "umm al daman leos royal royal reserve townhouses",
+   "added": "2027-01-01",
+   "src": "homes.me December 2026 launches list (15 Dec 2026; sales open, 4-5BR townhouses, handover Q4 2029), read 1 Jan 2027"
+  },
+  {
+   "name": "Dolce Vita 2",
+   "dev": "Vincitore",
+   "area": "Arjan",
+   "ll": [
+    25.06033,
+    55.23549
+   ],
+   "tags": "arjan dubailand vincitore dolce vita",
+   "added": "2027-01-01",
+   "src": "homes.me December 2026 launches list (9 Dec 2026; EOI open, studios-2BR, handover Q1 2028), read 1 Jan 2027"
   }
  ]
 }
