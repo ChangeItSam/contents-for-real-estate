@@ -1536,9 +1536,9 @@ function spendParse(t) {
   const c4 = ((t.match(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?|card\s+no\.?:?)\s*(\d{4})\b/i) || [])[1] || "");   // last 4 digits of the card, when the bank gives them
   // 📄 a card statement ("E-stmt for your Credit Card ending 7016… Total due AED 1115.25; Min.due AED 55.77. Due date 19/01/2027") moves no money:
   // it is returned as k "stmt" so the app shows what is due and when, and never counts it as spending or a transfer (Sam, 1 Jan 2027)
-  if (/\be-?stmt\b|\bstatement\b|\bmin(imum)?\.?\s*(amount\s*)?due\b|\btotal (amount )?due\b|\bdue date\b/i.test(t) && !/has been (debited|paid|deducted)|payment (of .{0,20})?(has been )?received|is debited|was debited|purchase|spent at|used at/i.test(t)) {
-    const tot = num(t.match(new RegExp(String.raw`(?:total (?:amount )?due|statement balance|outstanding)\s*(?:is|:|of)?\s*` + AMT, "i")));
-    const mn = num(t.match(new RegExp(String.raw`min(?:imum)?\.?\s*(?:amount\s*)?due\s*(?:is|:|of)?\s*` + AMT, "i")));
+  if (/\be-?stmt\b|\bstatement\b|\bmin(imum)?\.?\s*(amount\s*)?(due|payment)\b|\btotal (amount )?dues?\b|\bdue date\b|amount to avoid|full (balance|amount)/i.test(t) && !/has been (debited|paid|deducted)|payment (of .{0,20})?(has been )?received|is debited|was debited|purchase|spent at|used at/i.test(t)) {
+    const tot = num(t.match(new RegExp(String.raw`(?:total (?:amount )?dues?(?: are| is)?|statement balance|outstanding|amount to avoid (?:interest|charges)(?: is)?|full (?:balance|amount)(?: due)?)\s*(?:is|:|of)?\s*` + AMT, "i")));
+    const mn = num(t.match(new RegExp(String.raw`min(?:imum)?\.?\s*(?:amount\s*)?(?:due|payment)\s*(?:is|:|of)?\s*` + AMT, "i")));
     let dd = ""; const dm2 = t.match(/due (?:date|by|on)\s*:?\s*(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ](\d{2,4})/i);
     if (dm2) { const mo = isNaN(+dm2[2]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(dm2[2].toLowerCase().slice(0, 3)) / 3 + 1 : +dm2[2], yy = +dm2[3] < 100 ? 2000 + +dm2[3] : +dm2[3]; if (mo >= 1 && mo <= 12) dd = yy + "-" + String(mo).padStart(2, "0") + "-" + String(+dm2[1]).padStart(2, "0") }
     const s4 = ((t.match(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?|card\s+no\.?:?)\s*(\d{4})\b/i) || [])[1] || "");
