@@ -69,13 +69,14 @@
     o.innerHTML = '<div class="nyc"><canvas aria-hidden="true"></canvas><div class="nyt"><small>WISHING YOU A</small><b>Happy New Year</b><i>2027</i></div>' +
       '<div class="nyb"><p>' + (name ? 'Dear ' + name.replace(/[<>&"]/g, '') + ', thank' : 'Thank') + ' you for growing with us in 2026.</p>' +
       '<p class="nys">May 2027 bring you and your family happiness, good health and prosperity. Here\'s to your best year yet. 🥂<br>— Sam Surya Tamang</p>' +
-      '<button type="button" class="ny1">🎯 Set my 2027 goal</button><button type="button" class="ny2">Close</button></div></div>';
+      '<button type="button" class="ny1">🎯 Set my 2027 goal</button><button type="button" class="ny2 ny3">▶️ Watch my New Year message</button><button type="button" class="ny2">Close</button></div></div>';
     document.body.appendChild(o); show(o.querySelector('canvas'));
     try { if (window.CELE) { CELE.burst && CELE.burst(70); setTimeout(function () { CELE.burst && CELE.burst(50) }, 1600); CELE.cheer && CELE.cheer(true) } } catch (e) {}
     var done = function () { ls('pl_ny27', dubaiDay()); o.remove(); bg(true) };
-    o.querySelector('.ny2').onclick = done;
+    o.querySelector('.ny2:not(.ny3)').onclick = done;
     o.addEventListener('click', function (e) { if (e.target === o) done() });
     o.querySelector('.ny1').onclick = function () { done(); try { PLK.go('plan') } catch (e) {} };
+    o.querySelector('.ny3').onclick = function () { done(); try { PLK.go('learn'); setTimeout(function () { var v = document.querySelector('video[src*="newyear2027"]'); if (v) { v.scrollIntoView({ block: 'center' }); try { v.play() } catch (e) {} } }, 900) } catch (e) {} };
   }
 
   // behind the page for the rest of the day: soft fireworks + falling poppers in turquoise and gold
