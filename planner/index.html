@@ -511,7 +511,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/gplan.js?v=42"></script><script src="/planner/flowp.js?v=22"></script><script src="/planner/goalq.js?v=12"></script><script src="/planner/wins.js?v=1"></script><script src="/planner/levels.js?v=22"></script><script src="/planner/gsug.js?v=8"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=7"></script>
 <script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=17"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=3"></script><script src="/planner/team.js?v=4"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=106"></script><script src="/planner/meter.js?v=39"></script><script src="/planner/fest.js?v=18"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/guide.js?v=2"></script><script src="/planner/path-art.js?v=11"></script><script src="/planner/tour.js?v=9"></script>
 <script src="/planner/cele.js?v=11"></script><script src="/planner/newyear.js?v=2" defer></script>
-<script src="/planner/money.js?v=61"></script>
+<script src="/planner/money.js?v=62"></script><script src="/planner/alloc.js?v=1" defer></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -1947,7 +1947,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
         man:box('man','🧮 '+mn+' so far',(net<0?'−':'')+fmt(Math.abs(net)),'left over this month (income − spent − debts)',net>=0?'#3ce6d2':'#ff5d7a',[st(fmt(inc),'in','#3ce6d2'),st(fmt(sp+dbt),'out','#ff7a8a')]),
         sav:box('sav','🏦 My savings',fmt(bank),'in your bank and cash accounts','#3ce6d2',[st(fmt(gf),'set aside for goals','#ffd23f'),st(inc?Math.max(0,Math.round(net/inc*100))+'%':'0%','saving rate this month')])};
       /* 📋 tap "in" or "out" (or the big number) to see every item behind it (Sam, 27 Dec 2026) */
-      try{(function(){var c=X.man,tl=c.querySelectorAll('.grid2>.stat'),big=c.querySelector(':scope>.stat'),opn=function(w){var run=function(){OUTS.open(D,w,fmt,goTo)};if(window.OUTS)run();else{var sc=document.createElement('script');sc.src='/planner/outs.js?v=3';sc.onload=run;document.head.appendChild(sc)}};
+      try{(function(){var c=X.man,tl=c.querySelectorAll('.grid2>.stat'),big=c.querySelector(':scope>.stat'),opn=function(w){var run=function(){OUTS.open(D,w,fmt,goTo)};if(window.OUTS)run();else{var sc=document.createElement('script');sc.src='/planner/outs.js?v=4';sc.onload=run;document.head.appendChild(sc)}};
         [[tl[0],'in'],[tl[1],'out'],[big,'out']].forEach(function(p){if(!p[0])return;p[0].style.cursor='pointer';p[0].setAttribute('role','button');p[0].title='See the list';p[0].insertAdjacentHTML('beforeend','<small style="display:block;font-size:10.5px;opacity:.75;margin-top:2px">tap to see list ›</small>');p[0].onclick=function(e){e.stopPropagation();opn(p[1])}})})()}catch(eO){}
       // 📸 expense snapshots (Sam, 23 Dec 2026): one sits in the grid (tap it to rotate to the next), the other 4 are folded under "See more"
       try{(function(){var de=now.getDate(),T=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),fc=de?Math.round(sp/de*T):sp,ac={};logged.forEach(function(t){var c=t.c||'Other';ac[c]=(ac[c]||0)+(+t.v||0)});var top=Object.keys(ac).sort(function(a,b){return ac[b]-ac[a]})[0];
