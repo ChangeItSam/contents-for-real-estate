@@ -235,5 +235,17 @@
     if (old.getAttribute('data-h') !== html) { old.innerHTML = html; old.setAttribute('data-h', html); old.querySelectorAll('[data-pend]').forEach(function (b) { b.onclick = function () { pendSheet(Dd, b.getAttribute('data-pend'), banner) } }) }
     if (!shown && scrollY < 150 && !document.querySelector('.msheet,.ob-wel,#alhint')) { shown = 1; setTimeout(function () { if (MONEY.pend(Dd).length) pendSheet(Dd, MONEY.pend(Dd)[0].id, banner) }, 900) } }
   var tm; try { new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(banner, 250) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
+
+  // 5 boxes only on every summary card (Sam, 1 Jan 2027): the big number + the first 4 tiles stay; every other tile, including any added later, goes under "See more"
+  function cap5(card) { if (card.getAttribute('data-c5')) return; var big = card.querySelector(':scope > .stat'), g = card.querySelector(':scope > .grid2'); if (!big || !g) return;
+    var T = []; [].forEach.call(g.children, function (c) { if (c.classList.contains('stat')) T.push(c); else if (c.style && c.style.display === 'contents') [].forEach.call(c.children, function (x) { T.push(x.parentNode === c && c.children.length === 1 ? c : x) }) });
+    T = T.filter(function (x, i) { return T.indexOf(x) === i }); card.setAttribute('data-c5', '1'); if (T.length <= 4) return;
+    var ex = T.slice(4), dt = document.createElement('details'); dt.className = 'rm rm5'; dt.style.marginTop = '10px';
+    dt.innerHTML = '<summary><span>➕ <b>See more</b> · ' + ex.length + ' more</span><span class="rmx">More ▾</span></summary><div class="grid2" style="margin-top:8px"></div>';
+    var gg = dt.querySelector('.grid2'); ex.forEach(function (x) { gg.appendChild(x) }); g.parentNode.insertBefore(dt, g.nextSibling);
+    var other = [].filter.call(card.querySelectorAll(':scope > details.rm'), function (d) { return d !== dt })[0];   // one "See more" only: the snapshots fold in here too
+    if (other) { other.style.marginTop = '8px'; dt.appendChild(other); var n = ex.length + other.querySelectorAll('.stat').length; dt.querySelector('summary span').innerHTML = '➕ <b>See more</b> · ' + n + ' more' } }
+  var c5t; function c5all() { [].forEach.call(document.querySelectorAll('#app section.card, #app .card'), function (c) { try { cap5(c) } catch (e) {} }) }
+  try { new MutationObserver(function () { clearTimeout(c5t); c5t = setTimeout(c5all, 120) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
   window.ALLOC = { stSheet: stSheet, goalSources: goalSources, bankSources: bankSources, cardSheet: cardSheet, list: list, count: count, section: section, wire: wire, pendSheet: pendSheet, banner: banner };
 })();
