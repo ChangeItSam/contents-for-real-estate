@@ -1506,6 +1506,29 @@
           if (v === '__cpay') { cardPaySheet(D, t, function (ok) { if (ok) { M = D.money; k.save() } draw() }); return }
           t.c = v.slice(2); if (t.c === 'Other') t.uo = 1; else delete t.uo; learn(t.n, t.c); k.save(); toast('✅ Moved to ' + t.c); draw() } }) };
       o.onclick = function (e) { if (e.target === o) close() }; draw(); document.body.appendChild(o) },
+    // 🔀 "Where did this money go?" (Sam, 1 Jan 2027): a transfer or unclear payment in money out can be sorted as an expense,
+    // an investment (crypto, shares, gold…: the holding goes up, it leaves spending) or a transfer to one of my own accounts / a card or loan payment.
+    allocOpts: function (Dd) { D = Dd; init(); var A = (Dd.port && Dd.port.assets) || [];
+      return { exp: cats(), inv: A.map(function (a, i) { return { i: i, n: a.n, c: a.cat } }).filter(function (a) { return /crypto|shares|gold|other|ret|fund|stock|bond/.test(a.c || '') }),
+        acc: banks(Dd).map(function (a, i) { return { i: i, n: a.n, v: +a.v || 0 } }), card: ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' || /card/i.test(z.n || '') }),
+        loan: ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat !== 'card' }) } },
+    alloc: function (Dd, save, id, kind, sub, name, done) { D = Dd; init(); var t = M.tx.filter(function (y) { return y.id === id })[0]; if (!t) { done && done(0); return }
+      var fin = function (ok) { if (ok) { M = Dd.money; save && save() } done && done(ok) };
+      if (kind === 'exp') { t.c = sub; if (t.c === 'Other') t.uo = 1; else delete t.uo; learn(t.n, t.c); return fin(1) }
+      if (kind === 'inv') { var P = Dd.port = Dd.port || {}, A = P.assets = P.assets || [], a = null;
+        if (/^new:/.test(sub)) { var c = sub.slice(4); a = { n: (name || '').trim() || ({ crypto: 'Crypto', shares: 'Shares', gold: 'Gold', other: 'Investment' }[c] || 'Investment'), cat: c, v: 0, op: 0, at: td() }; A.push(a) } else a = A[+sub];
+        if (!a) return fin(0); a.v = Math.round(((+a.v || 0) + +t.v) * 100) / 100; a.op = Math.round(((+a.op || 0) + +t.v) * 100) / 100;
+        M.inv = M.inv || []; M.inv.push({ d: t.d, v: +t.v, to: a.n, n: t.n || '' }); if (M.inv.length > 200) M.inv = M.inv.slice(-200);
+        M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+      if (kind === 'xfer') { if (sub === 'cpay') return cardPaySheet(Dd, t, fin);
+        if (sub === 'dpay') { var DL = ((Dd.port && Dd.port.debts) || []).filter(function (z) { return z.cat !== 'card' }); return debtPay(Dd, debtOf(Dd, { n: t.n, k: 'lpay' }) || DL[0], { v: +t.v, t: t, pick: DL }, fin) }
+        var B = banks(Dd), to = +sub; if (!B[to]) return fin(0);
+        var took = t.bo || (t.im === 2 && !t.cc && t.bo !== 0), fi = t.bi != null && B[t.bi] ? t.bi : B.indexOf(B.slice().sort(function (x, y) { return y.v - x.v })[0]);
+        if (fi === to) fi = B.findIndex(function (x, i) { return i !== to });
+        if (took && B[fi]) B[fi].v = Math.round(((+B[fi].v || 0) + +t.v) * 100) / 100;   // undo what the bank message already took off, then move it properly
+        if (fi >= 0) xferMove(Dd, +t.v, fi, to, t.d, t.n); else { B[to].v = Math.round(((+B[to].v || 0) + +t.v) * 100) / 100 }
+        M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+      fin(0) },
     pullSpends: pullSpends, spendSetup: function (Dd, kk) { D = Dd; k = kk; init(); spendSetup() },
     tiles: function (Dd, kk, keys, title) { D = Dd; k = kk; init(); try { if (M.hh && M.hh.on && kk.S && kk.S.t && (!M.hh.sent || Date.now() - M.hh.sent > 18e5)) { M.hh.sent = Date.now(); setTimeout(function () { hhPush() }, 1500) } } catch (e) {} return toolsCard(keys, title) },
     // Apps › Astrology opens the same full reading (Sam, 12 Dec 2026)
