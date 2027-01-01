@@ -23,6 +23,7 @@
     try { M.tx.forEach(function (t) { if (t.c === 'Other' && !t.uo && t.n && t.n !== 'From bank message') { var g = guess(t.n); if (g && g !== 'Other') t.c = g } }) } catch (e) {}   // auto-sort old ones too (Sam, 17 Dec 2026)
     try { autoTitles() } catch (e) {}
     try { if (!M.fx27) { M.fx27 = 1; fixNotices(D) } } catch (e) {}
+    try { setTimeout(function () { stmtRems(D) }, 4000) } catch (e) {}
     try { ((D.port && D.port.debts) || []).forEach(function (d) { if (!d.stmt) return; var paid = (d.log || []).filter(function (l) { return l.k === 'cpay' && l.d >= (d.stmt.at || '') }).reduce(function (a, l) { return a + (+l.v || 0) }, 0); if (paid >= d.stmt.v - 0.5) delete d.stmt }) } catch (e) {}   // a statement already paid is not due any more
   }
   // 📄 card statements and bank notices ("E-stmt… Total due", "to avoid service interruption", "will be debited") were once read as spends:
@@ -33,6 +34,14 @@
       if (t.bo && t.bi != null && B[t.bi]) B[t.bi].v = Math.round(((+B[t.bi].v || 0) + +t.v) * 100) / 100;
       if (/total due|e-?stmt/i.test(t.n || '')) { var d = C.filter(function (z) { return t.c4 && z.c4 === t.c4 })[0] || (C.length === 1 ? C[0] : null); if (d && !(d.stmt && d.stmt.v === +t.v)) d.stmt = { v: +t.v, min: 0, due: t.d, at: td() } }
       return false }) }
+  // 🔔 each card statement due date goes to the Planner reminders (email / phone): 5 days before, 1 day before and on the day; a paid statement's reminders are taken away (Sam, 1 Jan 2027)
+  function stmtRems(Dd) { var me = {}; try { me = JSON.parse(localStorage.getItem('pl_s') || '{}') } catch (e) {} if (!me.t) return;
+    var now = td(), out = []; ((Dd.port && Dd.port.debts) || []).forEach(function (d, i) { var s2 = d.stmt; if (!s2 || !s2.due || !(s2.v > 0)) return;
+      [5, 1, 0].forEach(function (r) { var x = new Date(s2.due + 'T12:00:00'); x.setDate(x.getDate() - r); var day = x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); if (day < now) return;
+        out.push({ id: 'c' + (d.c4 || i) + '_' + s2.due + '_' + r, day: day, title: '💳 ' + String(d.n).slice(0, 40) + (d.c4 ? ' ··' + d.c4 : '') + ': AED ' + fmtN(s2.v) + (r ? ' due in ' + r + ' day' + (r === 1 ? '' : 's') : ' due today'), note: 'Statement due ' + nice(s2.due) + (s2.min ? ' · minimum AED ' + fmtN(s2.min) : '') + '. Pay the full amount to avoid interest. Once your bank SMS shows it paid, the Planner clears this reminder.' }) }) });
+    var sig = JSON.stringify(out); if (Dd.money.cardRemSig === sig) return;
+    fetch('/api/pl/rems', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: me.t, em: me.em || '', kind: 'card', list: out }) }).then(function (r) { if (r.ok) { Dd.money.cardRemSig = sig; try { PLK.save() } catch (e) {} } }).catch(function () {}) }
+  function cardDues(Dd) { return ((Dd.port && Dd.port.debts) || []).filter(function (d) { return d.stmt && d.stmt.due && d.stmt.v > 0 }).map(function (d) { return { n: d.n, c4: d.c4 || '', v: d.stmt.v, min: d.stmt.min || 0, due: d.stmt.due } }).sort(function (a, b) { return a.due < b.due ? -1 : 1 }) }
   function stmtIn(Dd, x) { var C = ((Dd.port && Dd.port.debts) || []).filter(function (d) { return d.cat === 'card' || /card/i.test(d.n || '') }), d = C.filter(function (z) { return x.c4 && z.c4 === x.c4 })[0];
     if (!d) { var free = C.filter(function (z) { return !z.c4 }); if (C.length === 1 && !C[0].c4) d = C[0]; else if (free.length === 1 && C.length === 1) d = free[0] } if (d && x.c4 && !d.c4) d.c4 = x.c4;
     var when = x.due ? nice(x.due) : '';
@@ -1133,6 +1142,9 @@
       if (exact >= 0 && !seen.ex && seen.bi !== exact) { var Fb = B[seen.bi], Tb = B[exact]; if (Fb) Fb.v = Math.round(((+Fb.v || 0) + v) * 100) / 100; if (Tb) Tb.v = Math.round(((+Tb.v || 0) - v) * 100) / 100; seen.bi = exact; seen.ex = 1 }
       return '' }
     var cm = cardSync(Dd, { k: 'cpay', v: v, d: dt, c4: card4 || '', ob: x.ob, cc: 1 });
+    // the bank's own SMS for this payment ("AED 1,150 deducted… Telegraphic Transfer") may already be in the list: it was the same money, so it leaves spending and the bank is not charged twice (Sam, 1 Jan 2027)
+    var twin = cm ? Dd.money.tx.filter(function (t) { return t.im === 2 && !t.cc && Math.abs((+t.v || 0) - v) < 0.011 && Math.abs(dd(String(t.d || dt).slice(0, 10), dt)) <= 3 && (t.tr || t.bo || /transfer|deducted|to /i.test(t.n || '')) })[0] : null;
+    if (twin) { Dd.money.tx = Dd.money.tx.filter(function (t) { return t !== twin }); CP.push({ v: v, d: dt, bi: twin.bi != null ? twin.bi : -1, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60); return cm + ' · the bank transfer for it is the same money, counted once' }
     var bo = bankOut(Dd, { k: 'cpay', v: v, c4: exact >= 0 ? acct : '', cc: 1 }), bi = bo ? bo - 1 : -1;
     CP.push({ v: v, d: dt, bi: bi, ex: exact >= 0 ? 1 : 0 }); if (CP.length > 60) CP.splice(0, CP.length - 60);
     if (!cm) {   // no credit card listed in What I owe yet: keep it to sort, with the bank already taken care of
@@ -1558,6 +1570,7 @@
       if (kind === 'back') { M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
       if (kind === 'sav') { if (/^new:/.test(sub)) { var PB = Dd.port = Dd.port || {}, AB = PB.assets = PB.assets || []; AB.push({ n: (name || '').trim() || 'Savings account', cat: 'bank', v: 0, at: td() }); sub = String(banks(Dd).length - 1) } kind = 'xfer' }
       if (kind === 'xfer' && /^card:/.test(sub)) { var DLc = (Dd.port && Dd.port.debts) || [], dc = DLc[+sub.slice(5)]; if (!dc) return fin(0);
+        if ((dc.log || []).some(function (l) { return l.k === 'cpay' && Math.abs((+l.v || 0) - +t.v) < 0.011 && Math.abs(dd(l.d, String(t.d).slice(0, 10))) <= 3 })) { M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }   // the card's own SMS already lowered it: same money, counted once
         var vv = +t.v, owe = +(dc.base != null ? dc.base : dc.bal) || 0, bb = Math.max(0, Math.round((owe - vv) * 100) / 100); dc.bal = dc.base = bb; dc.at = td(); if (dc.stmt) { dc.stmt.v = Math.round((dc.stmt.v - vv) * 100) / 100; if (dc.stmt.v <= 0.5) delete dc.stmt } (dc.log = dc.log || []).push({ d: t.d, v: vv, k: 'cpay', b: bb, w: 'paid' }); if (dc.log.length > 40) dc.log = dc.log.slice(-40);
         var tk = t.bo || (t.im === 2 && !t.cc && t.bo !== 0), BB = banks(Dd), bi2 = -1; if (!tk && BB.length) { bi2 = t.bi != null && BB[t.bi] ? t.bi : BB.indexOf(BB.slice().sort(function (x, y) { return y.v - x.v })[0]); BB[bi2].v = Math.round(((+BB[bi2].v || 0) - vv) * 100) / 100 }
         M.xfer = M.xfer || []; M.xfer.push({ d: t.d, v: vv, f: tk ? 'Bank (SMS)' : bi2 >= 0 ? BB[bi2].n : 'Cash', t: dc.n, n: 'Credit card payment', cp: 1 }); if (M.xfer.length > 200) M.xfer = M.xfer.slice(-200);
@@ -1583,6 +1596,8 @@
       p.v = Math.round((p.v - used) * 100) / 100; if (p.v <= 0.5) M.pend = M.pend.filter(function (x) { return x !== p });
       save && save(); done && done(1) },
     pend: function (Dd) { D = Dd; init(); return M.pend || [] },
+    cardDues: function (Dd) { D = Dd; init(); return cardDues(Dd) },
+    setStmt: function (Dd, save, i, v, min, due) { D = Dd; init(); var d = ((Dd.port && Dd.port.debts) || [])[i]; if (!d) return; if (v > 0) d.stmt = { v: +v, min: +min || 0, due: due || '', at: td() }; else delete d.stmt; save && save(); stmtRems(Dd) },
     txs: function (Dd) { D = Dd; init(); return M.tx },
     pullSpends: pullSpends, spendSetup: function (Dd, kk) { D = Dd; k = kk; init(); spendSetup() },
     tiles: function (Dd, kk, keys, title) { D = Dd; k = kk; init(); try { if (M.hh && M.hh.on && kk.S && kk.S.t && (!M.hh.sent || Date.now() - M.hh.sent > 18e5)) { M.hh.sent = Date.now(); setTimeout(function () { hhPush() }, 1500) } } catch (e) {} return toolsCard(keys, title) },
