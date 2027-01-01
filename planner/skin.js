@@ -13,7 +13,7 @@
   var preview = function () { try { return isAdm() && localStorage.getItem('pl_skinprev') !== '0' } catch (e) { return isAdm() } };
   var layer = function () { return preview() && DRAFT ? DRAFT : PUB };
   var L2 = '#app [data-vt], #app [data-mt], #app [data-gv]', L3 = '#app [data-ps]';
-  var uniq = function (sel) { var seen = {}, out = []; [].forEach.call(document.querySelectorAll(sel), function (b) { var a = b.getAttribute('data-vt') || b.getAttribute('data-mt') || b.getAttribute('data-gv') || b.getAttribute('data-ps'); if (!a || seen[a] || !b.offsetParent) return; seen[a] = 1; out.push({ v: a, n: (b.innerText || b.textContent || a).replace(/\s+/g, ' ').trim().slice(0, 40), on: !b.classList.contains('ghost'), b: b }) }); return out };
+  var uniq = function (sel) { var seen = {}, out = []; [].forEach.call(document.querySelectorAll(sel), function (b) { var a = b.getAttribute('data-vt') || b.getAttribute('data-mt') || b.getAttribute('data-gv') || b.getAttribute('data-ps'); if (!a || seen[a] || !b.offsetParent || b.classList.contains('ds-tile') || b.hasAttribute('data-pm')) return; seen[a] = 1; out.push({ v: a, n: (b.innerText || b.textContent || a).replace(/\s+/g, ' ').trim().slice(0, 40), on: !b.classList.contains('ghost'), b: b }) }); return out };
   function state() { var t = document.body.getAttribute('data-tab') || 'home', s2 = uniq(L2), s3 = uniq(L3), a2 = s2.filter(function (x) { return x.on })[0], a3 = s3.filter(function (x) { return x.on })[0];
     var k = [t]; if (a2) { k.push(t + '/' + a2.v); if (a3) k.push(t + '/' + a2.v + '/' + a3.v) } return { tab: t, s2: s2, s3: s3, a2: a2, a3: a3, keys: k } }
 
