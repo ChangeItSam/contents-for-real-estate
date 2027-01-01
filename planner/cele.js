@@ -192,29 +192,45 @@
     var now = new Date(), prev = new Date(now.getFullYear(), now.getMonth() - 1, 1), pk = ymk(prev), a = D.chk[pk];
     if (!a) { var sn = ((D.port && D.port.snaps) || []).filter(function (x) { return String(x.d).slice(0, 7) <= pk }).pop(); if (sn) a = { nw: sn.a - sn.b } }   // from the daily history
     if (!a) return null;
+    a = JSON.parse(JSON.stringify(a));
+    if (!(+a.nw > 0)) { var s1 = ((D.port && D.port.snaps) || []).filter(function (x) { return String(x.d).slice(0, 7) === pk && (x.a - x.b) > 0 })[0]; if (s1) { a.nw = s1.a - s1.b; a.rm = -1 } else a.nw = null }   // a month that began before anything was added has no real starting point (Sam, 2 Jan 2027)
     var dl = ((D.plan && D.plan.deals) || []).filter(function (x) { return String(x.date).slice(0, 7) === pk });
     a.deals = 0; a.eoi = 0; a.comm = 0; var mD = dl.filter(function (x) { return x.t === 'deal' }), mE = dl.filter(function (x) { return x.t === 'eoi' });
     var m = PORT.money(D), r = PORT.retireWith(D, 0), P = window.PLAN && PLAN.deals ? PLAN.deals(D) : null, L = [];
-    var dnw = m.nw - a.nw; L.push([dnw >= 0 ? '📈' : '📉', 'Net worth ' + (dnw >= 0 ? 'up' : 'down') + ' AED ' + fmt(Math.abs(dnw)) + ' (AED ' + fmt(a.nw) + ' → AED ' + fmt(m.nw) + ')']);
+    var T = [], KK = function (v) { v = Math.round(v || 0); var av = Math.abs(v); return (v < 0 ? '−' : '') + (av >= 1e6 ? (av / 1e6).toFixed(2).replace(/0$/, '') + 'M' : av >= 1e4 ? Math.round(av / 1e3) + 'K' : av.toLocaleString('en-US')) };
+    var dnw0 = a.nw != null ? m.nw - a.nw : null; T.push({ ic: '📈', v: KK(m.nw), l: 'NET WORTH', c: '#3ce6d2', ar: dnw0 == null || !a.nw ? '' : (dnw0 >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(dnw0 / Math.abs(a.nw) * 100)) + '%', up: dnw0 == null || dnw0 >= 0, go: 'port' });
+    var dp0 = m.pas - (a.pas || 0); T.push({ ic: '💵', v: KK(m.pas), l: 'RECURRING / MONTH', c: '#fff', ar: dp0 ? (dp0 > 0 ? '▲ ' : '▼ ') + KK(Math.abs(dp0)) : '', up: dp0 >= 0, go: 'money' });
+    if (D.plan) { var cm0 = mD.reduce(function (t, x) { return t + (+x.comm || 0) }, 0); T.push({ ic: '🤝', v: mD.length + ' deal' + (mD.length === 1 ? '' : 's'), l: cm0 ? 'AED ' + KK(cm0) + ' COMMISSION' : (mE.length ? mE.length + ' EOI' + (mE.length > 1 ? 'S' : '') : 'CLOSED IN ' + MON[prev.getMonth()].toUpperCase()), c: '#ffd23f', ar: '', up: true, go: 'plan' }) }
+    if (r.m >= 0) { var dmm = a.rm > 0 ? a.rm - r.m - 1 : 0; T.push({ ic: '🏝️', v: String(PORT.ym(r.m)).replace(/^\D*/, '').slice(-4) || PORT.ym(r.m), l: 'FREEDOM YEAR', c: '#fff', ar: a.rm > 0 && dmm ? (dmm > 0 ? '▲ ' : '▼ ') + Math.abs(dmm) + ' mo' : '', up: dmm >= 0, go: 'future' }) }
+    var dnw = m.nw - (a.nw || 0); if (a.nw != null) L.push([dnw >= 0 ? '📈' : '📉', 'Net worth ' + (dnw >= 0 ? 'up' : 'down') + ' AED ' + fmt(Math.abs(dnw)) + ' (AED ' + fmt(a.nw) + ' → AED ' + fmt(m.nw) + ')']);
     var dp = m.pas - (a.pas || 0); if (dp) L.push(['💰', 'Recurring income ' + (dp > 0 ? 'up' : 'down') + ' AED ' + fmt(Math.abs(dp)) + ' a month, now AED ' + fmt(m.pas)]);
     if (D.plan) { var dd = mD.length, de = mE.length, cm = mD.reduce(function (t, x) { return t + (+x.comm || 0) }, 0); L.push(['🤝', (dd ? dd + ' deal' + (dd > 1 ? 's' : '') + ' closed' : 'No deals closed') + (de ? ', ' + de + ' EOI' + (de > 1 ? 's' : '') : '') + (cm ? ', AED ' + fmt(cm) + ' commission' : '')]) }
     if (a.rm > 0 && r.m >= 0) { var dm = a.rm - r.m - 1; L.push(['🏖️', dm > 0 ? 'Freedom date ' + dm + ' month' + (dm > 1 ? 's' : '') + ' closer: ' + PORT.ym(r.m) : dm < 0 ? 'Freedom date slipped ' + (-dm) + ' month' + (dm < -1 ? 's' : '') + ': ' + PORT.ym(r.m) : 'Freedom date on track: ' + PORT.ym(r.m)]) }
     // next actions
     var A = [];
+    var AS = [];
+    if (r.p1 < 1) AS.push({ ic: '🏠', bg: 'linear-gradient(135deg,#3ce6d2,#137a7f)', t: 'Grow rent income', s: '+AED 1K rent covers ' + Math.round(1000 / Math.max(1, r.out) * 100) + '% more', b: 'Plan ›', go: 'port' });
     if (r.p1 < 1) A.push('Grow recurring income: every AED 1,000 of rent a month covers ' + Math.round(1000 / Math.max(1, r.out) * 100) + '% more of your family\'s expenses.');
-    if (P && D.plan && +D.plan.target) { var left = +D.plan.target - P.comm, ml = 12 - now.getMonth(); if (left > 0) A.push('To hit this year\'s commission goal: about AED ' + fmt(left / Math.max(1, ml)) + ' a month for ' + ml + ' month' + (ml > 1 ? 's' : '') + '.') }
+    if (P && D.plan && +D.plan.target) { var left = +D.plan.target - P.comm, ml = 12 - now.getMonth(); if (left > 0) { A.push('To hit this year\'s commission goal: about AED ' + fmt(left / Math.max(1, ml)) + ' a month for ' + ml + ' month' + (ml > 1 ? 's' : '') + '.'); AS.push({ ic: '🎯', bg: 'linear-gradient(135deg,#F3C448,#b8860b)', t: 'AED ' + KK(left / Math.max(1, ml)) + ' a month', s: 'to hit this year\'s commission goal', b: 'See ›', go: 'plan' }) } }
     if (m.pend > 0) A.push('Collect AED ' + fmt(m.pend) + ' on its way, then tap 💰 Received.');
+    if (m.pend > 0) AS.push({ ic: '💰', bg: 'linear-gradient(135deg,#7cf29c,#1f8a5b)', t: 'Collect AED ' + KK(m.pend), s: 'on its way to you', b: 'Open ›', go: 'money' });
+    AS.push({ ic: '✏️', bg: 'linear-gradient(135deg,#5aa0ff,#2a4fa0)', t: 'Update what you own', s: 'so next month is exact', b: 'Update ›', go: 'port' });
     A.push('Update what you own and owe so next month\'s check-in is exact.');
-    return { tag: 'Monthly check-in · ' + MON[prev.getMonth()], h: 'Here is how ' + MON[prev.getMonth()] + ' moved you toward freedom.', L: L, A: A.slice(0, 3) };
+    return { tag: 'Monthly check-in · ' + MON[prev.getMonth()], mon: MON[prev.getMonth()], h: 'Here is how ' + MON[prev.getMonth()] + ' moved you toward freedom.', L: L, A: A.slice(0, 3), T: T, AS: AS.slice(0, 2) };
   }
   function monthCard(D, k) {
     var fresh = snapMonth(D); if (fresh && k && k.save) k.save();
     var c = checkin(D), app = document.getElementById('app'); if (!c || !app) return;
     var show = k.tab === 'future' || (k.tab === 'home' && new Date().getDate() <= 7); if (!show) return;
-    var sec = document.createElement('section'); sec.className = 'card full';
-    sec.innerHTML = '<div class="h2">🗓️ SamAI · ' + esc(c.tag) + '</div><p class="sub">' + esc(c.h) + '</p>' + c.L.map(function (x) { return '<div class="li"><span style="font-size:20px">' + x[0] + '</span><span class="tx">' + esc(x[1]) + '</span></div>' }).join('') +
-      '<div class="lbl" style="margin-top:10px">Next steps</div>' + c.A.map(function (x, i) { return '<div class="li"><span style="font-size:18px">' + (i + 1) + '️⃣</span><span class="tx">' + esc(x) + '</span></div>' }).join('') +
-      '<button class="btn full" style="margin-top:10px" id="mcv">🔊 SamAI, read it to me</button>';
+    var sec = document.createElement('section'); sec.className = 'card full'; sec.setAttribute('data-c5', '1'); sec.setAttribute('data-calm', '1');   /* pictures over text: 4 tiles + 2 step cards (Sam, 2 Jan 2027) */
+    var tile = function (t, i) { return '<div data-mgo="' + t.go + '" role="button" style="position:relative;border-radius:16px;padding:12px 10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);cursor:pointer;text-align:left">' + (t.ar ? '<span style="position:absolute;right:8px;top:8px;font:900 11.5px Montserrat,system-ui;padding:3px 7px;border-radius:10px;background:' + (t.up ? 'rgba(60,230,210,.18);color:#3ce6d2' : 'rgba(255,122,138,.18);color:#ff7a8a') + '">' + esc(t.ar) + '</span>' : '') + '<div style="font-size:28px;line-height:1">' + t.ic + '</div><b style="display:block;font:900 20px Montserrat,system-ui;margin-top:6px;color:' + t.c + '">' + esc(t.v) + '</b><small style="display:block;font:800 10.5px Montserrat,system-ui;letter-spacing:.03em;opacity:.85">' + esc(t.l) + '</small></div>' };
+    var step = function (a) { return '<div data-mgo="' + a.go + '" role="button" style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(0,0,0,.2);margin-top:8px;cursor:pointer"><div style="width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;background:' + a.bg + '">' + a.ic + '</div><div style="min-width:0"><b style="display:block;font-size:14px">' + esc(a.t) + '</b><small style="font-size:12px;opacity:.8">' + esc(a.s) + '</small></div><span style="margin-left:auto;font:900 12px Montserrat,system-ui;color:#0E1F3D;background:linear-gradient(135deg,#F3C448,#D4AF37);padding:7px 10px;border-radius:10px;white-space:nowrap">' + esc(a.b) + '</span></div>' };
+    sec.innerHTML = '<div class="h2">🤖 ' + esc(c.mon) + ' check-in</div><p class="sub">' + esc(c.h) + '</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">' + c.T.map(tile).join('') + '</div>' +
+      (c.AS.length ? '<div class="lbl" style="margin-top:12px">Next steps</div>' + c.AS.map(step).join('') : '') +
+      '<details style="margin-top:10px"><summary style="cursor:pointer;color:#F3DC97;font:800 12.5px Montserrat,system-ui">📝 Read the full check-in</summary>' + c.L.map(function (x) { return '<div class="li"><span style="font-size:18px">' + x[0] + '</span><span class="tx">' + esc(x[1]) + '</span></div>' }).join('') + c.A.map(function (x, i) { return '<div class="li"><span style="font-size:16px">' + (i + 1) + '️⃣</span><span class="tx">' + esc(x) + '</span></div>' }).join('') + '</details>' +
+      '<button class="btn ghost full sm" style="margin-top:8px" id="mcv">🔊 SamAI, read it to me</button>';
+    [].forEach.call(sec.querySelectorAll('[data-mgo]'), function (b) { b.onclick = function () { try { if (k && k.go) k.go(b.getAttribute('data-mgo')); else PLK.go(b.getAttribute('data-mgo')) } catch (e) {} } });
     var ref = app.querySelectorAll('section.card')[k.tab === 'future' ? 1 : 0]; if (ref) app.insertBefore(sec, ref); else app.appendChild(sec);
     sec.querySelector('#mcv').onclick = function () { if (window.SAMSAY) SAMSAY({ tag: c.tag, h: c.h, L: c.L.concat(c.A.map(function (x) { return ['', x] })) }) };
   }
