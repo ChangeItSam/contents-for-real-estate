@@ -23,6 +23,7 @@
     try { M.tx.forEach(function (t) { if (t.im === 2 && t.c === 'Other' && !t.uo && t.n && t.n !== 'From bank message') { var g = guess(t.n); if (g && g !== 'Other') t.c = g } }) } catch (e) {}   // auto-sort old ones too (Sam, 17 Dec 2026)
     try { autoTitles() } catch (e) {}
     try { if (!M.fx27) { M.fx27 = 1; fixNotices(D) } } catch (e) {}
+    try { ((D.port && D.port.debts) || []).forEach(function (d) { if (!d.stmt) return; var paid = (d.log || []).filter(function (l) { return l.k === 'cpay' && l.d >= (d.stmt.at || '') }).reduce(function (a, l) { return a + (+l.v || 0) }, 0); if (paid >= d.stmt.v - 0.5) delete d.stmt }) } catch (e) {}   // a statement already paid is not due any more
   }
   // 📄 card statements and bank notices ("E-stmt… Total due", "to avoid service interruption", "will be debited") were once read as spends:
   // take them out, put back what they took off the bank, and keep a statement on the card as what is due (Sam, 1 Jan 2027)
@@ -1028,7 +1029,7 @@
     else if (x.al != null && +d.lim > 0) { b = Math.max(0, +d.lim - +x.al); why = 'limit − available' }
     else { b = cur + v; why = x.k === 'atm' ? 'cash withdrawal' : 'purchase' }
     b = Math.round(b * 100) / 100; var dd = /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td();
-    d.bal = d.base = b; d.at = td(); d.sms = dd; (d.log = d.log || []).push({ d: dd, v: v, k: x.k || 'buy', b: b, w: why }); if (d.log.length > 40) d.log = d.log.slice(-40);
+    d.bal = d.base = b; d.at = td(); d.sms = dd; if (x.k === 'cpay' && d.stmt) { d.stmt.v = Math.round((d.stmt.v - v) * 100) / 100; if (d.stmt.v <= 0.5) delete d.stmt } (d.log = d.log || []).push({ d: dd, v: v, k: x.k || 'buy', b: b, w: why }); if (d.log.length > 40) d.log = d.log.slice(-40);
     return x.k === 'cpay' ? '✅ ' + d.n + ': AED ' + fmtN(v) + ' paid · you now owe AED ' + fmtN(b) : '💳 ' + d.n + ' balance updated: AED ' + fmtN(b);
   }
   // money that leaves your bank account (Sam's number audit, 12 Dec 2026): a card bill paid from the bank, a debit card spend or a transfer
