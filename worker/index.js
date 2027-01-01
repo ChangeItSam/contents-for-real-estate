@@ -845,7 +845,7 @@ async function plApi(request, env, url) {
         const v = +String(b.amount ?? url.searchParams.get("amount")).replace(/[^0-9.]/g, ""); if (v > 0 && v < 1e6) x = { v, n: cut(b.merchant || url.searchParams.get("merchant") || "", 40), cur: /[A-Z]{3}/.test(String(b.amount ?? url.searchParams.get("amount"))) ? String(b.amount ?? url.searchParams.get("amount")).match(/[A-Z]{3}/)[0] : "" };
       } else x = spendParse(txt);
       if (!x) return J({ ok: true, skipped: "not a spend" });
-      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", k: x.k || "", ik: x.ik || "", c4: x.c4 || "", ob: x.ob ?? null, al: x.al ?? null, cc: x.cc || 0, src: b.amount != null ? "pay" : "sms", at: Date.now() };
+      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", k: x.k || "", ik: x.ik || "", c4: x.c4 || "", ob: x.ob ?? null, al: x.al ?? null, cc: x.cc || 0, min: x.min || 0, due: x.due || "", src: b.amount != null ? "pay" : "sms", at: Date.now() };
       const hk = (await sha(row.v + "|" + d + "|" + rec.v + "|" + rec.n.toLowerCase() + "|" + (txt ? txt.length : 0))).slice(0, 24);   // the same SMS sent twice is stored once
       await db.prepare("INSERT OR IGNORE INTO conf (k, v) VALUES (?1, ?2)").bind("spq:" + row.v + ":" + hk, JSON.stringify(rec)).run();
       return J({ ok: true, added: rec });
@@ -1534,6 +1534,18 @@ function spendParse(t) {
   const txHit = /(?:x{2,}|\*{2,})\d{3,4}|ending(?: with| in)? \d{4}|\b(avl|available) (bal|balance|limit)|\bref(erence)?\.? ?(no\.?)?:? ?\w*\d{4}|has been (debited|credited)|was (debited|credited|used)|\bis debited|\bis credited/i.test(t);
   if (adHit >= 2 || (adHit >= 1 && !txHit && /\b(earn|offer|reward|cashback|bonus|promo|discount)\b/i.test(t))) return null;   // adverts and offers are dropped on arrival: nothing kept, no message text stored (Sam, 13 Dec 2026)
   const c4 = ((t.match(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?|card\s+no\.?:?)\s*(\d{4})\b/i) || [])[1] || "");   // last 4 digits of the card, when the bank gives them
+  // 📄 a card statement ("E-stmt for your Credit Card ending 7016… Total due AED 1115.25; Min.due AED 55.77. Due date 19/01/2027") moves no money:
+  // it is returned as k "stmt" so the app shows what is due and when, and never counts it as spending or a transfer (Sam, 1 Jan 2027)
+  if (/\be-?stmt\b|\bstatement\b|\bmin(imum)?\.?\s*(amount\s*)?due\b|\btotal (amount )?due\b|\bdue date\b/i.test(t) && !/has been (debited|paid|deducted)|payment (of .{0,20})?(has been )?received|is debited|was debited|purchase|spent at|used at/i.test(t)) {
+    const tot = num(t.match(new RegExp(String.raw`(?:total (?:amount )?due|statement balance|outstanding)\s*(?:is|:|of)?\s*` + AMT, "i")));
+    const mn = num(t.match(new RegExp(String.raw`min(?:imum)?\.?\s*(?:amount\s*)?due\s*(?:is|:|of)?\s*` + AMT, "i")));
+    let dd = ""; const dm2 = t.match(/due (?:date|by|on)\s*:?\s*(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ](\d{2,4})/i);
+    if (dm2) { const mo = isNaN(+dm2[2]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(dm2[2].toLowerCase().slice(0, 3)) / 3 + 1 : +dm2[2], yy = +dm2[3] < 100 ? 2000 + +dm2[3] : +dm2[3]; if (mo >= 1 && mo <= 12) dd = yy + "-" + String(mo).padStart(2, "0") + "-" + String(+dm2[1]).padStart(2, "0") }
+    const s4 = ((t.match(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?|card\s+no\.?:?)\s*(\d{4})\b/i) || [])[1] || "");
+    return tot > 0 ? { v: tot, cur: "AED", d: "", n: "Card statement", k: "stmt", c4: s4, min: mn || 0, due: dd, cc: 1 } : null;
+  }
+  // reminders and notices ("pay AED 540 to avoid service interruption", "will be debited on…", "systems under maintenance") move no money either
+  if (/to avoid (service )?(interruption|disconnection|suspension|late (fee|payment)|commitment)|avoid service interruption|will be (debited|deducted|charged|auto-?debited)|is due (on|by)|\bdue on\b|under maintenance|scheduled maintenance|kindly pay|please pay|pay (your|the) (bill|dues) (by|before)/i.test(t) && !/has been (debited|paid|deducted)|is debited|was debited|purchase|spent at|used at/i.test(t)) return null;
   const ob = num(t.match(new RegExp(String.raw`(?:outstanding|o\/s|total due|total amount due|current balance|card balance|statement balance)\s*(?:balance|bal\.?|amt|amount)?\s*(?:is|:|of)?\s*` + AMT, "i")));
   const al = num(t.match(new RegExp(String.raw`(?:avl|available|avail)\.?\s*(?:cr\.?|credit)?\s*(?:limit|lmt|bal(?:ance)?)\s*(?:is|:)?\s*` + AMT, "i")));
   const cc = /credit card|\bcr\.? ?card|\bCC\b/i.test(t) && !/debit card/i.test(t);
