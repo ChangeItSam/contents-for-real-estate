@@ -1037,7 +1037,7 @@
     var B = banks(Dd); if (B.length < 2) { alert('Add both accounts first in Portfolio › What I own › Bank & cash (for example "CBD Current" and "ENBD Savings"), then come back and pick them here.'); return }
     var big = B.indexOf(B.slice().sort(function (a, b) { return b.v - a.v })[0]), opt = function (sel) { return B.map(function (a, i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(a.n) + ' · AED ' + fmtN(a.v) + '</option>' }).join('') };
     var fi = Math.max(0, B.findIndex(function (a) { return t.c4 && String(a.l4) === String(t.c4) })), ti = B.findIndex(function (a) { return t.to4 && String(a.l4) === String(t.to4) }); if (!(t.c4 && B[fi] && String(B[fi].l4) === String(t.c4))) fi = big; if (ti < 0 || ti === fi) ti = fi === 0 ? 1 : 0;
-    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
     o.innerHTML = '<div class="card" style="max-width:440px;width:100%;margin:0"><div class="h2">↔️ Transfer between my accounts</div><p class="sub">AED ' + fmtN(t.v) + ' · ' + nice(t.d) + '. It comes out of your spending, one account goes down and the other goes up, so your total stays the same.</p>' +
       '<label class="lbl">From</label><select class="sel" id="xf">' + opt(fi) + '</select><label class="lbl">To</label><select class="sel" id="xt">' + opt(ti) + '</select>' +
       '<button class="btn full" id="xok" style="margin-top:12px">✅ Move AED ' + fmtN(t.v) + '</button><button class="btn ghost full sm" id="xno" style="margin-top:6px">Cancel</button></div>';
@@ -1054,7 +1054,7 @@
     if (!C.length) { alert('Add your credit card first in Portfolio › What I owe (type: Credit card, with what you owe now). Then come back and record the payment.'); done && done(0); return }
     var took = t && (t.bo || (t.im === 2 && !t.cc && t.bo !== 0)), ci = Math.max(0, C.findIndex(function (d) { return t && t.c4 && d.c4 === t.c4 })), big = B.indexOf(B.slice().sort(function (a, b) { return b.v - a.v })[0]);
     var owe = function (d) { return +(d.base != null ? d.base : d.bal) || 0 };
-    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
     o.innerHTML = '<div class="card" style="max-width:440px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto"><div class="h2">💳 I paid my credit card</div><p class="sub">This is not spending: your card debt goes down and your bank goes down by the same amount. Your spending on the card was already counted when you bought things.</p>' +
       '<label class="lbl" for="cpc">Which card</label><select class="sel" id="cpc">' + C.map(function (d, i) { return '<option value="' + i + '"' + (i === ci ? ' selected' : '') + '>' + esc(d.n) + ' · you owe AED ' + fmtN(owe(d)) + '</option>' }).join('') + '</select>' +
       '<label class="lbl" for="cpv">How much did you pay?</label><input class="in" id="cpv" inputmode="decimal" value="' + (t ? fmtN(t.v).replace(/,/g, '') : '') + '" placeholder="AED">' +
@@ -1170,7 +1170,7 @@
   // what was this money? extra income counts in this month's income; from my own account or a loan back does not
   function inqSheet(Dd, save, done) {
     var Q = (Dd.money.inq || [])[0]; if (!Q) return;
-    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(3,8,20,.85);display:flex;align-items:center;justify-content:center;padding:12px';
     o.innerHTML = '<div class="card" style="max-width:440px;width:100%;margin:0"><div class="h2">💰 AED ' + fmtN(Q.v) + ' came in</div><p class="sub">' + nice(Q.d) + (Q.n ? ' · from ' + esc(Q.n) : '') + (Q.into ? ' · added to ' + esc(Q.into) : '') + '. What was it?</p>' +
       [['inc', '💼 Extra income (commission, bonus, side work)'], ['rent', '🏠 Rent from my tenant'], ['own', '↔️ From my own account'], ['back', '🔁 Money paid back to me / loan'], ['oth', '📦 Something else (not income)']].map(function (x) { return '<button class="btn ghost full" data-iq="' + x[0] + '" style="margin-top:6px;text-align:left;justify-content:flex-start">' + x[1] + '</button>' }).join('') +
       '<button class="btn ghost full sm" id="iqx" style="margin-top:10px">Later</button></div>';
@@ -1184,7 +1184,7 @@
   // 📨 bank messages that look like adverts or offers: kept aside with no effect on any number, until you add or ignore them (Sam, 13 Dec 2026)
   function heldSheet(Dd, save, done) {
     var H = Dd.money.held || [], o = document.createElement('div'); if (!H.length) return;
-    o.style.cssText = 'position:fixed;inset:0;z-index:10200;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(3,8,20,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 10px';
     var draw = function () { H = Dd.money.held || []; if (!H.length) { o.remove(); done && done(); return }
       o.innerHTML = '<div class="card" style="max-width:520px;width:100%;margin:0;max-height:calc(100dvh - 24px);overflow:auto"><div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">📨 Messages to check (' + H.length + ')</div><button class="btn ghost sm" id="hdx" style="flex:none">✕</button></div><p class="sub">These looked like bank offers or adverts, so nothing was added to your money. If one is a real payment, add it; otherwise ignore it.</p>' +
         H.map(function (h, i) { return '<div class="stat" style="text-align:left;margin-top:8px"><small class="sub">' + nice(h.d) + '</small><div style="font-size:13px;line-height:1.5;margin:4px 0 8px">' + esc(h.t) + '</div><div class="grid2"><input class="in" type="number" data-hv="' + i + '" value="' + (h.v || '') + '" placeholder="Amount (AED)" style="margin:0"><select class="sel" data-hk="' + i + '" style="margin:0"><option value="out">Money out (spend)</option><option value="in">Money in</option></select></div><div class="grid2" style="margin-top:6px"><button class="btn sm" data-ha="' + i + '">➕ Add it</button><button class="btn ghost sm" data-hi="' + i + '">🗑️ Ignore</button></div></div>' }).join('') +
@@ -1515,7 +1515,8 @@
     // an investment (crypto, shares, gold…: the holding goes up, it leaves spending) or a transfer to one of my own accounts / a card or loan payment.
     allocOpts: function (Dd) { D = Dd; init(); var A = (Dd.port && Dd.port.assets) || [];
       return { exp: cats(), inv: A.map(function (a, i) { return { i: i, n: a.n, c: a.cat } }).filter(function (a) { return /^(crypto|shares|gold|inv|other)$/.test(a.c || '') && !A[a.i].lent }),
-        acc: banks(Dd).map(function (a, i) { return { i: i, n: a.n, v: +a.v || 0 } }), card: ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' || /card/i.test(z.n || '') }),
+        acc: banks(Dd).map(function (a, i) { return { i: i, n: a.n, v: +a.v || 0 } }), cards: ((Dd.port && Dd.port.debts) || []).map(function (z, i) { return { i: i, n: z.n, c4: z.c4 ? String(z.c4) : '', owe: +(z.base != null ? z.base : z.bal) || 0, card: z.cat === 'card' || /card/i.test(z.n || '') } }).filter(function (z) { return z.card }),
+        loans: ((Dd.port && Dd.port.debts) || []).map(function (z, i) { return { i: i, n: z.n, card: z.cat === 'card' || /card/i.test(z.n || '') } }).filter(function (z) { return !z.card }), card: ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' || /card/i.test(z.n || '') }),
         loan: ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat !== 'card' }) } },
     alloc: function (Dd, save, id, kind, sub, name, done) { D = Dd; init(); var t = M.tx.filter(function (y) { return y.id === id })[0]; if (!t) { done && done(0); return }
       var fin = function (ok) { if (ok) { M = Dd.money; save && save() } done && done(ok) };
@@ -1531,6 +1532,13 @@
         M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
       if (kind === 'back') { M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
       if (kind === 'sav') { if (/^new:/.test(sub)) { var PB = Dd.port = Dd.port || {}, AB = PB.assets = PB.assets || []; AB.push({ n: (name || '').trim() || 'Savings account', cat: 'bank', v: 0, at: td() }); sub = String(banks(Dd).length - 1) } kind = 'xfer' }
+      if (kind === 'xfer' && /^card:/.test(sub)) { var DLc = (Dd.port && Dd.port.debts) || [], dc = DLc[+sub.slice(5)]; if (!dc) return fin(0);
+        var vv = +t.v, owe = +(dc.base != null ? dc.base : dc.bal) || 0, bb = Math.max(0, Math.round((owe - vv) * 100) / 100); dc.bal = dc.base = bb; dc.at = td(); (dc.log = dc.log || []).push({ d: t.d, v: vv, k: 'cpay', b: bb, w: 'paid' }); if (dc.log.length > 40) dc.log = dc.log.slice(-40);
+        var tk = t.bo || (t.im === 2 && !t.cc && t.bo !== 0), BB = banks(Dd), bi2 = -1; if (!tk && BB.length) { bi2 = t.bi != null && BB[t.bi] ? t.bi : BB.indexOf(BB.slice().sort(function (x, y) { return y.v - x.v })[0]); BB[bi2].v = Math.round(((+BB[bi2].v || 0) - vv) * 100) / 100 }
+        M.xfer = M.xfer || []; M.xfer.push({ d: t.d, v: vv, f: tk ? 'Bank (SMS)' : bi2 >= 0 ? BB[bi2].n : 'Cash', t: dc.n, n: 'Credit card payment', cp: 1 }); if (M.xfer.length > 200) M.xfer = M.xfer.slice(-200);
+        var CP = M.cpl = M.cpl || []; CP.push({ v: vv, d: t.d, bi: bi2, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60);
+        M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+      if (kind === 'xfer' && /^loan:/.test(sub)) { var DLl = (Dd.port && Dd.port.debts) || [], dl = DLl[+sub.slice(5)]; if (!dl) return fin(0); return debtPay(Dd, dl, { v: +t.v, t: t, pick: DLl.filter(function (z) { return z.cat !== 'card' }) }, fin) }
       if (kind === 'xfer') { if (sub === 'cpay') return cardPaySheet(Dd, t, fin);
         if (sub === 'dpay') { var DL = ((Dd.port && Dd.port.debts) || []).filter(function (z) { return z.cat !== 'card' }); return debtPay(Dd, debtOf(Dd, { n: t.n, k: 'lpay' }) || DL[0], { v: +t.v, t: t, pick: DL }, fin) }
         var B = banks(Dd), to = +sub; if (!B[to]) return fin(0);

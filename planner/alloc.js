@@ -13,7 +13,7 @@
   var SEL = 'width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border-radius:12px;border:1px solid rgba(243,196,72,.55);background:rgba(0,0,0,.28);color:#fff;font:700 13.5px Montserrat,system-ui';
   var BTN = 'width:100%;margin-top:8px;padding:11px;border-radius:12px;border:0;background:linear-gradient(135deg,#F3C448,#D4AF37);color:#0E1F3D;font:800 13.5px Montserrat,system-ui';
   var GH = 'padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:800 12.5px Montserrat,system-ui';
-  var KINDS = [['exp', '🧾 Real expense'], ['inv', '📈 Investment'], ['sav', '🏦 Savings'], ['xfer', '↔️ My other account / card / loan'], ['lent', '🤝 Lent to someone'], ['back', '🟢 Not spending (refund, duplicate)']];
+  var KINDS = [['exp', '🧾 Real expense'], ['inv', '📈 Investment'], ['sav', '🏦 Savings'], ['xfer', '💳 Card / loan / my account'], ['lent', '🤝 Lent to someone'], ['back', '🟢 Not spending (refund, duplicate)']];
   function toast(m) { var t = document.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483600;background:#0E1F3D;border:1px solid #F3C448;color:#fff;padding:10px 16px;border-radius:12px;font:700 14px Montserrat,system-ui;max-width:86vw;text-align:center'; document.body.appendChild(t); setTimeout(function () { t.remove() }, 2800) }
   var ymd = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) };
   function isQ(t) { return /^(transfer|other|money sent home|uncategori[sz]ed)$/i.test(t.c || 'Other') || !!t.uo || /transfer|trf\b|sent to|remit|okx|binance|bybit|kraken|crypto|\bwise\b|aani|\bipp\b/i.test(t.n || '') }
@@ -26,17 +26,23 @@
     if (k === 'exp') h = O.exp.filter(function (c) { return !/^(transfer|other)$/i.test(c) }).map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>' }).join('') + '<option value="Other">Other expense</option>';
     else if (k === 'inv') h = '<option value="__later">⏳ Investment: I\'ll split it later in Portfolio</option>' + O.inv.map(function (a) { return '<option value="' + a.i + '">' + esc(a.n) + '</option>' }).join('') + '<option value="new:crypto">➕ New crypto (BTC, ETH, XRP…)</option><option value="new:shares">➕ New shares / stocks</option><option value="new:gold">➕ New gold</option><option value="new:inv">➕ New fund / other investment</option>';
     else if (k === 'sav') h = O.acc.map(function (a) { return '<option value="' + a.i + '">🏦 ' + esc(a.n) + '</option>' }).join('') + '<option value="new:bank">➕ New savings account</option>';
-    else if (k === 'xfer') h = O.acc.map(function (a) { return '<option value="' + a.i + '">🏦 ' + esc(a.n) + '</option>' }).join('') + (O.card ? '<option value="cpay">💳 Credit card payment</option>' : '') + (O.loan ? '<option value="dpay">💸 Loan / debt payment</option>' : '') + (O.acc.length ? '' : '<option value="" disabled>Add your accounts in Portfolio › What I own › Bank &amp; cash</option>');
+    else if (k === 'xfer') h = O.acc.map(function (a) { return '<option value="' + a.i + '">🏦 ' + esc(a.n) + '</option>' }).join('') + O.cards.map(function (c) { return '<option value="card:' + c.i + '">💳 ' + esc(c.n) + (c.c4 ? ' ··' + esc(c.c4) : '') + ' · owe ' + f(c.owe) + '</option>' }).join('') + O.loans.map(function (c) { return '<option value="loan:' + c.i + '">💸 ' + esc(c.n) + '</option>' }).join('') + (O.cards.length ? '' : '<option value="" disabled>💳 Add your card in Portfolio › What I owe</option>') + (O.acc.length ? '' : '<option value="" disabled>Add your accounts in Portfolio › What I own › Bank &amp; cash</option>');
     else if (k === 'lent') h = '<option value="new:lent">🤝 Type the name below</option>';
     else if (k === 'back') h = '<option value="x">Take it out of my spending</option>';
     return k ? '<option value="">Which one?</option>' + h : '' }
   var needName = function (k, s) { return /^new:/.test(s) || k === 'lent' };
   var phName = function (k, s) { return k === 'lent' ? 'Who did you lend it to?' : s === 'new:bank' ? 'Account name, e.g. ADCB Savings' : s === 'new:crypto' ? 'Coin, e.g. Ethereum (ETH)' : s === 'new:shares' ? 'e.g. Emaar shares' : 'Name it' };
 
+  // a credit card payment is matched to the card by its last 4 digits (or the only card, when the text says card / total due)
+  function guess(Dd, t) { var C = MONEY.allocOpts(Dd).cards, txt = (t.n || '') + ' ' + (t.raw || '') + ' ' + (t.c4 || '') + ' ' + (t.to4 || '');
+    var m = C.filter(function (c) { return c.c4 && (String(t.c4) === c.c4 || String(t.to4) === c.c4 || txt.indexOf(c.c4) >= 0) });
+    if (m.length === 1) return m[0];
+    if (/total due|minimum due|card payment|credit card|cc payment|card bill|statement/i.test(txt) && C.length === 1) return C[0];
+    return null }
   // one sorting box: one or more parts; Save when the parts add up
-  function box(t) { return '<div data-al="' + esc(t.id) + '" data-v="' + (+t.v) + '" style="margin:6px 0 10px;padding:10px;border-radius:14px;background:rgba(243,196,72,.08);border:1px dashed rgba(243,196,72,.5)">' +
+  function box(t) { var g = guess(D(), t); return '<div data-al="' + esc(t.id) + '" data-v="' + (+t.v) + '"' + (g ? ' data-g="card:' + g.i + '"' : '') + ' style="margin:6px 0 10px;padding:10px;border-radius:14px;background:rgba(243,196,72,.08);border:1px dashed rgba(243,196,72,.5)">' +
     '<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span style="min-width:0;overflow-wrap:anywhere"><b>' + esc(t.n || t.c || 'Transfer') + '</b><small style="display:block;opacity:.65;font-size:11.5px">' + esc(String(t.d || '').slice(0, 10)) + ' · now in ' + esc(t.c || 'Other') + '</small></span><b style="white-space:nowrap">' + f(+t.v) + '</b></div>' +
-    '<div style="font:800 12.5px Montserrat,system-ui;color:#F3DC97;margin-top:8px">🔀 Where did this money go?</div><div data-parts></div>' +
+    (g ? '<div style="margin-top:8px;font:700 12.5px Montserrat,system-ui;color:#3ce6d2">💳 Looks like your ' + esc(g.n) + ' payment' + (g.c4 ? ' (··' + esc(g.c4) + ')' : '') + '. Tap Save, or change it.</div>' : '') + '<div style="font:800 12.5px Montserrat,system-ui;color:#F3DC97;margin-top:8px">🔀 Where did this money go?</div><div data-parts></div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><button data-split style="' + GH + '">➕ Split into another part</button><small data-left style="opacity:.8;text-align:right"></small></div>' +
     '<button data-asv style="' + BTN + ';display:none">✅ Save</button></div>' }
   function partRow(n) { return '<div data-part style="margin-top:8px;padding-top:' + (n ? '8px;border-top:1px solid rgba(255,255,255,.12)' : '0') + '">' +
@@ -60,6 +66,7 @@
           if (R.length === 2 && !R[0].querySelector('[data-av]').value) { R[0].querySelector('[data-av]').value = ''; } else r.querySelector('[data-av]').value = Math.max(0, Math.round((tot - used) * 100) / 100) || '' }
         check() };
       add(); bx.querySelector('[data-split]').onclick = add;
+      var gg = bx.getAttribute('data-g'); if (gg) { var r0 = rows()[0], k0 = r0.querySelector('[data-ak]'), s0 = r0.querySelector('[data-as]'); k0.value = 'xfer'; s0.innerHTML = subOpts(Dd, 'xfer'); s0.style.display = ''; s0.value = gg; check() }
       sv.onclick = function () { var R = rows(), multi = R.length > 1, parts = R.map(function (r) { return { k: r.querySelector('[data-ak]').value, s: r.querySelector('[data-as]').value, n: r.querySelector('[data-an]').value, v: multi ? +r.querySelector('[data-av]').value : tot } });
         sv.disabled = true; sv.textContent = 'Saving…'; apply(Dd, bx.getAttribute('data-al'), parts, function (ok) { done(ok, parts) }) } });
     root.querySelectorAll('[data-pend]').forEach(function (b) { b.onclick = function () { pendSheet(Dd, b.getAttribute('data-pend'), function () { done(1, []) }) } });
