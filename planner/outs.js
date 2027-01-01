@@ -24,7 +24,7 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], { type: 'text/csv' })); a.download = title + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove() }, 500);
   }
   // 🔀 sort a transfer / unclear payment: Expense, Investment or Transfer to my own account, then its subsection (Sam, 1 Jan 2027)
-  var SEL = 'width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border-radius:12px;border:1px solid rgba(243,196,72,.55);background:#0b1a33;color:#fff;font:700 13.5px Montserrat,system-ui';
+  var SEL = 'width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border-radius:12px;border:1px solid rgba(243,196,72,.55);background:rgba(0,0,0,.28);color:#fff;font:700 13.5px Montserrat,system-ui';
   function alBox(r) { return '<div data-al="' + esc(r.id) + '" style="margin:0 0 8px;padding:10px;border-radius:14px;background:rgba(243,196,72,.08);border:1px dashed rgba(243,196,72,.5)">' +
     '<div style="font:800 12.5px Montserrat,system-ui;color:#F3DC97">🔀 Where did this money go?</div>' +
     '<select data-ak style="' + SEL + '"><option value="">Choose…</option><option value="exp">🧾 Expense</option><option value="inv">📈 Investment</option><option value="xfer">↔️ Transfer to my account</option></select>' +
@@ -53,7 +53,8 @@
       L.forEach(function (r) { (G[r.g] = G[r.g] || []).push(r) });
       var gk = Object.keys(G).sort(function (a, b) { return G[b].reduce(function (t, r) { return t + r.v }, 0) - G[a].reduce(function (t, r) { return t + r.v }, 0) });
       var col = tab === 'out' ? '#ff7a8a' : '#3ce6d2', all = (tab === 'out' ? R.out : R.inn).reduce(function (t, r) { return t + r.v }, 0) || 1;
-      o.innerHTML = '<div style="max-width:560px;margin:0 auto;background:#0E1F3D;border:1.5px solid rgba(212,175,55,.55);border-radius:22px;padding:16px">' +
+      var LG = document.documentElement.classList.contains('lagoon'); o.style.background = LG ? 'rgba(6,40,48,.9)' : 'rgba(3,8,20,.92)';
+      o.innerHTML = '<div style="max-width:560px;margin:0 auto;background:' + (LG ? 'linear-gradient(160deg,#13707F 0%,#0D4A57 55%,#0A3A45 100%)' : '#0E1F3D') + ';border:1.5px solid rgba(212,175,55,.55);border-radius:22px;padding:16px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">📋 ' + esc(mn) + ' · money ' + tab + '</b><button data-x aria-label="Close" style="width:38px;height:38px;border:1px solid #D4AF37;background:transparent;color:#F3DC97;border-radius:50%;font-weight:900">✕</button></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' + ['out', 'in'].map(function (k) { var on = k === tab, s = (k === 'out' ? R.out : R.inn).reduce(function (t, r) { return t + r.v }, 0); return '<button data-tab="' + k + '" style="padding:10px;border-radius:14px;border:1.5px solid ' + (on ? '#F3C448' : 'rgba(255,255,255,.2)') + ';background:' + (on ? 'rgba(243,196,72,.15)' : 'transparent') + ';color:#fff;font:800 13px Montserrat,system-ui">' + (k === 'out' ? '🔴 Out' : '🟢 In') + '<br><span style="font-size:16px;color:' + (k === 'out' ? '#ff7a8a' : '#3ce6d2') + '">' + esc(fmt(s)) + '</span></button>' }).join('') + '</div>' +
         '<input id="oq" value="' + esc(q) + '" placeholder="🔎 Search" style="width:100%;box-sizing:border-box;margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:600 14px Montserrat,system-ui">' +
