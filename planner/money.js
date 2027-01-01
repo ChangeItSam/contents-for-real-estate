@@ -22,16 +22,25 @@
     if (!M.bud || typeof M.bud !== 'object') M.bud = {};
     try { M.tx.forEach(function (t) { if (t.c === 'Other' && !t.uo && t.n && t.n !== 'From bank message') { var g = guess(t.n); if (g && g !== 'Other') t.c = g } }) } catch (e) {}   // auto-sort old ones too (Sam, 17 Dec 2026)
     try { autoTitles() } catch (e) {}
-    try { if (!M.fx27) { M.fx27 = 1; fixNotices(D) } } catch (e) {}
+    try { if (Array.isArray(M.gone) && M.gone.length) { var G = {}; M.gone.forEach(function (g) { G[g] = 1 }); M.tx = M.tx.filter(function (t) { return !t.id || !G[t.id] }) } } catch (e) {}   // a payment you sorted or removed never comes back when another device syncs (Sam, 1 Jan 2027)
+    try { fixNotices(D, !!M.fx27); M.fx27 = 1 } catch (e) {}
+    try { if (!M.fx28) { M.fx28 = 1; var nd = fixDoubles(D); if (nd) setTimeout(function () { toast('🧹 ' + nd + ' payment' + (nd > 1 ? 's were' : ' was') + ' saved twice: fixed, each now counted once') }, 2500) } } catch (e) {}
     try { setTimeout(function () { stmtRems(D) }, 4000) } catch (e) {}
     try { ((D.port && D.port.debts) || []).forEach(function (d) { if (!d.stmt) return; var paid = (d.log || []).filter(function (l) { return l.k === 'cpay' && l.d >= (d.stmt.at || '') }).reduce(function (a, l) { return a + (+l.v || 0) }, 0); if (paid >= d.stmt.v - 0.5) delete d.stmt }) } catch (e) {}   // a statement already paid is not due any more
   }
   // 📄 card statements and bank notices ("E-stmt… Total due", "to avoid service interruption", "will be debited") were once read as spends:
   // take them out, put back what they took off the bank, and keep a statement on the card as what is due (Sam, 1 Jan 2027)
   var NOTICE = /total due|min\.?\s?due|e-?stmt|avoid (service )?interruption|avoid commitment|under maintenance|will be (debited|deducted|charged)/i;
-  function fixNotices(Dd) { var Mx = Dd.money, B = banks(Dd), C = ((Dd.port && Dd.port.debts) || []).filter(function (d) { return d.cat === 'card' || /card/i.test(d.n || '') });
-    Mx.tx = Mx.tx.filter(function (t) { if (t.im !== 2 || !NOTICE.test(t.n || '')) return true;
-      if (t.bo && t.bi != null && B[t.bi]) B[t.bi].v = Math.round(((+B[t.bi].v || 0) + +t.v) * 100) / 100;
+  // 🧹 the same sorting saved twice (card paid twice, investment added twice, transfer moved twice): undo the extra copy (Sam, 1 Jan 2027)
+  function fixDoubles(Dd) { var n = 0, Mx = Dd.money, P = Dd.port || {}, A = P.assets || [], B = banks(Dd), near = function (a, b) { return Math.abs(dd(String(a || '').slice(0, 10) || td(), String(b || '').slice(0, 10) || td())) <= 3 };
+    (P.debts || []).forEach(function (d) { if (!Array.isArray(d.log)) return; var keep = []; d.log.forEach(function (l) { if (l.k === 'cpay' && keep.some(function (z) { return z.k === 'cpay' && Math.abs((+z.v || 0) - (+l.v || 0)) < 0.011 && near(z.d, l.d) })) { d.bal = d.base = Math.round(((+(d.base != null ? d.base : d.bal) || 0) + +l.v) * 100) / 100; n++ } else keep.push(l) }); d.log = keep });
+    if (Array.isArray(Mx.inv)) { var ki = []; Mx.inv.forEach(function (x) { if (ki.some(function (z) { return z.to === x.to && z.n === x.n && Math.abs(z.v - x.v) < 0.011 && z.d === x.d })) { var a = A.filter(function (q) { return q.n === x.to })[0]; if (a) { a.v = Math.round(((+a.v || 0) - x.v) * 100) / 100; a.op = Math.max(0, Math.round(((+a.op || 0) - x.v) * 100) / 100) } n++ } else ki.push(x) }); Mx.inv = ki }
+    if (Array.isArray(Mx.xfer)) { var kx = []; Mx.xfer.forEach(function (x) { if (!x.cp && kx.some(function (z) { return !z.cp && z.f === x.f && z.t === x.t && z.n === x.n && Math.abs(z.v - x.v) < 0.011 && z.d === x.d })) { var F = B.filter(function (q) { return q.n === x.f })[0], T = B.filter(function (q) { return q.n === x.t })[0]; if (F && T) { F.v = Math.round(((+F.v || 0) + x.v) * 100) / 100; T.v = Math.round(((+T.v || 0) - x.v) * 100) / 100 } n++ } else kx.push(x) }); Mx.xfer = kx }
+    return n }
+  function tomb(Dd, t) { if (!t || !t.id) return; var Mx = Dd.money; Mx.gone = Mx.gone || []; if (Mx.gone.indexOf(t.id) < 0) Mx.gone.push(t.id); if (Mx.gone.length > 800) Mx.gone.splice(0, Mx.gone.length - 800) }
+  function fixNotices(Dd, done) { var Mx = Dd.money, B = banks(Dd), C = ((Dd.port && Dd.port.debts) || []).filter(function (d) { return d.cat === 'card' || /card/i.test(d.n || '') });
+    Mx.tx = Mx.tx.filter(function (t) { if (!NOTICE.test(t.n || '') || t.srt) return true;
+      if (!done && t.bo && t.bi != null && B[t.bi]) B[t.bi].v = Math.round(((+B[t.bi].v || 0) + +t.v) * 100) / 100;   // the bank was given back once already
       if (/total due|e-?stmt/i.test(t.n || '')) { var d = C.filter(function (z) { return t.c4 && z.c4 === t.c4 })[0] || (C.length === 1 ? C[0] : null); if (d && !(d.stmt && d.stmt.v === +t.v)) d.stmt = { v: +t.v, min: 0, due: t.d, at: td() } }
       return false }) }
   // 🔔 each card statement due date goes to the Planner reminders (email / phone): 5 days before, 1 day before and on the day; a paid statement's reminders are taken away (Sam, 1 Jan 2027)
@@ -1078,7 +1087,7 @@
     o.querySelector('#xok').onclick = function () { var f = +o.querySelector('#xf').value, to = +o.querySelector('#xt').value; if (f === to) { alert('Pick two different accounts.'); return }
       if (t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) { var A = B[t.bi != null && B[t.bi] ? t.bi : big]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 }   // undo what the SMS already took off
       xferMove(Dd, +t.v, f, to, t.d, t.n); Dd.money.own = Dd.money.own || []; [B[to].l4 ? 'a:' + B[to].l4 : '', t.to4 ? 'a:' + t.to4 : ''].forEach(function (k) { if (k && Dd.money.own.indexOf(k) < 0) Dd.money.own.push(k) });
-      Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t }); o.remove(); done && done(1) };
+      Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t }), tomb(Dd, t); o.remove(); done && done(1) };
   }
   // 💳 paying a credit card bill (Sam, 14 Dec 2026): not spending. The card debt goes down and the bank account it came from goes down,
   // so net worth stays the same. From ➕ Add a spend, or by changing a wrongly recorded spend to "Credit card payment".
@@ -1104,7 +1113,7 @@
       var bi = q('#cpb') ? +q('#cpb').value : -1, A = bi >= 0 ? B[bi] : null; if (A) A.v = Math.round(((+A.v || 0) - v) * 100) / 100;
       Dd.money.xfer = Dd.money.xfer || []; Dd.money.xfer.push({ d: dt, v: v, f: took ? 'Bank (SMS)' : A ? A.n : 'Cash', t: d.n, n: 'Credit card payment', cp: 1 }); if (Dd.money.xfer.length > 200) Dd.money.xfer = Dd.money.xfer.slice(-200);
       var CP = Dd.money.cpl = Dd.money.cpl || []; CP.push({ v: v, d: dt, bi: A ? bi : -1, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60);   // a bank SMS for this payment later won't count it again
-      if (t) Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t });
+      if (t) Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t }), tomb(Dd, t);
       o.remove(); toast('✅ ' + d.n + ': AED ' + fmtN(v) + ' paid · you now owe AED ' + fmtN(b) + '. Not counted as spending.'); done && done(1) };
   }
   // 💸 a payment on any debt (loan, card, car, mortgage…) comes out of one of your accounts (Sam, 15 Dec 2026).
@@ -1144,7 +1153,7 @@
     var cm = cardSync(Dd, { k: 'cpay', v: v, d: dt, c4: card4 || '', ob: x.ob, cc: 1 });
     // the bank's own SMS for this payment ("AED 1,150 deducted… Telegraphic Transfer") may already be in the list: it was the same money, so it leaves spending and the bank is not charged twice (Sam, 1 Jan 2027)
     var twin = cm ? Dd.money.tx.filter(function (t) { return t.im === 2 && !t.cc && Math.abs((+t.v || 0) - v) < 0.011 && Math.abs(dd(String(t.d || dt).slice(0, 10), dt)) <= 3 && (t.tr || t.bo || /transfer|deducted|to /i.test(t.n || '')) })[0] : null;
-    if (twin) { Dd.money.tx = Dd.money.tx.filter(function (t) { return t !== twin }); CP.push({ v: v, d: dt, bi: twin.bi != null ? twin.bi : -1, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60); return cm + ' · the bank transfer for it is the same money, counted once' }
+    if (twin) { Dd.money.tx = Dd.money.tx.filter(function (t) { return t !== twin }), tomb(Dd, twin); CP.push({ v: v, d: dt, bi: twin.bi != null ? twin.bi : -1, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60); return cm + ' · the bank transfer for it is the same money, counted once' }
     var bo = bankOut(Dd, { k: 'cpay', v: v, c4: exact >= 0 ? acct : '', cc: 1 }), bi = bo ? bo - 1 : -1;
     CP.push({ v: v, d: dt, bi: bi, ex: exact >= 0 ? 1 : 0 }); if (CP.length > 60) CP.splice(0, CP.length - 60);
     if (!cm) {   // no credit card listed in What I owe yet: keep it to sort, with the bank already taken care of
@@ -1154,7 +1163,7 @@
   }
   function markOwn(Dd, t) { Dd.money.own = Dd.money.own || []; [t.to4 ? 'a:' + t.to4 : '', t.to4 || /account|a\/c|acc\b|x{2,}|\*{2,}|\d{3}/i.test(t.n || '') ? '' : ownKey({ n: t.n })].forEach(function (k) { if (k && Dd.money.own.indexOf(k) < 0) Dd.money.own.push(k) });
     if (t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) { var A = ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }).sort(function (a, b) { return b.v - a.v })[0]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 }   // put back what the SMS took off your bank
-    Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t }) }
+    Dd.money.tx = Dd.money.tx.filter(function (y) { return y !== t }), tomb(Dd, t) }
   function fmtN(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US') }
   // 💰 money coming in from bank SMS (Sam, 13 Dec 2026): into the right bank account; a tenant's rent is matched to its cheque in My properties;
   // a refund to a credit card lowers the card debt; salary is already in your income; anything else waits for you to say what it was
@@ -1539,9 +1548,9 @@
             '<div style="display:flex;gap:6px;margin-top:6px"><select class="sel" data-sl="' + t.id + '" style="margin:0;flex:1;font-size:13px"><option value="">Keep in ' + esc(cat) + '</option><option value="__xfer">↔️ Transfer between my accounts</option><option value="__cpay">💳 Credit card payment (not spending)</option>' + (((D.port && D.port.debts) || []).some(function (z) { return z.cat !== 'card' }) ? '<option value="__dpay">💸 Payment on a loan / debt (not spending)</option>' : '') + '' + C.filter(function (c) { return c !== cat }).map(function (c) { return '<option value="c:' + esc(c) + '">Move to ' + esc(c) + '</option>' }).join('') + '</select><button class="x" data-dl="' + t.id + '" title="Delete">🗑️</button></div></div>' }).join('') : '<p class="sub">Nothing spent here this month.</p>') +
           '<button class="btn full" id="slx" style="margin-top:12px">Done</button></div>';
         o.querySelector('#slx').onclick = close;
-        [].forEach.call(o.querySelectorAll('[data-dl]'), function (b) { b.onclick = function () { var t = M.tx.filter(function (y) { return y.id === b.getAttribute('data-dl') })[0]; if (!t) return; if ((t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) && t.bi != null) { var B = banks(D), A = B[t.bi]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 } M.tx = M.tx.filter(function (y) { return y !== t }); k.save(); toast('🗑️ Removed from your spending'); draw() } });
+        [].forEach.call(o.querySelectorAll('[data-dl]'), function (b) { b.onclick = function () { var t = M.tx.filter(function (y) { return y.id === b.getAttribute('data-dl') })[0]; if (!t) return; if ((t.bo || (t.im === 2 && !t.cc && t.bo !== 0)) && t.bi != null) { var B = banks(D), A = B[t.bi]; if (A) A.v = Math.round(((+A.v || 0) + +t.v) * 100) / 100 } M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); k.save(); toast('🗑️ Removed from your spending'); draw() } });
         [].forEach.call(o.querySelectorAll('[data-sl]'), function (sl) { sl.onchange = function () { var t = M.tx.filter(function (y) { return y.id === sl.getAttribute('data-sl') })[0], v = sl.value; if (!t || !v) return;
-          if (v === '__xfer' && banks(D).length < 2) { M.tx = M.tx.filter(function (y) { return y !== t }); k.save(); toast('↔️ Taken out of your spending: it went to your own account'); draw(); return }
+          if (v === '__xfer' && banks(D).length < 2) { M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); k.save(); toast('↔️ Taken out of your spending: it went to your own account'); draw(); return }
           if (v === '__xfer') { xferSheet(D, t, function (ok) { if (ok) { M = D.money; k.save(); toast('↔️ Moved between your accounts · removed from spending') } draw() }); return }
           if (v === '__dpay') { var DL = ((D.port && D.port.debts) || []).filter(function (z) { return z.cat !== 'card' }), dg = debtOf(D, { n: t.n, k: 'lpay' }) || DL[0];
             debtPay(D, dg, { v: +t.v, t: t, pick: DL }, function (ok) { if (ok) { M = D.money; k.save() } draw() }); return }
@@ -1558,24 +1567,24 @@
     alloc: function (Dd, save, id, kind, sub, name, done) { D = Dd; init(); var t = M.tx.filter(function (y) { return y.id === id })[0]; if (!t) { done && done(0); return }
       var fin = function (ok) { if (ok) { M = Dd.money; save && save() } done && done(ok) };
       if (kind === 'exp') { t.c = sub; if (t.c === 'Other') t.uo = 1; else delete t.uo; learn(t.n, t.c); return fin(1) }
-      if (kind === 'inv' && sub === '__later') { M.pend = M.pend || []; M.pend.push({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: t.d, v: +t.v, n: (name || '').trim() || t.n || 'Transfer' }); M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+      if (kind === 'inv' && sub === '__later') { M.pend = M.pend || []; M.pend.push({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: t.d, v: +t.v, n: (name || '').trim() || t.n || 'Transfer' }); M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
       if (kind === 'inv') { var P = Dd.port = Dd.port || {}, A = P.assets = P.assets || [], a = null;
         if (/^new:/.test(sub)) { var c = sub.slice(4); a = { n: (name || '').trim() || ({ crypto: 'Crypto', shares: 'Shares', gold: 'Gold', inv: 'Investment' }[c] || 'Investment'), cat: c, v: 0, op: 0, at: td() }; A.push(a) } else a = A[+sub];
         if (!a) return fin(0); a.v = Math.round(((+a.v || 0) + +t.v) * 100) / 100; a.op = Math.round(((+a.op || 0) + +t.v) * 100) / 100;
         M.inv = M.inv || []; M.inv.push({ d: t.d, v: +t.v, to: a.n, n: t.n || '' }); if (M.inv.length > 200) M.inv = M.inv.slice(-200);
-        M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+        M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
       if (kind === 'lent') { var P2 = Dd.port = Dd.port || {}, A2 = P2.assets = P2.assets || [], who = (name || '').trim() || 'someone', la = A2.filter(function (a) { return a.lent && a.n === 'Lent to ' + who })[0];
         if (!la) { la = { n: 'Lent to ' + who, cat: 'other', v: 0, op: 0, lent: 1, at: td() }; A2.push(la) } la.v = Math.round(((+la.v || 0) + +t.v) * 100) / 100; la.op = la.v;
-        M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
-      if (kind === 'back') { M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+        M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
+      if (kind === 'back') { M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
       if (kind === 'sav') { if (/^new:/.test(sub)) { var PB = Dd.port = Dd.port || {}, AB = PB.assets = PB.assets || []; AB.push({ n: (name || '').trim() || 'Savings account', cat: 'bank', v: 0, at: td() }); sub = String(banks(Dd).length - 1) } kind = 'xfer' }
       if (kind === 'xfer' && /^card:/.test(sub)) { var DLc = (Dd.port && Dd.port.debts) || [], dc = DLc[+sub.slice(5)]; if (!dc) return fin(0);
-        if ((dc.log || []).some(function (l) { return l.k === 'cpay' && Math.abs((+l.v || 0) - +t.v) < 0.011 && Math.abs(dd(l.d, String(t.d).slice(0, 10))) <= 3 })) { M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }   // the card's own SMS already lowered it: same money, counted once
+        if ((dc.log || []).some(function (l) { return l.k === 'cpay' && Math.abs((+l.v || 0) - +t.v) < 0.011 && Math.abs(dd(l.d, String(t.d).slice(0, 10))) <= 3 })) { M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }   // the card's own SMS already lowered it: same money, counted once
         var vv = +t.v, owe = +(dc.base != null ? dc.base : dc.bal) || 0, bb = Math.max(0, Math.round((owe - vv) * 100) / 100); dc.bal = dc.base = bb; dc.at = td(); if (dc.stmt) { dc.stmt.v = Math.round((dc.stmt.v - vv) * 100) / 100; if (dc.stmt.v <= 0.5) delete dc.stmt } (dc.log = dc.log || []).push({ d: t.d, v: vv, k: 'cpay', b: bb, w: 'paid' }); if (dc.log.length > 40) dc.log = dc.log.slice(-40);
         var tk = t.bo || (t.im === 2 && !t.cc && t.bo !== 0), BB = banks(Dd), bi2 = -1; if (!tk && BB.length) { bi2 = t.bi != null && BB[t.bi] ? t.bi : BB.indexOf(BB.slice().sort(function (x, y) { return y.v - x.v })[0]); BB[bi2].v = Math.round(((+BB[bi2].v || 0) - vv) * 100) / 100 }
         M.xfer = M.xfer || []; M.xfer.push({ d: t.d, v: vv, f: tk ? 'Bank (SMS)' : bi2 >= 0 ? BB[bi2].n : 'Cash', t: dc.n, n: 'Credit card payment', cp: 1 }); if (M.xfer.length > 200) M.xfer = M.xfer.slice(-200);
         var CP = M.cpl = M.cpl || []; CP.push({ v: vv, d: t.d, bi: bi2, ex: 1 }); if (CP.length > 60) CP.splice(0, CP.length - 60);
-        M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+        M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
       if (kind === 'xfer' && /^loan:/.test(sub)) { var DLl = (Dd.port && Dd.port.debts) || [], dl = DLl[+sub.slice(5)]; if (!dl) return fin(0); return debtPay(Dd, dl, { v: +t.v, t: t, pick: DLl.filter(function (z) { return z.cat !== 'card' }) }, fin) }
       if (kind === 'xfer') { if (sub === 'cpay') return cardPaySheet(Dd, t, fin);
         if (sub === 'dpay') { var DL = ((Dd.port && Dd.port.debts) || []).filter(function (z) { return z.cat !== 'card' }); return debtPay(Dd, debtOf(Dd, { n: t.n, k: 'lpay' }) || DL[0], { v: +t.v, t: t, pick: DL }, fin) }
@@ -1584,7 +1593,7 @@
         if (fi === to) fi = B.findIndex(function (x, i) { return i !== to });
         if (took && B[fi]) B[fi].v = Math.round(((+B[fi].v || 0) + +t.v) * 100) / 100;   // undo what the bank message already took off, then move it properly
         if (fi >= 0) xferMove(Dd, +t.v, fi, to, t.d, t.n); else { B[to].v = Math.round(((+B[to].v || 0) + +t.v) * 100) / 100 }
-        M.tx = M.tx.filter(function (y) { return y !== t }); return fin(1) }
+        M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
       fin(0) },
     // ⏳ money sent to invest, split later into assets (e.g. AED 5,000 to OKX → ETH + XRP) (Sam, 1 Jan 2027)
     pendSplit: function (Dd, save, pid, parts, done) { D = Dd; init(); var p = (M.pend || []).filter(function (x) { return x.id === pid })[0]; if (!p) { done && done(0); return }
