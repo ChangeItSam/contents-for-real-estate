@@ -38,7 +38,7 @@
       return { t: ageOk && spOk ? '🧩 Your future plan' : '⚠️ Your forecast is guessing', warn: !(ageOk && spOk), tip: ageOk && spOk ? 'The more you add, the closer the forecast gets to your real life.' : 'It uses average numbers where yours are missing. Add them and your freedom date becomes yours.', first: function (u) { return !u.v_future || u.v_future === 'proj' }, L: [
         { k: 'age', n: ageOk ? 'Your age' : 'Your age · now guessed', ic: '🎂', ok: ageOk, go: setN },
         { k: 'sp', n: spOk ? 'Monthly spend' : 'Monthly spend · now guessed', ic: '🧾', ok: spOk, go: setN },
-        { k: 'dream', n: 'My dream life', ic: '🌴', ok: !!(S.dream && (S.dream.ok || S.dream.cost || S.dream.t)), go: function () { goTo('future', { v_future: 'proj' }, /dream/i) } },
+        { k: 'dream', n: 'My dream life', ic: '🌴', ok: window.QUICK ? QUICK.dreamLeft(d) === 0 : !!(S.dream && (S.dream.ok || S.dream.cost || S.dream.t)), go: function () { if (window.QUICK) QUICK.dream(); else goTo('future', { v_future: 'proj' }, /dream/i) } },
         { k: 'fam', n: 'My family', ic: '👨‍👩‍👧', ok: (S.family || []).length > 0 || none(d, 'fam'), nb: 1, go: function () { goTo('future', { v_future: 'fam' }, null, function () { focusTa('#fmn') }) } }] }; }
     if (tab === 'plan') { var wk = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), prog = G.some(function (g) { return ((g.fund && g.fund.log) || []).some(function (l) { return String(l.d) >= wk }) }) || Object.keys((d.plan && d.plan.sub) || {}).some(function (k) { return k >= wk });
       return { t: '🎯 Your goals', first: function (u) { return !u.v_plan || u.v_plan === 'mine' }, L: [
