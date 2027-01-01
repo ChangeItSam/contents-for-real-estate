@@ -13,6 +13,7 @@
   var SEL = 'width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border-radius:12px;border:1px solid rgba(243,196,72,.55);background:rgba(0,0,0,.28);color:#fff;font:700 13.5px Montserrat,system-ui';
   var BTN = 'width:100%;margin-top:8px;padding:11px;border-radius:12px;border:0;background:linear-gradient(135deg,#F3C448,#D4AF37);color:#0E1F3D;font:800 13.5px Montserrat,system-ui';
   var GH = 'padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:800 12.5px Montserrat,system-ui';
+  var PT = [['gold', '💍 Gold & jewellery'], ['crypto', '🪙 Crypto'], ['shares', '📊 Shares'], ['prop', '🏠 Property'], ['land', '🏞️ Land'], ['watch', '⌚ Watch'], ['car', '🚗 Vehicle'], ['biz', '💼 Business'], ['inv', '📈 Fund / other investment'], ['other', '📦 Other asset']], PTN = {}; PT.forEach(function (x) { PTN[x[0]] = x[1] });
   var KINDS = [['exp', '🧾 Real expense'], ['inv', '📈 Investment'], ['sav', '🏦 Savings'], ['xfer', '💳 Card / loan / my account'], ['lent', '🤝 Lent to someone'], ['back', '🟢 Not spending (refund, duplicate)']];
   function toast(m) { var t = document.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483600;background:#0E1F3D;border:1px solid #F3C448;color:#fff;padding:10px 16px;border-radius:12px;font:700 14px Montserrat,system-ui;max-width:86vw;text-align:center'; document.body.appendChild(t); setTimeout(function () { t.remove() }, 2800) }
   var ymd = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) };
@@ -24,7 +25,7 @@
 
   function subOpts(Dd, k) { var O = MONEY.allocOpts(Dd), h = '';
     if (k === 'exp') h = O.exp.filter(function (c) { return !/^(transfer|other)$/i.test(c) }).map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>' }).join('') + '<option value="Other">Other expense</option>';
-    else if (k === 'inv') h = '<option value="__later">⏳ Investment: I\'ll split it later in Portfolio</option>' + O.inv.map(function (a) { return '<option value="' + a.i + '">' + esc(a.n) + '</option>' }).join('') + '<option value="new:crypto">➕ New crypto (BTC, ETH, XRP…)</option><option value="new:shares">➕ New shares / stocks</option><option value="new:gold">➕ New gold</option><option value="new:inv">➕ New fund / other investment</option>';
+    else if (k === 'inv') h = '<optgroup label="Add the details later in Portfolio">' + PT.map(function (x) { return '<option value="later:' + x[0] + '">⏳ ' + x[1] + '</option>' }).join('') + '<option value="__later">⏳ Several investments: split later</option></optgroup><optgroup label="Straight into">' + O.inv.map(function (a) { return '<option value="' + a.i + '">' + esc(a.n) + '</option>' }).join('') + '<option value="new:crypto">➕ New crypto (BTC, ETH, XRP…)</option><option value="new:shares">➕ New shares / stocks</option><option value="new:gold">➕ New gold</option><option value="new:inv">➕ New fund / other investment</option></optgroup>';
     else if (k === 'sav') h = O.acc.map(function (a) { return '<option value="' + a.i + '">🏦 ' + esc(a.n) + '</option>' }).join('') + '<option value="new:bank">➕ New savings account</option>';
     else if (k === 'xfer') h = O.acc.map(function (a) { return '<option value="' + a.i + '">🏦 ' + esc(a.n) + '</option>' }).join('') + O.cards.map(function (c) { return '<option value="card:' + c.i + '">💳 ' + esc(c.n) + (c.c4 ? ' ··' + esc(c.c4) : '') + (c.st && c.st.v ? ' · due ' + f(c.st.v) : ' · owe ' + f(c.owe)) + '</option>' }).join('') + O.loans.map(function (c) { return '<option value="loan:' + c.i + '">💸 ' + esc(c.n) + '</option>' }).join('') + (O.cards.length ? '' : '<option value="" disabled>💳 Add your card in Portfolio › What I owe</option>') + (O.acc.length ? '' : '<option value="" disabled>Add your accounts in Portfolio › What I own › Bank &amp; cash</option>');
     else if (k === 'lent') h = '<option value="new:lent">🤝 Type the name below</option>';
@@ -83,6 +84,7 @@
 
   // ⏳ split money parked for investing into the assets bought
   function pendSheet(Dd, pid, done) { var p = (MONEY.pend(Dd) || []).filter(function (x) { return x.id === pid })[0]; if (!p) { done && done(); return }
+    if (p.k) { fillForm(Dd, p); done && done(); return }
     var O = MONEY.allocOpts(Dd), opts = '<option value="">Which asset?</option>' + O.inv.map(function (a) { return '<option value="' + a.i + '">' + esc(a.n) + '</option>' }).join('') + '<option value="new:crypto">➕ New crypto (BTC, ETH, XRP…)</option><option value="new:shares">➕ New shares / stocks</option><option value="new:gold">➕ New gold</option><option value="new:inv">➕ New fund / other investment</option>';
     var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:' + (LG() ? 'rgba(6,40,48,.9)' : 'rgba(3,8,20,.9)') + ';overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 12px 24px;color:#fff;font-family:Montserrat,system-ui,sans-serif';
     var row = function () { return '<div data-r style="margin-top:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.07)"><select data-s style="' + SEL + ';margin:0">' + opts + '</select><input data-n style="' + SEL + ';display:none"><div style="display:flex;gap:6px;margin-top:6px"><input data-v type="number" inputmode="decimal" placeholder="Amount (AED)" style="' + SEL + ';margin:0;flex:1"><button data-x style="' + GH + '">✕</button></div></div>' };
@@ -107,6 +109,45 @@
       MONEY.pendSplit(Dd, save, pid, parts, function () { o.remove(); toast('📈 Added to your investments'); banner(); done && done() }) };
     chk() }
 
+
+  // 💰 money arrived for an asset: open that asset's own form in Portfolio › What I own, with the type and the amount already in,
+  // then you add the name, grams / units and the price you paid, or scan the bill (read on this phone, the photo is not kept) (Sam, 1 Jan 2027)
+  var FILL = null;
+  function fillForm(Dd, p) { var pac = document.getElementById('pac'), tog = document.getElementById('ptog'), pf = document.getElementById('pform');
+    if (!pac || !pf) { try { PLGOPORT('own') } catch (e) { try { PLK.go('port') } catch (e2) {} } setTimeout(function () { if (document.getElementById('pac')) fillForm(Dd, p) }, 1400); return }
+    var hc = pf.closest('.hcol'); if (hc && !hc.classList.contains('hopen')) { var mb = hc.querySelector('.hmore'); if (mb) { mb.click(); setTimeout(function () { fillForm(Dd, p) }, 450); return } }   // unfold the folded "What I own" card first
+    if (pf.style.display === 'none' && tog) tog.click();
+    pac = document.getElementById('pac'); pf = document.getElementById('pform'); if (!pac) return;
+    if ([].some.call(pac.options, function (o) { return o.value === p.k })) { pac.value = p.k; pac.dispatchEvent(new Event('change', { bubbles: true })) }
+    setTimeout(function () { ['pao', 'pav'].forEach(function (id) { var e = document.getElementById(id); if (e) { e.value = Math.round(p.v); e.dispatchEvent(new Event('input', { bubbles: true })) } });
+      var h = document.getElementById('alhint'); if (!h) { h = document.createElement('div'); h.id = 'alhint'; pf.insertBefore(h, pf.firstChild) }
+      h.style.cssText = 'margin:10px 0 4px;padding:12px;border-radius:14px;background:rgba(243,196,72,.14);border:1.5px solid rgba(243,196,72,.6);color:#fff';
+      h.innerHTML = '<b>💰 ' + f(p.v) + ' arrived for ' + esc(PTN[p.k] || 'this asset') + '</b><div style="font-size:12.5px;opacity:.85;margin-top:3px">' + esc(p.n) + ' · ' + esc(String(p.d || '').slice(0, 10)) + '. Fill in the name' + (p.k === 'gold' ? ', grams and purity' : p.k === 'crypto' ? ' (coin) and how many you got' : p.k === 'shares' ? ' and how many shares' : '') + ', check the price you paid, then tap + Add asset.</div>' +
+        '<button type="button" id="albill" style="' + BTN + '">📸 Scan the bill</button><input type="file" id="albf" accept="image/*,application/pdf" style="display:none"><small id="albm" style="display:block;margin-top:6px;opacity:.8"></small>';
+      document.getElementById('albill').onclick = function () { document.getElementById('albf').click() };
+      document.getElementById('albf').onchange = function (e) { var fl = e.target.files && e.target.files[0]; if (fl) scanBill(fl, p) };
+      FILL = { pid: p.id, n0: ((Dd.port && Dd.port.assets) || []).length, v: p.v };
+      try { h.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) {} var nm = document.getElementById('pan'); if (nm && !nm.value) setTimeout(function () { try { nm.focus() } catch (e) {} }, 500) }, 350) }
+  document.addEventListener('click', function (e) { if (!FILL || !e.target || e.target.id !== 'paa') return; var F = FILL, Dd = D();
+    setTimeout(function () { var A = (Dd.port && Dd.port.assets) || []; if (A.length <= F.n0) return; var a = A[A.length - 1]; FILL = null;
+      MONEY.pendDone(Dd, save, F.pid, +a.op || +a.v || F.v, a.n); toast('💰 ' + (a.n || 'Asset') + ' added · the money that arrived for it is sorted'); banner() }, 700) }, true);
+  function scanBill(fl, p) { var m = document.getElementById('albm'); m.textContent = '📷 Reading the bill on this phone…';
+    var done = function (txt) { if (!txt) { m.textContent = 'Couldn’t read it. Type the details instead.'; return } var R = billRead(txt), set = function (id, v) { var e = document.getElementById(id); if (e && v != null && v !== '') { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })) } };
+      if (R.shop) set('pan', (p.k === 'gold' ? 'Gold jewellery · ' : '') + R.shop); if (R.g) set('pgg', R.g); if (R.k) set('pgk', String(R.k)); if (R.tot) { set('pao', Math.round(R.tot)); set('pav', Math.round(R.tot)) }
+      m.textContent = '✅ Read: ' + [R.shop, R.g ? R.g + ' g' : '', R.k ? R.k + 'K' : '', R.rate ? 'AED ' + R.rate + '/g' : '', R.tot ? f(R.tot) : ''].filter(Boolean).join(' · ') + '. Check it, then + Add asset.' };
+    var go = function (src) { var B = location.origin + '/planner/ocr/'; var run = function () { Tesseract.createWorker('eng', 1, { workerPath: B + 'worker.min.js', corePath: B, langPath: location.origin + '/planner/ocr' }).then(function (w) { return w.recognize(src).then(function (r) { w.terminate(); done(r.data.text || '') }) }).catch(function () { done('') }) };
+      if (window.Tesseract) run(); else { var s = document.createElement('script'); s.src = '/planner/ocr/tesseract.min.js'; s.onload = run; s.onerror = function () { done('') }; document.head.appendChild(s) } };
+    if (/pdf/i.test(fl.type)) { var pj = function () { try { pdfjsLib.GlobalWorkerOptions.workerSrc = '/planner/pdfjs/pdf.worker.min.js' } catch (e) {} var rd = new FileReader(); rd.onload = function () { pdfjsLib.getDocument({ data: new Uint8Array(rd.result) }).promise.then(function (pdf) { return pdf.getPage(1) }).then(function (pg) { var vp = pg.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; return pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () { go(c) }) }).catch(function () { done('') }) }; rd.readAsArrayBuffer(fl) };
+      if (window.pdfjsLib) pj(); else { var s2 = document.createElement('script'); s2.src = '/planner/pdfjs/pdf.min.js'; s2.onload = pj; s2.onerror = function () { done('') }; document.head.appendChild(s2) } }
+    else go(fl) }
+  function billRead(t) { var L = String(t).split(/\n/).map(function (x) { return x.trim() }).filter(Boolean), num = function (x) { return +String(x).replace(/,/g, '') };
+    var shop = (L.filter(function (x) { return /[A-Za-z]{3,}/.test(x) && !/invoice|tax|trn|date|tel|phone|bill|receipt|www|@/i.test(x) })[0] || '').replace(/[^A-Za-z0-9&'. -]/g, '').trim().slice(0, 40);
+    var gm = [], re = /(\d{1,4}(?:[.,]\d{1,3})?)\s*(?:g|gm|gms|grm|grams?)\b/gi, m; while ((m = re.exec(t))) gm.push(num(m[1].replace(',', '.')));
+    var nw = t.match(/net\s*(?:wt|weight)[^\d]{0,12}(\d{1,4}(?:\.\d{1,3})?)/i); var g = nw ? num(nw[1]) : gm.length ? Math.max.apply(null, gm) : 0;
+    var km = t.match(/\b(24|22|21|18)\s*(?:k|kt|karat|carat)\b/i); var rt = t.match(/rate[^\d]{0,15}(\d{2,4}(?:\.\d{1,2})?)/i);
+    var tm = t.match(/(?:grand\s*total|net\s*amount|total\s*amount|amount\s*payable|total)[^\d]{0,20}([\d,]+(?:\.\d{1,2})?)/i); var tot = tm ? num(tm[1]) : 0;
+    if (!tot) { var all = (t.match(/[\d,]{3,}\.\d{2}/g) || []).map(num); if (all.length) tot = Math.max.apply(null, all) }
+    return { shop: shop, g: g || '', k: km ? +km[1] : '', rate: rt ? num(rt[1]) : '', tot: tot || '' } }
   // the "to sort" block at the top of money out
   function section(Dd) { var L = list(Dd), PD = MONEY.pend ? MONEY.pend(Dd) : []; if (!L.length && !PD.length) return '';
     return '<div style="margin-top:12px;border-radius:16px;background:rgba(243,196,72,.1);border:1.5px solid rgba(243,196,72,.55);padding:12px"><b style="font-size:15.5px">🔀 To sort · ' + (L.length + PD.length) + '</b><p style="margin:4px 0 0;font-size:12.5px;opacity:.8">Transfers and unclear payments from the last 45 days. Say where each went: whole, or split into parts.</p>' +
@@ -115,10 +156,10 @@
 
   // Portfolio: a pop-up + a card above "What I own" while investment money waits to be split
   var shown = 0;
-  function banner() { var Dd = D(); if (!Dd || !window.MONEY || !MONEY.pend) return; var PD = MONEY.pend(Dd), h = [].slice.call(document.querySelectorAll('#app .h2')).filter(function (x) { return /What I own/.test(x.textContent) })[0], old = document.getElementById('alban');
+  function banner() { var Dd = D(); if (!Dd || !window.MONEY || !MONEY.pend) return; var PD = MONEY.pend(Dd), pf0 = document.getElementById('pform'), h = pf0 ? (pf0.closest('.hcol') || pf0.closest('.card')) : null, old = document.getElementById('alban');
     if (!PD.length || !h) { if (old && (!PD.length || !h)) old.remove(); return }
-    var tot = PD.reduce(function (a, p) { return a + p.v }, 0), html = '<b style="font-size:15px">⏳ ' + f(tot) + ' waiting to split into your investments</b><p style="margin:4px 0 8px;font-size:12.5px;opacity:.85">From ' + PD.map(function (p) { return esc(p.n) }).join(', ') + '. Split it into what you bought (e.g. ETH and XRP).</p>' + PD.map(function (p) { return '<button data-pend="' + esc(p.id) + '" style="' + BTN + ';margin-top:6px">📈 Split ' + f(p.v) + '</button>' }).join('');
-    if (!old) { old = document.createElement('div'); old.id = 'alban'; old.style.cssText = 'margin:0 0 12px;padding:12px;border-radius:16px;background:rgba(243,196,72,.12);border:1.5px solid rgba(243,196,72,.6);color:#fff'; h.parentNode.insertBefore(old, h) }
+    var tot = PD.reduce(function (a, p) { return a + p.v }, 0), html = '<b style="font-size:15px">💰 ' + f(tot) + ' arrived for your assets: add the details</b><p style="margin:4px 0 8px;font-size:12.5px;opacity:.85">From ' + PD.map(function (p) { return esc(p.n) }).join(', ') + '. Tap it, fill in what you bought (name, grams, units, price) or scan the bill.</p>' + PD.map(function (p) { return '<button data-pend="' + esc(p.id) + '" style="' + BTN + ';margin-top:6px">' + (p.k ? (PTN[p.k] || '📈 Asset') + ': add the details · ' + f(p.v) : '📈 Split ' + f(p.v)) + '</button>' }).join('');
+    if (!old) { old = document.createElement('div'); old.id = 'alban'; old.style.cssText = 'grid-column:1/-1;margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(243,196,72,.22),rgba(243,196,72,.08));border:1.5px solid rgba(243,196,72,.7);color:#fff;font-family:Montserrat,system-ui,sans-serif'; h.parentNode.insertBefore(old, h) }
     if (old.getAttribute('data-h') !== html) { old.innerHTML = html; old.setAttribute('data-h', html); old.querySelectorAll('[data-pend]').forEach(function (b) { b.onclick = function () { pendSheet(Dd, b.getAttribute('data-pend'), banner) } }) }
     if (!shown && !document.querySelector('.msheet,.ob-wel')) { shown = 1; setTimeout(function () { if (MONEY.pend(Dd).length) pendSheet(Dd, MONEY.pend(Dd)[0].id, banner) }, 900) } }
   var tm; try { new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(banner, 250) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}

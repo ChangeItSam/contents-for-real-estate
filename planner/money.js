@@ -1567,7 +1567,7 @@
     alloc: function (Dd, save, id, kind, sub, name, done) { D = Dd; init(); var t = M.tx.filter(function (y) { return y.id === id })[0]; if (!t) { done && done(0); return }
       var fin = function (ok) { if (ok) { M = Dd.money; save && save() } done && done(ok) };
       if (kind === 'exp') { t.c = sub; if (t.c === 'Other') t.uo = 1; else delete t.uo; learn(t.n, t.c); return fin(1) }
-      if (kind === 'inv' && sub === '__later') { M.pend = M.pend || []; M.pend.push({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: t.d, v: +t.v, n: (name || '').trim() || t.n || 'Transfer' }); M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
+      if (kind === 'inv' && (sub === '__later' || /^later:/.test(sub))) { M.pend = M.pend || []; M.pend.push({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: t.d, v: +t.v, n: (name || '').trim() || t.n || 'Transfer', k: /^later:/.test(sub) ? sub.slice(6) : '' }); M.tx = M.tx.filter(function (y) { return y !== t }), tomb(D, t); return fin(1) }
       if (kind === 'inv') { var P = Dd.port = Dd.port || {}, A = P.assets = P.assets || [], a = null;
         if (/^new:/.test(sub)) { var c = sub.slice(4); a = { n: (name || '').trim() || ({ crypto: 'Crypto', shares: 'Shares', gold: 'Gold', inv: 'Investment' }[c] || 'Investment'), cat: c, v: 0, op: 0, at: td() }; A.push(a) } else a = A[+sub];
         if (!a) return fin(0); a.v = Math.round(((+a.v || 0) + +t.v) * 100) / 100; a.op = Math.round(((+a.op || 0) + +t.v) * 100) / 100;
@@ -1605,6 +1605,9 @@
       p.v = Math.round((p.v - used) * 100) / 100; if (p.v <= 0.5) M.pend = M.pend.filter(function (x) { return x !== p });
       save && save(); done && done(1) },
     pend: function (Dd) { D = Dd; init(); return M.pend || [] },
+    // the asset form in Portfolio was filled in for money that arrived for it (Sam, 1 Jan 2027)
+    pendDone: function (Dd, save, pid, v, to) { D = Dd; init(); var p = (M.pend || []).filter(function (x) { return x.id === pid })[0]; if (!p) return; var u = Math.min(p.v, +v > 0 ? +v : p.v);
+      M.inv = M.inv || []; M.inv.push({ d: p.d, v: u, to: to || '', n: p.n }); p.v = Math.round((p.v - u) * 100) / 100; if (p.v <= 0.5) M.pend = M.pend.filter(function (x) { return x !== p }); save && save() },
     cardDues: function (Dd) { D = Dd; init(); return cardDues(Dd) },
     setStmt: function (Dd, save, i, v, min, due) { D = Dd; init(); var d = ((Dd.port && Dd.port.debts) || [])[i]; if (!d) return; if (v > 0) d.stmt = { v: +v, min: +min || 0, due: due || '', at: td() }; else delete d.stmt; save && save(); stmtRems(Dd) },
     txs: function (Dd) { D = Dd; init(); return M.tx },
