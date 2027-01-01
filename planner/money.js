@@ -25,6 +25,7 @@
     try { if (Array.isArray(M.gone) && M.gone.length) { var G = {}; M.gone.forEach(function (g) { G[g] = 1 }); M.tx = M.tx.filter(function (t) { return !t.id || !G[t.id] }) } } catch (e) {}   // a payment you sorted or removed never comes back when another device syncs (Sam, 1 Jan 2027)
     try { fixNotices(D, !!M.fx27); M.fx27 = 1 } catch (e) {}
     try { if (!M.fx29) { M.fx29 = 1; var nb = fixFuturePays(D); if (nb) setTimeout(function () { toast('🧹 Removed ' + nb + ' card “payment”' + (nb > 1 ? 's' : '') + ' that came from a statement message, not a real payment') }, 3500) } } catch (e) {}
+    try { if (!M.fx30) { M.fx30 = 1; var ng = fixGoldDouble(D); if (ng) setTimeout(function () { toast('🧹 Removed the duplicate gold coin entry: the AED ' + ng.toLocaleString() + ' now counts once, as your Gold Bracelet') }, 4500) } } catch (e) {}
     try { if (!M.fx28) { M.fx28 = 1; var nd = fixDoubles(D); if (nd) setTimeout(function () { toast('🧹 ' + nd + ' payment' + (nd > 1 ? 's were' : ' was') + ' saved twice: fixed, each now counted once') }, 2500) } } catch (e) {}
     try { setTimeout(function () { stmtRems(D) }, 4000) } catch (e) {}
     try { ((D.port && D.port.debts) || []).forEach(function (d) { var st = d.stmt; if (!st) return; if (st.paid == null) st.paid = (d.log || []).filter(function (l) { return l.k === 'cpay' && l.d >= (st.at || '') }).reduce(function (a, l) { return a + (+l.v || 0) }, 0); if (st.due && st.paid >= st.v - 0.5 && dd(td(), st.due) > 35) delete d.stmt }) } catch (e) {}   // keep the statement (and what was paid on it) until a month after its due date
@@ -40,6 +41,13 @@
     return n }
   // a statement SMS once read as a transfer ("Total due AED 1,115.25", dated the due date) could be sorted as a card payment: undo it
   // everywhere: the card owes it again, the bank gets it back, it leaves the payments list (Sam, 1 Jan 2027)
+  // Sam, 1 Jan 2027: the 31 Dec AED 5,200 went in twice, as "jewellery gold coin" and as "Gold Bracelet". Keep the bracelet, undo the coin (record + asset value).
+  function fixGoldDouble(Dd) { var Mx = Dd.money, I = Mx.inv || [], A = (Dd.port && Dd.port.assets) || [], lo = function (x) { return String(x || '').trim().toLowerCase() }, done = 0;
+    I.slice().forEach(function (c) { if (!/jewell?ery\s*gold\s*coin/.test(lo(c.to))) return; var twin = I.filter(function (b) { return b !== c && /gold\s*bracelet/.test(lo(b.to)) && Math.abs((+b.v || 0) - (+c.v || 0)) < 0.011 && Math.abs(dd(String(b.d).slice(0, 10), String(c.d).slice(0, 10))) <= 3 })[0]; if (!twin) return;
+      Mx.inv = Mx.inv.filter(function (x) { return x !== c }); I = Mx.inv; var v = +c.v || 0, a = A.filter(function (x) { return lo(x.n) === lo(c.to) })[0];
+      if (a) { a.v = Math.round(((+a.v || 0) - v) * 100) / 100; a.op = Math.max(0, Math.round(((+a.op || 0) - v) * 100) / 100); if (a.v <= 0.5) Dd.port.assets = A = A.filter(function (x) { return x !== a }) }
+      done += v });
+    return done }
   function fixFuturePays(Dd) { var Mx = Dd.money, n = 0, today = td(), P = Dd.port || {}, DB = P.debts || [], B = banks(Dd); if (!Array.isArray(Mx.xfer)) return 0;
     Mx.xfer = Mx.xfer.filter(function (x) { if (!x.cp || !(String(x.d || '') > today)) return true; var v = +x.v || 0, d = DB.filter(function (z) { return z.n === x.t })[0];
       if (d) { d.bal = d.base = Math.round(((+(d.base != null ? d.base : d.bal) || 0) + v) * 100) / 100; if (Array.isArray(d.log)) { var k = d.log.findIndex(function (l) { return l.k === 'cpay' && Math.abs((+l.v || 0) - v) < 0.011 && l.d === x.d }); if (k >= 0) d.log.splice(k, 1) }
