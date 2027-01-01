@@ -544,7 +544,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   var SN=WP.stages, L=WP.levels;
   // in-app question box (replaces the browser's prompt(), which looks broken in the installed app)
   window.ASK=function(title,fields,cb){
-    var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:400;background:rgba(3,8,20,.72);display:flex;align-items:center;justify-content:center;padding:18px';
+    var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(3,8,20,.72);display:flex;align-items:center;justify-content:center;padding:18px';
     o.innerHTML='<section class="card" style="max-width:420px;width:100%;margin:0"><div class="h2" style="font-size:18px;white-space:pre-line">'+esc(title)+'</div>'+fields.map(function(f,i){return '<label class="lbl" style="white-space:pre-line">'+esc(f.l)+'</label>'+(f.o?'<select class="sel" data-q="'+i+'">'+f.o.map(function(x){return '<option'+(String(x)===String(f.v)?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>':'<input class="in" data-q="'+i+'" type="'+(f.t||'text')+'" inputmode="'+(f.t==='number'?'decimal':'text')+'" value="'+esc(f.v==null?'':f.v)+'">')}).join('')+'<div class="grid2" style="margin-top:14px"><button class="btn ghost" data-qc>Cancel</button><button class="btn" data-qo>💾 Save</button></div></section>';
     document.body.appendChild(o);var q=o.querySelectorAll('[data-q]');if(q[0])q[0].focus();
     var close=function(){o.remove()};
