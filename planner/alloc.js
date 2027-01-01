@@ -226,6 +226,35 @@
       PD.map(function (p) { return '<div style="margin:10px 0 0;padding:10px;border-radius:14px;background:rgba(60,230,210,.1);border:1px solid rgba(60,230,210,.5);display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13.5px">⏳ <b>' + f(p.v) + '</b> for investing<small style="display:block;opacity:.7">' + esc(p.n) + '</small></span><button data-pend="' + esc(p.id) + '" style="' + BTN + ';width:auto;margin:0;padding:9px 12px">Split now</button></div>' }).join('') +
       L.map(box).join('') + '</div>' }
 
+  // 💵 Cash (Sam, 1 Jan 2027): what makes the Cash number, each account's real balance, and the balances the bank sent by SMS, linked by the last 4 digits
+  var CCH = 0;
+  function cashSheet() { var Dd = D(); if (!Dd) return; var P = Dd.port = Dd.port || {}, A = P.assets = P.assets || [], Mx = Dd.money = Dd.money || {}, BL = Mx.bals || {};
+    var sh = function (a) { var s = +(a && a.own); return s > 0 && s < 100 ? s / 100 : 1 }, B = A.filter(function (a) { return a.cat === 'bank' }), tot = B.reduce(function (t, a) { return t + (+a.v || 0) * sh(a) }, 0);
+    var L4 = {}; B.forEach(function (a) { if (a.l4) L4[String(a.l4)] = 1 }); var U = Object.keys(BL).filter(function (k) { return !L4[k] });
+    var o = stSheet('💵 My cash · ' + f(tot), 'Cash is every account in Bank & cash added together' + (B.some(function (a) { return a.gfund }) ? ', including the accounts holding your goal money' : '') + '. Check each one against your banking app and tap ✏️ to fix it.', [
+      { h: 'Accounts counted in Cash', t: f(tot), rows: [], none: '' } ], 'When a bank SMS shows your available balance, the account with the same last 4 digits is set to it by itself. Give every account its last 4 digits so this works.');
+    var box = o.querySelector('div'), secs = box.querySelectorAll(':scope > div'), anchor = secs[secs.length - 1], p0 = box.querySelector('p[style*="opacity:.75"]'); if (p0) p0.remove();
+    var row = function (a, i) { var sm = BL[String(a.l4 || '')], src = a.bs === 'sms' ? '🏦 from your bank SMS' : a.bs === 'man' ? '✋ typed by you' : 'set when added';
+      return '<div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(243,220,151,.25)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><span style="min-width:0"><b style="font-size:14px">' + (a.gfund ? '🎯 ' : '🏦 ') + esc(a.n) + '</b>' +
+        '<small style="display:block;opacity:.8;margin-top:2px">' + (a.l4 ? '··' + esc(a.l4) : '<span style="color:#ffb86b">⚠️ no last 4 digits: SMS balances can’t reach it</span>') + (a.bt ? ' · ' + esc(a.bt) : '') + (a.gfund ? ' · goal account' : '') + (sh(a) < 1 ? ' · your share ' + Math.round(sh(a) * 100) + '%' : '') + '</small>' +
+        '<small style="display:block;opacity:.65">' + (a.at ? 'updated ' + niceD(a.at) + ' · ' : '') + src + (sm && Math.abs(sm.v - (+a.v || 0)) > 0.5 ? ' · <span style="color:#ffd23f">bank said ' + f(sm.v) + ' on ' + niceD(sm.d) + '</span>' : '') + '</small></span>' +
+        '<b style="white-space:nowrap;color:#3ce6d2">' + f((+a.v || 0) * sh(a)) + '</b></div><button data-cu="' + i + '" style="' + BTN + ';margin-top:8px;padding:9px">✏️ Update balance / last 4 digits</button></div>' };
+    var h = B.map(function (a) { return row(a, A.indexOf(a)) }).join('') || '<p style="opacity:.75;font-size:13px">No bank accounts yet.</p>';
+    if (U.length) h += '<div style="margin-top:16px;font-weight:800">📩 Balances your bank sent, not linked yet</div><p style="margin:4px 0 0;font-size:12.5px;opacity:.8">Pick which account each one is. It then gets these last 4 digits and this balance, and future SMS update it by themselves.</p>' +
+      U.map(function (k) { var x = BL[k]; return '<div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(243,196,72,.12);border:1px solid rgba(243,196,72,.5)"><div style="display:flex;justify-content:space-between"><b>Account ··' + esc(k) + '</b><b>' + f(x.v) + '</b></div><small style="opacity:.7">' + niceD(x.d) + '</small>' +
+        '<select data-ls="' + esc(k) + '" style="width:100%;margin-top:8px;padding:9px;border-radius:10px;background:#0b1830;color:#fff;border:1px solid rgba(243,220,151,.4)"><option value="">Which account is this?</option>' + B.map(function (a) { return '<option value="' + A.indexOf(a) + '">' + esc(a.n) + (a.l4 ? ' (now ··' + esc(a.l4) + ')' : '') + '</option>' }).join('') + '<option value="__new">➕ A new account</option></select><button data-lk="' + esc(k) + '" style="' + BTN + ';padding:9px">🔗 Link and use this balance</button></div>' }).join('');
+    h += '<button data-cadd style="' + BTN + ';margin-top:14px;background:transparent;border:1.5px solid #D4AF37;color:#F3DC97">➕ Add an account</button>';
+    var w = document.createElement('div'); w.innerHTML = h; anchor.parentNode.insertBefore(w, anchor.nextSibling);
+    var redo = function () { CCH = 1; o.remove(); cashSheet() };
+    o.addEventListener('click', function (e) { if (CCH && (e.target === o || (e.target.hasAttribute && e.target.hasAttribute('data-x')))) { CCH = 0; var y = scrollY; setTimeout(function () { try { PLK.go('port') } catch (x) {} setTimeout(function () { scrollTo(0, y) }, 150) }, 30) } });
+    w.querySelectorAll('[data-cu]').forEach(function (b) { b.onclick = function () { var a = A[+b.getAttribute('data-cu')]; if (!a) return;
+      ASK('🏦 ' + (a.n || 'Account'), [{ l: 'Balance today in your banking app (AED)', v: +a.v || '', t: 'number' }, { l: 'Last 4 digits of the account number', v: a.l4 || '' }, { l: 'Account name', v: a.n || '' }], function (v) {
+        var nb = parseFloat(String(v[0]).replace(/,/g, '')), l4 = String(v[1] || '').replace(/\D/g, '').slice(-4), nm = String(v[2] || '').trim();
+        if (isFinite(nb)) { a.v = Math.round(nb * 100) / 100; a.at = ymd(new Date()); a.bs = 'man' } if (l4.length === 4) a.l4 = l4; else if (!String(v[1] || '').trim()) delete a.l4; if (nm) a.n = nm; save(); redo() }) } });
+    w.querySelectorAll('[data-lk]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-lk'), sv = w.querySelector('[data-ls="' + k + '"]').value, x = BL[k]; if (!sv) return;
+      var a = sv === '__new' ? null : A[+sv]; if (!a) { a = { n: 'Account ··' + k, cat: 'bank', v: 0, at: ymd(new Date()) }; A.push(a) } a.l4 = k; a.v = x.v; a.at = x.d; a.bs = 'sms'; save(); redo() } });
+    var ad = w.querySelector('[data-cadd]'); if (ad) ad.onclick = function () { o.remove(); if (window.PLADDASSET) PLADDASSET('bank') } }
+  function cashWire() { [].forEach.call(document.querySelectorAll('.pt-tile .stat'), function (st) { if (st.getAttribute('data-cw')) return; var sm = st.querySelector('small'); if (!sm || sm.textContent.trim() !== 'Cash') return; st.setAttribute('data-cw', 1); st.style.cursor = 'pointer'; sm.innerHTML = 'Cash <span style="opacity:.75">· see ›</span>'; st.addEventListener('click', function (e) { e.stopPropagation(); cashSheet() }) }) }
   // Portfolio: a pop-up + a card above "What I own" while investment money waits to be split
   var shown = 0;
   function banner() { var Dd = D(); if (!Dd || !window.MONEY || !MONEY.pend) return; var PD = MONEY.pend(Dd), pf0 = document.getElementById('pform'), h = pf0 ? (pf0.closest('.hcol') || pf0.closest('.card')) : null, old = document.getElementById('alban');
@@ -234,7 +263,7 @@
     if (!old) { old = document.createElement('div'); old.id = 'alban'; old.style.cssText = 'grid-column:1/-1;margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(243,196,72,.22),rgba(243,196,72,.08));border:1.5px solid rgba(243,196,72,.7);color:#fff;font-family:Montserrat,system-ui,sans-serif'; h.parentNode.insertBefore(old, h) }
     if (old.getAttribute('data-h') !== html) { old.innerHTML = html; old.setAttribute('data-h', html); old.querySelectorAll('[data-pend]').forEach(function (b) { b.onclick = function () { pendSheet(Dd, b.getAttribute('data-pend'), banner) } }) }
     if (!shown && scrollY < 150 && !document.querySelector('.msheet,.ob-wel,#alhint')) { shown = 1; setTimeout(function () { if (MONEY.pend(Dd).length) pendSheet(Dd, MONEY.pend(Dd)[0].id, banner) }, 900) } }
-  var tm; try { new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(banner, 250) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
+  var tm; try { new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(function () { banner(); try { cashWire() } catch (e) {} }, 250) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
 
   // 5 boxes only on every summary card (Sam, 1 Jan 2027): the big number + the first 4 tiles stay; every other tile, including any added later, goes under "See more"
   function cap5(card) { if (card.getAttribute('data-c5')) return; var big = card.querySelector(':scope > .stat'), g = card.querySelector(':scope > .grid2'); if (!big || !g) return;
@@ -247,5 +276,5 @@
     if (other) { other.style.marginTop = '8px'; dt.appendChild(other); var n = ex.length + other.querySelectorAll('.stat').length; dt.querySelector('summary span').innerHTML = '➕ <b>See more</b> · ' + n + ' more' } }
   var c5t; function c5all() { [].forEach.call(document.querySelectorAll('#app section.card, #app .card'), function (c) { try { cap5(c) } catch (e) {} }) }
   try { new MutationObserver(function () { clearTimeout(c5t); c5t = setTimeout(c5all, 120) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
-  window.ALLOC = { stSheet: stSheet, goalSources: goalSources, bankSources: bankSources, cardSheet: cardSheet, list: list, count: count, section: section, wire: wire, pendSheet: pendSheet, banner: banner };
+  window.ALLOC = { stSheet: stSheet, goalSources: goalSources, bankSources: bankSources, cardSheet: cardSheet, list: list, count: count, section: section, wire: wire, pendSheet: pendSheet, banner: banner, cashSheet: cashSheet };
 })();

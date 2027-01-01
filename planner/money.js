@@ -1094,6 +1094,11 @@
     if (x.to4 && o.indexOf('a:' + x.to4) >= 0) return 1; if (x.to4 && ((Dd.port && Dd.port.assets) || []).some(function (a) { return a.cat === 'bank' && String(a.l4 || '') === String(x.to4) })) return 1;
     var k = /account|a\/c|acc\b|x{2,}|\*{2,}|\d{3}/i.test(x.n || '') ? '' : ownKey({ n: x.n }); if (k && o.indexOf(k) >= 0) return 1; return me.length >= 2 && me.every(function (w) { return nm.indexOf(w) >= 0 }) ? 1 : 0 }
   // move money between two of your own bank accounts in Portfolio (Sam, 13 Dec 2026): one goes down, the other goes up, net worth stays the same
+  // 🏦 the balance your bank sends (Sam, 1 Jan 2027): the account with the same last 4 digits is set to it; an unknown account waits in Cash to be linked
+  function balIn(Dd, c4, v, d) { c4 = String(c4 || ''); if (!c4 || !isFinite(v)) return ''; var Mx = Dd.money, dt = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : td(); Mx.bals = Mx.bals || {}; Mx.bals[c4] = { v: Math.round(v * 100) / 100, d: dt, at: Date.now() };
+    var a = banks(Dd).filter(function (x) { return String(x.l4 || '') === c4 })[0];
+    if (!a) return '🏦 Your bank says account ··' + c4 + ' has AED ' + fmtN(v) + '. Tap Cash in Portfolio to link it to one of your accounts.';
+    a.v = Math.round(v * 100) / 100; a.at = dt; a.bs = 'sms'; return '🏦 ' + a.n + ' ··' + c4 + ' set to AED ' + fmtN(v) + ', the balance your bank sent' }
   function banks(Dd) { return ((Dd.port && Dd.port.assets) || []).filter(function (a) { return a.cat === 'bank' }) }
   function xferMove(Dd, v, fi, ti, d, note) { var B = banks(Dd), F = B[fi], T = B[ti]; if (F) F.v = Math.round(((+F.v || 0) - v) * 100) / 100; if (T) T.v = Math.round(((+T.v || 0) + v) * 100) / 100;
     Dd.money.xfer = Dd.money.xfer || []; Dd.money.xfer.push({ d: d || td(), v: v, f: F ? F.n : '', t: T ? T.n : '', n: note || '' }); if (Dd.money.xfer.length > 200) Dd.money.xfer = Dd.money.xfer.slice(-200) }
@@ -1283,9 +1288,10 @@
     if (!S || !S.t || pullSpends.busy) return; pullSpends.busy = 1;
     fetch('/api/pl/spend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t }) }).then(function (r) { return r.json() }).then(function (j) {
       pullSpends.busy = 0; pullSpends.on = !!(j && j.on); if (!j || !j.ok || !(j.items || []).length) return; D = Dd; init();
-      var main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, own = 0, dup = 0, ids = [], cmsg = [], inmsg = [], held = 0;
+      var BALQ = [], main = (window.PLCUR && PLCUR.get && PLCUR.get()) || 'AED', add = 0, own = 0, dup = 0, ids = [], cmsg = [], inmsg = [], held = 0;
       j.items.sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).forEach(function (x) { ids.push(x.id); if (!(+x.v > 0)) return;
         var SEEN = Dd.money.sps = Dd.money.sps || []; if (x.id && SEEN.indexOf(x.id) >= 0) return; if (x.id) { SEEN.push(x.id); if (SEEN.length > 300) SEEN.splice(0, SEEN.length - 300) }   // never apply the same bank SMS twice
+        if (x.k === 'bal' || (x.ab != null && x.c4 && !x.cc)) BALQ.push(x); if (x.k === 'bal') return;   // the bank's own balance: applied after the payment itself (Sam, 1 Jan 2027)
         if (x.cur === 'RS') x.cur = main === 'NPR' ? 'NPR' : 'INR';   // "Rs" = rupees: Nepal or India, whichever is the member's currency
         if (x.k === 'stmt') { inmsg.push(stmtIn(Dd, x)); return }   // a statement moves no money (Sam, 1 Jan 2027)
         if (x.k === 'ad') { M.held = M.held || []; M.held.push({ id: uid(), d: /^\d{4}-\d{2}-\d{2}$/.test(x.d || '') ? x.d : td(), v: +x.v || 0, t: String(x.n || '').slice(0, 220) }); if (M.held.length > 50) M.held = M.held.slice(-50); held++; return }   // a bank advert: nothing is counted, it waits for you to check
@@ -1301,6 +1307,7 @@
         var rc = null; if (M.rent && M.rent.a && M.rent.n && M.rent.f) rentList(M.rent).forEach(function (c) { if ((M.rent.pd || {})[c.i]) return; var off = dd(r.d, c.d); if (Math.abs(r.v - c.v) <= Math.max(1, c.v * 0.005) && off >= -20 && off <= 30) rc = c });
         if (rc) { M.rent.pd = M.rent.pd || {}; M.rent.pd[rc.i] = r.d; inmsg.push('🏠 Rent cheque ' + (rc.i + 1) + ' of AED ' + fmtN(rc.v) + ' paid · marked in your rent cheques') }
         if (dupOf(r)) { dup++; return } M.tx.push({ id: uid(), d: r.d, c: rc ? 'Rent / housing' : guess(x.n || r.n), v: r.v, n: r.n, im: 2, tr: x.k === 'tr' ? 1 : undefined, to4: x.to4 || undefined, bo: bo ? 1 : 0, bi: bo ? bo - 1 : undefined, c4: x.c4 || undefined, cc: x.cc || (x.c4 && ((Dd.port && Dd.port.debts) || []).some(function (z) { return z.cat === 'card' && z.c4 === x.c4 })) ? 1 : undefined }); add++ });
+      BALQ.forEach(function (x) { inmsg.push(balIn(Dd, x.c4, x.k === 'bal' ? (x.bv != null ? +x.bv : +x.v) : +x.ab, x.d)) });
       if (own && !quiet) setTimeout(function () { toast('↔️ AED ' + fmtN(own) + ' moved between your own accounts · not counted as spending') }, add ? 3200 : 0);
       if (inmsg.length && !quiet) setTimeout(function () { toast(inmsg[inmsg.length - 1]) }, add || cmsg.length ? 6400 : 0);
       if (held && !quiet) setTimeout(function () { toast('📨 ' + held + ' bank message' + (held > 1 ? 's look' : ' looks') + ' like an offer or advert: not counted. Check it in Money.') }, 800);
@@ -1627,6 +1634,7 @@
         M.inv = M.inv || []; M.inv.push({ d: p.d, v: v, to: a.n, n: p.n }) });
       p.v = Math.round((p.v - used) * 100) / 100; if (p.v <= 0.5) M.pend = M.pend.filter(function (x) { return x !== p });
       save && save(); done && done(1) },
+    balIn: function (Dd, save, c4, v, d) { D = Dd; init(); var m = balIn(Dd, c4, v, d); save && save(); return m },
     pend: function (Dd) { D = Dd; init(); return M.pend || [] },
     // the asset form in Portfolio was filled in for money that arrived for it (Sam, 1 Jan 2027)
     pendDone: function (Dd, save, pid, v, to) { D = Dd; init(); var p = (M.pend || []).filter(function (x) { return x.id === pid })[0]; if (!p) return; var u = Math.min(p.v, +v > 0 ? +v : p.v);

@@ -844,8 +844,11 @@ async function plApi(request, env, url) {
       if (b.amount != null || url.searchParams.get("amount")) {   // Apple Pay (Wallet) automation: amount + merchant
         const v = +String(b.amount ?? url.searchParams.get("amount")).replace(/[^0-9.]/g, ""); if (v > 0 && v < 1e6) x = { v, n: cut(b.merchant || url.searchParams.get("merchant") || "", 40), cur: /[A-Z]{3}/.test(String(b.amount ?? url.searchParams.get("amount"))) ? String(b.amount ?? url.searchParams.get("amount")).match(/[A-Z]{3}/)[0] : "" };
       } else x = spendParse(txt);
+      const bal = txt && !/credit card|\bcr\.? ?card/i.test(txt) ? bankBal(txt) : null;
+      if (!x && bal != null && acct4(txt)) x = { v: Math.max(0.01, bal), k: "bal", c4: acct4(txt), n: "Balance from bank", cur: "AED" };   // a balance-only SMS: no money moved, the account gets its real balance
+      if (x && bal != null && !x.cc) { x.ab = bal; if (!x.c4) x.c4 = acct4(txt) }
       if (!x) return J({ ok: true, skipped: "not a spend" });
-      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", k: x.k || "", ik: x.ik || "", c4: x.c4 || "", ob: x.ob ?? null, al: x.al ?? null, cc: x.cc || 0, min: x.min || 0, due: x.due || "", src: b.amount != null ? "pay" : "sms", at: Date.now() };
+      const d = x.d || dub(), rec = { d, v: Math.round(x.v * 100) / 100, n: x.n || "", cur: x.cur || "", k: x.k || "", ik: x.ik || "", c4: x.c4 || "", ob: x.ob ?? null, al: x.al ?? null, cc: x.cc || 0, min: x.min || 0, due: x.due || "", ab: x.ab ?? null, bv: x.k === "bal" ? bal : null, src: b.amount != null ? "pay" : "sms", at: Date.now() };
       const hk = (await sha(row.v + "|" + d + "|" + rec.v + "|" + rec.n.toLowerCase() + "|" + (txt ? txt.length : 0))).slice(0, 24);   // the same SMS sent twice is stored once
       await db.prepare("INSERT OR IGNORE INTO conf (k, v) VALUES (?1, ?2)").bind("spq:" + row.v + ":" + hk, JSON.stringify(rec)).run();
       return J({ ok: true, added: rec });
@@ -1524,6 +1527,12 @@ async function pushSend(keys, sub, payload) {
 // read one bank SMS: amount, shop, date and currency. Credits, refunds, OTPs and balances are skipped (Sam, 12 Dec 2026)
 // symbols and local words → currency codes. "Rs" is used in India and Nepal, so it stays "RS" and the app picks INR or NPR from the member's own currency.
 function curOf(c) { c = String(c || "").toUpperCase().replace(/\.$/, ""); return /^DHS?$/.test(c) ? "AED" : c === "$" || c === "US$" ? "USD" : c === "€" ? "EUR" : c === "£" ? "GBP" : c === "₹" ? "INR" : c === "NRS" ? "NPR" : c === "SR" ? "SAR" : c }
+// the account balance the bank puts in its SMS ("Avl Bal AED 12,340.50", "available balance in a/c XX1234 is AED…"): the Planner sets that account to it (Sam, 1 Jan 2027). Card limits are not balances.
+function bankBal(t) { t = String(t || "").replace(/\s+/g, " "); if (/\b(OTP|verification code)\b/i.test(t)) return null;
+  const A = String.raw`(?:AED|Dhs?\.?|USD|US\$|EUR|GBP|INR|Rs\.?|NPR|NRs\.?|SAR|\$|€|£|₹)\s*(-?[\d,]+(?:\.\d{1,2})?)`;
+  const m = t.match(new RegExp(String.raw`(?:avl\.?|available|avail\.?|a\/c|account|acc\.?|current|clear(?:ed)?|ledger)\s*(?:bal(?:ance)?\.?)(?!\s*(?:transfer|limit))\s*(?:in\s+(?:your\s+)?(?:a\/c|acc(?:ount)?)\s*(?:no\.?)?\s*[x*]*\d{0,4}\s*)?(?:is|:|of|=|now)?\s*(?:now\s*)?` + A, "i")) || t.match(new RegExp(String.raw`\bbal(?:ance)?\s*(?:is|:)\s*` + A, "i"));
+  if (!m) return null; if (/(avl|available|avail)\.?\s*(cr\.?|credit)\s*(limit|lmt|bal)|credit limit/i.test(m[0])) return null; const v = +String(m[1]).replace(/,/g, ""); return isFinite(v) && v > -1e7 && v < 1e9 ? v : null }
+function acct4(t) { const m = String(t || "").match(/(?:a\/c|acc(?:ount)?|card)\s*(?:no\.?|number|ending(?:\s+(?:with|in))?)?\s*:?\s*(?:x{2,}|\*{2,})?[\dX*]*?(\d{4})\b/i) || String(t || "").match(/(?:x{2,}|\*{2,}|ending(?:\s+(?:with|in))?:?)\s*(\d{4})\b/i); return m ? m[1] : "" }
 function spendParse(t) {
   t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length < 8) return null;
   t = t.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g, ".").replace(/٬/g, ",").replace(/(ر\.?\s?س\.?|ريال(?: سعودي)?)/g, " SAR ");   // Saudi SMS in Arabic (KSA, 12 Dec 2026)
