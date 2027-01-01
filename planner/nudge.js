@@ -126,7 +126,7 @@
 
   function run() { var d = D(); if (!d || !document.getElementById('app')) return; css(); var tab = tabNow(), cfg = null; try { cfg = items(tab, d) } catch (e) { cfg = null; window.__ngErr = String(e && e.stack || e) }
     if (!cfg) { var o = document.getElementById('ngm'); if (o) o.remove(); fab(tab, null); return }
-    try { meter(tab, d, cfg) } catch (e) { window.__ngErr = String(e && e.stack || e) } try { if (tab === 'money') moneyExtras(d, cfg) } catch (e) {} fab(tab, tab === 'path' ? null : cfg) }
+    try { meter(tab, d, cfg) } catch (e) { window.__ngErr = String(e && e.stack || e) } try { if (tab === 'money') moneyExtras(d, cfg) } catch (e) {} fab(tab, tab === 'path' || !cfg.L.some(function (x) { return !x.ok }) ? null : cfg) }   // the + shows only while something is still missing on this page (Sam, 2 Jan 2027)
   var tm; try { new MutationObserver(function (ms) { if (ms.every(function (m) { return m.target && m.target.closest && m.target.closest('[data-ng],#ngfab,#ngmenu') })) return; clearTimeout(tm); tm = setTimeout(run, 300) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
   document.addEventListener('input', function (e) { if (e.target && e.target.matches && e.target.matches('#app textarea[data-f]')) { clearTimeout(tm); tm = setTimeout(run, 900) } }, true);
   setInterval(function () { if (!document.hidden) run() }, 2000);   // some pages finish drawing late: check again
