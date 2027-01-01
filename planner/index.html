@@ -511,7 +511,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
 <script src="/planner/gplan.js?v=42"></script><script src="/planner/flowp.js?v=22"></script><script src="/planner/goalq.js?v=12"></script><script src="/planner/wins.js?v=1"></script><script src="/planner/levels.js?v=22"></script><script src="/planner/gsug.js?v=8"></script><script src="/planner/cv.js?v=2"></script><script src="/planner/gfund.js?v=7"></script>
 <script src="/planner/ba-engine.js?v=5"></script><script src="/planner/ba-app.js?v=18"></script><script src="/planner/dev-engine.js?v=1"></script><script src="/planner/dev-app.js?v=3"></script><script src="/planner/team.js?v=4"></script><script src="/planner/emx.js?v=2"></script><script src="/planner/dial.js?v=106"></script><script src="/planner/meter.js?v=39"></script><script src="/planner/fest.js?v=18"></script><script src="/planner/starter.js?v=4"></script><script src="/planner/setup.js?v=5"></script><script src="/planner/guide.js?v=2"></script><script src="/planner/path-art.js?v=11"></script><script src="/planner/tour.js?v=9"></script>
 <script src="/planner/cele.js?v=11"></script><script src="/planner/newyear.js?v=2" defer></script>
-<script src="/planner/money.js?v=76"></script><script src="/planner/alloc.js?v=11" defer></script>
+<script src="/planner/money.js?v=76"></script><script src="/planner/alloc.js?v=11" defer></script><script src="/planner/skin.js?v=1" defer></script>
 <script src="/planner/co.js?v=3" defer></script>
 <script>
 (function(){
@@ -952,7 +952,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   function endDemo(){var b=document.getElementById('demobar');if(b)b.remove();[].forEach.call(document.querySelectorAll('.ob-wel,.msheet'),function(x){x.remove()});var gd=document.getElementById('gdial');if(gd)gd.remove();document.body.style.paddingBottom='';window.PLDEMO=0;document.body.classList.remove('in');$('app').hidden=true;$('tabs').hidden=true;$('tabs2').hidden=true;$('auth').hidden=false;S=null;D=null}
   function logout(){if(window.PLDEMO){endDemo();auth('in');return}try{if(window.PLLOCK)PLLOCK.clear();sessionStorage.removeItem('pl_unl')}catch(e){}var gd=document.getElementById('gdial');if(gd)gd.remove();document.body.style.paddingBottom='';localStorage.removeItem('ww_photo');document.body.classList.remove('in');localStorage.removeItem('pl_s');localStorage.removeItem('pl_d');S=null;D=null;auth('in')}
   // ---------- navigation ----------
-  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['cal','📅','Calendar'],['path','🧭','Path'],['apps','🧩','Apps'],['fam','👨‍👩‍👧','Family'],['astro','🪔','Astrology'],['studio','🎬','Studio'],['day','☀️','Routine'],['jr','✍️','Journal'],['health','💪','Health'],['money','💰','Money'],['port','📈','Portfolio'],['future','🔮','Future'],['learn','🎓','Tutorial']];   // Path next to Calendar; Health first in the footer (Sam, 11 Dec 2026)
+  var TABS=[['home','🏠','Home'],['plan','🎯','Goals'],['cal','📅','Calendar'],['path','🧭','Path'],['apps','🧩','Apps'],['fam','👨‍👩‍👧','Family'],['astro','🪔','Astrology'],['studio','🎬','Studio'],['day','☀️','Routine'],['jr','✍️','Journal'],['health','💪','Health'],['money','💰','Money'],['port','📈','Portfolio'],['future','🔮','Future'],['learn','🎓','Tutorial']];window.PLTABS=TABS;   // Path next to Calendar; Health first in the footer (Sam, 11 Dec 2026)
   function nextGoal(){   // the nearest goal still ahead, for the top ticker
     try{
       var S=(D.port&&D.port.set)||{},best=null,now=new Date();
@@ -2148,6 +2148,7 @@ html.lt .hauth .ha-up{color:#8A6A10}
   }
   function admin(){
     accountCard();
+    /* 🛠 Page control panel (Sam, 2 Jan 2027) */(function(){var k=card('<div class="h2">🛠 Page control panel</div><p class="sub">Pick any page, then its section, and change title and text sizes, colours, words, or add small CSS / JavaScript to that page. Your changes are a draft only you see until you tap Publish. The app\'s own code is never changed, and Undo brings back the last version.</p><button class="btn full" id="skgo">🛠 Open the control panel</button>');k.querySelector('#skgo').onclick=function(){if(window.SKIN)SKIN.open();else alert('Still loading. Try again in a second.')}})();
     testCard();
     var wc=card('<div class="h2">💬 Support WhatsApp</div><p class="sub">Every "WhatsApp Sam" button in the Planner (and Studio, setup help, feedback) opens a chat with this number. Members are asked to message, not call. Use a separate business number if you like.</p><label class="lbl" for="awa">WhatsApp number with country code</label><input class="in" id="awa" inputmode="tel" value="+'+esc(window.PLWA)+'"><button class="btn full" id="awas" style="margin-top:8px">Save number</button><p class="sub" id="awam"></p>');
     $('awas').onclick=function(){var v=$('awa').value.replace(/\D/g,'');if(!/^\d{8,15}$/.test(v)){$('awam').textContent='Enter the full number with country code, e.g. +971 5X XXX XXXX.';return}$('awam').textContent='Saving…';

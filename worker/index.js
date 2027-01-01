@@ -767,6 +767,25 @@ async function plApi(request, env, url) {
     const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
     return new Response(bin, { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=31536000, immutable" } });
   }
+  // 🛠 Page control panel (Sam, 2 Jan 2027): page styles, text and small code add-ons, saved as a layer on top of the app. Members get the published layer; Sam edits a draft that only he sees until he publishes.
+  if (route === "skin") {
+    const get = async k => { const r = await db.prepare("SELECT v FROM conf WHERE k = ?1").bind(k).first(); try { return r ? JSON.parse(r.v) : null; } catch (e) { return null; } };
+    const put = (k, v) => db.prepare("INSERT INTO conf (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, JSON.stringify(v)).run();
+    if (request.method !== "POST" || !b.act) { const P = await get("skin_pub"); return new Response(JSON.stringify({ ok: true, pub: P || { pages: {} } }), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } }); }
+    if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);
+    const clean = L => { const out = { pages: {}, at: now }; const P = (L && L.pages) || {}; Object.keys(P).slice(0, 300).forEach(k => { if (!/^[a-z0-9_\-\/]{1,80}$/i.test(k)) return; const x = P[k] || {}, o = {};
+        ["ts", "bs"].forEach(f => { const v = +x[f]; if (v >= 8 && v <= 60) o[f] = v; });
+        ["tc", "bc", "cb", "ac"].forEach(f => { if (/^#[0-9a-f]{3,8}$/i.test(x[f] || "")) o[f] = x[f]; });
+        if (Array.isArray(x.txt)) o.txt = x.txt.slice(0, 60).map(r => [cut(r && r[0], 300), cut(r && r[1], 300)]).filter(r => r[0]);
+        if (x.css) o.css = String(x.css).slice(0, 20000); if (x.js) o.js = String(x.js).slice(0, 20000);
+        if (Object.keys(o).length) out.pages[k] = o; }); return out; };
+    if (b.act === "get") return J({ ok: true, draft: (await get("skin_draft")) || (await get("skin_pub")) || { pages: {} }, pub: (await get("skin_pub")) || { pages: {} }, prev: !!(await get("skin_prev")) });
+    if (b.act === "save") { const L = clean(b.layer); if (JSON.stringify(L).length > 400000) return J({ ok: false, err: "big" }, 400); await put("skin_draft", L); return J({ ok: true, draft: L }); }
+    if (b.act === "publish") { const D0 = (await get("skin_draft")) || { pages: {} }, P0 = await get("skin_pub"); if (P0) await put("skin_prev", P0); await put("skin_pub", D0); return J({ ok: true, pub: D0 }); }
+    if (b.act === "undo") { const V = await get("skin_prev"); if (!V) return J({ ok: false, err: "none" }); const P0 = await get("skin_pub"); await put("skin_pub", V); await put("skin_draft", V); if (P0) await put("skin_prev", P0); return J({ ok: true, pub: V }); }
+    if (b.act === "discard") { const P0 = (await get("skin_pub")) || { pages: {} }; await put("skin_draft", P0); return J({ ok: true, draft: P0 }); }
+    return J({ ok: false, err: "act" }, 400);
+  }
   if (route === "conf") {
     if (request.method === "POST") {
       if (!(await plIsAdmin(b.t))) return J({ ok: false, err: "auth" }, 403);

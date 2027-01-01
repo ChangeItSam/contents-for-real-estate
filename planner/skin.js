@@ -1,126 +1,125 @@
-/* ✨ Skin check in the Reels Studio (Sam, 19 Dec 2026)
-   Free phone version: one selfie in daylight, read on this phone only (nothing is uploaded).
-   It reads tone depth, undertone, shine, redness, even tone, under-eye darkness and the light, then suggests
-   general product types and sets the Studio's beauty filter. General beauty tips, not medical advice.
-   The detailed analysis is coming: members can join the waiting list. */
+/* 🛠 Page control panel (Sam, 2 Jan 2027)
+   A layer on top of the app: per page title/body sizes and colours, card and button colours, text changes, and small CSS/JS add-ons.
+   Members get the published layer. Sam edits a draft that only he sees until he taps Publish. The app's own files are never changed.
+   Pages are keyed tab / section / sub-section (e.g. "port", "port/prop", "port/prop/land"); deeper keys win.
+   Safety: open the app with ?noskin=1 to switch the whole layer off on that device. */
 (function () {
+  if (window.SKIN) return;
+  var OFF = /[?&]noskin=1/.test(location.search); try { if (OFF) sessionStorage.setItem('pl_noskin', '1'); else if (sessionStorage.getItem('pl_noskin') === '1') OFF = true } catch (e) {}
+  var PUB = { pages: {} }, DRAFT = null, PREV = false, lastKeys = '', errs = {};
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) };
-  // face points (MediaPipe face mesh) for each patch of skin
-  var R = { fh: [151, 9, 108, 337], nose: [4, 5, 195], lc: [50, 101, 118, 205], rc: [280, 330, 347, 425], chin: [199, 175, 200], le: [230, 231, 229], re: [450, 451, 449] };
-  function lab(r, g, b) {
-    var f = function (c) { c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92 }; r = f(r); g = f(g); b = f(b);
-    var x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722, z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
-    var h = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116 }; x = h(x); y = h(y); z = h(z);
-    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-  }
-  function patch(ctx, W, H, P, ids, rad) {   // average colour and shine of a small patch around these points
-    var n = 0, L = 0, a = 0, b = 0, hi = 0, Ls = [];
-    ids.forEach(function (i) { var p = P[i]; if (!p) return; var cx = Math.round(p.x * W), cy = Math.round(p.y * H), r = Math.max(2, Math.round(rad));
-      var x0 = Math.max(0, cx - r), y0 = Math.max(0, cy - r), w = Math.min(W - x0, 2 * r), h = Math.min(H - y0, 2 * r); if (w < 2 || h < 2) return;
-      var d = ctx.getImageData(x0, y0, w, h).data;
-      for (var k = 0; k < d.length; k += 8) { var c = lab(d[k], d[k + 1], d[k + 2]); L += c[0]; a += c[1]; b += c[2]; n++; Ls.push(c[0]); if (c[0] > 80 && Math.sqrt(c[1] * c[1] + c[2] * c[2]) < 14) hi++ } });
-    if (!n) return null; L /= n; a /= n; b /= n; var v = Ls.reduce(function (t, x) { return t + (x - L) * (x - L) }, 0) / n;
-    return { L: L, a: a, b: b, hi: hi / n, sd: Math.sqrt(v) };
-  }
-  function read(video, P) {
-    var W = video.videoWidth, H = video.videoHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
-    var ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(video, 0, 0, W, H);
-    var fw = Math.abs(P[454].x - P[234].x) * W, rad = fw * 0.035, S = {};
-    Object.keys(R).forEach(function (k) { S[k] = patch(ctx, W, H, P, R[k], k === 'le' || k === 're' ? rad * 0.6 : rad) });
-    return S;
-  }
-  function judge(S) {
-    if (!S.lc || !S.rc || !S.fh) return null;
-    var ck = { L: (S.lc.L + S.rc.L) / 2, a: (S.lc.a + S.rc.a) / 2, b: (S.lc.b + S.rc.b) / 2 };
-    var ita = Math.atan2(ck.L - 50, Math.max(0.5, ck.b)) * 180 / Math.PI;   // individual typology angle: skin tone depth from colour
-    var tone = ita > 55 ? 'very light' : ita > 41 ? 'light' : ita > 28 ? 'medium' : ita > 10 ? 'tan' : ita > -30 ? 'brown' : 'deep';
-    var hue = Math.atan2(ck.b, ck.a) * 180 / Math.PI, under = hue > 60 ? 'warm' : hue < 50 ? 'cool' : 'neutral';
-    var tz = ((S.fh.hi || 0) + (S.nose ? S.nose.hi : 0)) / (S.nose ? 2 : 1), chk = (S.lc.hi + S.rc.hi) / 2;
-    var type = tz > 0.06 && chk > 0.04 ? 'oily' : tz > 0.05 ? 'combination' : 'normal';
-    var red = ck.a - (S.fh.a || ck.a), redL = ck.a > 21 || red > 6 ? 2 : ck.a > 17 || red > 3.5 ? 1 : 0;
-    var zs = [S.fh, S.lc, S.rc, S.chin].filter(Boolean).map(function (z) { return z.L }), mu = zs.reduce(function (t, x) { return t + x }, 0) / zs.length;
-    var even = Math.sqrt(zs.reduce(function (t, x) { return t + (x - mu) * (x - mu) }, 0) / zs.length), uneven = even > 7 ? 2 : even > 4.5 ? 1 : 0;
-    var eye = S.le && S.re ? ck.L - (S.le.L + S.re.L) / 2 : 0, circ = eye > 14 ? 2 : eye > 8 ? 1 : 0;
-    var side = Math.abs(S.lc.L - S.rc.L), light = mu < 38 ? 'dark' : side > 12 ? 'side' : mu > 85 ? 'bright' : 'ok';
-    return { tone: tone, under: under, type: type, redL: redL, uneven: uneven, circ: circ, light: light, ita: Math.round(ita) };
-  }
-  function advice(J) {
-    var prep = [], mk = [], reel = [];
-    prep.push(J.type === 'oily' ? 'A gentle foaming cleanser and a light, oil-free gel moisturiser' : J.type === 'combination' ? 'A gentle cleanser, a light moisturiser all over, and a little more on the cheeks if they feel tight' : 'A mild cream cleanser and a hydrating moisturiser (hyaluronic acid or ceramides)');
-    prep.push('Sunscreen SPF 30+ every morning, even indoors near windows');
-    if (J.uneven) prep.push('For uneven tone: a vitamin C or niacinamide serum in the morning (results take weeks)');
-    if (J.redL) prep.push('For redness: fragrance-free, soothing products (centella, aloe, niacinamide); skip harsh scrubs');
-    mk.push(J.type === 'oily' || J.type === 'combination' ? 'A mattifying primer on the forehead and nose' : 'A hydrating primer for a fresh, dewy finish');
-    mk.push('Foundation or skin tint in a <b>' + J.tone + '</b> shade with a <b>' + J.under + '</b> undertone' + (J.under === 'warm' ? ' (look for "W", golden or yellow)' : J.under === 'cool' ? ' (look for "C", pink or rosy)' : ' (look for "N", or test between warm and cool)') + '. Test it on the jaw in daylight.');
-    if (J.redL) mk.push('A green-tinted colour corrector on red areas, thinly, before foundation');
-    if (J.circ) mk.push(/deep|brown|tan/.test(J.tone) ? 'An orange or peach corrector under the eyes, then concealer' : 'A peach or salmon corrector under the eyes, then concealer one shade lighter');
-    mk.push(J.under === 'warm' ? 'Blush and lips in peach, coral or warm nude' : J.under === 'cool' ? 'Blush and lips in rose, berry or cool pink' : 'Blush and lips in soft rose or dusty nude');
-    if (J.type !== 'normal') mk.push('Blotting papers or a light powder on the T-zone just before recording');
-    reel.push(J.light === 'dark' ? 'Too dark: face a window or switch on the ring light' : J.light === 'side' ? 'The light comes from one side: turn to face the window, or use the ring light' : J.light === 'bright' ? 'Very bright: step back from the window a little to stop shine' : 'Your light is good');
-    reel.push('Keep the camera at eye level, about an arm\'s length away');
-    if (J.type !== 'normal') reel.push('The "Studio" beauty filter calms the shine: tap Apply below');
-    return { prep: prep, mk: mk, reel: reel };
-  }
-  function best(J) { var fx = J.light === 'dark' ? 'bright' : J.type === 'normal' ? (J.uneven ? 'natural' : 'glow') : 'studio'; var st = 45 + (J.uneven ? 15 : 0) + (J.redL ? 10 : 0) + (J.type === 'oily' ? 10 : 0); return { fx: fx, fxs: Math.min(85, st) } }
-  function sheet(html) { var o = document.createElement('div'); o.className = 'tpsk'; o.setAttribute('data-nolt', '');
-    o.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:rgba(3,8,20,.9);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 20px);color:#fff;font-family:Montserrat,system-ui,sans-serif';
-    o.innerHTML = '<div style="max-width:520px;margin:0 auto;background:#0E1F3D;border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:18px 16px">' + html + '</div>'; document.body.appendChild(o); return o }
-  var LI = function (L) { return '<ul style="margin:6px 0 0;padding-left:18px;font-size:15px;line-height:1.55">' + L.map(function (x) { return '<li style="margin:4px 0">' + x + '</li>' }).join('') + '</ul>' };
-  var CHIP = function (ic, t, v) { return '<div style="flex:1 1 45%;min-width:0;padding:10px;border-radius:14px;background:rgba(255,255,255,.06)"><small style="display:block;color:#F3DC97;font-size:12px">' + ic + ' ' + t + '</small><b style="font-size:16px">' + v + '</b></div>' };
-  var LV = ['low', 'some', 'noticeable'];
-  function show(J, k) {
-    var A = advice(J), B = best(J), u = (function () { try { return JSON.parse(localStorage.getItem('pl_s') || '{}') } catch (e) { return {} } })();
-    var o = sheet('<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:22px">✨ My skin check</h2><button data-x style="border:1px solid #D4AF37;background:transparent;color:#F3DC97;border-radius:999px;padding:8px 14px;font-weight:800">✕ Close</button></div>' +
-      '<p style="font-size:15.5px;line-height:1.5;margin:10px 0">Your skin looks <b style="color:#F3C448">' + (J.type === 'normal' ? 'balanced (normal)' : J.type) + '</b>, with a <b style="color:#F3C448">' + J.tone + '</b> tone and a <b style="color:#F3C448">' + J.under + '</b> undertone.</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px">' + CHIP('💧', 'Skin type (looks)', J.type === 'normal' ? 'Normal' : J.type.charAt(0).toUpperCase() + J.type.slice(1)) + CHIP('🎨', 'Tone · undertone', J.tone + ' · ' + J.under) + CHIP('🌹', 'Redness', LV[J.redL]) + CHIP('🌗', 'Even tone', ['even', 'a little uneven', 'uneven'][J.uneven]) + CHIP('👁️', 'Under-eyes', ['bright', 'light shadows', 'darker'][J.circ]) + CHIP('💡', 'Your light', { ok: 'good', dark: 'too dark', side: 'from one side', bright: 'very bright' }[J.light]) + '</div>' +
-      '<h3 style="margin:16px 0 0;color:#F3C448;font-size:18px">🧴 Skin prep</h3>' + LI(A.prep) +
-      '<h3 style="margin:14px 0 0;color:#F3C448;font-size:18px">💄 Make-up that suits you</h3>' + LI(A.mk) +
-      '<h3 style="margin:14px 0 0;color:#F3C448;font-size:18px">🎬 For your reel</h3>' + LI(A.reel) +
-      (J.redL === 2 || J.uneven === 2 ? '<p style="margin:12px 0 0;padding:10px;border-radius:12px;background:rgba(255,143,176,.12);font-size:14px">If redness, spots or dark patches bother you or don\'t settle, a dermatologist can check them properly.</p>' : '') +
-      '<button data-ap style="width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;background:#D4AF37;color:#0E1F3D;font:900 16px Montserrat,system-ui">✨ Apply my best filter (' + B.fx.charAt(0).toUpperCase() + B.fx.slice(1) + ', ' + B.fxs + '%)</button>' +
-      '<div style="margin-top:16px;padding:14px;border-radius:16px;border:1px dashed rgba(243,196,72,.6);background:rgba(243,196,72,.06)"><b style="font-size:16px">🔬 Detailed skin analysis: coming soon</b><p style="font-size:14px;line-height:1.5;margin:6px 0 10px;color:#DDE5F3">A deeper, AI-powered report of your skin with a full routine. Stay tuned: send your details and you\'ll be notified as soon as it\'s ready.</p>' +
-        '<input data-ph inputmode="tel" placeholder="WhatsApp number (optional)" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-size:15px"><button data-nt style="width:100%;margin-top:8px;padding:12px;border-radius:14px;border:1px solid #D4AF37;background:transparent;color:#F3DC97;font:800 15px Montserrat,system-ui">🔔 Notify me when it\'s ready</button><small data-nm style="display:block;margin-top:6px;color:#9FB2CF"></small></div>' +
-      (window.PLADMIN ? '<button data-wl style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-weight:800">👑 Waiting list</button><div data-wll style="font-size:13px"></div>' : '') +
-      '<p style="font-size:12px;color:#9FB2CF;margin:14px 0 0;line-height:1.45">General beauty tips from one photo on this phone, not medical advice. Lighting and the camera change how skin looks. Your photo is not saved or uploaded.</p>');
-    var close = function () { o.remove() }; o.querySelector('[data-x]').onclick = close;
-    o.querySelector('[data-ap]').onclick = function () { if (k && k.apply) k.apply(B); close() };
-    o.querySelector('[data-nt]').onclick = function () { var m = o.querySelector('[data-nm]'); if (!u.t) { m.textContent = 'Please log in first.'; return } m.textContent = 'Sending…';
-      fetch('/api/pl/skinwait', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: u.t, em: u.em, name: u.name || '', ph: o.querySelector('[data-ph]').value.trim(), skin: J.type + ', ' + J.tone + ', ' + J.under }) })
-        .then(function (r) { return r.json() }).then(function (j) { m.textContent = j && j.ok ? '✅ You\'re on the list. We\'ll let you know when it\'s ready.' : 'Could not send. Try again.' }).catch(function () { m.textContent = 'No connection. Try again.' }) };
-    var wl = o.querySelector('[data-wl]'); if (wl) wl.onclick = function () { var box = o.querySelector('[data-wll]'); box.textContent = 'Loading…';
-      fetch('/api/pl/skinwait', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: u.t, list: 1 }) }).then(function (r) { return r.json() }).then(function (j) {
-        box.innerHTML = j && j.ok ? '<p><b>' + j.L.length + '</b> waiting</p>' + j.L.map(function (x) { return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)">' + esc(x.name || x.em) + ' · ' + esc(x.em) + (x.ph ? ' · ' + esc(x.ph) : '') + '<br><small style="color:#9FB2CF">' + esc(x.skin) + ' · ' + esc(String(x.at).slice(0, 10)) + '</small></div>' }).join('') : 'Could not load.' }).catch(function () { box.textContent = 'No connection.' }) };
-    return o;
-  }
-  // run: k = { video, face (a promise of the face landmarker), apply(best), tip(msg) }
-  function run(k) {
-    var v = k.video; if (!v || !v.videoWidth) { k.tip && k.tip('Open the camera first.'); return }
-    k.tip && k.tip('🔍 Hold still, face the light…');
-    Promise.resolve(k.face()).then(function (F) {
-      var res = F.detectForVideo(v, performance.now()), P = res && res.faceLandmarks && res.faceLandmarks[0];
-      if (!P) { k.tip && k.tip('No face found. Look straight at the camera in good light and try again.'); return }
-      var J = judge(read(v, P)); if (!J) { k.tip && k.tip('Could not read your skin. Try again facing a window.'); return }
-      try { localStorage.setItem('pl_skin', JSON.stringify({ at: Date.now(), J: J })) } catch (e) {}
-      show(J, k);
-    }).catch(function () { k.tip && k.tip('Could not load the skin check. Check your internet and try again.') });
-  }
-  // standalone: its own front camera (Health section), same check; the filter button opens the Reels Studio tip instead
-  var FP = null;
-  function face() { if (FP) return FP; FP = import('/planner/mp/vision_bundle.mjs').then(function (V) { return V.FilesetResolver.forVisionTasks('/planner/mp/wasm').then(function (fs) {
-    var go = function (d) { return V.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: '/planner/mp/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 1 }) }; return go('GPU').catch(function () { return go('CPU') }) }) }); FP.catch(function () { FP = null }); return FP }
-  function open() {
-    var o = document.createElement('div'); o.setAttribute('data-nolt', ''); o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;font-family:Montserrat,system-ui,sans-serif';
-    o.innerHTML = '<video playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>' +
-      '<div style="position:absolute;left:50%;top:44%;width:62vmin;height:80vmin;transform:translate(-50%,-50%);border:3px dashed rgba(243,196,72,.8);border-radius:50%"></div>' +
-      '<div style="position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px;text-shadow:0 1px 4px #000">✨ Skin check</b><button data-x style="border:1px solid #D4AF37;background:rgba(0,0,0,.4);color:#F3DC97;border-radius:999px;padding:9px 16px;font-weight:800">✕ Close</button></div>' +
-      '<div data-tip style="position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);text-align:center;font-size:15px;text-shadow:0 1px 4px #000">Face a window, no filters, fit your face in the oval</div>' +
-      '<button data-go style="position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);padding:16px 28px;border:0;border-radius:999px;background:#D4AF37;color:#0E1F3D;font:900 17px Montserrat,system-ui">📸 Check my skin</button>';
-    document.body.appendChild(o);
-    var v = o.querySelector('video'), st = null, tip = function (m) { o.querySelector('[data-tip]').textContent = m };
-    var stop = function () { if (st) st.getTracks().forEach(function (t) { t.stop() }); o.remove() };
-    o.querySelector('[data-x]').onclick = stop;
-    navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false }).then(function (s) { st = s; v.srcObject = s; face() }).catch(function () { tip('Camera blocked. Allow the camera for this app and try again.') }) : tip('This browser has no camera access.');
-    o.querySelector('[data-go]').onclick = function () { run({ video: v, face: face, tip: tip, apply: function () { if (window.FX && FX.toast) FX.toast('🎬 Your best filter is set when you run the skin check inside the Reels Studio') } }) };
-  }
-  window.SKIN = { run: run, judge: judge, advice: advice, best: best, show: show, open: open };
+  var tok = function () { try { return (JSON.parse(localStorage.getItem('pl_s') || 'null') || {}).t || '' } catch (e) { return '' } };
+  var isAdm = function () { return !!window.PLADMIN };
+  var preview = function () { try { return isAdm() && localStorage.getItem('pl_skinprev') !== '0' } catch (e) { return isAdm() } };
+  var layer = function () { return preview() && DRAFT ? DRAFT : PUB };
+  var L2 = '#app [data-vt], #app [data-mt], #app [data-gv]', L3 = '#app [data-ps]';
+  var uniq = function (sel) { var seen = {}, out = []; [].forEach.call(document.querySelectorAll(sel), function (b) { var a = b.getAttribute('data-vt') || b.getAttribute('data-mt') || b.getAttribute('data-gv') || b.getAttribute('data-ps'); if (!a || seen[a] || !b.offsetParent) return; seen[a] = 1; out.push({ v: a, n: (b.innerText || b.textContent || a).replace(/\s+/g, ' ').trim().slice(0, 40), on: !b.classList.contains('ghost'), b: b }) }); return out };
+  function state() { var t = document.body.getAttribute('data-tab') || 'home', s2 = uniq(L2), s3 = uniq(L3), a2 = s2.filter(function (x) { return x.on })[0], a3 = s3.filter(function (x) { return x.on })[0];
+    var k = [t]; if (a2) { k.push(t + '/' + a2.v); if (a3) k.push(t + '/' + a2.v + '/' + a3.v) } return { tab: t, s2: s2, s3: s3, a2: a2, a3: a3, keys: k } }
+
+  // ---------- apply the layer ----------
+  function css(L) { var P = (L && L.pages) || {}, ks = Object.keys(P).sort(function (a, b) { return a.split('/').length - b.split('/').length }), out = '';
+    ks.forEach(function (k) { var x = P[k], s = 'body[data-pk~="' + k + '"]', T = [s + ' #app .h2', s + ' #app h1', s + ' #app h2', s + ' #app h3'].join(','), B = [s + ' #app p', s + ' #app .sub', s + ' #app .lbl', s + ' #app li'].join(',');
+      if (x.ts) out += T + '{font-size:' + x.ts + 'px!important}'; if (x.tc) out += T + '{color:' + x.tc + '!important;-webkit-text-fill-color:' + x.tc + '!important}';
+      if (x.bs) out += B + '{font-size:' + x.bs + 'px!important}'; if (x.bc) out += B + '{color:' + x.bc + '!important;-webkit-text-fill-color:' + x.bc + '!important}';
+      if (x.cb) out += s + ' #app section.card{background:' + x.cb + '!important}';
+      if (x.ac) out += s + ' #app .btn:not(.ghost){background:' + x.ac + '!important}';
+      if (x.css) out += s + '{' + x.css + '}' }); return out }
+  var lastCss = null;
+  function apply() { if (OFF) return; var st = state(), L = layer(), P = L.pages || {}, kstr = st.keys.join(' '); document.body.setAttribute('data-pk', kstr);
+    var c = css(L); if (c !== lastCss) { var el = document.getElementById('skinst'); if (!el) { el = document.createElement('style'); el.id = 'skinst'; document.head.appendChild(el) } el.textContent = c; lastCss = c }
+    var app = document.getElementById('app'); if (!app) return;
+    var R = []; st.keys.forEach(function (k) { ((P[k] && P[k].txt) || []).forEach(function (r) { if (r[0] && r[1] && r[0] !== r[1]) R.push(r) }) });
+    if (R.length) { var w = document.createTreeWalker(app, NodeFilter.SHOW_TEXT, null), n; while ((n = w.nextNode())) { if (n.__sk === n.nodeValue) continue; var v = n.nodeValue, v0 = v; R.forEach(function (r) { if (v.indexOf(r[0]) >= 0 && (r[1].indexOf(r[0]) < 0 || v.indexOf(r[1]) < 0)) v = v.split(r[0]).join(r[1]) }); if (v !== v0) n.nodeValue = v; n.__sk = n.nodeValue } }
+    var fresh = app.firstElementChild && !app.firstElementChild.__skr; if (fresh || kstr !== lastKeys) { if (app.firstElementChild) app.firstElementChild.__skr = 1; lastKeys = kstr; runJs(st.keys, P) }
+    if (PANEL) PANEL.sync(st) }
+  function runJs(keys, P) { keys.forEach(function (k) { var j = P[k] && P[k].js; if (!j) return; try { new Function('app', 'D', j)(document.getElementById('app'), window.PLK && PLK.getD && PLK.getD()); delete errs[k] } catch (e) { errs[k] = String(e && e.message || e); try { console.warn('[page layer ' + k + ']', e) } catch (x) {} } }) }
+  var tm; function later() { clearTimeout(tm); tm = setTimeout(apply, 120) }
+  if (!OFF) { try { new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
+    fetch('/api/pl/skin').then(function (r) { return r.json() }).then(function (j) { if (j && j.pub) { PUB = j.pub; lastCss = null; apply() } }).catch(function () {}) }
+  var api = function (act, extra, cb) { var b = { t: tok(), act: act }; for (var k in extra) b[k] = extra[k]; fetch('/api/pl/skin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json() }).then(function (j) { cb && cb(j) }).catch(function () { cb && cb(null) }) };
+
+  // ---------- the floating control panel (admin only) ----------
+  var PANEL = null;
+  var FILES = { home: 'index.html', plan: 'gplan.js', cal: 'index.html', path: 'index.html', apps: 'index.html', fam: 'index.html', astro: 'money.js', studio: 'index.html', day: 'index.html', jr: 'index.html', health: 'index.html', money: 'money.js', port: 'port.js', future: 'port.js', learn: 'learn.js' };
+  function open() { if (!isAdm()) { alert('Only admins can use the control panel.'); return } if (PANEL) { PANEL.show(); return }
+    var TABS = window.PLTABS || [['home', '🏠', 'Home']], cur = null, depth = null, dirty = 0, saveT = 0, picking = 0, min = 0;
+    var p = document.createElement('div'); p.id = 'skinp';
+    p.style.cssText = 'position:fixed;z-index:2147483000;right:12px;bottom:12px;width:min(400px,calc(100vw - 24px));max-height:50vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:18px;border:1.5px solid #D4AF37;background:linear-gradient(160deg,#13707F,#0A3A45);color:#fff;font:14px Montserrat,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.55);padding:12px';
+    document.body.appendChild(p);
+    var I = 'width:100%;padding:9px;border-radius:10px;border:1px solid rgba(243,220,151,.45);background:#0b1830;color:#fff;font-size:16px;margin-top:4px;box-sizing:border-box';
+    var B = 'padding:9px 12px;border-radius:12px;border:0;background:linear-gradient(135deg,#F3C448,#D4AF37);color:#0E1F3D;font:800 13px Montserrat,system-ui;cursor:pointer';
+    var G = 'padding:9px 12px;border-radius:12px;background:transparent;border:1.5px solid #D4AF37;color:#F3DC97;font:800 13px Montserrat,system-ui;cursor:pointer';
+    var lvl = function (st) { var n = st.keys.length - 1; return depth == null ? n : Math.min(depth, n) }, key = function (st) { return st.keys[lvl(st)] };
+    var D0 = function () { DRAFT = DRAFT || { pages: {} }; DRAFT.pages = DRAFT.pages || {}; return DRAFT };
+    var pg = function (k) { var d = D0(); return d.pages[k] = d.pages[k] || {} };
+    var tidy = function (k) { var d = D0(), x = d.pages[k]; if (!x) return; Object.keys(x).forEach(function (f) { if (x[f] === '' || x[f] == null || (Array.isArray(x[f]) && !x[f].length)) delete x[f] }); if (!Object.keys(x).length) delete d.pages[k] };
+    var changed = function () { dirty = 1; lastCss = null; lastKeys = ''; apply(); msg('✏️ Changed: saving the draft…'); clearTimeout(saveT); saveT = setTimeout(saveDraft, 1200) };
+    var msg = function (t) { var m = p.querySelector('#skm'); if (m) m.textContent = t };
+    function saveDraft(cb) { api('save', { layer: D0() }, function (j) { if (j && j.ok) { dirty = 0; DRAFT = j.draft; msg('💾 Draft saved · only you see it. Tap Publish when happy.') } else msg(j && j.err === 'auth' ? 'Only admins can save.' : '⚠️ Could not save. Check your connection.'); cb && cb(j) }) }
+    function head() { return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">🛠 Page control</b><span style="display:flex;gap:6px"><button data-min style="' + G + ';padding:6px 10px">' + (min ? '▢' : '—') + '</button><button data-cls style="' + G + ';padding:6px 10px">✕</button></span></div>' }
+    function draw(st) { st = st || state(); cur = st;
+      if (min) { p.style.maxHeight = ''; p.innerHTML = head() + '<div style="font-size:12px;opacity:.8;margin-top:4px">' + esc(st.keys[st.keys.length - 1]) + '</div>'; wire(); return }
+      p.style.maxHeight = innerWidth < 700 ? '50vh' : 'min(80vh,760px)';
+      var k = key(st), x = (D0().pages[k]) || {}, tabN = (TABS.filter(function (t) { return t[0] === st.tab })[0] || [st.tab, '📄', st.tab]);
+      var row = function (lab, id, type, val, extra) { return '<label style="display:block;margin-top:10px;font-size:12.5px;font-weight:800;color:#F3DC97">' + lab + '</label>' + (type === 'color' ? '<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="color" id="' + id + '" value="' + (val || '#ffffff') + '" style="width:54px;height:40px;border:0;background:none;padding:0"><span style="font-size:12.5px;opacity:.8">' + (val ? esc(val) : 'not changed') + '</span>' + (val ? '<button data-clr="' + id + '" style="' + G + ';padding:6px 10px;margin-left:auto">Reset</button>' : '') + '</div>' : '<div style="display:flex;gap:8px;align-items:center"><input type="range" id="' + id + '" min="' + extra[0] + '" max="' + extra[1] + '" value="' + (val || extra[2]) + '" style="flex:1"><b style="width:54px;text-align:right">' + (val ? val + 'px' : 'auto') + '</b>' + (val ? '<button data-clr="' + id + '" style="' + G + ';padding:6px 10px">Reset</button>' : '') + '</div>') };
+      p.innerHTML = head() +
+        '<div style="margin-top:6px;font-size:12px;padding:6px 8px;border-radius:10px;background:rgba(243,196,72,.15)">' + (preview() ? '👁 You see your <b>draft</b>. Members still see the published version.' : '👁 You see the <b>published</b> version.') + ' <a href="#" data-pv style="color:#ffd23f">' + (preview() ? 'Show published' : 'Show my draft') + '</a></div>' +
+        '<label style="display:block;margin-top:10px;font-size:12.5px;font-weight:800;color:#F3DC97">1 · Page</label><select id="sk1" style="' + I + '">' + TABS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === st.tab ? ' selected' : '') + '>' + t[1] + ' ' + esc(t[2]) + '</option>' }).join('') + '</select>' +
+        (st.s2.length ? '<label style="display:block;margin-top:8px;font-size:12.5px;font-weight:800;color:#F3DC97">2 · Section of ' + esc(tabN[2]) + '</label><select id="sk2" style="' + I + '"><option value="">— the whole ' + esc(tabN[2]) + ' page —</option>' + st.s2.map(function (s) { return '<option value="' + esc(s.v) + '"' + (s.on && lvl(st) >= 1 ? ' selected' : '') + '>' + esc(s.n) + '</option>' }).join('') + '</select>' : '') +
+        (st.s3.length && st.a2 ? '<label style="display:block;margin-top:8px;font-size:12.5px;font-weight:800;color:#F3DC97">3 · Inside ' + esc(st.a2.n) + '</label><select id="sk3" style="' + I + '"><option value="">— all of ' + esc(st.a2.n) + ' —</option>' + st.s3.map(function (s) { return '<option value="' + esc(s.v) + '"' + (s.on && lvl(st) >= 2 ? ' selected' : '') + '>' + esc(s.n) + '</option>' }).join('') + '</select>' : '') +
+        '<div style="margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.2);font-size:12.5px">Editing <b>' + esc([tabN[2]].concat(lvl(st) >= 1 && st.a2 ? [st.a2.n] : [], lvl(st) >= 2 && st.a3 ? [st.a3.n] : []).join(' › ')) + '</b>' + (lvl(st) > 0 ? '<br><span style="opacity:.75">Changes here win over the ones set for ' + esc(st.keys.slice(0, lvl(st)).join(' and ')) + '.</span>' : '<br><span style="opacity:.75">Applies to every section of this page.</span>') + '</div>' +
+        '<details open style="margin-top:8px"><summary style="font-weight:800;cursor:pointer">🎨 Sizes and colours</summary>' +
+          row('Title size', 'sk_ts', 'range', x.ts, [10, 48, 22]) + row('Title colour', 'sk_tc', 'color', x.tc) + row('Body text size', 'sk_bs', 'range', x.bs, [10, 30, 14]) + row('Body text colour', 'sk_bc', 'color', x.bc) + row('Card background', 'sk_cb', 'color', x.cb) + row('Main button colour', 'sk_ac', 'color', x.ac) + '<p style="font-size:11.5px;opacity:.7;margin:8px 0 0">If a text colour is too hard to read on its background, the app shifts it a little lighter or darker so it stays readable.</p></details>' +
+        '<details style="margin-top:8px"' + ((x.txt || []).length ? ' open' : '') + '><summary style="font-weight:800;cursor:pointer">✏️ Text on this page (' + (x.txt || []).length + ')</summary><p style="font-size:12px;opacity:.8;margin:6px 0">Change any words on this page. Tap <b>Pick from the page</b>, then tap the words you want to change.</p>' +
+          (x.txt || []).map(function (r, i) { return '<div style="margin-top:8px;padding:8px;border-radius:12px;background:rgba(0,0,0,.2)"><input data-tf="' + i + '" value="' + esc(r[0]) + '" placeholder="Words on the page" style="' + I + '"><input data-tt="' + i + '" value="' + esc(r[1]) + '" placeholder="Change to" style="' + I + '"><button data-tx="' + i + '" style="' + G + ';margin-top:6px;padding:6px 10px">Remove</button></div>' }).join('') +
+          '<div style="display:flex;gap:6px;margin-top:8px"><button data-pick style="' + B + ';flex:1">' + (picking ? '👆 Tap the words now… (cancel)' : '👆 Pick from the page') + '</button><button data-tadd style="' + G + '">➕ Add</button></div></details>' +
+        '<details style="margin-top:8px"' + (x.css || x.js ? ' open' : '') + '><summary style="font-weight:800;cursor:pointer">🧩 Code for this page</summary>' +
+          '<label style="display:block;margin-top:8px;font-size:12.5px;font-weight:800;color:#F3DC97">CSS (looks) · e.g. <code>.h2{letter-spacing:1px}</code></label><textarea id="sk_css" spellcheck="false" style="' + I + ';min-height:90px;font:13px ui-monospace,Menlo,monospace">' + esc(x.css || '') + '</textarea>' +
+          '<label style="display:block;margin-top:8px;font-size:12.5px;font-weight:800;color:#F3DC97">JavaScript (runs each time this page opens) · <code>app</code> = the page, <code>D</code> = the member’s data</label><textarea id="sk_js" spellcheck="false" style="' + I + ';min-height:90px;font:13px ui-monospace,Menlo,monospace">' + esc(x.js || '') + '</textarea>' +
+          (errs[k] ? '<p style="color:#ffb3bd;font-size:12.5px;margin:6px 0">⚠️ Your JavaScript stopped with: ' + esc(errs[k]) + '</p>' : '') +
+          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button data-code style="' + B + '">▶️ Apply code</button><button data-src style="' + G + '">📄 See this page’s real code</button></div></details>' +
+        '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><button data-pub style="' + B + ';flex:1">🚀 Publish to everyone</button><button data-rst style="' + G + '">Reset this page</button></div>' +
+        '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button data-undo style="' + G + ';flex:1">↩️ Undo last publish</button><button data-dis style="' + G + ';flex:1">🗑 Drop my draft</button></div>' +
+        '<p id="skm" style="font-size:12px;opacity:.85;margin:8px 0 0">' + (dirty ? '✏️ Saving…' : 'Changes save as a draft by themselves.') + '</p><p style="font-size:11px;opacity:.6;margin:4px 0 0">If a code change ever breaks the app, open it with <b>?noskin=1</b> at the end of the address to switch all of this off on that device.</p>';
+      wire() }
+    function wire() { var q = function (s) { return p.querySelector(s) };
+      q('[data-cls]').onclick = function () { if (dirty) saveDraft(); p.style.display = 'none'; picking = 0 };
+      q('[data-min]').onclick = function () { min = !min; draw() };
+      if (min) return;
+      q('[data-pv]').onclick = function (e) { e.preventDefault(); try { localStorage.setItem('pl_skinprev', preview() ? '0' : '1') } catch (x) {} lastCss = null; lastKeys = ''; apply(); draw() };
+      q('#sk1').onchange = function () { depth = null; try { PLK.go(this.value) } catch (e) {} };
+      var s2 = q('#sk2'); if (s2) s2.onchange = function () { var v = this.value, t = cur.s2.filter(function (x) { return x.v === v })[0]; if (t) { depth = null; if (t.on) draw(); else t.b.click() } else { depth = 0; draw() } };
+      var s3 = q('#sk3'); if (s3) s3.onchange = function () { var v = this.value, t = cur.s3.filter(function (x) { return x.v === v })[0]; if (t) { depth = null; if (t.on) draw(); else t.b.click() } else { depth = 1; draw() } };
+      var K = function () { return key(cur) };
+      ['ts', 'bs'].forEach(function (f) { var r = q('#sk_' + f); r.oninput = function () { pg(K())[f] = +r.value; r.nextElementSibling.textContent = r.value + 'px'; lastCss = null; apply() }; r.onchange = function () { changed(); draw() } });
+      ['tc', 'bc', 'cb', 'ac'].forEach(function (f) { var c = q('#sk_' + f); c.oninput = function () { pg(K())[f] = c.value; lastCss = null; apply() }; c.onchange = function () { changed(); draw() } });
+      [].forEach.call(p.querySelectorAll('[data-clr]'), function (b) { b.onclick = function () { var f = b.getAttribute('data-clr').slice(3), k = K(); delete pg(k)[f]; tidy(k); changed(); draw() } });
+      var txt = function () { var k = K(), x = pg(k); x.txt = x.txt || []; return x.txt };
+      [].forEach.call(p.querySelectorAll('[data-tf],[data-tt]'), function (inp) { inp.onchange = function () { var i = +(inp.getAttribute('data-tf') || inp.getAttribute('data-tt')), T = txt(); T[i] = T[i] || ['', '']; T[i][inp.hasAttribute('data-tf') ? 0 : 1] = inp.value; changed() } });
+      [].forEach.call(p.querySelectorAll('[data-tx]'), function (b) { b.onclick = function () { var k = K(), T = txt(); T.splice(+b.getAttribute('data-tx'), 1); tidy(k); changed(); draw() } });
+      q('[data-tadd]').onclick = function () { txt().push(['', '']); draw(); var l = p.querySelectorAll('[data-tf]'); if (l.length) l[l.length - 1].focus() };
+      q('[data-pick]').onclick = function () { picking = !picking; draw() };
+      q('[data-code]').onclick = function () { var k = K(), x = pg(k); x.css = q('#sk_css').value; x.js = q('#sk_js').value; tidy(k); changed(); draw() };
+      q('[data-src]').onclick = function () { source(cur.tab) };
+      q('[data-rst]').onclick = function () { var k = K(); if (!confirm('Reset every change on "' + k + '" in your draft?')) return; delete D0().pages[k]; changed(); draw() };
+      q('[data-pub]').onclick = function () { if (!confirm('Publish your draft? Every member will see your changes.')) return; msg('🚀 Publishing…'); clearTimeout(saveT); saveDraft(function (j) { if (!j || !j.ok) return; api('publish', {}, function (r) { if (r && r.ok) { PUB = r.pub; PREV = true; lastCss = null; lastKeys = ''; apply(); msg('✅ Published. Members get it the next time they open the app.') } else msg('⚠️ Could not publish.') }) }) };
+      q('[data-undo]').onclick = function () { if (!confirm('Go back to the version published before the last one? Your draft becomes that version too.')) return; api('undo', {}, function (r) { if (r && r.ok) { PUB = r.pub; DRAFT = JSON.parse(JSON.stringify(r.pub)); lastCss = null; lastKeys = ''; apply(); draw(); msg('↩️ Back to the previous published version.') } else msg(r && r.err === 'none' ? 'There is no earlier published version.' : '⚠️ Could not undo.') }) };
+      q('[data-dis]').onclick = function () { if (!confirm('Drop your draft and go back to what members see now?')) return; api('discard', {}, function (r) { if (r && r.ok) { DRAFT = r.draft; dirty = 0; lastCss = null; lastKeys = ''; apply(); draw(); msg('🗑 Draft dropped.') } }) } }
+    // pick words on the page
+    document.addEventListener('click', function (e) { if (!picking || p.contains(e.target)) return; var app = document.getElementById('app'); if (!app || !app.contains(e.target)) return; e.preventDefault(); e.stopPropagation();
+      var el = e.target, t = ''; [].forEach.call(el.childNodes, function (n) { if (n.nodeType === 3) t += n.nodeValue }); t = t.replace(/\s+/g, ' ').trim() || (el.innerText || '').replace(/\s+/g, ' ').trim(); t = t.slice(0, 300);
+      picking = 0; if (!t) { draw(); return } var k = key(cur), x = pg(k); x.txt = x.txt || []; x.txt.push([t, t]); draw(); var l = p.querySelectorAll('[data-tt]'); if (l.length) { l[l.length - 1].focus(); l[l.length - 1].select() } }, true);
+    function source(tab) { var f = FILES[tab] || 'index.html', o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(3,8,20,.94);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px 10px;color:#fff;font-family:Montserrat,system-ui,sans-serif';
+      o.innerHTML = '<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">📄 ' + esc(f) + ' · read-only</b><button data-x style="' + G + '">✕</button></div><p style="font-size:12px;opacity:.75;margin:6px 0">This is the real code behind the page. To change something, copy the part you need into this page’s CSS or JavaScript box, or ask Claude to change the file itself.</p><div style="display:flex;gap:6px"><input id="sfq" placeholder="Find in the code…" style="' + I + ';margin:0;flex:1"><button id="sfn" style="' + B + '">Next</button></div><textarea id="sft" readonly spellcheck="false" style="flex:1;margin-top:8px;width:100%;box-sizing:border-box;background:#0b1222;color:#cfe3ff;border:1px solid rgba(243,220,151,.35);border-radius:12px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre">Loading…</textarea>';
+      document.body.appendChild(o); o.querySelector('[data-x]').onclick = function () { o.remove() };
+      var ta = o.querySelector('#sft'), pos = 0; fetch('/planner/' + f + '?src=' + Date.now()).then(function (r) { return r.text() }).then(function (s) { ta.value = s }).catch(function () { ta.value = 'Could not load the file.' });
+      var find = function () { var q = o.querySelector('#sfq').value; if (!q) return; var i = ta.value.toLowerCase().indexOf(q.toLowerCase(), pos); if (i < 0) i = ta.value.toLowerCase().indexOf(q.toLowerCase()); if (i < 0) return; pos = i + q.length; ta.focus(); ta.setSelectionRange(i, i + q.length); var line = ta.value.slice(0, i).split('\n').length; ta.scrollTop = Math.max(0, (line - 5) * 17) };
+      o.querySelector('#sfn').onclick = find; o.querySelector('#sfq').onkeydown = function (e) { if (e.key === 'Enter') find() } }
+    var sig = '';
+    PANEL = { show: function () { p.style.display = ''; draw() }, sync: function (st) { if (p.style.display === 'none') return; var a = document.activeElement; if (a && p.contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) return; var s = st.keys.join(' ') + '|' + st.s2.map(function (x) { return x.v }).join(',') + '|' + st.s3.map(function (x) { return x.v }).join(','); if (s !== sig) { sig = s; draw(st) } } };
+    api('get', {}, function (j) { if (j && j.ok) { DRAFT = j.draft || { pages: {} }; PUB = j.pub || PUB; PREV = !!j.prev; lastCss = null; lastKeys = ''; apply() } else if (j && j.err === 'auth') msg('Only admins can use this.'); draw() });
+    draw() }
+  window.SKIN = { open: open, apply: apply };
 })();
