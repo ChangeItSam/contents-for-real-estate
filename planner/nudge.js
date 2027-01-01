@@ -7,7 +7,7 @@
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) };
   var D = function () { try { return PLK.getD() } catch (e) { return null } };
   var save = function () { try { PLK.save() } catch (e) {} };
-  var today = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) };
+  var today = function () { return new Date().toISOString().slice(0, 10) };   // the same day key the journal, routine and calendar use
   var tabNow = function () { return document.body.getAttribute('data-tab') || 'home' };
   var ui = function (d) { d.ui = d.ui || {}; return d.ui };
   var none = function (d, k) { return !!((ui(d).ngNone || {})[k]) };
@@ -74,6 +74,7 @@
     '#ngfab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 212px);z-index:9000;width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,#F3C448,#D4AF37);color:#0E1F3D;font:900 30px/1 Montserrat,system-ui;box-shadow:0 8px 22px rgba(243,196,72,.55);cursor:pointer}' +
     '@media (min-width:900px){#ngfab{bottom:28px;right:28px}}' +
     '#ngmenu{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 278px);z-index:9001;width:240px;background:#0b1830;border:1.5px solid #D4AF37;border-radius:16px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.5)}@media (min-width:900px){#ngmenu{bottom:94px;right:28px}}' +
+    '@media (hover:none){#app,#tabs,#tabs2,#side,.mtabs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#app input,#app textarea,#app select,#app [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}}' +
     '#ngmenu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#fff;font:700 13.5px Montserrat,system-ui;padding:11px 10px;border-radius:10px;cursor:pointer}#ngmenu button+button{border-top:1px solid rgba(255,255,255,.08)}#ngmenu .ok{opacity:.55}';
   function css() { if (document.getElementById('ngcss')) return; var s = document.createElement('style'); s.id = 'ngcss'; s.textContent = CSS; document.head.appendChild(s) }
   var CTA = { inc: 'Add my income', exp: 'Add a spend', bill: 'Add a bill to pay', bank: 'Add my bank balance', prop: 'Add my property', bank2: '', inv: 'Add gold, crypto or shares', owe: 'Add a card or loan I owe', car: 'Add my car, watch or other', age: 'Add my age', sp: 'Add my monthly spend', dream: 'Describe my dream life', fam: 'Add my family', g1: 'Set a goal', fund: 'Give a goal its own account', prog: 'Add this week’s progress', ev: 'Plan something this week', rep: 'Add a repeating reminder', items: 'Add my habits', tick: 'Tick today’s habits', win: 'Write my win', grat: 'Write what I’m grateful for', les: 'Write my lesson', step: 'Do today’s step' };
