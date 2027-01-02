@@ -38,14 +38,19 @@
   function card(D, LG, k) {
     var s = shortNow(D, LG), B = owed(D).filter(function (x) { return x.left > 0 }), tb = B.reduce(function (t, x) { return t + x.left }, 0);
     if (!s && !tb) return '';
-    var h = '<div style="margin-top:10px;padding:12px;border-radius:16px;background:rgba(90,160,255,.08);border:1px solid rgba(90,160,255,.35)">';
+    // pictures, few words; the explanations behind (i) (Sam, 2 Jan 2027)
+    var pI = function (t) { return window.PLI ? PLI(t).replace('class="pl-i"', 'class="pl-i" style="position:relative;top:auto;right:auto;display:inline-block;vertical-align:middle;margin-left:6px;width:19px;height:19px;line-height:16px;font-size:11px"').replace('class="pl-tip"', 'class="pl-tip" style="right:-10px;left:auto;top:24px"') : '' };
+    var sp = function (lab) { var m = String(lab).match(/^(\S+)\s+(.*)$/); return m ? [m[1], m[2]] : ['💠', lab] };
+    var tile = function (k0, n, amt, tag, col) { var e = sp(LAB[k0] || k0); return '<div class="stat" style="position:relative;text-align:center;padding:10px 6px;min-width:0">' + (tag ? '<span style="position:absolute;top:5px;left:6px;font:900 10px/17px Montserrat;width:17px;height:17px;border-radius:50%;background:#C49C47;color:#0B1F3A">' + tag + '</span>' : '') + '<div style="font-size:30px;line-height:1.1">' + e[0] + '</div><b style="display:block;margin-top:4px;font:900 14px Montserrat,system-ui;color:' + col + '">' + A(amt) + '</b><small style="display:block;font-weight:800;font-size:11.5px;line-height:1.25">' + esc(e[1]) + '</small>' + (n && n !== e[1] ? '<small style="display:block;font-size:10.5px;opacity:.7;line-height:1.2;margin-top:2px">' + esc(n) + '</small>' : '') + '</div>' };
+    var grid = function (x) { return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:8px">' + x + '</div>' };
+    var h = '<div style="position:relative;margin-top:10px;padding:12px;border-radius:16px;background:rgba(90,160,255,.08);border:1px solid rgba(90,160,255,.35)">';
     if (s) { var P = plan(D, s);
-      h += '<b style="display:block;font-size:14.5px">💧 Dry month: ' + A(s) + ' short</b><small class="sub" style="display:block;margin:2px 0 6px">Covered in your order: cash, cushion, savings, then your most-used card.</small>' +
-        P.L.map(function (x, i) { return '<div class="pt-row"><span>' + (i + 1) + ' · ' + LAB[x.k] + (x.a.n ? ' <small class="sub">' + esc(x.a.n) + '</small>' : '') + '</span><b>' + A(x.amt) + '</b></div>' }).join('') +
-        (P.short ? '<div class="pt-row" style="color:#ff8fb0"><span>Still not covered</span><b>' + A(P.short) + '</b></div>' : '') +
-        (P.L.length ? '<button class="btn sm" data-cvr style="width:100%;margin-top:8px">✅ Cover it this way</button>' : '<p class="sub" style="font-size:12.5px">Add your cash, cushion, savings and credit cards (with their limits) in Portfolio so the Planner can cover dry months.</p>') }
-    if (tb) h += '<b style="display:block;font-size:14px;margin-top:' + (s ? 12 : 0) + 'px">↩️ Still to put back: ' + A(tb) + '</b><small class="sub" style="display:block;margin-bottom:4px">Your next commission puts it back first: cushion, cards, savings, cash.</small>' +
-      B.map(function (x) { return '<div class="pt-row"><span>' + LAB[x.k] + ' <small class="sub">' + esc(x.n) + ' · ' + esc(x.ym) + '</small></span><b>' + A(x.left) + '</b></div>' }).join('');
+      h += '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:32px">💧</span><div style="flex:1;min-width:0"><b style="display:block;font:900 15px Montserrat,system-ui">Dry month: ' + A(s) + ' short' + pI('Covered in your order: cash, cushion, savings, then your most-used card. Your next commission puts it all back.') + '</b><small style="font-weight:700;opacity:.8">Covered from:</small></div></div>' +
+        (P.L.length ? grid(P.L.map(function (x, i) { return tile(x.k, x.a.n, x.amt, i + 1, '#F3DC97') }).join('')) : '') +
+        (P.short ? '<div class="stat" style="margin-top:8px;text-align:center;padding:8px;border-color:rgba(255,93,122,.5)"><b style="color:#ff8fb0">⚠️ Still not covered: ' + A(P.short) + '</b></div>' : '') +
+        (P.L.length ? '<button class="btn sm" data-cvr style="width:100%;margin-top:10px">✅ Cover it this way</button>' : '<div style="text-align:center;margin-top:8px;font-weight:800">🏦 Add your accounts and cards in Portfolio' + pI('Add your cash, cushion, savings and credit cards (with their limits) in Portfolio so the Planner can cover dry months.') + '</div>') }
+    if (tb) h += '<div style="display:flex;align-items:center;gap:10px;margin-top:' + (s ? 14 : 0) + 'px"><span style="font-size:30px">↩️</span><b style="flex:1;min-width:0;font:900 14.5px Montserrat,system-ui">Still to put back: ' + A(tb) + pI('Your next commission puts it back first: cushion, cards, savings, cash.') + '</b></div>' +
+      grid(B.map(function (x) { return tile(x.k, (x.n && String(LAB[x.k] || '').indexOf(x.n) < 0 ? x.n + ' · ' : '') + x.ym, x.left, '', '#3ce6d2') }).join(''));
     return h + '</div>';
   }
   function bind(root, D, LG, k) {
