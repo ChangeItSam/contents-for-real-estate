@@ -996,7 +996,11 @@
       $('pad').onclick = function () { var n = $('pn').value.trim(), a = +$('pa').value; if (!n || !a) return; S.pending.push({ n: n, amt: a }); k.save(); k.go(GT) };
       [].forEach.call(gcard.querySelectorAll('[data-gx]'), function (e) { e.onclick = function () { var g0 = S.goals[+e.getAttribute('data-gx')]; if (g0 && g0.id) { var t0 = new Date().toISOString().slice(0, 10); D.cal = (D.cal || []).filter(function (c) { return !(c.gid === g0.id && (c.rep || (!c.done && c.date >= t0))) }) } S.goals.splice(+e.getAttribute('data-gx'), 1); k.save(); k.go(GT) } });
       [].forEach.call(gcard.querySelectorAll('[data-px]'), function (e) { e.onclick = function () { S.pending.splice(+e.getAttribute('data-px'), 1); k.save(); k.go(GT) } });
-      [].forEach.call(gcard.querySelectorAll('[data-pr]'), function (e) { e.onclick = function () { var x = S.pending.splice(+e.getAttribute('data-pr'), 1)[0]; p.assets.push({ n: x.n + ' (received)', cat: 'bank', v: x.amt, r: DEF.bank }); put() } });
+      [].forEach.call(gcard.querySelectorAll('[data-pr]'), function (e) { e.onclick = function () { var x = S.pending[+e.getAttribute('data-pr')]; if (!x) return;
+        // a commission box is linked to its deal: receiving it marks the deal paid and adds it to your commission account (Sam, 2 Jan 2027)
+        var dl = x.deal && D.plan && (D.plan.deals || []).filter(function (q) { return q.id === x.deal })[0];
+        if (dl && window.PLAN && PLAN.rcv) { var acc = window.PLCOMMACC ? PLCOMMACC(D) : null; if (!confirm('✅ ' + x.n + ': AED ' + fmt(x.amt) + ' received?\n\nIt goes into ' + (acc ? acc.n : 'your commission account') + ' and the deal is marked paid.')) return; PLAN.rcv(D, dl, x.amt, new Date().toISOString().slice(0, 10)); k.save(); k.go(GT); return }
+        S.pending.splice(+e.getAttribute('data-pr'), 1); p.assets.push({ n: x.n + ' (received)', cat: 'bank', v: x.amt, r: DEF.bank }); put() } });
     })();
     // 3a · Moment of Truth: all money in vs all money out, the gap, and where it goes wrong
     (function () {

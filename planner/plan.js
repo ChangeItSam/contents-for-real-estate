@@ -108,11 +108,11 @@
   function setPending(D, x) { var PS = D.port && D.port.set; if (!PS) return; PS.pending = (PS.pending || []).filter(function (q) { return q.deal !== x.id }); if (!x.rcv && left(x) > 0) PS.pending.push({ n: 'Commission: ' + (x.proj || x.dev || 'deal'), amt: left(x), deal: x.id }) }
   function commAcc(D) { var A = (D.port && D.port.assets) || [], into = D.port && D.port.set && D.port.set.commInto, by = function (n) { return n ? A.filter(function (a) { return a.cat === 'bank' && a.n === n })[0] : null }; return by(into) || by('Commission received') || null }
   window.PLCOMMACC = commAcc;
-  function rcvComm(D, x, amt, when) {
+  function rcvComm(D, x, amt, when, banked) {   // banked: the money is already in the account (bank SMS), so the balance isn't added twice (Sam, 2 Jan 2027)
     amt = Math.max(0, +amt || left(x) || +x.comm || 0); when = when || dkey();
     D.port = D.port || { assets: [], debts: [], snaps: [], set: {} }; D.port.set = D.port.set || {};
     var A = D.port.assets = D.port.assets || [], acc = commAcc(D);   // the account your commission lands in (Sam, 1 Jan 2027: CBD or ENBD, not a separate "account")
-    if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + amt; acc.at = dkey();
+    if (!banked) { if (!acc) { acc = { n: 'Commission received', cat: 'bank', v: 0, r: 0 }; A.push(acc) } acc.v = (+acc.v || 0) + amt; acc.at = dkey() }
     x.parts = parts(x).concat([{ d: when, amt: amt, proof: x.proof }]); var pd = paid(x);
     if (!+x.comm || pd >= +x.comm) { x.rcv = when; x.rcvAmt = pd; if (window.FX) FX.win(x.parts.length > 1 ? 'Commission fully paid! 💰🏆' : 'Commission received! 💰', 'AED ' + fmt(amt) + ' · ' + (x.proj || x.dev || 'deal')) }
     else { delete x.rcv; x.rcvAmt = pd; x.nr = addDy(dkey(), 15); if (window.FX) FX.win('Part payment received! 💰', 'AED ' + fmt(amt) + ' in · AED ' + fmt(left(x)) + ' still to come. I\'ll keep reminding you.') }
@@ -960,6 +960,6 @@
     var dt = c.querySelector('details'); dt.open = !!window.__olopen; dt.ontoggle = function () { window.__olopen = dt.open ? 1 : 0 };
   }
   window.PLAN = { pipe: function (D, k, t, o) { pipe(D, k, t, o) }, lrxLink: function (D, id, code) { var p = init(D), r = p.deals.filter(function (z) { return z.id === id })[0], o = r ? linkOne(D, p, r, code) : null; if (o) try { crmSync(D, p) } catch (e) {} return o }, sync: function (D) { var p; try { p = init(D); autoLink(D, p) } catch (e) {} try { if (p) crmSync(D, p) } catch (e) {} }, render: render, pend: pend, home: home, ticker: ticker, init: init, deals: function (D) { var p = init(D); return { st: dealStats(p), comm: commYear(p, sum(p, 'y')), follow: followUps(p) } },
-    rcv: function (D, x, amt, when) { init(D); rcvComm(D, x, amt, when) }, undoPart: function (D, x) { init(D); undoPart(D, x) }, setPending: function (D, x) { setPending(D, x) },   // used by Lead to Deal (Sam, 15 Dec 2026)
+    rcv: function (D, x, amt, when, banked) { init(D); rcvComm(D, x, amt, when, banked) }, undoPart: function (D, x) { init(D); undoPart(D, x) }, setPending: function (D, x) { setPending(D, x) },   // used by Lead to Deal (Sam, 15 Dec 2026)
     commCard: commCard, dealsCard: dealsCard, pipe: pipe, dealMonths: function (D) { return dMonths(init(D).deals.filter(function (x) { return x.t === 'deal' })) }, olCard: olCard, olYear: olYear, olMonth: olMonth, comm: function (D) { var p = init(D); return { s: commStats(p), ask: commAsk(p), due: commDue, open: commOpen(p).map(function (x) { return { proj: x.proj, dev: x.dev, unit: x.unit, cn: x.cn, left: left(x), due: commDue(x), date: x.date } }).filter(function (x) { return x.left > 0 }).sort(function (a, b) { return b.left - a.left }) } } };
 })();
