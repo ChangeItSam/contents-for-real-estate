@@ -647,7 +647,7 @@
       try { (el.__xs || []).forEach(function (x) { x.remove() }); el.__xs = [];
         var box = function (html, before) { var c = el.cloneNode(false); c.removeAttribute('id'); c.innerHTML = html; if (before) el.before(c); else (el.__xs.length && !el.__xs[el.__xs.length - 1].__pre ? el.__xs[el.__xs.length - 1] : el).after(c); if (before) c.__pre = 1; el.__xs.push(c); return c };
         var hb0 = el.querySelector('#lhhub'); if (hb0) { var hc = box('', true); hc.appendChild(hb0); hc.style.padding = hc.style.padding || ''; }
-        var cb = el.querySelector('#opcode'), ob = el.querySelector('#opotp'); if (cb) { var ac = box('<div class="h2">🔖 From my agent</div>'); ac.appendChild(cb); if (ob) ac.appendChild(ob); cb.style.marginTop = '10px' }
+        var cb = el.querySelector('#opcode'), ob = el.querySelector('#opotp'); if (cb) { var ac = box('<div class="h2">🔖 Add my property: code or scan</div>'); ac.setAttribute('data-calm', '1'); ac.appendChild(cb); if (ob) ac.appendChild(ob); cb.style.marginTop = '10px' }
         var lb = [].filter.call(el.querySelectorAll('.lbl'), function (x) { return /can help you with/.test(x.textContent) })[0]; if (lb) { var g = lb.nextElementSibling, sc = box('<div class="h2">🤝 ' + lb.textContent.replace(/^🤝\s*/, '').replace(/ you with$/, '') + ' you with</div>'); lb.remove(); if (g) { g.style.marginTop = '10px'; sc.appendChild(g) } }
       } catch (eS) {}
     });
