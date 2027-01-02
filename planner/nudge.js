@@ -115,20 +115,21 @@
   var fabTab = '';
   function fab(tab, cfg) { var f = document.getElementById('ngfab'), m = document.getElementById('ngmenu');
     if (!cfg || !cfg.L.length) { if (f) f.remove(); if (m) m.remove(); fabTab = ''; return }
-    if (!f) { f = document.createElement('button'); f.id = 'ngfab'; f.setAttribute('aria-label', 'Add something'); f.textContent = '＋'; document.body.appendChild(f) }
+    var fresh = !f; if (!f) { f = document.createElement('button'); f.id = 'ngfab'; f.setAttribute('aria-label', 'Add something'); f.textContent = '＋'; f.style.visibility = 'hidden'; document.body.appendChild(f) }
     f.onclick = function () { var m2 = document.getElementById('ngmenu'); if (m2) { m2.remove(); return } m2 = document.createElement('div'); m2.id = 'ngmenu';
       m2.innerHTML = cfg.L.map(function (x, i) { return '<button data-nfi="' + i + '"' + (x.ok ? ' class="ok"' : '') + '>' + esc(x.ic + ' ' + x.n.replace(/ · now guessed/, '')) + (x.ok ? ' ✓' : '') + '</button>' }).join('');
       if (f.__bt) m2.style.bottom = (f.__bt + 66) + 'px'; document.body.appendChild(m2); [].forEach.call(m2.querySelectorAll('[data-nfi]'), function (b) { b.onclick = function () { m2.remove(); var x = cfg.L[+b.getAttribute('data-nfi')]; if (x && x.go) x.go() } });
       setTimeout(function () { document.addEventListener('click', function cl(e) { if (!m2.contains(e.target) && e.target !== f) { m2.remove(); document.removeEventListener('click', cl, true) } }, true) }, 0) };
     try { var x = innerWidth - 42, y = innerHeight - 8, fx = function (e) { for (; e && e !== document.body; e = e.parentElement) { if (e.id === 'ngfab' || e.id === 'ngmenu') return false; var p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true } return false };
       while (y > innerHeight * 0.45) { var el = document.elementFromPoint(x, y); if (!el || !fx(el)) break; y -= 8 }
-      var bt = Math.round(innerHeight - y + 10); f.style.bottom = bt + 'px'; var mm = document.getElementById('ngmenu'); if (mm) mm.style.bottom = (bt + 66) + 'px'; f.__bt = bt } catch (e) {}
+      var bt = Math.round(innerHeight - y + 10); if (!f.__bt || Math.abs(f.__bt - bt) > 6) f.style.bottom = bt + 'px'; else bt = f.__bt; var mm = document.getElementById('ngmenu'); if (mm) mm.style.bottom = (bt + 66) + 'px'; f.__bt = bt } catch (e) {}
+    if (fabTab !== tab || fresh) { f.style.transition = 'opacity .25s'; f.style.opacity = '0'; f.style.visibility = ''; clearTimeout(f.__ft); f.__ft = setTimeout(function () { try { fab(tabNow(), cfg) } catch (e) {} f.style.opacity = '1' }, 450) } else f.style.visibility = '';   // settles first, then fades in: no hop
     if (fabTab !== tab && m) m.remove(); fabTab = tab }
 
   function run() { var d = D(); if (!d || !document.getElementById('app')) return; css(); var tab = tabNow(), cfg = null; try { cfg = items(tab, d) } catch (e) { cfg = null; window.__ngErr = String(e && e.stack || e) }
     if (!cfg) { var o = document.getElementById('ngm'); if (o) o.remove(); fab(tab, null); return }
     try { meter(tab, d, cfg) } catch (e) { window.__ngErr = String(e && e.stack || e) } try { if (tab === 'money') moneyExtras(d, cfg) } catch (e) {} fab(tab, tab === 'path' || !cfg.L.some(function (x) { return !x.ok }) ? null : cfg) }   // the + shows only while something is still missing on this page (Sam, 2 Jan 2027)
-  var tm; try { new MutationObserver(function (ms) { if (ms.every(function (m) { return m.target && m.target.closest && m.target.closest('[data-ng],#ngfab,#ngmenu') })) return; clearTimeout(tm); tm = setTimeout(run, 300) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
+  var tm, lastR = 0; try { new MutationObserver(function (ms) { if (ms.every(function (m) { return m.target && m.target.closest && m.target.closest('[data-ng],#ngfab,#ngmenu') })) return; var n = Date.now(); if (n - lastR > 80) { lastR = n; run() } clearTimeout(tm); tm = setTimeout(run, 300) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
   document.addEventListener('input', function (e) { if (e.target && e.target.matches && e.target.matches('#app textarea[data-f]')) { clearTimeout(tm); tm = setTimeout(run, 900) } }, true);
   setInterval(function () { if (!document.hidden) run() }, 2000);   // some pages finish drawing late: check again
   window.NUDGE = { run: run, items: items };

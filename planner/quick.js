@@ -168,7 +168,7 @@
     [].forEach.call(c.querySelectorAll('[data-qk]'), function (b) { b.onclick = function () { rows[+b.getAttribute('data-qk')][4]() } });
     c.querySelector('[data-qkh]').onclick = function () { try { localStorage.setItem('pl_qkdesk', today()) } catch (e) {} c.remove() } }
 
-  var tm; try { new MutationObserver(function (ms) { if (ms.every(function (m) { return m.target && m.target.closest && m.target.closest('#qkdesk,.qk-o') })) return; clearTimeout(tm); tm = setTimeout(desk, 350) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
+  var tm, lastD = 0; try { new MutationObserver(function (ms) { if (ms.every(function (m) { return m.target && m.target.closest && m.target.closest('#qkdesk,.qk-o') })) return; var n = Date.now(); if (n - lastD > 80) { lastD = n; desk() } clearTimeout(tm); tm = setTimeout(desk, 350) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
   setInterval(function () { if (!document.hidden) { desk(); if (document.body.classList.contains('in')) welcome() } }, 2500);
   window.QUICK = { dream: dream, money: money, property: property, goal: goal, welcome: welcome, desk: desk, dreamLeft: function (d) { return dqLeft(d || D()).length }, moneyLeft: function (d) { return mqLeft(d || D()).length } };
 })();

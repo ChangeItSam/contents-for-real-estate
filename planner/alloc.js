@@ -293,6 +293,6 @@
     var other = [].filter.call(card.querySelectorAll(':scope > details.rm'), function (d) { return d !== dt })[0];   // one "See more" only: the snapshots fold in here too
     if (other) { other.style.marginTop = '8px'; dt.appendChild(other); var n = ex.length + other.querySelectorAll('.stat').length; dt.querySelector('summary span').innerHTML = '➕ <b>See more</b> · ' + n + ' more' } }
   var c5t; function c5all() { [].forEach.call(document.querySelectorAll('#app section.card, #app .card'), function (c) { try { cap5(c) } catch (e) {} }) }
-  try { new MutationObserver(function () { clearTimeout(c5t); c5t = setTimeout(c5all, 120) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
+  try { new MutationObserver(function () { c5all(); clearTimeout(c5t); c5t = setTimeout(c5all, 120) }).observe(document.documentElement, { childList: true, subtree: true }) } catch (e) {}
   window.ALLOC = { stSheet: stSheet, goalSources: goalSources, bankSources: bankSources, cardSheet: cardSheet, list: list, count: count, section: section, wire: wire, pendSheet: pendSheet, banner: banner, cashSheet: cashSheet };
 })();
