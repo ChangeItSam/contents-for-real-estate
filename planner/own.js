@@ -612,7 +612,7 @@
       var RQ = p.req || []; if (RQ.length) h += '<div class="stat" style="text-align:left;margin-top:10px;padding:12px"><b>⏳ Waiting for your agent</b>' + RQ.map(function (x) { return '<div class="sub" style="font-size:13px;margin-top:4px">🏠 ' + esc(x.n) + ' · sent ' + nice(x.at) + '</div>' }).join('') + '<small class="sub" style="display:block;margin-top:4px">It shows in your portfolio once your agent confirms it.</small></div>';
       if (!PP()) h += freeHTML();
       el.innerHTML = h; reqSync(D, k, p, function () { section(D, k, el, p) });
-      if (L.length && PP()) lh(function () { var hb = el.querySelector('#lhhub'); if (!hb) return; var HH = { overdue: overdue, rowsOf: rowsOf, scOf: scOf, comOf: comOf, aid: aid, rentRemind: rentRemind }; hb.setAttribute('data-nolt', ''); var hs = hb.shadowRoot || hb.attachShadow({ mode: 'open' }); if (window.LHA && LHA.brand) LHA.brand(hb); var LU = L.filter(function (x) { return x.cat === 'prop' }); hs.innerHTML = LH.hub(D, LU, HH); hb = hs;   // shadow root: the Planner's theme styles can't recolour the card
+      if (L.length && PP()) lh(function () { var hb = el.querySelector('#lhhub') || document.getElementById('lhhub'); if (!hb) return; var HH = { overdue: overdue, rowsOf: rowsOf, scOf: scOf, comOf: comOf, aid: aid, rentRemind: rentRemind }; hb.setAttribute('data-nolt', ''); var hs = hb.shadowRoot || hb.attachShadow({ mode: 'open' }); if (window.LHA && LHA.brand) LHA.brand(hb); var LU = L.filter(function (x) { return x.cat === 'prop' }); hs.innerHTML = LH.hub(D, LU, HH); hb = hs;   // shadow root: the Planner's theme styles can't recolour the card
         var best = LU.slice().sort(function (a, b) { return (+b.v || 0) - (+a.v || 0) })[0], ci = hb.querySelector('[data-lhcov]'); if (ci && best) { ci.src = LHA.stock(best, comOf(best)); LHA.cover(ci, best, HH) }
         LH.hubBind(hb, LU, function (a) { open(D, a, k) }, function () { LHA.app(D, { save: function () { if (k.save) k.save() }, go: function () { section(D, k, el, p) } }, LU, HH) }) });
       [].forEach.call(el.querySelectorAll('[data-oa]'), function (b) { b.onclick = function (ev) { ev.preventDefault(); var a = L[+b.getAttribute('data-oa')]; if (b.getAttribute('data-ot2')) a.jt = b.getAttribute('data-ot2'); open(D, a, k) } });
@@ -643,6 +643,13 @@
         var ix = p.assets.indexOf(a); if (ix < 0) return; (D.dupBak = D.dupBak || []).push({ w: 'own', i: ix, x: a, at: td() }); p.assets.splice(ix, 1);
         D.cal = (D.cal || []).filter(function (e) { return (e.id || '').indexOf(aid(a)) < 0 }); if (k.save) k.save(); if (window.FX && FX.toast) FX.toast('🗑️ Removed'); if (k.go) k.go('port') } });
       [].forEach.call(el.querySelectorAll('[data-unl]'), function (b) { b.onclick = function (ev) { ev.preventDefault(); var m = modal('<div class="row" style="gap:8px;align-items:center"><div class="h2" style="flex:1;margin:0">🔓 Unlock for buyers</div><button class="btn ghost sm" data-x style="flex:none">✕</button></div>' + lockHTML()); m.querySelector('[data-x]').onclick = function () { m.remove() }; lockBind(m, function () { m.remove(); if (k.go) k.go('port') }) } });
+      // separate boxes: Landlord Hub, my properties, from my agent, Sam can help (Sam, 2 Jan 2027)
+      try { (el.__xs || []).forEach(function (x) { x.remove() }); el.__xs = [];
+        var box = function (html, before) { var c = el.cloneNode(false); c.removeAttribute('id'); c.innerHTML = html; if (before) el.before(c); else (el.__xs.length && !el.__xs[el.__xs.length - 1].__pre ? el.__xs[el.__xs.length - 1] : el).after(c); if (before) c.__pre = 1; el.__xs.push(c); return c };
+        var hb0 = el.querySelector('#lhhub'); if (hb0) { var hc = box('', true); hc.appendChild(hb0); hc.style.padding = hc.style.padding || ''; }
+        var cb = el.querySelector('#opcode'), ob = el.querySelector('#opotp'); if (cb) { var ac = box('<div class="h2">🔖 From my agent</div>'); ac.appendChild(cb); if (ob) ac.appendChild(ob); cb.style.marginTop = '10px' }
+        var lb = [].filter.call(el.querySelectorAll('.lbl'), function (x) { return /can help you with/.test(x.textContent) })[0]; if (lb) { var g = lb.nextElementSibling, sc = box('<div class="h2">🤝 ' + lb.textContent.replace(/^🤝\s*/, '').replace(/ you with$/, '') + ' you with</div>'); lb.remove(); if (g) { g.style.marginTop = '10px'; sc.appendChild(g) } }
+      } catch (eS) {}
     });
   }
   // the add-a-property wizard: kind → project → numbers → saved, with reminders set up
