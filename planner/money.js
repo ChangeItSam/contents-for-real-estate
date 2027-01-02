@@ -1642,6 +1642,7 @@
       var fix = function (o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(fix); return } ['f', 't', 'into', 'acct', 'from', 'to'].forEach(function (k) { if (o[k] === a.n && typeof o[k] === 'string') o[k] = T ? T.n : o[k] }); if (typeof o.bi === 'number') { if (o.bi === oi) { if (tiOld >= 0) o.bi = tiOld > oi ? tiOld - 1 : tiOld; else delete o.bi } else if (o.bi > oi) o.bi-- } Object.keys(o).forEach(function (k) { var v = o[k]; if (v && typeof v === 'object') fix(v) }) };
       fix(Dd.money); if (Array.isArray(Dd.money.xfer)) Dd.money.xfer = Dd.money.xfer.filter(function (x) { return !(x.f && x.f === x.t) }); ((Dd.goals || []).concat(Dd.goal ? [Dd.goal] : [])).forEach(function (g) { if (g && g.fund) fix(g.fund) });
       var PS = Dd.port.set = Dd.port.set || {}; if (PS.commInto === a.n) PS.commInto = T ? T.n : '';
+      if (a.gfund) { var gg = a.gfund === 'main' ? Dd.goal : (Dd.goals || []).filter(function (g) { return g && g.id === a.gfund })[0]; if (gg) { delete gg.fund; gg.noAutoFund = 1 } }   // a removed goal account stays removed; the goal itself is kept
       Dd.port.assets = A.filter(function (x) { return x !== a }); save && save(); return 1 },
     balIn: function (Dd, save, c4, v, d) { D = Dd; init(); var m = balIn(Dd, c4, v, d); save && save(); return m },
     pend: function (Dd) { D = Dd; init(); return M.pend || [] },
