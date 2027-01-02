@@ -20,12 +20,12 @@
   var G = { people: ['👨‍👩‍👧', 'Family & ID'], car: ['🚙', 'Car'], home: ['🏠', 'Home'], work: ['🏢', 'Business'], other: ['📄', 'Other'] };
   var RM = [90, 60, 30, 14, 7, 1];
   // 📘 Passports (Sam, 2 Jan 2027): most countries want 6+ months left to let you in, so remind 12, 9, 8 and 6 months before, then 3 months and 1 month
-  var RMP = [365, 270, 240, 180, 90, 30], PPDEF = [365, 270, 240, 180];
+  var RMP = [365, 270, 240, 180, 90, 30, 15, 7], PPDEF = [365, 270, 240, 180, 90, 30, 15, 7];   // 12, 9, 8, 6, 3 months, 1 month, 15 days, 7 days
   var PPNOTE = 'Most countries need at least 6 months left on your passport to let you travel, and some airlines check it at the gate. Start the renewal when 1 year is left, so it never stops a trip.';
-  var rmFor = function (t) { return t === 'passport' ? RMP : RM }, rmLab = function (r) { return r >= 180 ? Math.round(r / 30.4) + ' months' : r === 1 ? '1 day' : r + ' days' };
+  var rmFor = function (t) { return t === 'passport' ? RMP : RM }, rmLab = function (r) { return r >= 90 ? Math.round(r / 30.4) + ' months' : r === 30 ? '1 month' : r === 1 ? '1 day' : r + ' days' };
   // guess a type for entries saved before this app (name only)
   function guess(n) { n = String(n || '').toLowerCase(); return /emirates|eid\b|\bid\b/.test(n) ? 'eid' : /golden/.test(n) ? 'golden' : /visa|residen/.test(n) ? 'visa' : /passport/.test(n) ? 'passport' : /driv|licen[cs]e.*driv/.test(n) ? 'dl' : /health|medical/.test(n) ? 'health' : /mulkiya|car reg|registration/.test(n) ? 'mulkiya' : /car.*insur|motor/.test(n) ? 'carins' : /tenan|ejari|lease|rent/.test(n) ? 'tenancy' : /home.*insur|property insur/.test(n) ? 'homeins' : /trade|licen/.test(n) ? 'trade' : 'other' }
-  function list() { var g = D.grow = D.grow || {}; L = g.docs = g.docs || []; L.forEach(function (x) { if (!x.id) x.id = uid(); if (!x.t) x.t = guess(x.n); if (!x.rm) x.rm = [60, 30, 7]; if (x.t === 'passport' && !x.ppv) { x.ppv = 1; PPDEF.forEach(function (r) { if (x.rm.indexOf(r) < 0) x.rm.push(r) }); x.rm.sort(function (a, b) { return b - a }) } }); return L }
+  function list() { var g = D.grow = D.grow || {}; L = g.docs = g.docs || []; L.forEach(function (x) { if (!x.id) x.id = uid(); if (!x.t) x.t = guess(x.n); if (!x.rm) x.rm = [60, 30, 7]; if (x.t === 'passport' && (x.ppv || 0) < 2) { x.ppv = 2; PPDEF.forEach(function (r) { if (x.rm.indexOf(r) < 0) x.rm.push(r) }); x.rm.sort(function (a, b) { return b - a }) } }); return L }
   function left(x) { return days(td(), x.exp) }
   function st(n) { return n < 0 ? 'exp' : n <= 30 ? 'soon' : n <= 90 ? 'next' : 'ok' }
   var SC = { exp: '#FF8FA3', soon: '#FFD166', next: '#93C5FD', ok: '#3CE6D2' };
@@ -80,7 +80,7 @@
     return o;
   }
   function form(x, ty, pre) {
-    var isNew = !x, t = TI[ty] || T[11]; x = x || { id: uid(), t: t[0], n: t[0] === 'other' ? '' : t[2], who: 'Me', exp: (pre && pre.exp) || '', rm: t[0] === 'passport' ? PPDEF.slice() : [60, 30, 7], ppv: t[0] === 'passport' ? 1 : undefined };
+    var isNew = !x, t = TI[ty] || T[11]; x = x || { id: uid(), t: t[0], n: t[0] === 'other' ? '' : t[2], who: 'Me', exp: (pre && pre.exp) || '', rm: t[0] === 'passport' ? PPDEF.slice() : [60, 30, 7], ppv: t[0] === 'passport' ? 2 : undefined };
     var P = people(); if (x.who && P.indexOf(x.who) < 0) P.push(x.who);
     modal((isNew ? '＋ ' : '✏️ ') + t[1] + ' ' + esc(t[2]),
       '<label>Name</label><input class="in" id="rn_n" value="' + esc(x.n) + '" placeholder="e.g. Home insurance, Gym membership" maxlength="40">' +
@@ -159,7 +159,7 @@
   function mailSync() {
     var me = {}; try { me = JSON.parse(localStorage.getItem('pl_s') || '{}') } catch (e) {} if (!me.t) return;
     var out = [], now = td(); L.forEach(function (x) { if (!x.exp) return; (x.rm || []).concat([0]).forEach(function (r) { var d = new Date(x.exp + 'T12:00:00'); d.setDate(d.getDate() - r); var day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); if (day < now) return;
-      out.push({ id: String(x.id) + '_' + r, day: day, title: (x.t === 'passport' ? '🛂 Passport expiry reminder: ' : '🗓️ ') + String(x.n).slice(0, 60) + (r ? ' expires in ' + (r >= 180 ? rmLab(r) : r + ' day' + (r === 1 ? '' : 's')) : ' expires today') + (x.t === 'passport' && r >= 180 ? '. Renew it now' : ''), note: 'Expiry date: ' + nice(x.exp) + (x.who && x.who !== 'Me' ? ' · ' + String(x.who).slice(0, 30) : '') + '. ' + (x.t === 'passport' ? PPNOTE + ' ' : '') + 'Open My Renewals in your Planner when it is renewed.' }) }) });
+      out.push({ id: String(x.id) + '_' + r, day: day, title: (x.t === 'passport' ? '🛂 Passport expiry reminder: ' : '🗓️ ') + String(x.n).slice(0, 60) + (r ? ' expires in ' + (x.t === 'passport' ? rmLab(r) : r + ' day' + (r === 1 ? '' : 's')) : ' expires today') + (x.t === 'passport' && r >= 180 ? '. Renew it now' : ''), note: 'Expiry date: ' + nice(x.exp) + (x.who && x.who !== 'Me' ? ' · ' + String(x.who).slice(0, 30) : '') + '. ' + (x.t === 'passport' ? PPNOTE + ' ' : '') + 'Open My Renewals in your Planner when it is renewed.' }) }) });
     out.sort(function (a, b) { return a.day < b.day ? -1 : 1 }); out = out.slice(0, 60);
     var sig = JSON.stringify(out); if (D.grow.renSig === sig) return;
     fetch('/api/pl/rems', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: me.t, em: me.em || '', kind: 'ren', list: out }) }).then(function (r) { if (r.ok) { D.grow.renSig = sig; k.save() } }).catch(function () {});
