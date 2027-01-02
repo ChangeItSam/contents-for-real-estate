@@ -26,7 +26,7 @@
   function css() {
     if (document.getElementById('calmcss')) return;
     var st = document.createElement('style'); st.id = 'calmcss';
-    st.textContent = '.clm-m{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;border:1px solid rgba(196,156,71,.75);color:#C49C47;font:800 11px Montserrat,system-ui,sans-serif;cursor:pointer;vertical-align:1px;-webkit-text-fill-color:#C49C47;white-space:nowrap}.clm-m:hover{background:rgba(196,156,71,.15)}';
+    st.textContent = '#app section.card:has(.pl-i){position:relative}.pl-i{position:absolute;top:12px;right:12px;z-index:5;width:22px;height:22px;border-radius:50%;border:1.5px solid #C49C47;color:#C49C47;-webkit-text-fill-color:#C49C47;font:italic 800 13px/19px Georgia,serif;text-align:center;cursor:pointer}.pl-tip{display:none;position:absolute;right:0;top:28px;width:min(280px,72vw);padding:10px 12px;border-radius:12px;background:#0B1F3A;border:1px solid #C49C47;color:#F5F3EE;-webkit-text-fill-color:#F5F3EE;font:600 12.5px/1.5 Montserrat,system-ui,sans-serif;font-style:normal;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.45)}.pl-i.on .pl-tip{display:block}@media (hover:hover){.pl-i:hover .pl-tip{display:block}}.clm-m{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;border:1px solid rgba(196,156,71,.75);color:#C49C47;font:800 11px Montserrat,system-ui,sans-serif;cursor:pointer;vertical-align:1px;-webkit-text-fill-color:#C49C47;white-space:nowrap}.clm-m:hover{background:rgba(196,156,71,.15)}';
     document.head.appendChild(st);
   }
   var SEL = '#app section.card p, #app section.card small, #app section.card .sub, #app section.card div, #app section.card li';
@@ -63,6 +63,9 @@
     var app = document.getElementById('app') || document.body;
     new MutationObserver(run).observe(app, { childList: true, subtree: true });
   }
+  // (i) in a corner: tap or point to read the full text (Sam, 2 Jan 2027)
+  window.PLI = function (t) { return '<span class="pl-i" role="button" tabindex="0" aria-label="More info">i<span class="pl-tip">' + esc(t) + '</span></span>' };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.pl-i'); [].forEach.call(document.querySelectorAll('.pl-i.on'), function (x) { if (x !== b) x.classList.remove('on') }); if (b) { e.preventDefault(); e.stopPropagation(); b.classList.toggle('on') } }, true);
   window.CALM = { scan: scan };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
