@@ -184,15 +184,27 @@
       }
     });
   }
+  // the month's budget as a picture: a ring, a daily amount and a cheer (Sam, 2 Jan 2027)
+  function budHero(used, tot, dl) {
+    var ld = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate(), el = ld - dl + 1, pc = tot ? Math.min(100, used / tot * 100) : 0, pace = tot ? tot * el / ld : 0;
+    var st = !tot ? ['✏️', 'Set your budgets to see your pace', '#9FB2CF'] : used > tot ? ['⚠️', 'Over budget by ' + kf(used - tot), '#ff5d7a'] : used <= pace ? ['🟢', 'On track! Keep it up', '#3ce6d2'] : ['🟠', 'A little ahead of pace. Go easy this week', '#ff9f43'];
+    var R = 52, C = 2 * Math.PI * R, col = used > tot ? '#ff5d7a' : used > pace ? '#ff9f43' : '#3ce6d2';
+    var tl = function (e, v, t) { return '<div class="stat" style="text-align:center;padding:10px 4px;min-width:0"><div style="font-size:24px;line-height:1.1">' + e + '</div><b style="display:block;font:900 14px Montserrat,system-ui;margin-top:3px">' + v + '</b><small style="font-size:11px;font-weight:700;opacity:.8">' + t + '</small></div>' };
+    return (window.PLI ? PLI('Your spending this month against your budget. The ring shows how much is used; stay under the daily amount and you finish the month on budget.') : '') +
+      '<div style="display:flex;align-items:center;gap:14px;margin:8px 0 4px"><div style="position:relative;flex:none;width:124px;height:124px"><svg viewBox="0 0 124 124" width="124" height="124" aria-hidden="true"><circle cx="62" cy="62" r="' + R + '" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle cx="62" cy="62" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * pc / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 62 62)"/></svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:900 22px Montserrat,system-ui;color:' + col + '">' + Math.round(pc) + '%</b><small style="font-size:10.5px;font-weight:800;opacity:.8">used</small></div></div>' +
+      '<div style="flex:1;min-width:0;text-align:left"><small style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75">You can spend</small><div style="font:900 24px Montserrat,system-ui;color:#ffd23f;line-height:1.15">' + (tot > used ? kf((tot - used) / dl) : kf(0)) + '<small style="font-size:13px"> /day</small></div><div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid ' + st[2] + ';color:' + st[2] + ';font:800 12px Montserrat,system-ui"><span>' + st[0] + '</span>' + st[1] + '</div></div></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0">' + tl('🛒', kf(used), 'spent') + tl('🎯', kf(tot), 'budget') + tl('📅', dl + ' day' + (dl > 1 ? 's' : ''), 'left') + '</div>';
+  }
   function budgetCard() {
     var ym = td().slice(0, 7), C = cats(), tot = 0, used = 0, dl = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1;
     var rows = C.map(function (c) { var b = budOf(c), s = spent(ym, c); tot += b; used += s; if (!b && !s) return ''; var p = b ? s / b * 100 : 100, col = p >= 100 ? '#ff5d7a' : p >= 80 ? '#ff9f43' : '#3ce6d2';
       var ex0 = (M.exp || []).filter(function (x) { return x.n === c })[0], au = ex0 && isAutoExp(ex0) && !s; var ldm = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
       return '<div style="margin:8px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>' + esc(c) + (ex0 ? ' <small style="color:' + (isAutoExp(ex0) ? '#3ce6d2' : '#9fb3d1') + ';font-size:11px">' + (isAutoExp(ex0) ? '🔁 auto' + (au ? ' · end of month' : '') : '✋ manual') + '</small>' : '') + '</span><span><b style="color:' + col + '">' + kf(s) + '</b> <small class="sub">/ ' + (b ? kf(b) : 'no budget') + '</small> <button class="btn ghost sm" data-qs="' + esc(c) + '" style="padding:2px 9px;min-height:0">＋</button> <button class="btn ghost sm" data-bed="' + esc(c) + '" title="Edit the expense and its budget" style="padding:2px 8px;min-height:0">✏️</button></span></div>' + bar(p, col) + '</div>' }).join('');
     var c = k.card('<div class="h2" style="justify-content:space-between">🧮 This month\'s budget <button class="btn sm" id="mb_add" style="padding:6px 12px">＋ Spend</button></div>' +
-      '<p class="sub">' + kf(used) + ' spent of ' + kf(tot) + ' · ' + dl + ' day' + (dl > 1 ? 's' : '') + ' left' + (tot > used ? ' · about <b style="color:#ffd23f">' + kf((tot - used) / dl) + '/day</b> to stay on budget' : '') + '</p>' + bar(tot ? used / tot * 100 : 0, used > tot ? '#ff5d7a' : '#ffd23f') +
+      budHero(used, tot, dl) +
       (rows || '<p class="sub">Add your expenses (quick setup) to get a budget for each one.</p>') +
       '<button class="btn ghost sm" id="mb_set" style="margin-top:8px">✏️ Set budgets</button>');
+    c.setAttribute('data-calm', '1');
     $(c, '#mb_add').onclick = function () { quickSpend() };
     [].forEach.call(c.querySelectorAll('[data-qs]'), function (b) { b.onclick = function () { quickSpend(b.getAttribute('data-qs')) } });
     [].forEach.call(c.querySelectorAll('[data-bed]'), function (b) { b.onclick = function () { var n = b.getAttribute('data-bed'), x = (M.exp || []).filter(function (y) { return y.n === n })[0]; if (x && window.PLEXPEDIT) PLEXPEDIT(x); else $(c, '#mb_set').click() } });   // the same expense form, with its budget (Sam, 13 Dec 2026)
