@@ -1036,5 +1036,5 @@
     var sk = c.querySelector('#obsk'); if (sk) { sk.textContent = '⏭️ I\'ll do it later: let me look around first (Esc)'; sk.style.cssText = 'display:block;text-align:center;margin-top:10px;color:#9FB2CF;font:700 13px Montserrat,system-ui'; sk.onclick = function (e) { e.preventDefault(); later() } }   // not a permanent skip: it comes back as they move around (Sam, 11 Dec 2026)
     return o;
   }
-  window.ONB = { combine: combine, gTitle: gTitle, profPop: profPop, profDone: profDone, gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
+  window.ONB = { dropGoal: dropGoal, combine: combine, gTitle: gTitle, profPop: profPop, profDone: profDone, gclean: goalsList, propNeeds: propNeeds, page: page, fromFlow: fromFlow, goals: goals, addGoal: addGoal, editProfile: editProfile, retest: retest, css: css, strip: strip, cats: cats, formula: stepBox, why: why, welcome: welcome, card: card, step: stepNow, parse: cvParse, rungs: RUNGS };
 })();
