@@ -700,6 +700,7 @@
         '<button class="btn ghost sm" id="ckt">' + (open ? '▴ Hide the list' : '▾ Show all ' + p.assets.length + ' assets and ' + p.debts.length + ' debts') + '</button>' +
         (open ? '<div class="lbl" style="margin-top:10px">What I own · AED ' + fmt(s.a) + '</div>' + rowsA + (rowsD ? '<div class="lbl" style="margin-top:10px">What I owe · AED ' + fmt(s.d) + '</div>' + rowsD : '') +
           '<div class="pt-row" style="margin-top:8px"><span>Net worth</span><b>AED ' + fmt(s.nw) + '</b></div>' : ''));
+      c.id = 'nwchkc';
       c.querySelector('#ckt').onclick = function () { S.nwchk = !open; k.save(); k.go(GT) };
       [].forEach.call(c.querySelectorAll('[data-ckv]'), function (e) { e.onchange = function () { var a = p.assets[+e.getAttribute('data-ckv')], v = +e.value || 0; a.v = v; delete a.crypto; delete a.land; delete a.gold; delete a.est; put() } });
       [].forEach.call(c.querySelectorAll('[data-ckx]'), function (e) { e.onclick = function () { var a = p.assets[+e.getAttribute('data-ckx')]; if (!confirm('Remove “' + a.n + '” (AED ' + fmt(a.v) + ') from what you own?')) return; (D.dupBak = D.dupBak || []).push({ w: 'own', i: a, at: new Date().toISOString().slice(0, 10) }); p.assets.splice(+e.getAttribute('data-ckx'), 1); put() } });
