@@ -132,7 +132,11 @@
       try { if (window.DIAL && DIAL.calc) { var RS = DIAL.calc(D); if (RS && RS.stg && RS.stg.done) hit('stg:' + RS.gid + ':' + RS.stg.amt, 'Stage 1 done! 🪜', (RS.stg.n ? RS.stg.n + ' · ' : '') + 'AED ' + fmt(RS.stg.amt) + '. Now the last stretch.') } } catch (e) {}
       if (window.PORT && PORT.money && D.port) {
         var m = PORT.money(D), S = D.port.set || {}, cash = m.cash + m.pend;
-        (S.goals || []).forEach(function (g) { if (+g.amt > 0 && cash >= +g.amt) hit('g:' + g.n + ':' + g.amt, 'Goal funded! 🎯', g.n + ': AED ' + fmt(g.amt)) });
+        // a goal is funded only when its OWN goal account holds the amount (Sam's rule, 14 Dec 2026), never from your total cash (Sam, 2 Jan 2027)
+        var GA = (D.port.assets || []), fundOf = function (g) { var gg = g.gid === 'main' ? D.goal : (D.goals || []).filter(function (q) { return q.id === g.gid })[0], fv = GA.filter(function (a) { return g.gid && a.gfund === g.gid }).reduce(function (t, a) { return t + (+a.v || 0) }, 0); return Math.max(fv, gg ? +gg.saved || 0 : 0) };
+        (S.goals || []).forEach(function (g) { var id = 'g:' + g.n + ':' + g.amt; if (+g.amt > 0 && fundOf(g) >= +g.amt) hit(id, 'Goal funded! 🎯', g.n + ': AED ' + fmt(g.amt)); else if (seen[id]) { delete seen[id]; D.cele = list(D).filter(function (c) { return !(c.t === 'goal' && /^Goal funded/.test(c.msg || '') && String(c.sub || '').indexOf(g.n) === 0) }) } });
+        // take back any earlier "Goal funded" that was only based on total cash
+        if (!D.celeGF) { D.celeGF = 1; D.cele = list(D).filter(function (c) { if (!(c.t === 'goal' && /^Goal funded/.test(c.msg || ''))) return true; var g = (S.goals || []).filter(function (x) { return String(c.sub || '').indexOf(x.n) === 0 })[0]; return !!(g && fundOf(g) >= +g.amt) }); Object.keys(seen).forEach(function (k0) { if (/^g:/.test(k0)) { var g = (S.goals || []).filter(function (x) { return k0 === 'g:' + x.n + ':' + x.amt })[0]; if (!g || fundOf(g) < +g.amt) delete seen[k0] } }) }
         if (+S.target > 0 && m.nw >= +S.target) hit('num:' + S.target, 'You hit your number! 🏁', 'Net worth AED ' + fmt(m.nw));
         // a celebration that is no longer true (e.g. net worth was inflated by a wrong currency conversion) is taken back (Sam, 9 Dec 2026)
         else if (seen['num:' + S.target]) { delete seen['num:' + S.target]; D.cele = list(D).filter(function (c) { return !(c.t === 'goal' && /^You hit your number/.test(c.msg || '')) }) }
